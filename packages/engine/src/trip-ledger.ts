@@ -4,6 +4,7 @@ import {
   STRESS_CAUSE_FIELDS,
   STRESS_CAUSES,
   STRESS_ESCALATOR_FLOOR,
+  STRESS_NO_PARKING,
   STRESS_NO_ROUTE,
   STRESS_QUEUE_FULL,
   STRESS_RIDE_STOP_PASSED,
@@ -271,6 +272,13 @@ export const fadeStressCausesHook: ScheduledHook = {
     }
   },
 };
+
+/** A vehicle that finds every parking space taken weighs on the trip in (people spec 17.2). */
+export function addParkingFailure(pool: PersonPool, slot: number): void {
+  if (!recordsStress(pool, slot)) return;
+  pool.tripSum[slot] = field(pool.tripSum, slot) + STRESS_NO_PARKING;
+  addCause(pool, slot, 'parking', STRESS_NO_PARKING);
+}
 
 export function addFailedSearch(pool: PersonPool, slot: number): void {
   pool.tripSum[slot] = field(pool.tripSum, slot) + STRESS_NO_ROUTE;

@@ -82,9 +82,9 @@ People who come from outside the tower appear at an entrance and leave through a
 |---|---|---|
 | Street | Level 1, at the left or right end of the main lobby (50% each) | everyone by default |
 | Subway | Level -7, the top row of the subway station, at a random column of the station | see below |
-| Car | Level of the person's assigned parking space, at that space | parking holders with a space (section 17) |
+| Car | Level of the parking space the person's vehicle took, at that space | people with a vehicle who find a free space (section 17) |
 
-When the tower has a subway station, each trip that starts or ends outside picks the subway with 25% probability, except trips by car holders with a space, the VIP, wedding guests and prospects, which never use it. A person leaves through the same entrance they came in by, unless that leg has no route.
+When the tower has a subway station, each trip that starts or ends outside picks the subway with 25% probability, except trips by car, the VIP, wedding guests and prospects, which never use it. A person leaves through the same entrance they came in by, unless that leg has no route. A person whose vehicle is parked always leaves by car.
 
 If a trip from the subway has no route (TM-11), the person switches to the street entrance for that trip at once, with no stress penalty. The same applies to a trip toward the subway.
 
@@ -386,31 +386,27 @@ Design call on capacity: at 10,000 to 15,000 population a tower has about 6,000 
 
 ## 17. Parking demand
 
-### 17.1 Who wants a car
+### 17.1 Who owns a vehicle
 
-The roll happens once, when the tenant, owner or guest party is created, at any star rating:
+Office workers, hotel guests, customers, cinema audience and party guests own a vehicle with a 5% chance (`VEHICLE_CHANCE`). The draw is made once, when the person is created, from the person's name seed, so it lasts as long as the person. Residents, staff, service crews, the VIP, wedding guests, prospects and children never own one.
 
-| Holder | Chance |
-|---|---|
-| Office: worker 1 of a new tenant | 15% |
-| Condo: resident 1 of a new owner | 25% |
-| Suite: guest 1 of a new party, the VIP excluded | 50% |
+Design call on the share: at 15,000 population a typical tower has about 6,000 to 9,000 office workers, so about 300 to 450 cars at the weekday peak, plus a few visitors. That is under the 512-space limit, so the demand is reachable but takes basement levels of parking. Residents were left out by design.
 
-A holder keeps the result for as long as they exist. Demand only counts from 3 stars.
+### 17.2 Arriving and leaving by car
 
-Design call on the shares: at 15,000 population a typical tower has about 1,200 offices, 800 condos and 150 suites. These shares ask for about 180 + 200 + 75 = 455 spaces, under the 512-space limit, so the demand is reachable but takes basement levels of parking.
+From 3 stars, every time a person with a vehicle comes into the tower from outside:
 
-### 17.2 Assignment
+1. The vehicle takes the free connected space with the lowest unit id. A space is connected while it exists and reaches a ramp (construction C-47, C-48); it is free while no parked vehicle holds it.
+2. The person appears next to the vehicle, at the space's point (routing 1), and walks to where they are going. The parked vehicle is drawn in the space, with a new look each time a vehicle parks.
+3. With every connected space taken, the person comes in by the street or subway like anyone else. A full lot is a parking failure: the trip in carries 180 extra stress steps (`STRESS_NO_PARKING`) under the cause `parking`, the failure is recorded for the star check (TM-14, stars.md 6), and one notice shows per kind at most once a day: `news.parkingOffice` for office workers, `news.parkingSuite` for hotel guests, `news.parkingVisitors` for everyone else. With no route from the space, the vehicle leaves again and the person comes in by an entrance, with no failure.
 
-From 3 stars, the engine runs an assignment pass at 06:00 every day, and for a suite holder at check-in:
+When a person whose vehicle is parked leaves the tower, they walk to the vehicle instead of an entrance, and when they reach it they leave with it and the space is free again. With no route to the vehicle they walk out by an entrance and the vehicle leaves when they do. A space that is destroyed sends its vehicle away; the driver walks out by an entrance.
 
-1. Holders that still have a valid space keep it. A space is valid while it exists and is connected to a ramp (construction C-47, C-48).
-2. Holders without a space, in increasing person id, get the free valid space with the lowest unit id.
-3. Every holder still without a space is a parking failure. A failure is recorded as a parking failure (TM-14 blocks the next star check, stars.md 6) and shows one notice per holder kind, at most once a day: `news.parkingOffice`, `news.parkingCondo`, `news.parkingSuite`.
+Below 3 stars nobody drives in and there are no parking failures.
 
-A space is freed when its holder stops existing (tenant or owner leaves, stay ends at 10:00) or loses the space. A holder with a space enters and leaves the tower by car (section 3). A holder without a space uses the street or subway.
+### 17.3 Parking and the units
 
-Below 3 stars no pass runs, holders have no space, and there are no failures. When the tower reaches 3 stars, the first pass runs at the next 06:00.
+From 3 stars, an office or hotel room misses parking while one of its workers or guests still feels a failure to park (the `parking` cause, which fades like every cause), and has parking while one of them is parked. A unit that misses parking takes 10% off its fair price.
 
 ## 18. Tenant demand for vacant units
 
@@ -452,7 +448,7 @@ Design call: the original filled units as soon as someone reached them. The roll
 | Cine: shows at 14:00 and 19:00 | 12 | Kept |
 | Salón de fiestas: 13:00 to 17:00 | 13 | Kept |
 | From 3 stars, some workers visit the medical center after work | 16 | Defined: 10%, 100 visits per center per day |
-| From 3 stars, suite guests, residents and workers ask for parking | 17 | Defined: one holder per unit with a chance |
+| From 3 stars, suite guests, residents and workers ask for parking | 17 | Changed: office workers, hotel guests and visitors own a vehicle with a chance; residents do not |
 | Failure shows a notice and blocks stars that day | 16, 17 | Kept, flags for TM-14 |
 | Recorridos: no route means wait 2 hours and retry | 4 | Kept for required trips |
 | Population counts | 2 | Counted per TM-14, listed here per type |
@@ -495,9 +491,9 @@ The schedule windows and weights in sections 6 to 15 also go into `packages/shar
 | Key | Text |
 |---|---|
 | `news.medicalDemanded` | Los oficinistas necesitan un centro médico. |
-| `news.parkingOffice` | Los oficinistas piden cochera. |
-| `news.parkingCondo` | Los residentes piden cochera. |
-| `news.parkingSuite` | Los huéspedes de las suites piden cochera. |
+| `news.parkingOffice` | Los oficinistas no encuentran cochera. |
+| `news.parkingSuite` | Los huéspedes del hotel no encuentran cochera. |
+| `news.parkingVisitors` | Los visitantes no encuentran cochera. |
 
 The messages catalog (TM-17, `docs/design/messages.md` section 6) holds the final keys, texts and limits.
 
@@ -513,7 +509,7 @@ P-02. At 00:00 each day, daily plans are drawn in increasing person id. With the
 
 P-03. Spawn counts: 6 workers per office with a tenant, 1 to 3 people per sold condo (section 7.5), 1 guest per single room stay, 2 per double room stay, 2 per suite stay, 6 maids per housekeeping unit, 6 guards per security office, 40 wedding guests per attempt.
 
-P-04. People from outside appear at the street entrance (level 1, either end of the main lobby, 50% each), at the subway entrance (level -7, inside the station) or at their assigned parking space.
+P-04. People from outside appear at the street entrance (level 1, either end of the main lobby, 50% each), at the subway entrance (level -7, inside the station) or next to the parking space their vehicle took.
 
 P-05. With a subway station, each outside trip of a person who is not a car holder with a space, the VIP, a wedding guest or a prospect uses the subway with 25% chance. If that trip has no route, it switches to the street at once with no stress penalty.
 
@@ -601,11 +597,11 @@ P-37. From 3 stars each worker has a 10% chance per weekday to visit a medical c
 
 ### Parking
 
-P-38. When created, worker 1 of an office tenant is a parking holder with 15% chance, resident 1 of a condo owner with 25%, guest 1 of a suite party (not the VIP) with 50%. The result lasts as long as the holder.
+P-38. Office workers, hotel guests, customers, audience members and party guests own a vehicle with 5% chance, drawn once from the name seed. Nobody else does.
 
-P-39. From 3 stars, at 06:00 daily and at each suite check-in, holders keep valid spaces, then holders without one get the free valid space with the lowest unit id in increasing person id. Each holder left without a space is recorded as a parking failure for the star check (stars.md S-17) and its kind's notice shows at most once that day.
+P-39. From 3 stars, a person with a vehicle who comes in from outside parks in the free connected space with the lowest unit id and appears next to it. With every space taken they come in by an entrance, their trip in carries 180 stress steps of the `parking` cause, a parking failure is recorded for the star check (stars.md S-17) and their kind's notice shows at most once that day.
 
-P-40. Below 3 stars there is no assignment and no parking failure. A holder with a space enters and leaves the tower through it.
+P-40. A person whose vehicle is parked leaves the tower by walking to it, and the space is free once they leave. Below 3 stars nobody drives in and there is no parking failure.
 
 ### Wedding
 

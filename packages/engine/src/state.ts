@@ -5,7 +5,7 @@ import { clonePersonPool, createPersonPool } from './people';
 import { createRng } from './rng';
 import { copyPlainData, copyUnits } from './step-copy';
 
-export const SCHEMA_VERSION = 48;
+export const SCHEMA_VERSION = 49;
 
 export function createTower(seed: number): TowerState {
   if (!Number.isInteger(seed)) {

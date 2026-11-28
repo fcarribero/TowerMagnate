@@ -16,7 +16,6 @@ import { entrancePlace, unitPlace } from './office-routine';
 import { streetPlace, streetWalkAllowance } from './street';
 import {
   addPeopleForUnit,
-  rollParkingHolder,
   addPerson,
   createPeopleSystem,
   NOTHING_DUE,
@@ -155,7 +154,6 @@ function settleProspect(context: StepContext, slot: number): void {
   }
   if (unit.type === 'condo') {
     sellCondo(context, unit.id);
-    rollParkingHolder(state, personId, 'condo');
     pool.kind[slot] = RESIDENT_KIND;
     pool.dueStep[slot] = NOTHING_DUE;
     return;

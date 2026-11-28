@@ -451,7 +451,7 @@ The window of every evaluated unit (office, shop, condo and hotel room) shows th
 | "Trabajadores tranquilos" when the occupant score is under 3 | A favor |
 | "Trabajadores estresados por {cause}" from 3, the cause being the heaviest one among the workers; "Trabajadores estresados" with no cause | En contra |
 | "Vecino mal valorado" when a worse neighbor pulls the grade down | En contra |
-| "Con cochera" from 3 stars when every worker who asks for parking has a space; "Sin cochera" when one has none | A favor, En contra |
+| "Con cochera" from 3 stars while a worker or guest of the unit is parked; "Sin cochera" while one still feels a failure to park (people.md 17.3) | A favor, En contra |
 
 Noise has no line of its own: it shows in the workers' cause "ruido y suciedad".
 
@@ -1186,8 +1186,9 @@ Line format `{weekday abbr} {HH:MM}  {text}`. "Alert" marks the red kind of 8.1.
 | `news.medicalDemanded` | Los oficinistas necesitan un centro médico. |  |
 | `news.medicalFull` | Los centros médicos están llenos. Hace falta otro. |  |
 | `news.parkingCondo` | Los residentes piden cochera. |  |
-| `news.parkingOffice` | Los oficinistas piden cochera. |  |
-| `news.parkingSuite` | Los huéspedes de las suites piden cochera. |  |
+| `news.parkingOffice` | Los oficinistas no encuentran cochera. |  |
+| `news.parkingSuite` | Los huéspedes del hotel no encuentran cochera. |  |
+| `news.parkingVisitors` | Los visitantes no encuentran cochera. |  |
 | `news.partyHallEmpty` | El salón de fiestas no cobró nada: vinieron menos de 25 invitados. |  |
 | `news.restaurantLoss` | Un restaurante tuvo pérdidas: vinieron menos de 25 clientes. |  |
 | `news.starBlockedRecycling` | La torre no subió de estrellas: hace falta un centro de reciclaje cada 2.500 personas. | yes |

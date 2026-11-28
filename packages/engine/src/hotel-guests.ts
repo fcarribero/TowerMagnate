@@ -67,10 +67,9 @@ import {
   NO_TRIP,
   NOTHING_DUE,
   removePerson,
-  rollParkingHolder,
   slotOfPerson,
 } from './people';
-import { assignParking } from './parking';
+import { parkedPlace, parkOnArrival, unpark } from './parking';
 import { chooseVenue, hasVenueCandidate, isVenueOpen, venueHasRoom } from './resident-routine';
 import { chance, nextInt } from './rng';
 import type { ScheduledHook } from './scheduler';
@@ -204,11 +203,10 @@ function standAt(state: TowerState, slot: number, place: Place): void {
   state.people.column[slot] = place.column;
 }
 
-/** People spec 3: a guest with a parking space never takes the subway. Neither does the VIP (spec 9). */
+/** People spec 3: the VIP never takes the subway (spec 9). */
 function drawGuestEntrance(state: TowerState, personId: number): CustomerEntrance {
-  const hasSpace = (state.parking.spaces[personId] ?? 0) > 0;
   const vip = isVip(state.people, slotOfPerson(state.people, personId));
-  return drawEntrance(state, hasSpace || vip ? null : subwayStation(state));
+  return drawEntrance(state, vip ? null : subwayStation(state));
 }
 
 /** The whole party appears at one entrance and walks to the room (people spec 8.1). */
@@ -217,8 +215,7 @@ function sendParty(context: StepContext, room: RoomUnit): void {
   const entrance = drawEntrance(state, subwayStation(state));
   if (!entranceDoor(state, entrance)) return;
   for (let index = 0; index < HOTEL_PARTY_SIZE[room.type]; index++) {
-    const personId = sendGuest(context, room, 'hotelGuest', entrance);
-    if (index === 0 && room.type === 'suite') rollParkingHolder(state, personId, 'suite');
+    sendGuest(context, room, 'hotelGuest', entrance);
   }
 }
 
@@ -357,17 +354,6 @@ function drawCheckInOutings(state: TowerState, room: RoomUnit): void {
   }
 }
 
-function partyHoldsParking(state: TowerState, room: RoomUnit): boolean {
-  return guestsOfRoom(state.people, unitNumber(room.id)).some((personId) =>
-    Object.hasOwn(state.parking.spaces, personId),
-  );
-}
-
-/** People spec 17.2: a suite holder gets a space at check-in, not only at the 06:00 pass. */
-function assignSuiteParking(context: StepContext, room: RoomUnit): void {
-  if (room.type === 'suite' && partyHoldsParking(context.state, room)) assignParking(context);
-}
-
 /** Check-in happens when the first guest of the party reaches the room (economy 5.2). */
 function arriveAtRoom(context: StepContext, slot: number, arrivedAt: RoomUnit): void {
   const { state } = context;
@@ -380,7 +366,6 @@ function arriveAtRoom(context: StepContext, slot: number, arrivedAt: RoomUnit): 
     }
     fileArrivalTrips(state, arrivedAt);
     drawCheckInOutings(state, arrivedAt);
-    assignSuiteParking(context, arrivedAt);
   }
   const room = state.units[arrivedAt.id] as RoomUnit;
   if (room.hotel.stayEndStep === null) {
@@ -400,13 +385,7 @@ interface Guest {
   routine: GuestRoutine;
 }
 
-function travel(
-  guest: Guest,
-  phase: GuestPhase,
-  from: Place,
-  to: Place,
-  outTo?: number,
-): boolean {
+function travel(guest: Guest, phase: GuestPhase, from: Place, to: Place, outTo?: number): boolean {
   const { state, slot, routine } = guest;
   standAt(state, slot, from);
   save(state, slot, { ...routine, phase }, NOTHING_DUE);
@@ -420,8 +399,21 @@ function travelFrom(guest: Guest, phase: GuestPhase, entrance: CustomerEntrance)
   return start !== null && travel(guest, phase, start, unitPlace(guest.room));
 }
 
-/** Walks in from the entrance to the room; with no route from the subway, from the street at once. */
+/** A guest with a vehicle and a free space gets out of the car and walks to the room (people spec 17.2). */
+function driveIn(guest: Guest, phase: GuestPhase): boolean {
+  const car = parkOnArrival(guest.context, guest.slot);
+  if (!car) return false;
+  if (travel(guest, phase, car, unitPlace(guest.room))) return true;
+  unpark(guest.state, guest.state.people.id[guest.slot] as number);
+  return false;
+}
+
+/**
+ * Walks in from the entrance to the room, or from the car for a guest who drives in; with no
+ * route from the subway, from the street at once.
+ */
 function walkIn(guest: Guest, phase: GuestPhase, entrance: CustomerEntrance): boolean {
+  if (driveIn(guest, phase)) return true;
   if (travelFrom(guest, phase, entrance)) return true;
   return entrance.kind === 'subway' && travelFrom(guest, phase, streetEntrance(guest.state));
 }
@@ -436,9 +428,14 @@ function travelTo(
   return door !== null && travel(guest, phase, from, door, entranceStreetColumn(entrance));
 }
 
-/** Walks out to a drawn entrance; with no route to the subway, to the street at once. */
+/**
+ * Walks out to the guest's parked vehicle, or to a drawn entrance; with no route to the subway,
+ * to the street at once.
+ */
 function walkOut(guest: Guest, phase: GuestPhase, from: Place): boolean {
   const { state } = guest;
+  const car = parkedPlace(state, guest.slot);
+  if (car && travel(guest, phase, from, car)) return true;
   const entrance = drawGuestEntrance(state, state.people.id[guest.slot] as number);
   if (travelTo(guest, phase, from, entrance)) return true;
   return entrance.kind === 'subway' && travelTo(guest, phase, from, streetEntrance(state));
@@ -486,6 +483,7 @@ function startReturn(guest: Guest): void {
 }
 
 function finishExit(guest: Guest): void {
+  unpark(guest.state, guest.state.people.id[guest.slot] as number);
   const returnSlot = guest.routine.slots[RETURN_SLOT];
   guest.routine.slots = withSlot(guest.routine.slots, RETURN_SLOT, NO_SLOT);
   const dueStep =

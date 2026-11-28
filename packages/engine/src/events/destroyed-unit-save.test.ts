@@ -61,7 +61,6 @@ function damagedTower(): DamagedTower {
   if (!hotel) throw new Error('room has no hotel state');
   Object.assign(hotel, { state: 'occupied', checkInStep: NOON - 60, stayEndStep: NOON + 9000 });
   state.parking.spaces[firstPersonOf(state, spared)] = parseUnitNumber(space) as number;
-  state.parking.spaces[firstPersonOf(state, office)] = 0;
   return { state, hit: { office, condo, room, space }, spared };
 }
 
@@ -98,7 +97,7 @@ describe.each([
     expectNoReferenceTo(tower.state, Object.values(tower.hit));
     expect(tower.state.units[tower.spared]).toBeDefined();
     expect(tower.state.unitLedger[tower.spared]).toEqual([NOON - 200, 30]);
-    expect(Object.values(tower.state.parking.spaces)).toEqual([0]);
+    expect(tower.state.parking.spaces).toEqual({});
   });
 
   it('saves and loads to the same state hash', () => {

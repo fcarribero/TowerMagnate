@@ -84,9 +84,10 @@ These are the failure notices of people.md 16 and 17. They used the `notice.*` p
 |---|---|---|---|---|---|
 | `news.medicalDemanded` | Los oficinistas necesitan un centro médico. | A medical visit fails because the tower has no medical center or no drawn center has a route (people.md 16). | | | tower, 1 per day |
 | `news.medicalFull` | Los centros médicos están llenos. Hace falta otro. | A medical visit fails because every candidate center already has 100 visits that day, or the center is full on arrival (people.md 16). This is the medical full notice. | | | tower, 1 per day |
-| `news.parkingOffice` | Los oficinistas piden cochera. | The parking pass leaves an office holder without a space (people.md 17.2). | | | tower, 1 per day |
-| `news.parkingCondo` | Los residentes piden cochera. | The parking pass leaves a condo holder without a space (people.md 17.2). | | | tower, 1 per day |
-| `news.parkingSuite` | Los huéspedes de las suites piden cochera. | The parking pass, at 06:00 or at a suite check-in, leaves a suite holder without a space (people.md 17.2). This is the no parking notice. | | | tower, 1 per day |
+| `news.parkingOffice` | Los oficinistas no encuentran cochera. | An office worker drives in and every connected space is taken (people.md 17.2). | | | tower, 1 per day |
+| `news.parkingCondo` | Los residentes piden cochera. | No longer sent: residents do not own vehicles (people.md 17.1). Kept so older saved notices still read. | | | tower, 1 per day |
+| `news.parkingSuite` | Los huéspedes del hotel no encuentran cochera. | A hotel guest drives in and every connected space is taken (people.md 17.2). | | | tower, 1 per day |
+| `news.parkingVisitors` | Los visitantes no encuentran cochera. | A customer, audience member or party guest drives in and every connected space is taken (people.md 17.2). | | | tower, 1 per day |
 | `news.garbageNoCleaning` | Hay basura en los locales y no hay cuarto de limpieza para sacarla. | A venue crew leaves its garbage pile at closing and the tower has no cleaning room (service-units.md). | | | tower, 1 per day |
 
 These notices are not alerts. The alert comes at the star check, when the failure blocks a promotion (`news.starBlockedMedical`, `news.starBlockedParking`).
@@ -240,7 +241,7 @@ MSG-05. Notices with scope "unit" set `unitId` to the unit the notice is about. 
 
 MSG-06. A notice is dropped when a notice with the same key and the same scope value was emitted less than 360 steps (60 game minutes) before it. A dropped notice is not stored in Avisos and does not change the effect behind it.
 
-MSG-07. `news.medicalDemanded`, `news.medicalFull`, `news.parkingOffice`, `news.parkingCondo` and `news.parkingSuite` are shown at most once per game day each, counted from 00:00.
+MSG-07. `news.medicalDemanded`, `news.medicalFull`, `news.parkingOffice`, `news.parkingCondo`, `news.parkingSuite` and `news.parkingVisitors` are shown at most once per game day each, counted from 00:00.
 
 MSG-08. `news.shopLeftNoCustomers` is shown when a shop leaves early (economy 4.3), and `news.shopLeftEvaluation` or `news.officeLeft` when a lease ends with a poor evaluation (economy 4.2). A renewal or a demolition shows nothing.
 

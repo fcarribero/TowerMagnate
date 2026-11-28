@@ -33,6 +33,7 @@ export const STRESS_CAUSES = [
   'noise',
   'dirt',
   'calm',
+  'parking',
 ] as const;
 
 export type StressCause = (typeof STRESS_CAUSES)[number];
@@ -48,6 +49,7 @@ export const STRESS_CAUSE_FIELDS = {
   noise: 'causeNoise',
   dirt: 'causeDirt',
   calm: 'causeCalm',
+  parking: 'causeParking',
 } as const satisfies Record<StressCause, string>;
 
 export type StressCauseField = (typeof STRESS_CAUSE_FIELDS)[StressCause];

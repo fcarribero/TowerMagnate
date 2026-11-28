@@ -215,10 +215,12 @@ function playtest(tower: PlaytestTower, steps = PLAYTEST_STEPS) {
   return { ...result, log };
 }
 
-function noticesByDay(events: readonly { type: string; step?: number }[]): number[] {
+/** Medical notices per day; the workers who drive in and find no parking get notices of their own. */
+function noticesByDay(events: readonly { type: string; step?: number; key?: string }[]): number[] {
   const counts: number[] = [];
   for (const event of events) {
     if (event.type !== 'news' || event.step === undefined) continue;
+    if (!event.key?.startsWith('news.medical')) continue;
     const day = Math.floor(event.step / STEPS_PER_DAY);
     counts[day] = (counts[day] ?? 0) + 1;
   }

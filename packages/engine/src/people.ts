@@ -1,6 +1,5 @@
 import {
   MAX_FOLLOWED_PEOPLE,
-  PARKING_HOLDER_CHANCE,
   PERSON_KINDS,
   STRESS_CAUSE_FIELDS,
   UNIT_CATALOG,
@@ -21,7 +20,7 @@ import { childNameSeed, rollCondoHousehold } from './children';
 import { startingEnergy } from './energy';
 import { leaveQueues } from './elevator-queues';
 import { stressBand, type StressBand } from './person-stress';
-import { chance, nextInt, nextUint32 } from './rng';
+import { nextInt, nextUint32 } from './rng';
 import type { SimulationSystem, StepContext } from './step';
 
 const COURIER_KIND = PERSON_KINDS.indexOf('courier');
@@ -209,15 +208,6 @@ export function addPerson(state: TowerState, person: NewPerson): number {
   return id;
 }
 
-/** Rolls once whether the first person of a new tenant, owner or guest party wants a car (people spec 17.1). */
-export function rollParkingHolder(
-  state: TowerState,
-  personId: number,
-  holder: keyof typeof PARKING_HOLDER_CHANCE,
-): void {
-  if (chance(state.rng, PARKING_HOLDER_CHANCE[holder])) state.parking.spaces[personId] = 0;
-}
-
 /**
  * The kind and number of people a unit of this type holds, or null if it holds none. For a condo
  * the count is the most it can hold; a condo's real household is rolled by `rollCondoHousehold`.
@@ -255,7 +245,6 @@ export function addPeopleForUnit(state: TowerState, unitId: UnitId): EntityId[] 
     const column = unit.x + nextInt(state.rng, 0, width - 1);
     const id = addPerson(state, { kind: people.kind, homeUnit, level: unit.level, column });
     created.push(personEntityId(id));
-    if (index === 0 && unit.type === 'office') rollParkingHolder(state, id, 'office');
   }
   return created;
 }

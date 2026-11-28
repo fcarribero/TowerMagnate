@@ -73,7 +73,7 @@ Design call on one step per check: the player sees each "¡N estrellas!" dialog 
 ### 4.3 Effects of a promotion
 
 - Units unlocked at the new rating can be built from that step (construction 4). The `starsChanged` dialog opens (ui.md 9.2) and `news.starsUp` is shown.
-- Rules keyed to the rating use the new value from that step: medical visits start with the next 00:00 daily plan, the first parking pass is the next 06:00 (people.md 17.2), VIP visits and events follow TM-15, and lobby upkeep uses the rating at the Monday charge (economy E-44).
+- Rules keyed to the rating use the new value from that step: medical visits start with the next 00:00 daily plan, people with a vehicle start parking from the next arrival (people.md 17.2), VIP visits and events follow TM-15, and lobby upkeep uses the rating at the Monday charge (economy E-44).
 - The check window of section 6 starts again from this check.
 
 ### 4.4 No downgrades

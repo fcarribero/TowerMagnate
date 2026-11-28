@@ -106,7 +106,11 @@ const BURDENS: readonly BurdenCause[] = [
   'walk',
   'noise',
   'dirt',
+  'parking',
 ];
+
+/** Causes that can please a person by their absence; most people never drive, so parking is not one. */
+type LightCause = Exclude<BurdenCause, 'parking'>;
 
 const UNHAPPY_KEYS: Readonly<Record<BurdenCause, StringKey>> = {
   wait: 'window.person.unhappy.wait',
@@ -117,9 +121,10 @@ const UNHAPPY_KEYS: Readonly<Record<BurdenCause, StringKey>> = {
   walk: 'window.person.unhappy.walk',
   noise: 'window.person.unhappy.noise',
   dirt: 'window.person.unhappy.dirt',
+  parking: 'window.person.unhappy.parking',
 };
 
-const HAPPY_KEYS: Readonly<Record<BurdenCause, StringKey>> = {
+const HAPPY_KEYS: Readonly<Record<LightCause, StringKey>> = {
   wait: 'window.person.happy.wait',
   ride: 'window.person.happy.ride',
   stairs: 'window.person.happy.stairs',
@@ -159,7 +164,8 @@ export function stressReasons(causes: Readonly<Record<StressCause, number>>): St
     .slice(0, MOST_REASONS)
     .map((cause) => t(UNHAPPY_KEYS[cause]));
   const calm = causes.calm >= 1 ? [t('window.person.happy.calm')] : [];
-  const light = BURDENS.filter((cause) => causes[cause] < total * HAPPY_SHARE || causes[cause] < 1)
+  const light = BURDENS.filter((cause): cause is LightCause => cause !== 'parking')
+    .filter((cause) => causes[cause] < total * HAPPY_SHARE || causes[cause] < 1)
     .sort((a, b) => causes[a] - causes[b])
     .map((cause) => t(HAPPY_KEYS[cause]));
   return { unhappy, happy: [...calm, ...light].slice(0, MOST_REASONS) };

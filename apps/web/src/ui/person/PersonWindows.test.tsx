@@ -84,6 +84,7 @@ function found(id: string, patch: Partial<Found> = {}): Found {
       noise: 2,
       dirt: 0,
       calm: 0,
+      parking: 0,
     },
     homeUnitId: 'u1',
     ...patch,

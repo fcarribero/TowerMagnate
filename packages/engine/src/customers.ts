@@ -26,6 +26,7 @@ import {
   streetEntrance,
   subwayStation,
 } from './outside-entrances';
+import { parkedPlace, parkOnArrival, unpark } from './parking';
 import { addPerson, createPeopleSystem, NOTHING_DUE, removePerson, slotOfPerson } from './people';
 import { venueStressFactor } from './person-stress';
 import { byPriceRatio, priceRatio } from './pricing';
@@ -221,7 +222,28 @@ function enterBy(
 }
 
 /**
- * A customer appears at an entrance and walks to the venue. A subway customer with no route
+ * A visitor with a vehicle and a free space appears next to the car and walks to the venue (people
+ * spec 17.2). The drawn entrance is kept for the way out, in case the car is gone by then.
+ */
+function driveIn(
+  context: StepContext,
+  slot: number,
+  unit: Unit,
+  entrance: CustomerEntrance,
+): boolean {
+  const { state } = context;
+  const car = parkOnArrival(context, slot);
+  if (!car) return false;
+  state.people.level[slot] = car.level;
+  state.people.column[slot] = car.column;
+  setPhase(state, slot, 'toVenue', entrance);
+  if (startTrek(context, slot, unitPlace(unit))) return true;
+  unpark(state, state.people.id[slot] as number);
+  return false;
+}
+
+/**
+ * A customer appears at an entrance, or next to their car, and walks to the venue. A subway customer with no route
  * switches to the street at once; with no route from the street either, they never come.
  */
 function sendCustomer(context: StepContext, unit: Unit, station: Unit | null): void {
@@ -236,6 +258,7 @@ function sendCustomer(context: StepContext, unit: Unit, station: Unit | null): v
     column: start.column,
   });
   const slot = slotOfPerson(state.people, personId);
+  if (driveIn(context, slot, unit, entrance)) return;
   if (enterBy(context, slot, unit, entrance)) return;
   if (entrance.kind === 'subway' && enterBy(context, slot, unit, streetEntrance(state))) return;
   removePerson(state, personId);
@@ -287,6 +310,15 @@ function customerVenueOf(state: TowerState, slot: number): CustomerVenue | null 
   return unit && unit.venue && isCustomerVenueType(unit.type) ? (unit as CustomerVenue) : null;
 }
 
+/** A visitor who parked walks back to the car; they leave with it when they get there. */
+function driveOut(context: StepContext, slot: number, entrance: CustomerEntrance): boolean {
+  const { state } = context;
+  const car = parkedPlace(state, slot);
+  if (!car) return false;
+  setPhase(state, slot, 'leaving', entrance);
+  return startTrek(context, slot, car);
+}
+
 function exitBy(context: StepContext, slot: number, entrance: CustomerEntrance): boolean {
   const { state } = context;
   setPhase(state, slot, 'leaving', entrance);
@@ -302,6 +334,7 @@ function leaveTower(context: StepContext, slot: number, entrance: CustomerEntran
   const { state } = context;
   const personId = state.people.id[slot] as number;
   state.people.dueStep[slot] = NOTHING_DUE;
+  if (driveOut(context, slot, entrance)) return;
   if (exitBy(context, slot, entrance)) return;
   if (entrance.kind === 'subway' && exitBy(context, slot, streetEntrance(state))) return;
   removePerson(state, personId);

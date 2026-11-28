@@ -285,6 +285,7 @@ export const sampleServerMessages: ServerMessage[] = [
         noise: 0.4,
         dirt: 0,
         calm: 0,
+        parking: 0,
       },
       homeUnitId: 'u20',
     },

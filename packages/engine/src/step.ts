@@ -24,7 +24,6 @@ import { constructionEndHook, createConstructionSystem } from './construction';
 import { createMaidSystem, maidArrivalHook } from './housekeeping';
 import { createPoliceSystem, policeRosterHook } from './police';
 import { createLeaseSystem } from './leases';
-import { parkingAssignmentHook } from './parking';
 import { balanceNegativeNews } from './news';
 import { recordNotices } from './notices';
 import { cloneState } from './state';
@@ -293,7 +292,6 @@ export const namedTowerSystems: readonly { name: string; system: SimulationSyste
       filmNewsHook,
       officeRoutine.planHook,
       venueStaff.planHook,
-      parkingAssignmentHook,
       residentRoutine.planHook,
       hotelGuests.planHook,
       hotelGuests.nightHook,

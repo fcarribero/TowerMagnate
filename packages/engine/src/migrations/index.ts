@@ -118,7 +118,17 @@ const MIGRATIONS: readonly Migration[] = [
   addParkingSpaceLooks,
   addObradorLooks,
   dropPurchaseRecords,
+  dropParkingHolders,
 ];
+
+/**
+ * Version 49 parks cars only while their driver is in the tower. The holders of older saves held a
+ * space for good, so they are dropped and those people walk out by the street.
+ */
+function dropParkingHolders(raw: Record<string, unknown>): Record<string, unknown> {
+  const parking = isRecord(raw.parking) ? raw.parking : {};
+  return { ...raw, parking: { ...parking, spaces: {} }, schemaVersion: 49 };
+}
 
 /**
  * Version 48 drops the floor and sky lobby purchase records. They only served demolition refunds,

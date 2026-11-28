@@ -627,7 +627,10 @@ export const CINEMA_CHANGE_FILM_REPEAT_DAYS = 7;
 export const MEDICAL_VISIT_CHANCE = 0.1;
 export const MEDICAL_VISIT_MINUTES = 60;
 export const MEDICAL_CENTER_DAILY_VISITS = 100;
-export const PARKING_HOLDER_CHANCE = { office: 0.15, condo: 0.25, suite: 0.5 } as const;
+/** Chance that an office worker, hotel guest or outside visitor owns a vehicle, fixed for life. */
+export const VEHICLE_CHANCE = 0.05;
+/** Stress steps added to the trip in of a person whose vehicle finds every space taken. */
+export const STRESS_NO_PARKING = 180;
 
 /** Events spec section 15. One game hour. */
 export const DECISION_DEADLINE_STEPS = 360;

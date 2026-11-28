@@ -108,7 +108,8 @@ describe('fair price', () => {
 });
 
 describe('parking a unit asks for', () => {
-  function withHolder(space: number, stars: StarRating) {
+  /** An office worker who is parked (`space` above 0) or who lately found no space (`space` 0). */
+  function withDriver(space: number, stars: StarRating) {
     const { state, office } = officeTower();
     state.stars = stars;
     fileTrips(state, office, 0);
@@ -118,24 +119,25 @@ describe('parking a unit asks for', () => {
       level: 2,
       column: 60,
     });
-    state.parking.spaces[id] = space;
+    if (space > 0) state.parking.spaces[id] = space;
+    else state.people.causeParking[state.people.id.indexOf(id)] = 180;
     return { state, unit: state.units[office]! };
   }
 
-  it('is missing when a holder of the unit has no space from 3 stars, and takes 10% off the fair price', () => {
-    const { state, unit } = withHolder(0, 3);
+  it('is missing while a worker of the unit feels a failure to park, and takes 10% off the fair price', () => {
+    const { state, unit } = withDriver(0, 3);
     expect(parkingByUnit(state).get(unitNumber(unit.id))).toBe('missing');
     expect(computeAppraisal(state, unit)).toBe(13_000 + 800 - 1_000);
   });
 
-  it('is had when every holder of the unit has a space, with no change to the fair price', () => {
-    const { state, unit } = withHolder(7, 3);
+  it('is had while a worker of the unit is parked, with no change to the fair price', () => {
+    const { state, unit } = withDriver(7, 3);
     expect(parkingByUnit(state).get(unitNumber(unit.id))).toBe('has');
     expect(computeAppraisal(state, unit)).toBe(13_800);
   });
 
-  it('is asked by no unit under 3 stars or with no holder', () => {
-    expect(parkingByUnit(withHolder(0, 2).state).size).toBe(0);
+  it('is asked by no unit under 3 stars or with no driver', () => {
+    expect(parkingByUnit(withDriver(0, 2).state).size).toBe(0);
     const { state, office } = officeTower();
     state.stars = 3;
     expect(parkingByUnit(state).has(unitNumber(office))).toBe(false);

@@ -21,6 +21,7 @@ import {
 } from '@tower-magnate/shared';
 import { isWeekendDay, STEPS_PER_MINUTE } from './calendar';
 import { STEPS_PER_DAY } from './clock';
+import { parkedPlace, parkOnArrival, unpark } from './parking';
 import { createPeopleSystem, NO_TRIP, NOTHING_DUE } from './people';
 import { chance, nextInt } from './rng';
 import { mainLobbyEnds, streetColumn, streetPlace } from './street';
@@ -146,8 +147,10 @@ function minuteStep(dayStart: number, minute: number): number {
   return dayStart + minute * STEPS_PER_MINUTE;
 }
 
-/** Marks the worker as having nothing to do until the next daily plan. */
-function stayOutside(pool: PersonPool, slot: number): void {
+/** Marks the worker as having nothing to do until the next daily plan; any vehicle of theirs leaves too. */
+function stayOutside(state: TowerState, slot: number): void {
+  const pool = state.people;
+  unpark(state, pool.id[slot] as number);
   pool.trip[slot] = NO_TRIP;
   pool.dueStep[slot] = NOTHING_DUE;
 }
@@ -163,7 +166,7 @@ function drawPlans(context: StepContext, occurrence: HookOccurrence): void {
   for (let slot = 0; slot < pool.id.length; slot++) {
     if (!isOfficeWorker(pool, slot)) continue;
     if (isOnTrek(pool, slot)) cancelTrek(context, slot);
-    stayOutside(pool, slot);
+    stayOutside(state, slot);
     if (!worksToday) continue;
     const arrivalMinute = drawMinuteFromWindow(state.rng, OFFICE_WORKER_ARRIVAL);
     const lunchMinute = drawMinuteFromWindow(state.rng, OFFICE_WORKER_LUNCH_DEPARTURE);
@@ -273,7 +276,8 @@ function openFastFoods(state: TowerState, minuteOfDay: number): Unit[] {
   return unitsOfType(state, 'fast-food').filter(
     (unit) =>
       isFastFoodOpen(unit, minuteOfDay) &&
-      (eating.get(unitNumber(unit.id)) ?? 0) < FAST_FOOD_CAPACITY && isVenueStaffed(state, unit),
+      (eating.get(unitNumber(unit.id)) ?? 0) < FAST_FOOD_CAPACITY &&
+      isVenueStaffed(state, unit),
   );
 }
 
@@ -370,6 +374,7 @@ function countFailedSearch(worker: Worker): void {
 function giveUpArrival(worker: Worker): void {
   const { state, slot } = worker;
   if (worker.treks && hasPendingTrip(state.people, slot)) recordTrip(state, slot);
+  unpark(state, state.people.id[slot] as number);
   worker.routine.phase = 'givingUpArrival';
   save(worker, leaveStep(worker));
 }
@@ -384,8 +389,27 @@ function retryArrival(worker: Worker): void {
   }
 }
 
+/**
+ * A worker with a vehicle and a free space gets out of the car and walks to the desk from there
+ * (people spec 17.2). False when they did not come by car: no vehicle, no free space or no route.
+ */
+function arriveByCar(worker: Worker, routes: RoutePlanner): boolean {
+  const { state, slot } = worker;
+  const car = parkOnArrival(worker.context, slot);
+  if (!car) return false;
+  const steps = routes(state, car, worker.desk, worker.context);
+  if (steps !== null && state.step + steps > leaveStep(worker)) {
+    giveUpArrival(worker);
+    return true;
+  }
+  if (steps !== null && beginTravel(worker, 'walkingIn', car, worker.desk, steps)) return true;
+  unpark(state, state.people.id[slot] as number);
+  return false;
+}
+
 function startArrival(worker: Worker, routes: RoutePlanner): void {
   const { state, routine } = worker;
+  if (arriveByCar(worker, routes)) return;
   routine.entranceOnRight = chance(state.rng, 0.5);
   const entrance = entrancePlace(state, routine.entranceOnRight);
   const steps = entrance ? routes(state, entrance, worker.desk, worker.context) : null;
@@ -451,6 +475,9 @@ function startLeaving(worker: Worker, routes: RoutePlanner, from: Place = worker
     routine.medical = false;
     if (startMedicalVisit(worker, routes)) return;
   }
+  const car = parkedPlace(state, worker.slot);
+  const carSteps = car ? routes(state, from, car, worker.context) : null;
+  if (car && carSteps !== null && beginTravel(worker, 'leaving', from, car, carSteps)) return;
   for (const onRight of [routine.entranceOnRight, !routine.entranceOnRight]) {
     const exit = entrancePlace(state, onRight);
     const steps = exit ? routes(state, from, exit, worker.context) : null;
@@ -631,7 +658,7 @@ function advance(worker: Worker, routes: RoutePlanner): void {
       break;
     case 'givingUpArrival':
     case 'leaving':
-      stayOutside(worker.state.people, worker.slot);
+      stayOutside(worker.state, worker.slot);
       break;
     case 'atOffice':
       atOfficeDue(worker, routes);
@@ -669,7 +696,7 @@ function runWorker(context: StepContext, slot: number, routes: RoutePlanner, tre
   while (pool.dueStep[slot] === state.step) {
     const routine = routineAt(pool, slot);
     if (!routine) {
-      stayOutside(pool, slot);
+      stayOutside(state, slot);
       return;
     }
     advance({ context, state, treks, slot, routine, desk, dayStart }, routes);

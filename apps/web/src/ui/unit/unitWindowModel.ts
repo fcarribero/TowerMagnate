@@ -765,6 +765,7 @@ const CAUSE_KEYS: Readonly<Record<Exclude<WorkerCause, 'calm' | 'walk'>, StringK
   noRoute: 'window.unit.reason.cause.noRoute',
   noise: 'window.unit.reason.cause.noise',
   dirt: 'window.unit.reason.cause.dirt',
+  parking: 'window.unit.reason.cause.parking',
 };
 
 export interface EvaluationReasons {

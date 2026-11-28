@@ -1,31 +1,38 @@
 import {
   PERSON_KINDS,
   UNIT_CATALOG,
+  VEHICLE_CHANCE,
+  type Level,
+  type NewsId,
   type ParkingState,
+  type PersonPool,
   type TowerState,
   type Unit,
-  type NewsId,
 } from '@tower-magnate/shared';
 import { STEPS_PER_DAY } from './clock';
-import { slotOfPerson } from './people';
-import type { ScheduledHook } from './scheduler';
-import type { StepContext } from './step';
-import { reseedLook, unitNumber } from './units';
 import { emitNews } from './news';
+import type { StepContext } from './step';
+import { writableUnit } from './step-copy';
+import { addParkingFailure } from './trip-ledger';
+import { reseedLook, unitNumber } from './units';
 
-type Holder = 'office' | 'condo' | 'suite';
+/** A spot a person stands on: a level and a column. */
+export interface ParkingPlace {
+  level: Level;
+  column: number;
+}
 
-const NEWS_KEY: Record<Holder, NewsId> = {
-  office: 'news.parkingOffice',
-  condo: 'news.parkingCondo',
-  suite: 'news.parkingSuite',
-};
+const OFFICE_WORKER_KIND = PERSON_KINDS.indexOf('officeWorker');
+const HOTEL_GUEST_KIND = PERSON_KINDS.indexOf('hotelGuest');
 
-const HOLDER_BY_KIND: Record<number, Holder | undefined> = {
-  [PERSON_KINDS.indexOf('officeWorker')]: 'office',
-  [PERSON_KINDS.indexOf('resident')]: 'condo',
-  [PERSON_KINDS.indexOf('hotelGuest')]: 'suite',
-};
+/** People who can own a vehicle (people spec 17.1). Residents, staff and the VIP never do. */
+const VEHICLE_KINDS: readonly number[] = [
+  OFFICE_WORKER_KIND,
+  HOTEL_GUEST_KIND,
+  PERSON_KINDS.indexOf('customer'),
+  PERSON_KINDS.indexOf('audience'),
+  PERSON_KINDS.indexOf('partyGuest'),
+];
 
 export function touches(a: Unit, b: Unit): boolean {
   return (
@@ -56,7 +63,7 @@ export function connectedRamps(state: TowerState): Unit[] {
 
 /**
  * Spaces that touch a connected ramp on their level, directly or through a chain of spaces
- * (C-48). Only these can be assigned.
+ * (C-48). Only these can be parked in.
  */
 export function connectedSpaces(state: TowerState): Unit[] {
   const units = Object.values(state.units);
@@ -73,6 +80,41 @@ export function connectedSpaces(state: TowerState): Unit[] {
   return [...reached].sort((a, b) => unitNumber(a.id) - unitNumber(b.id));
 }
 
+/**
+ * Whether the person owns a vehicle. It is drawn once, from the person's name seed, so it stays
+ * the same for as long as the person exists (people spec 17.1).
+ */
+export function hasVehicle(pool: PersonPool, slot: number): boolean {
+  if (!VEHICLE_KINDS.includes(pool.kind[slot] as number)) return false;
+  // Mixed so the draw does not follow the name the same seed picks.
+  let mixed = Math.imul((pool.nameSeed[slot] ?? 0) ^ 0x9e3779b9, 0x85ebca6b);
+  mixed ^= mixed >>> 13;
+  mixed = Math.imul(mixed, 0xc2b2ae35);
+  mixed ^= mixed >>> 16;
+  return (mixed >>> 0) / 2 ** 32 < VEHICLE_CHANCE;
+}
+
+/** Where a car stops in a space and its driver gets in or out (routing 1). */
+export function spacePlace(space: Pick<Unit, 'level' | 'x'>): ParkingPlace {
+  return { level: space.level, column: space.x + 2 };
+}
+
+/** The spot next to the person's parked vehicle, or null when they have none in the tower. */
+export function parkedPlace(state: TowerState, slot: number): ParkingPlace | null {
+  const space = state.parking.spaces[state.people.id[slot] as number];
+  if (space === undefined) return null;
+  const unitId = `u${space}`;
+  const unit = Object.hasOwn(state.units, unitId) ? state.units[unitId] : undefined;
+  return unit?.type === 'parking-space' ? spacePlace(unit) : null;
+}
+
+/** The person's vehicle leaves the tower and their space is free again. */
+export function unpark(state: TowerState, personId: number): void {
+  if (Object.hasOwn(state.parking.spaces, personId)) {
+    Reflect.deleteProperty(state.parking.spaces, personId);
+  }
+}
+
 function noticesToday(state: TowerState): ParkingState {
   const day = Math.floor(state.step / STEPS_PER_DAY);
   if (state.parking.noticeDay !== day)
@@ -80,70 +122,52 @@ function noticesToday(state: TowerState): ParkingState {
   return state.parking;
 }
 
-function holderKind(state: TowerState, personId: number): Holder | undefined {
-  const slot = slotOfPerson(state.people, personId);
-  return slot < 0 ? undefined : HOLDER_BY_KIND[state.people.kind[slot] as number];
+function failureNews(pool: PersonPool, slot: number): NewsId {
+  const kind = pool.kind[slot];
+  if (kind === OFFICE_WORKER_KIND) return 'news.parkingOffice';
+  if (kind === HOTEL_GUEST_KIND) return 'news.parkingSuite';
+  return 'news.parkingVisitors';
 }
 
-/** Who holds each parking space, by unit number. */
-function holderBySpace(state: TowerState): Map<number, number> {
-  const holders = new Map<number, number>();
-  for (const [holder, space] of Object.entries(state.parking.spaces)) {
-    if (space > 0) holders.set(space, Number(holder));
-  }
-  return holders;
+/** Every space taken: the trip in weighs more, the star check sees a failure and the news says so once a day. */
+function failToPark(context: StepContext, slot: number): void {
+  const { state } = context;
+  addParkingFailure(state.people, slot);
+  state.lastParkingFailureStep = state.step;
+  const key = failureNews(state.people, slot);
+  const today = noticesToday(state);
+  if (today.noticed.includes(key)) return;
+  today.noticed.push(key);
+  context.events.push(...emitNews(state, key));
 }
 
 /**
- * People spec 17.2: holders keep a valid space, the others take the free valid space with the
- * lowest unit id in increasing person id, and each holder left without one is a parking failure.
+ * People spec 17.2: a person with a vehicle who comes in from outside parks in the free connected
+ * space with the lowest unit id and gets out next to it, at the returned spot. With every space
+ * taken it is a parking failure and null is returned: they come in like anyone else. Below 3
+ * stars nobody drives in.
  */
-export function assignParking(context: StepContext): void {
+export function parkOnArrival(context: StepContext, slot: number): ParkingPlace | null {
   const { state } = context;
-  if (state.stars < 3) return;
-  const before = holderBySpace(state);
-  const valid = new Set(connectedSpaces(state).map((space) => unitNumber(space.id)));
-  const taken = new Set<number>();
-  const holders = Object.keys(state.parking.spaces)
-    .map(Number)
-    .sort((a, b) => a - b);
-  for (const id of holders) {
-    const space = state.parking.spaces[id] as number;
-    if (valid.has(space) && !taken.has(space)) taken.add(space);
-    else state.parking.spaces[id] = 0;
+  const pool = state.people;
+  if (state.stars < 3 || !hasVehicle(pool, slot)) return null;
+  const already = parkedPlace(state, slot);
+  if (already) return already;
+  const taken = new Set(Object.values(state.parking.spaces));
+  const space = connectedSpaces(state).find((unit) => !taken.has(unitNumber(unit.id)));
+  if (!space) {
+    failToPark(context, slot);
+    return null;
   }
-  const free = [...valid].filter((space) => !taken.has(space)).sort((a, b) => a - b);
-  const failed = new Set<Holder>();
-  for (const id of holders) {
-    if (state.parking.spaces[id] !== 0) continue;
-    const space = free.shift();
-    if (space === undefined) failed.add(holderKind(state, id) ?? 'office');
-    else state.parking.spaces[id] = space;
-  }
-  // A space taken by someone new gets a new seed, and with it another vehicle.
-  for (const [space, holder] of holderBySpace(state)) {
-    const unit = state.units[`u${space}`];
-    if (unit && before.get(space) !== holder) reseedLook(unit, state.step);
-  }
-  if (failed.size > 0) state.lastParkingFailureStep = state.step;
-  const today = noticesToday(state);
-  for (const holder of failed) {
-    const key = NEWS_KEY[holder];
-    if (today.noticed.includes(key)) continue;
-    today.noticed.push(key);
-    context.events.push(...emitNews(state, key));
-  }
+  state.parking.spaces[pool.id[slot] as number] = unitNumber(space.id);
+  // Each car that parks is another vehicle.
+  reseedLook(writableUnit(state, space), state.step);
+  return spacePlace(space);
 }
 
-/** Holders of a space that no longer exists are left with none until the next assignment. */
+/** A space that no longer exists sends its vehicle away; the driver walks out by the street. */
 export function releaseParkingSpace(state: TowerState, space: number): void {
   for (const [holder, held] of Object.entries(state.parking.spaces)) {
-    if (held === space) state.parking.spaces[Number(holder)] = 0;
+    if (held === space) Reflect.deleteProperty(state.parking.spaces, Number(holder));
   }
 }
-
-export const parkingAssignmentHook: ScheduledHook = {
-  name: 'parking-assignment',
-  schedule: { every: 'day', hour: 6, minute: 0 },
-  run: assignParking,
-};
