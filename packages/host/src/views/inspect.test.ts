@@ -390,6 +390,22 @@ describe('inspecting a unit', () => {
     });
   });
 
+  it('shows the parking finances of all spaces together in every space', () => {
+    const state = createTower(3);
+    state.units.u7 = newUnit('u7', 'parking-space', 10, -1);
+    state.units.u9 = newUnit('u9', 'parking-space', 14, -1);
+    state.ledger.currentWeek.parking = { income: 450, expense: 0 };
+    state.ledger.previousWeek.parking = { income: 900, expense: 0 };
+
+    const first = inspectUnit(state, 'u7');
+    expect(throughTheWire(first)).toBe(true);
+    expect(first).toHaveProperty('finances');
+    expect((first as { finances: unknown }).finances).toEqual(
+      (inspectUnit(state, 'u9') as { finances: unknown }).finances,
+    );
+    expect(JSON.stringify((first as { finances: unknown }).finances)).toContain('450');
+  });
+
   it('answers a parking space with no ramp as cut off', () => {
     const { state, id } = towerWith('parking-space');
 

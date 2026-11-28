@@ -413,7 +413,7 @@ From 3 stars, an office or hotel room misses parking while one of its workers or
 
 Parking is paid by the hour. One price holds for every space in the tower: changing it in the window of any space changes it for all of them. It starts at $90 an hour (`PARKING_HOURLY_PRICE`) and the player can set any whole price from $0 (free) to $270 (`PARKING_PRICE_MAX`). There is no fair price for parking.
 
-When a vehicle leaves its space, by its driver leaving, its driver being removed or the space being destroyed, the stay is paid: every hour begun costs the price in force at that moment. The money goes to the `parking` ledger line (economy 9.1) and to the space's own week totals.
+When a vehicle leaves its space, by its driver leaving, its driver being removed or the space being destroyed, the stay is paid: every hour begun costs the price in force at that moment. The money goes to the `parking` ledger line (economy 9.1). The window of any space shows the week totals of that line, for all spaces together, not the space's own.
 
 Each day, the first time a driver comes in, they decide whether the price is worth it. The chance to pay depends on the price `p` and the person's stress score `S` (stress-evaluation 3.2):
 

@@ -16,7 +16,7 @@ import {
 } from '@tower-magnate/shared';
 import { STEPS_PER_HOUR } from './calendar';
 import { STEPS_PER_DAY } from './clock';
-import { creditMoney, recordUnitMoney } from './money';
+import { creditMoney } from './money';
 import { emitNews } from './news';
 import type { StepContext } from './step';
 import { writableUnit } from './step-copy';
@@ -124,14 +124,12 @@ export function parkedPlace(state: TowerState, slot: number): ParkingPlace | nul
 export function unpark(state: TowerState, personId: number): void {
   const { parking } = state;
   if (!Object.hasOwn(parking.spaces, personId)) return;
-  const space = parking.spaces[personId] as number;
   const since = parking.parkedAt[personId] ?? state.step;
   Reflect.deleteProperty(parking.spaces, personId);
   Reflect.deleteProperty(parking.parkedAt, personId);
   const fee = Math.ceil(Math.max(0, state.step - since) / STEPS_PER_HOUR) * parking.price;
   if (fee <= 0) return;
-  const paid = creditMoney(state, 'parking', fee);
-  recordUnitMoney(state, `u${space}`, 'parking', paid);
+  creditMoney(state, 'parking', fee);
 }
 
 /**

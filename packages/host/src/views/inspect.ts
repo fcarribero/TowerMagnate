@@ -42,6 +42,7 @@ import {
   type InspectData,
   type TowerState,
   type Unit,
+  type UnitLedger,
   type UnitType,
 } from '@tower-magnate/shared';
 
@@ -71,7 +72,7 @@ export function inspectUnit(state: TowerState, unitId: string): InspectData {
     upgrades: upgradeViews(unit),
     inside: peopleInside(state, unit),
     ...(EARNING_TYPES.has(unit.type)
-      ? { finances: weekSummary(state, unit.money ?? { currentWeek: {}, previousWeek: {} }) }
+      ? { finances: weekSummary(state, financesOf(state, unit)) }
       : {}),
   };
 }
@@ -84,6 +85,18 @@ const EARNING_TYPES: ReadonlySet<UnitType> = new Set<UnitType>([
   'party-hall',
   'parking-space',
 ]);
+
+/** A unit's own week totals; every parking space shows the totals of all spaces together. */
+function financesOf(state: TowerState, unit: Unit): UnitLedger {
+  if (unit.type === 'parking-space') {
+    const { currentWeek, previousWeek } = state.ledger;
+    return {
+      currentWeek: { parking: currentWeek.parking },
+      previousWeek: { parking: previousWeek.parking },
+    };
+  }
+  return unit.money ?? { currentWeek: {}, previousWeek: {} };
+}
 
 /** The people standing still inside the unit now, whoever they are. One pass over the pool. */
 function peopleInside(state: TowerState, unit: Unit): string[] {

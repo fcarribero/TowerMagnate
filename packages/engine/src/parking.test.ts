@@ -253,7 +253,7 @@ describe('the parking price', () => {
   });
 
   it('charges every hour begun when the vehicle leaves', () => {
-    const { state, unitIds } = basementTower([16]);
+    const { state } = basementTower([16]);
     const [id] = addDrivers(state, 1);
     parkOnArrival(context(state), slotOf(state, id as number));
     const before = state.money;
@@ -261,7 +261,6 @@ describe('the parking price', () => {
     unpark(state, id as number);
     expect(state.money - before).toBe(3 * 90);
     expect(state.ledger.currentWeek.parking.income).toBe(270);
-    expect(state.units[unitIds[2] as string]?.money?.currentWeek.parking?.income).toBe(270);
   });
 
   it('charges a driver who is removed with the vehicle parked', () => {
