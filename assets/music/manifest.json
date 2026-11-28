@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "tracks": [
+    {
+      "id": "track-01",
+      "title": "Planta baja",
+      "file": "track-01.mp3",
+      "durationSeconds": 360.05
+    },
+    {
+      "id": "track-02",
+      "title": "Hora pico",
+      "file": "track-02.mp3",
+      "durationSeconds": 310.07
+    },
+    {
+      "id": "track-03",
+      "title": "Oficina 12",
+      "file": "track-03.mp3",
+      "durationSeconds": 360.05
+    },
+    {
+      "id": "track-04",
+      "title": "Ascensor expreso",
+      "file": "track-04.mp3",
+      "durationSeconds": 360.05
+    },
+    {
+      "id": "track-05",
+      "title": "Cierre de mes",
+      "file": "track-05.mp3",
+      "durationSeconds": 360.05
+    },
+    {
+      "id": "track-06",
+      "title": "Grúa al amanecer",
+      "file": "track-06.mp3",
+      "durationSeconds": 345.05
+    },
+    {
+      "id": "track-07",
+      "title": "Inversión segura",
+      "file": "track-07.mp3",
+      "durationSeconds": 360.05
+    },
+    {
+      "id": "track-08",
+      "title": "Piso cien",
+      "file": "track-08.mp3",
+      "durationSeconds": 360.05
+    },
+    {
+      "id": "track-09",
+      "title": "Lobby jazz",
+      "file": "track-09.mp3",
+      "durationSeconds": 360.05
+    },
+    {
+      "id": "track-10",
+      "title": "Contrato firmado",
+      "file": "track-10.mp3",
+      "durationSeconds": 360.05
+    },
+    {
+      "id": "track-11",
+      "title": "Turno noche",
+      "file": "track-11.mp3",
+      "durationSeconds": 360.05
+    },
+    {
+      "id": "track-12",
+      "title": "Rascacielos",
+      "file": "track-12.mp3",
+      "durationSeconds": 360.1
+    }
+  ]
+}

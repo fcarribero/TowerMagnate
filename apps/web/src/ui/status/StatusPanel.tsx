@@ -31,7 +31,8 @@ import {
 import { statusFits } from './statusLayout';
 import './statusPanel.css';
 
-export type StatusWindowId = 'map' | 'finance' | 'followed' | 'notices' | 'stars' | 'weather';
+export type StatusWindowId =
+  'map' | 'finance' | 'followed' | 'notices' | 'music' | 'stars' | 'weather';
 
 export interface StatusPanelProps {
   store: ClientStore;
@@ -65,6 +66,7 @@ const WINDOW_BUTTONS: readonly WindowButton[] = [
   { id: 'map', label: 'ui.windowMap', icon: 'map' },
   { id: 'followed', label: 'ui.windowFollowed', icon: 'eye' },
   { id: 'notices', label: 'ui.windowNotices', icon: 'bell' },
+  { id: 'music', label: 'ui.windowMusic', icon: 'music' },
 ];
 
 interface StatusValues {

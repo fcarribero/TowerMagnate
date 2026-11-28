@@ -58,6 +58,7 @@ import { useViewportUiScale } from './uiScale';
 import { Toolbar } from './toolbar/Toolbar';
 import { DEFAULT_LOBBY_HEIGHT, DEFAULT_TOOL, type ToolId } from './toolbar/toolbarModel';
 import { TowerMapWindow } from './TowerMapWindow';
+import { MusicWindow } from './music/MusicWindow';
 import { AvisosWindow } from './notices/AvisosWindow';
 import { DecisionDialogs } from './notices/DecisionDialogs';
 import { InfoDialogs } from './notices/InfoDialogs';
@@ -126,6 +127,7 @@ export function App({
   const [starsOpen, setStarsOpen] = useState(false);
   const [weatherOpen, setWeatherOpen] = useState(false);
   const [followedOpen, setFollowedOpen] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
   const [restartStep, setRestartStep] = useState<RestartStep | null>(null);
   const [overlay, setOverlay] = useState<OverlayId>('normal');
   const [tool, setTool] = useState<ToolId>(DEFAULT_TOOL);
@@ -152,6 +154,9 @@ export function App({
     }
     if (id === 'followed') {
       setFollowedOpen((open) => !open);
+    }
+    if (id === 'music') {
+      setMusicOpen((open) => !open);
     }
   };
   const { playTrigger, director } = useSfx();
@@ -181,6 +186,7 @@ export function App({
       ['stars', starsOpen],
       ['weather', weatherOpen],
       ['followed', followedOpen],
+      ['music', musicOpen],
     ];
     for (const [id, isOpen] of flags) {
       if (isOpen) {
@@ -188,7 +194,7 @@ export function App({
       }
     }
     return open;
-  }, [mapOpen, financeOpen, avisosOpen, starsOpen, weatherOpen, followedOpen]);
+  }, [mapOpen, financeOpen, avisosOpen, starsOpen, weatherOpen, followedOpen, musicOpen]);
   const incomeFloats = useIncomeFloaters(stage, connection);
   const [pendingDemolition, setPendingDemolition] = useState<{
     confirmation: Confirmation;
@@ -515,6 +521,7 @@ export function App({
             }
             onCancel={() => setPendingDemolition(null)}
           />
+          {musicOpen && <MusicWindow onClose={() => setMusicOpen(false)} />}
           {financeOpen && (
             <FinanceWindow store={connection.store} onClose={() => setFinanceOpen(false)} />
           )}

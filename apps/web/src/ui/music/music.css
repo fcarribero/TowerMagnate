@@ -1,0 +1,143 @@
+.music-deck {
+  --music-lcd: #0b120c;
+  --music-lcd-on: #5cff7a;
+  --music-lcd-dim: #2f7a3d;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--tm-slate);
+}
+
+.music-deck__display {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-control);
+  background: var(--music-lcd);
+  box-shadow: inset calc(2 * var(--tm-px)) calc(2 * var(--tm-px)) 0 #000;
+  color: var(--music-lcd-on);
+  font-family: var(--font-mono);
+  text-shadow: 0 0 calc(3 * var(--tm-px)) rgba(92, 255, 122, 0.6);
+}
+
+.music-deck__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.music-deck__number {
+  font-size: calc(20 * var(--tm-px));
+  font-weight: 700;
+  line-height: 1;
+}
+
+.music-deck__time {
+  font-size: calc(16 * var(--tm-px));
+  line-height: 1;
+}
+
+.music-deck__total {
+  color: var(--music-lcd-dim);
+  font-size: calc(10 * var(--tm-px));
+}
+
+.music-deck__title {
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: calc(11 * var(--tm-px));
+  text-transform: uppercase;
+}
+
+.music-deck__scroll {
+  display: inline-block;
+}
+
+.music-deck__scroll.is-playing {
+  padding-left: 100%;
+  animation: music-deck-marquee 12s linear infinite;
+}
+
+@keyframes music-deck-marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-deck__scroll.is-playing {
+    padding-left: 0;
+    animation: none;
+  }
+}
+
+.music-deck__status {
+  color: var(--music-lcd-dim);
+  font-size: calc(9 * var(--tm-px));
+  text-transform: uppercase;
+}
+
+.music-deck__buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.music-deck__button {
+  display: grid;
+  flex: 1;
+  height: calc(24 * var(--tm-px));
+  place-items: center;
+  border: var(--border-control);
+  background: var(--tm-cloud);
+  box-shadow: var(--shadow-control);
+  cursor: pointer;
+}
+
+.music-deck__button svg {
+  width: calc(14 * var(--tm-px));
+  height: calc(14 * var(--tm-px));
+  fill: var(--obra-ink);
+  stroke: var(--obra-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.music-deck__button:hover:not(:disabled) {
+  background: var(--tm-white);
+}
+
+.music-deck__button.is-pressed,
+.music-deck__button:active:not(:disabled) {
+  background: var(--tm-silver);
+  box-shadow: none;
+  transform: translate(var(--size-press-offset), var(--size-press-offset));
+}
+
+.music-deck__button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.music-deck__volume {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--tm-white);
+  font: 600 calc(10 * var(--tm-px)) var(--font-text);
+  text-transform: uppercase;
+}
+
+.music-deck__volume input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--music-lcd-on);
+}
+
+.music-deck__volume span {
+  width: calc(20 * var(--tm-px));
+  font-family: var(--font-mono);
+  text-align: right;
+}

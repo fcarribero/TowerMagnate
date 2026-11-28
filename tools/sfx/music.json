@@ -1,0 +1,68 @@
+{
+  "lengthMs": 360000,
+  "loudness": -20,
+  "style": "Instrumental background music for a 1990s city building and business tycoon game. Groovy jazz-funk: Rhodes electric piano playing only chords and comping, slap-free funky bass, tight laid-back drums, a touch of 90s General MIDI synth. No piano melody, no piano runs, no piano solo, no single-note piano lines at all. The groove of bass, drums and chords carries the track. Unhurried, warm and optimistic, quiet enough to sit under game sound effects.",
+  "tracks": [
+    {
+      "id": "track-01",
+      "title": "Planta baja",
+      "prompt": "Instrumental background music for a 1990s business tycoon game. Groovy jazz-funk: Rhodes electric piano playing only chords and comping, slap-free funky bass, tight laid-back drums, a touch of 90s General MIDI synth brass stabs. No piano melody, no piano runs, no piano solo, no single-note piano lines at all. Slow relaxed tempo around 84 BPM, unhurried half-time feel, confident and optimistic, city and money vibe. The groove of bass, drums and chords carries the track. Seamless loop, starts and ends on the same chord, no intro fade, no big ending."
+    },
+    {
+      "id": "track-02",
+      "title": "Hora pico",
+      "variation": "Tempo around 88 BPM. Busy-morning energy kept soft: muted funk guitar chops on the offbeat, short synth brass stabs every few bars, steady hi-hat sixteenths. Key of D minor."
+    },
+    {
+      "id": "track-03",
+      "title": "Oficina 12",
+      "variation": "Tempo around 80 BPM. Office calm: soft vibraphone-like synth pad chords doubling the Rhodes, rimshot backbeat, round bass with long notes. Key of F major."
+    },
+    {
+      "id": "track-04",
+      "title": "Ascensor expreso",
+      "variation": "Tempo around 86 BPM. Smooth lounge glide: warm string pad swells under the Rhodes, gentle shaker, bass walking in a funky pattern. Key of A flat major."
+    },
+    {
+      "id": "track-05",
+      "title": "Cierre de mes",
+      "variation": "Tempo around 78 BPM. Late-evening bluesy groove: minor ninth chords, soft organ pad in the background, brushed snare, slow bass slides. Key of C minor."
+    },
+    {
+      "id": "track-06",
+      "title": "Grúa al amanecer",
+      "variation": "Tempo around 82 BPM. Bright early-morning feel: major seventh chords, light clavinet rhythm under the Rhodes, crisp but soft drums, airy synth pad. Key of E flat major."
+    },
+    {
+      "id": "track-07",
+      "title": "Inversión segura",
+      "variation": "Tempo around 90 BPM. Confident strut: tight funk drums with ghost notes, syncopated bass line, mellow synth brass pads holding long chords. Key of G minor."
+    },
+    {
+      "id": "track-08",
+      "title": "Piso cien",
+      "variation": "Tempo around 76 BPM. Dreamy and spacious high-rise view: wide stereo synth pads, Rhodes chords with tremolo, very soft drums with rim clicks, deep sustained bass. Key of B flat major."
+    },
+    {
+      "id": "track-09",
+      "title": "Lobby jazz",
+      "variation": "Tempo around 84 BPM. Hotel lobby lounge: soft jazz ride cymbal, upright-style funky bass, Rhodes chords with gentle chorus, faint synth flute pad holding chords. Key of F minor."
+    },
+    {
+      "id": "track-10",
+      "title": "Contrato firmado",
+      "variation": "Tempo around 88 BPM. Upbeat but relaxed: handclaps on the backbeat, wah funk guitar rhythm, warm synth brass chords swelling now and then. Key of A major."
+    },
+    {
+      "id": "track-11",
+      "title": "Turno noche",
+      "variation": "Tempo around 74 BPM. Quiet night shift: dark smooth chords, soft electronic drum machine with 90s sound, fretless-style bass, distant synth pad. Key of E minor."
+    },
+    {
+      "id": "track-12",
+      "title": "Rascacielos",
+      "variation": "Tempo around 86 BPM. Grand but easygoing: layered synth pads and synth brass chords, funky bass with octave jumps, steady laid-back drums. Key of C major."
+    }
+  ],
+  "ending": "Soft ending: the groove keeps going and fades out gently in the last bars, no big final hit."
+}

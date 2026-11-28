@@ -169,7 +169,7 @@ export async function normalizeAndEncode(
   return { gain, result };
 }
 
-function runFfmpeg(binary: string, args: string[]): Promise<string> {
+export function runFfmpeg(binary: string, args: string[]): Promise<string> {
   return new Promise((resolve, reject) => {
     const child = spawn(binary, args, { stdio: ['ignore', 'ignore', 'pipe'] });
     let stderr = '';
