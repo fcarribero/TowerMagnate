@@ -1,5 +1,6 @@
 import {
   VEHICLE_CHANCE,
+  WEDDING_GUEST_VEHICLE_CHANCE,
   type Level,
   type PersonKind,
   type TowerState,
@@ -85,6 +86,18 @@ describe('vehicles', () => {
     }
     expect(drivers / samples).toBeGreaterThan(VEHICLE_CHANCE - 0.015);
     expect(drivers / samples).toBeLessThan(VEHICLE_CHANCE + 0.015);
+  });
+
+  it('gives about half the wedding guests a vehicle', () => {
+    const state = createTower(1);
+    const samples = 2000;
+    let drivers = 0;
+    for (let index = 0; index < samples; index++) {
+      const id = addPerson(state, { kind: 'weddingGuest', homeUnit: 1, level: 1, column: 0 });
+      if (hasVehicle(state.people, slotOf(state, id))) drivers += 1;
+    }
+    expect(drivers / samples).toBeGreaterThan(WEDDING_GUEST_VEHICLE_CHANCE - 0.04);
+    expect(drivers / samples).toBeLessThan(WEDDING_GUEST_VEHICLE_CHANCE + 0.04);
   });
 
   it('never gives residents, staff or the VIP a vehicle', () => {

@@ -6,6 +6,7 @@ import {
   WEDDING_GUEST_ARRIVAL,
   WEDDING_GUESTS,
   WEDDING_GUESTS_LEAVE_MINUTE,
+  type Level,
   type TowerState,
   type Unit,
   type WeddingAttempt,
@@ -20,6 +21,7 @@ import {
   parseUnitNumber,
   removePeopleOfUnit,
 } from './people';
+import { parkOnArrival, unpark } from './parking';
 import { populationOf } from './population';
 import { chance } from './rng';
 import type { HookOccurrence, ScheduledHook } from './scheduler';
@@ -153,13 +155,32 @@ function runAttempt(context: StepContext, wedding: WeddingAttempt): void {
   admitGuests(state, wedding);
 }
 
+/**
+ * A guest with a vehicle and a free space gets out next to the car and walks to the cathedral
+ * from there (people spec 17.2). False when they did not come by car.
+ */
+function driveIn(context: StepContext, slot: number, cathedral: Unit): boolean {
+  const { state } = context;
+  const pool = state.people;
+  const street = { level: pool.level[slot] as Level, column: pool.column[slot] as number };
+  const car = parkOnArrival(context, slot);
+  if (!car) return false;
+  pool.level[slot] = car.level;
+  pool.column[slot] = car.column;
+  if (startTrek(context, slot, unitPlace(cathedral))) return true;
+  unpark(state, pool.id[slot] as number);
+  pool.level[slot] = street.level;
+  pool.column[slot] = street.column;
+  return false;
+}
+
 /** The trip to the cathedral is required: with no route the guest tries again later. */
 function setOff(context: StepContext, slot: number, wedding: WeddingAttempt): void {
   const { state } = context;
   const pool = state.people;
   const cathedral = state.units[wedding.cathedral] as Unit;
   pool.dueStep[slot] = NOTHING_DUE;
-  if (startTrek(context, slot, unitPlace(cathedral))) {
+  if (driveIn(context, slot, cathedral) || startTrek(context, slot, unitPlace(cathedral))) {
     pool.trip[slot] = GUEST_ON_THE_WAY;
     return;
   }

@@ -369,7 +369,7 @@ A tower may have any number of security offices. The guards upgrade adds 1 patro
 
 When TM-14 says a wedding attempt is due on a Saturday or Sunday (5 stars, cathedral built, tower not yet at Torre rank), 40 wedding guests appear at the street entrance at times drawn from 08:00 to 09:00 40%, 09:00 to 10:00 40%, 10:00 to 10:30 20%, and travel to the cathedral. A guest's trip to the cathedral is a required trip (2-hour retry). The GDD condition is that all 40 are inside the cathedral before 12:30; TM-14 grants the rank. At 15:00 every wedding guest leaves the cathedral and the tower. A guest still on the way at 12:30 keeps going and leaves at 15:00 like the rest.
 
-Wedding guests never use the subway, and they are not counted in population.
+Wedding guests never use the subway, and they are not counted in population. Half of them come by car (section 17); their cars leave with them at 15:00.
 
 Design call: 10:30 is the last appearance time so that a guest who needs a 2-hour retry has already failed the 12:30 deadline. A tower with a good route gets the wedding; a bad route cannot be saved by luck.
 
@@ -388,9 +388,9 @@ Design call on capacity: at 10,000 to 15,000 population a tower has about 6,000 
 
 ### 17.1 Who owns a vehicle
 
-Office workers, hotel guests, customers, cinema audience and party guests own a vehicle with a 5% chance (`VEHICLE_CHANCE`). The draw is made once, when the person is created, from the person's name seed, so it lasts as long as the person. Residents, staff, service crews, the VIP, wedding guests, prospects and children never own one.
+Office workers, hotel guests, customers, cinema audience and party guests own a vehicle with a 5% chance (`VEHICLE_CHANCE`), and wedding guests with a 50% chance (`WEDDING_GUEST_VEHICLE_CHANCE`). The draw is made once, when the person is created, from the person's name seed, so it lasts as long as the person. Residents, staff, service crews, the VIP, prospects and children never own one.
 
-Design call on the share: at 15,000 population a typical tower has about 6,000 to 9,000 office workers, so about 300 to 450 cars at the weekday peak, plus a few visitors. That is under the 512-space limit, so the demand is reachable but takes basement levels of parking. Residents were left out by design.
+Design call on the share: at 15,000 population a typical tower has about 6,000 to 9,000 office workers, so about 300 to 450 cars at the weekday peak, plus a few visitors. A wedding brings about 20 cars on a weekend morning, when the offices are empty. That is under the 512-space limit, so the demand is reachable but takes basement levels of parking. Residents were left out by design.
 
 ### 17.2 Arriving and leaving by car
 
@@ -597,7 +597,7 @@ P-37. From 3 stars each worker has a 10% chance per weekday to visit a medical c
 
 ### Parking
 
-P-38. Office workers, hotel guests, customers, audience members and party guests own a vehicle with 5% chance, drawn once from the name seed. Nobody else does.
+P-38. Office workers, hotel guests, customers, audience members and party guests own a vehicle with 5% chance, wedding guests with 50%, drawn once from the name seed. Nobody else does.
 
 P-39. From 3 stars, a person with a vehicle who comes in from outside parks in the free connected space with the lowest unit id and appears next to it. With every space taken they come in by an entrance, their trip in carries 180 stress steps of the `parking` cause, a parking failure is recorded for the star check (stars.md S-17) and their kind's notice shows at most once that day.
 

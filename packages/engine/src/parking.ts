@@ -2,6 +2,7 @@ import {
   PERSON_KINDS,
   UNIT_CATALOG,
   VEHICLE_CHANCE,
+  WEDDING_GUEST_VEHICLE_CHANCE,
   type Level,
   type NewsId,
   type ParkingState,
@@ -25,14 +26,15 @@ export interface ParkingPlace {
 const OFFICE_WORKER_KIND = PERSON_KINDS.indexOf('officeWorker');
 const HOTEL_GUEST_KIND = PERSON_KINDS.indexOf('hotelGuest');
 
-/** People who can own a vehicle (people spec 17.1). Residents, staff and the VIP never do. */
-const VEHICLE_KINDS: readonly number[] = [
-  OFFICE_WORKER_KIND,
-  HOTEL_GUEST_KIND,
-  PERSON_KINDS.indexOf('customer'),
-  PERSON_KINDS.indexOf('audience'),
-  PERSON_KINDS.indexOf('partyGuest'),
-];
+/** The chance of owning a vehicle by person kind (people spec 17.1). Residents, staff and the VIP never do. */
+const VEHICLE_CHANCE_BY_KIND: ReadonlyMap<number, number> = new Map([
+  [OFFICE_WORKER_KIND, VEHICLE_CHANCE],
+  [HOTEL_GUEST_KIND, VEHICLE_CHANCE],
+  [PERSON_KINDS.indexOf('customer'), VEHICLE_CHANCE],
+  [PERSON_KINDS.indexOf('audience'), VEHICLE_CHANCE],
+  [PERSON_KINDS.indexOf('partyGuest'), VEHICLE_CHANCE],
+  [PERSON_KINDS.indexOf('weddingGuest'), WEDDING_GUEST_VEHICLE_CHANCE],
+]);
 
 export function touches(a: Unit, b: Unit): boolean {
   return (
@@ -85,13 +87,14 @@ export function connectedSpaces(state: TowerState): Unit[] {
  * the same for as long as the person exists (people spec 17.1).
  */
 export function hasVehicle(pool: PersonPool, slot: number): boolean {
-  if (!VEHICLE_KINDS.includes(pool.kind[slot] as number)) return false;
+  const vehicleChance = VEHICLE_CHANCE_BY_KIND.get(pool.kind[slot] as number);
+  if (vehicleChance === undefined) return false;
   // Mixed so the draw does not follow the name the same seed picks.
   let mixed = Math.imul((pool.nameSeed[slot] ?? 0) ^ 0x9e3779b9, 0x85ebca6b);
   mixed ^= mixed >>> 13;
   mixed = Math.imul(mixed, 0xc2b2ae35);
   mixed ^= mixed >>> 16;
-  return (mixed >>> 0) / 2 ** 32 < VEHICLE_CHANCE;
+  return (mixed >>> 0) / 2 ** 32 < vehicleChance;
 }
 
 /** Where a car stops in a space and its driver gets in or out (routing 1). */

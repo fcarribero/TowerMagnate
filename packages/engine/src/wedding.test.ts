@@ -81,8 +81,11 @@ function runMidnight(state: TowerState, day: number): Run {
   return runUntil({ ...state, step: day * STEPS_PER_DAY - 1 }, day * STEPS_PER_DAY);
 }
 
+/** News keys, without the parking notices of the guests who drive to a tower with no parking. */
 function newsKeys(events: readonly EngineEvent[]): string[] {
-  return events.flatMap((event) => (event.type === 'news' ? [event.key] : []));
+  return events.flatMap((event) =>
+    event.type === 'news' && !event.key.startsWith('news.parking') ? [event.key] : [],
+  );
 }
 
 function countOf(events: readonly EngineEvent[], type: EngineEvent['type']): number {
@@ -165,6 +168,52 @@ describe('wedding with a reachable cathedral', () => {
     expect(guestCount(afternoon.state)).toBe(0);
     expect(afternoon.state.wedding).toBeNull();
     expect(runMidnight(afternoon.state, SUNDAY).state.wedding).toBeNull();
+  });
+});
+
+describe('wedding guests who drive', () => {
+  /** Tower C with a basement on S1: a ramp, `spaces` parking spaces and the express down to it. */
+  function parkingTower(spaces: number): TowerState {
+    const { state } = buildTower({
+      lobby: { x0: 40, x1: 339 },
+      floors: [
+        { from: -1, to: -1, x0: 40, x1: 339 },
+        { from: 2, to: 100, x0: 40, x1: 339 },
+        { from: 101, to: 104, x0: 140, x1: 200 },
+      ],
+      units: [
+        { type: 'cathedral', level: 101, x: CATHEDRAL_X },
+        { type: 'parking-ramp', level: -1, x: 40 },
+        ...Array.from({ length: spaces }, (_, index) => ({
+          type: 'parking-space' as const,
+          level: -1 as const,
+          x: 56 + index * 4,
+        })),
+      ],
+      shafts: [
+        { type: 'express', x: 300, bottom: -1, top: 90 },
+        { type: 'standard', x: 150, bottom: 90, top: 101 },
+      ],
+    });
+    state.stars = 5;
+    return state;
+  }
+
+  it('mostly come by car, and leave the lot free after 15:00', () => {
+    const saturday = runMidnight(parkingTower(30), SATURDAY).state;
+    let state = saturday;
+    let mostParked = 0;
+    while (state.step < at(SATURDAY, 12)) {
+      state = runUntil(state, state.step + 60 * STEPS_PER_MINUTE).state;
+      mostParked = Math.max(mostParked, Object.keys(state.parking.spaces).length);
+    }
+    expect(mostParked).toBeGreaterThan(WEDDING_GUESTS / 4);
+    expect(state.stars).toBe(6);
+    expect(state.lastParkingFailureStep).toBeNull();
+
+    const afternoon = runUntil(state, at(SATURDAY, 15)).state;
+    expect(guestCount(afternoon)).toBe(0);
+    expect(afternoon.parking.spaces).toEqual({});
   });
 });
 

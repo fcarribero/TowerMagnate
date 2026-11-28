@@ -629,6 +629,8 @@ export const MEDICAL_VISIT_MINUTES = 60;
 export const MEDICAL_CENTER_DAILY_VISITS = 100;
 /** Chance that an office worker, hotel guest or outside visitor owns a vehicle, fixed for life. */
 export const VEHICLE_CHANCE = 0.05;
+/** Chance that a wedding guest comes by car: most of them drive to a wedding. */
+export const WEDDING_GUEST_VEHICLE_CHANCE = 0.5;
 /** Stress steps added to the trip in of a person whose vehicle finds every space taken. */
 export const STRESS_NO_PARKING = 180;
 
