@@ -240,7 +240,8 @@ export function inspectPerson(state: TowerState, personId: string): InspectData 
     stressCauses: minutesOf(stressCausesOf(pool, slot)),
     homeUnitId: person.homeUnit,
   };
-  if (Object.hasOwn(state.parking.spaces, pool.id[slot] as number)) result.parked = true;
+  const space = state.parking.spaces[pool.id[slot] as number];
+  if (space !== undefined) result.parkedIn = `u${space}`;
   const path = plannedPath(state, slot);
   if (path.length > 1) {
     result.path = path.slice(0, 128).map((place) => ({ level: place.level, x: place.column }));

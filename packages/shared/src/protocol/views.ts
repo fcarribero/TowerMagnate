@@ -591,8 +591,8 @@ export const InspectDataSchema = z.union([
     /** Minutes of stress felt lately for each cause, fading day by day (stress-evaluation 2.8). */
     stressCauses: z.record(z.enum(STRESS_CAUSES), z.number().nonnegative()),
     homeUnitId: UnitEntityIdSchema.nullable(),
-    /** Whether the person's vehicle is parked in the tower now. */
-    parked: z.boolean().optional(),
+    /** The space the person's vehicle is parked in now; left out when it is not in the tower. */
+    parkedIn: UnitEntityIdSchema.optional(),
     /**
      * The cells the person's trip goes through as planned now, from where they stand to where it
      * ends: each flight or shaft they take and where it lets them off. Left out while idle.

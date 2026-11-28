@@ -1,5 +1,9 @@
 import type { PersonKind } from '@tower-magnate/shared';
 import { FRAME_HEIGHT, FRAME_WIDTH, personLook, type PersonLook } from './personLook';
+import { interiorSpecOf } from './interior';
+import { interiorKind, interiorLayoutFor } from './interior/layout';
+import { propSpriteId } from './interior/view';
+import type { SpriteId } from './atlasManifest';
 import type { SpriteRegistry } from './spriteRegistry';
 
 /** The sprites the stage loaded, kept so a window can draw a person the way the tower does. */
@@ -89,5 +93,49 @@ export function drawPortrait(canvas: HTMLCanvasElement, id: string, kind: Person
     }
     context.drawImage(layer, 0, 0);
   }
+  return true;
+}
+
+/** Every vehicle sprite is the same size, with the vehicle centered at the bottom. */
+export const VEHICLE_SIZE = { width: 22, height: 16 } as const;
+
+/** Draws the vehicle a parking space with this look holds, facing the way the space shows it. */
+export function drawVehicle(canvas: HTMLCanvasElement, look: number): boolean {
+  const registry = sprites;
+  const spec = interiorSpecOf('parking-space', look);
+  const context = canvas.getContext('2d');
+  if (registry === null || spec === undefined || context === null) {
+    return false;
+  }
+  const prop = interiorLayoutFor(spec, look).props[0];
+  if (prop === undefined) {
+    return false;
+  }
+  const texture = registry.texture(
+    propSpriteId(spec, interiorKind(spec, prop.kind), 'idle') as SpriteId,
+  );
+  const resolution = texture.source.resolution ?? 1;
+  const frame = texture.frame;
+  canvas.width = VEHICLE_SIZE.width;
+  canvas.height = VEHICLE_SIZE.height;
+  context.imageSmoothingEnabled = false;
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  context.save();
+  if (prop.flip) {
+    context.translate(canvas.width, 0);
+    context.scale(-1, 1);
+  }
+  context.drawImage(
+    texture.source.resource as CanvasImageSource,
+    frame.x * resolution,
+    frame.y * resolution,
+    frame.width * resolution,
+    frame.height * resolution,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
+  context.restore();
   return true;
 }

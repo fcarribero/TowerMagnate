@@ -789,6 +789,15 @@ describe('inspecting a person', () => {
     });
   });
 
+  it('names the space of a person whose vehicle is parked', () => {
+    const { state, id } = towerWithWorker();
+    expect(inspectPerson(state, id)).not.toHaveProperty('parkedIn');
+    state.parking.spaces[1] = 12;
+    const data = inspectPerson(state, id);
+    expect(throughTheWire(data)).toBe(true);
+    expect(data).toMatchObject({ parkedIn: 'u12' });
+  });
+
   it('has no name and no home unit for an unnamed visitor', () => {
     const state = createTower(3);
     addPerson(state, { kind: 'customer', homeUnit: 0, level: 1, column: 5 });

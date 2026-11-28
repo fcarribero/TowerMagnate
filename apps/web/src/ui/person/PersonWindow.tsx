@@ -6,7 +6,7 @@ import { personWorldPoint } from '../../render/personPoint';
 import { Button, PromptDialog, Tooltip, Window, dialogRequest, useWindowManager } from '../kit';
 import { ObraIcon } from '../icons/ObraIcon';
 import { personPanelId, personWindowId } from '../inspectTarget';
-import { PersonPortrait } from './PersonPortrait';
+import { PersonPortrait, VehiclePortrait } from './PersonPortrait';
 import { t } from '../strings';
 import { NAME_MAX_LENGTH } from '../unit/unitWindowModel';
 import {
@@ -147,8 +147,14 @@ export function PersonWindow({
   const title = known === undefined ? '' : personTitle(known.personKind, known.name);
   const home = found === undefined ? null : homeRow(found.personKind, found.homeUnitId, unitOf);
   const stress = found === undefined ? null : stressBar(found.stressScore);
+  // The space takes a new look each time a vehicle parks, so its look is this person's vehicle.
+  const parkedIn = found?.parkedIn;
+  const vehicleLook =
+    parkedIn === undefined
+      ? undefined
+      : connection.store.current?.latest?.units.get(parkedIn)?.look;
   const reasons =
-    found === undefined ? null : stressReasons(found.stressCauses, found.parked === true);
+    found === undefined ? null : stressReasons(found.stressCauses, found.parkedIn !== undefined);
 
   const starButton = (
     <button
@@ -190,6 +196,7 @@ export function PersonWindow({
         {gone && <p class="tm-person__gone">{t('ui.goneFromTower')}</p>}
         <div class="tm-person__header">
           {known !== undefined && <PersonPortrait id={personId} kind={known.personKind} />}
+          {vehicleLook !== undefined && <VehiclePortrait look={vehicleLook} />}
           {follow.reason === undefined ? (
             starButton
           ) : (

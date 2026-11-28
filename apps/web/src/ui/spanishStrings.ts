@@ -325,6 +325,7 @@ export const SPANISH_STRINGS = {
   'window.person.happy.dirt': 'Ambiente limpio',
   'window.person.happy.calm': 'Lugares tranquilos',
   'window.person.happy.parked': 'Tener cochera',
+  'window.person.vehicle': 'Vehículo estacionado',
   'window.followed.empty':
     'Todavía no seguís a nadie. Abrí una persona con la Lupa, ponele nombre y tocá Seguir.',
   'window.elevator.route': 'Recorrido',

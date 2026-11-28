@@ -467,11 +467,13 @@ The Lupa on lobby, floor, stairs and escalators opens no window; the hover toolt
 
 Title: the person's name, or the kind ("Oficinista") when unnamed. A pencil right after the title text opens the "Cambiar nombre" window, the same one the unit window uses: a "Nombre" field, max 24 characters, placeholder is the kind. Aceptar or Enter sends `renamePerson`; an empty field removes the name. The pencil is hidden once the person has left the tower.
 
+While the person's vehicle is parked in the tower, the vehicle is drawn to the right of the person's figure at the head of the window, the same vehicle the space shows.
+
 | Row | Content |
 |---|---|
 | Estrés | A bar from 0 to 10 filled to the person's stress score, with the score in numbers on the right, for example "4,2 / 10". The fill color moves in a straight line from `#141218` (ink) at a score of 0 to `#d81e2a` (red) at 10. There are no ticks and no level words |
 | Disconforme por | Up to 3 causes of the person's stress, heaviest first (stress-evaluation 3.3) |
-| Contento con | Up to 3 things that do not bother the person or calm them (stress-evaluation 3.3) |
+| Contento con | Up to 3 things that do not bother the person or calm them (stress-evaluation 3.3). While the person's vehicle is parked, "Tener cochera" comes first |
 | Vive en / Trabaja en / Se aloja en | The home unit, by kind: residents "Vive en", office workers "Trabaja en", guests "Se aloja en"; hidden for kinds with no home unit |
 
 The kind, state and destination are not shown. The window has a close button, also when it is the fixed panel next to the selected person.
@@ -951,6 +953,7 @@ Short button labels, used only on toolbar buttons:
 | `window.unit.reason.badNeighbor` | Vecino mal valorado |
 | `window.unit.pricePerWeek` | Precio por semana |
 | `window.unit.pricePerNight` | Precio por noche |
+| `window.unit.pricePerHour` | Precio por hora, igual en todas las cocheras |
 | `window.unit.salePrice` | Precio de venta |
 | `window.unit.alreadySold` | Ya está vendido. |
 | `window.unit.noLease` | Sin contrato |
