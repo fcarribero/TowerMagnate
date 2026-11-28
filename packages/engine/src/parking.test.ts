@@ -1,5 +1,5 @@
 import {
-  VEHICLE_CHANCE,
+  OFFICE_WORKER_VEHICLE_CHANCE,
   WEDDING_GUEST_VEHICLE_CHANCE,
   type Level,
   type PersonKind,
@@ -43,10 +43,10 @@ function basementTower(spaces: number[]) {
   return { state, unitIds };
 }
 
-/** The first name seed from `from` that gives an office worker a vehicle, or none. */
-function seedWith(vehicle: boolean, from = 0): number {
+/** The first name seed from `from` that gives a person of `kind` a vehicle, or none. */
+function seedWith(vehicle: boolean, from = 0, kind: PersonKind = 'officeWorker'): number {
   const state = createTower(1);
-  const id = addPerson(state, { kind: 'officeWorker', homeUnit: 1, level: 2 as Level, column: 0 });
+  const id = addPerson(state, { kind, homeUnit: 1, level: 2 as Level, column: 0 });
   const slot = slotOfPerson(state.people, id);
   for (let seed = from; ; seed++) {
     state.people.nameSeed[slot] = seed;
@@ -69,7 +69,7 @@ function slotOf(state: TowerState, id: number): number {
 }
 
 describe('vehicles', () => {
-  it('gives about one office worker in twenty a vehicle, for good', () => {
+  it('gives about one office worker in ten a vehicle, for good', () => {
     const state = createTower(1);
     const samples = 4000;
     let drivers = 0;
@@ -84,8 +84,8 @@ describe('vehicles', () => {
       if (hasVehicle(state.people, slot)) drivers += 1;
       expect(hasVehicle(state.people, slot)).toBe(hasVehicle(state.people, slot));
     }
-    expect(drivers / samples).toBeGreaterThan(VEHICLE_CHANCE - 0.015);
-    expect(drivers / samples).toBeLessThan(VEHICLE_CHANCE + 0.015);
+    expect(drivers / samples).toBeGreaterThan(OFFICE_WORKER_VEHICLE_CHANCE - 0.02);
+    expect(drivers / samples).toBeLessThan(OFFICE_WORKER_VEHICLE_CHANCE + 0.02);
   });
 
   it('gives about half the wedding guests a vehicle', () => {
@@ -101,7 +101,8 @@ describe('vehicles', () => {
   });
 
   it('never gives residents, staff or the VIP a vehicle', () => {
-    const seed = seedWith(true);
+    // A seed under the lowest chance gives every kind that can drive a vehicle.
+    const seed = seedWith(true, 0, 'hotelGuest');
     const state = createTower(1);
     for (const kind of ['resident', 'staff', 'vip', 'maid'] as const) {
       const id = addPerson(state, {

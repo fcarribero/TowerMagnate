@@ -1,5 +1,6 @@
 import {
   PERSON_KINDS,
+  OFFICE_WORKER_VEHICLE_CHANCE,
   UNIT_CATALOG,
   VEHICLE_CHANCE,
   WEDDING_GUEST_VEHICLE_CHANCE,
@@ -28,7 +29,7 @@ const HOTEL_GUEST_KIND = PERSON_KINDS.indexOf('hotelGuest');
 
 /** The chance of owning a vehicle by person kind (people spec 17.1). Residents, staff and the VIP never do. */
 const VEHICLE_CHANCE_BY_KIND: ReadonlyMap<number, number> = new Map([
-  [OFFICE_WORKER_KIND, VEHICLE_CHANCE],
+  [OFFICE_WORKER_KIND, OFFICE_WORKER_VEHICLE_CHANCE],
   [HOTEL_GUEST_KIND, VEHICLE_CHANCE],
   [PERSON_KINDS.indexOf('customer'), VEHICLE_CHANCE],
   [PERSON_KINDS.indexOf('audience'), VEHICLE_CHANCE],

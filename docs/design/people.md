@@ -388,7 +388,7 @@ Design call on capacity: at 10,000 to 15,000 population a tower has about 6,000 
 
 ### 17.1 Who owns a vehicle
 
-Office workers, hotel guests, customers, cinema audience and party guests own a vehicle with a 5% chance (`VEHICLE_CHANCE`), and wedding guests with a 50% chance (`WEDDING_GUEST_VEHICLE_CHANCE`). The draw is made once, when the person is created, from the person's name seed, so it lasts as long as the person. Residents, staff, service crews, the VIP, prospects and children never own one.
+Office workers own a vehicle with a 10% chance (`OFFICE_WORKER_VEHICLE_CHANCE`). Hotel guests, customers, cinema audience and party guests own one with a 5% chance (`VEHICLE_CHANCE`), and wedding guests with a 50% chance (`WEDDING_GUEST_VEHICLE_CHANCE`). The draw is made once, when the person is created, from the person's name seed, so it lasts as long as the person. Residents, staff, service crews, the VIP, prospects and children never own one.
 
 Design call on the share: at 15,000 population a typical tower has about 6,000 to 9,000 office workers, so about 300 to 450 cars at the weekday peak, plus a few visitors. A wedding brings about 20 cars on a weekend morning, when the offices are empty. That is under the 512-space limit, so the demand is reachable but takes basement levels of parking. Residents were left out by design.
 
@@ -597,7 +597,7 @@ P-37. From 3 stars each worker has a 10% chance per weekday to visit a medical c
 
 ### Parking
 
-P-38. Office workers, hotel guests, customers, audience members and party guests own a vehicle with 5% chance, wedding guests with 50%, drawn once from the name seed. Nobody else does.
+P-38. Office workers own a vehicle with 10% chance; hotel guests, customers, audience members and party guests with 5%; wedding guests with 50%, drawn once from the name seed. Nobody else does.
 
 P-39. From 3 stars, a person with a vehicle who comes in from outside parks in the free connected space with the lowest unit id and appears next to it. With every space taken they come in by an entrance, their trip in carries 180 stress steps of the `parking` cause, a parking failure is recorded for the star check (stars.md S-17) and their kind's notice shows at most once that day.
 
