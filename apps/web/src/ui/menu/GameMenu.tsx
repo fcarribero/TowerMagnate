@@ -165,7 +165,6 @@ function SoundItems() {
           aria-label={t('ui.volume')}
           onInput={onVolumeInput}
         />
-        <span>{settings.volume}</span>
       </label>
       <label class="game-menu-volume">
         {t('ui.musicVolume')}
