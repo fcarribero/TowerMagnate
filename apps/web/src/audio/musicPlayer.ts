@@ -25,6 +25,8 @@ export interface MusicState {
 export interface MusicPlayerOptions {
   baseUrl: string;
   createElement?: () => MusicElement;
+  /** Null when the browser has no Web Audio; then there is no visualizer. */
+  createAudioContext?: () => AudioContext | null;
   random?: RandomSource;
   warn?: (message: string) => void;
 }
@@ -37,6 +39,9 @@ export interface MusicPlayerOptions {
 export class MusicPlayer {
   private readonly baseUrl: string;
   private readonly createElement: () => MusicElement;
+  private readonly createAudioContext: () => AudioContext | null;
+  private analyserNode: AnalyserNode | null = null;
+  private analyserFailed = false;
   private readonly random: RandomSource;
   private readonly warn: (message: string) => void;
   private element: MusicElement | null = null;
@@ -53,6 +58,9 @@ export class MusicPlayer {
   constructor(options: MusicPlayerOptions) {
     this.baseUrl = options.baseUrl;
     this.createElement = options.createElement ?? (() => new Audio());
+    this.createAudioContext =
+      options.createAudioContext ??
+      (() => (typeof AudioContext === 'undefined' ? null : new AudioContext()));
     this.random = options.random ?? Math.random;
     this.warn = options.warn ?? ((message) => console.warn(message));
   }
@@ -114,6 +122,45 @@ export class MusicPlayer {
     this.playlist.previous();
     this.load(true);
     this.update();
+  }
+
+  /**
+   * Frequency data for the visualizer. The first call routes the element through
+   * Web Audio for good, so it must run while the music plays, after a user gesture,
+   * or the suspended context would mute it.
+   */
+  analyser(): AnalyserNode | null {
+    if (this.analyserNode !== null || this.analyserFailed) {
+      return this.analyserNode;
+    }
+    const element = this.ensureElement();
+    if (typeof HTMLMediaElement === 'undefined' || !(element instanceof HTMLMediaElement)) {
+      this.analyserFailed = true;
+      return null;
+    }
+    try {
+      const context = this.createAudioContext();
+      if (context === null) {
+        this.analyserFailed = true;
+        return null;
+      }
+      const source = context.createMediaElementSource(element);
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.7;
+      analyser.minDecibels = -95;
+      analyser.maxDecibels = -20;
+      source.connect(analyser);
+      analyser.connect(context.destination);
+      if (context.state === 'suspended') {
+        void context.resume();
+      }
+      this.analyserNode = analyser;
+    } catch (error) {
+      this.analyserFailed = true;
+      this.warn(`Music visualizer is off: ${String(error)}`);
+    }
+    return this.analyserNode;
   }
 
   private ensureElement(): MusicElement {

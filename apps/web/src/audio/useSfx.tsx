@@ -114,6 +114,7 @@ export interface MusicControl {
   stop(): void;
   next(): void;
   previous(): void;
+  analyser(): AnalyserNode | null;
 }
 
 const SILENT_MUSIC = new MusicPlayer({ baseUrl: '' });
@@ -126,6 +127,7 @@ const MusicContext = createContext<MusicControl>({
   stop: () => {},
   next: () => {},
   previous: () => {},
+  analyser: () => null,
 });
 
 export function useMusic(): MusicControl {
@@ -175,6 +177,7 @@ function useMusicControl(
       },
       next: () => player.next(),
       previous: () => player.previous(),
+      analyser: () => player.analyser(),
     };
   }, [player, settings, state, store]);
   return { control, settings };

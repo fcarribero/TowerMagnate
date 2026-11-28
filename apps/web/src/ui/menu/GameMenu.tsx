@@ -181,7 +181,6 @@ function SoundItems() {
             music.setVolume(Number((event.currentTarget as HTMLInputElement).value))
           }
         />
-        <span>{music.volume}</span>
       </label>
     </>
   );
