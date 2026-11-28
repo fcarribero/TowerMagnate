@@ -6,11 +6,14 @@ import {
   type TowerState,
 } from '@tower-magnate/shared';
 import { describe, expect, it } from 'vitest';
+import { STEPS_PER_HOUR } from './calendar';
 import { STEPS_PER_DAY } from './clock';
+import { setPrice } from './commands/set-price';
 import { migrateState } from './migrations';
 import {
   hasVehicle,
   parkedPlace,
+  parkingWillingness,
   parkOnArrival,
   releaseParkingSpace,
   spacePlace,
@@ -205,6 +208,84 @@ describe('parking on arrival', () => {
   });
 });
 
+/** Person stress in steps that reads as a score of `score` out of 10. */
+function stressOfScore(score: number): number {
+  return Math.ceil(-180 * Math.log(1 - score / 10));
+}
+
+describe('the parking price', () => {
+  it('is always paid when free, whatever the stress', () => {
+    expect(parkingWillingness(0, 0)).toBe(1);
+    expect(parkingWillingness(0, stressOfScore(9))).toBe(1);
+  });
+
+  it('is paid by a calm person up to the base price, and half the time at twice that', () => {
+    expect(parkingWillingness(90, 0)).toBe(1);
+    expect(parkingWillingness(180, 0)).toBeCloseTo(0.5);
+  });
+
+  it('is a coin toss at half the base price for a very stressed person', () => {
+    expect(parkingWillingness(45, stressOfScore(7))).toBeCloseTo(0.5, 2);
+    expect(parkingWillingness(90, stressOfScore(7))).toBeCloseTo(0, 2);
+  });
+
+  it('weighs more on a person the more stressed they are', () => {
+    const calm = parkingWillingness(90, stressOfScore(1));
+    const tense = parkingWillingness(90, stressOfScore(4));
+    expect(calm).toBeGreaterThan(tense);
+    expect(tense).toBeGreaterThan(0);
+  });
+
+  it('turns a driver away with its own cause when they will not pay it', () => {
+    const { state } = basementTower([16]);
+    const [id] = addDrivers(state, 1);
+    const slot = slotOf(state, id as number);
+    state.people.stress[slot] = stressOfScore(9);
+    const first = context(state);
+    expect(parkOnArrival(first, slot)).toBeNull();
+    expect(state.parking.spaces).toEqual({});
+    expect(state.people.causeParkingPrice[slot]).toBeGreaterThan(0);
+    expect(state.people.causeParking[slot]).toBe(0);
+    expect(state.lastParkingFailureStep).toBe(state.step);
+    expect(first.events).toContainEqual(
+      expect.objectContaining({ type: 'news', key: 'news.parkingExpensive' }),
+    );
+  });
+
+  it('charges every hour begun when the vehicle leaves', () => {
+    const { state, unitIds } = basementTower([16]);
+    const [id] = addDrivers(state, 1);
+    parkOnArrival(context(state), slotOf(state, id as number));
+    const before = state.money;
+    state.step += 2 * STEPS_PER_HOUR + 1;
+    unpark(state, id as number);
+    expect(state.money - before).toBe(3 * 90);
+    expect(state.ledger.currentWeek.parking.income).toBe(270);
+    expect(state.units[unitIds[2] as string]?.money?.currentWeek.parking?.income).toBe(270);
+  });
+
+  it('charges a driver who is removed with the vehicle parked', () => {
+    const { state } = basementTower([16]);
+    const [id] = addDrivers(state, 1);
+    parkOnArrival(context(state), slotOf(state, id as number));
+    const before = state.money;
+    state.step += STEPS_PER_HOUR;
+    removePerson(state, id as number);
+    expect(state.money - before).toBe(90);
+  });
+
+  it('is set for every space at once from any space, free included', () => {
+    const { state, unitIds } = basementTower([16, 20]);
+    const run = (unitId: string, price: number) =>
+      setPrice(context(state), { type: 'setPrice', unitId, price });
+    expect(run(unitIds[3] as string, 0)).toMatchObject({ ok: true });
+    expect(state.parking.price).toBe(0);
+    expect(run(unitIds[2] as string, 271)).toMatchObject({ ok: false });
+    expect(run(unitIds[2] as string, 120)).toMatchObject({ ok: true });
+    expect(state.parking.price).toBe(120);
+  });
+});
+
 describe('leaving a space', () => {
   it('frees the space when the driver leaves or is removed', () => {
     const { state } = basementTower([16, 20]);
@@ -230,7 +311,13 @@ describe('parking state migration', () => {
     const { parking, ...rest } = createTower(1);
     void parking;
     const migrated = migrateState({ ...rest, schemaVersion: 16 });
-    expect(migrated.parking).toEqual({ spaces: {}, noticeDay: 0, noticed: [] });
+    expect(migrated.parking).toEqual({
+      spaces: {},
+      parkedAt: {},
+      price: 90,
+      noticeDay: 0,
+      noticed: [],
+    });
   });
 
   it('drops the space holders of a version 48 save', () => {
@@ -242,8 +329,28 @@ describe('parking state migration', () => {
     });
     expect(migrated.parking).toEqual({
       spaces: {},
+      parkedAt: {},
+      price: 90,
       noticeDay: 3,
       noticed: ['news.parkingOffice'],
     });
+  });
+
+  it('starts the stays of a version 49 save at its step and the price at 90', () => {
+    const state = createTower(1);
+    const { parking, ledger } = state;
+    const migrated = migrateState({
+      ...state,
+      step: 500,
+      parking: { spaces: { 4: 12 }, noticeDay: parking.noticeDay, noticed: [] },
+      ledger: {
+        currentWeek: { ...ledger.currentWeek, parking: undefined },
+        previousWeek: { ...ledger.previousWeek, parking: undefined },
+      },
+      schemaVersion: 49,
+    });
+    expect(migrated.parking.parkedAt).toEqual({ 4: 500 });
+    expect(migrated.parking.price).toBe(90);
+    expect(migrated.ledger.currentWeek.parking).toEqual({ income: 0, expense: 0 });
   });
 });

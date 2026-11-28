@@ -65,7 +65,7 @@ export function PriceControlView({ id, label, control, disabled, onCommit }: Pri
           />
         </div>
       </div>
-      <p class="tm-unit__band">{priceBandLabel(band)}</p>
+      {band !== null && <p class="tm-unit__band">{priceBandLabel(band)}</p>}
     </div>
   );
 }

@@ -88,6 +88,7 @@ export const MoneyReasonSchema = z.enum([
   'helicopter',
   'film',
   'treasure',
+  'parking',
 ]);
 
 export const CellRangeSchema = z.object({

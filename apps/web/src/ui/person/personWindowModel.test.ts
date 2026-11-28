@@ -140,6 +140,7 @@ describe('stress bar and reasons', () => {
     dirt: 0,
     calm: 0,
     parking: 0,
+    parkingPrice: 0,
   };
 
   it('fills the bar from 0 to 10 and writes the score with one decimal', () => {
@@ -157,13 +158,18 @@ describe('stress bar and reasons', () => {
     expect(stressReasons({ ...none, noise: 10, dirt: 0 }).unhappy).toEqual(['Ruido']);
   });
 
-  it('names a parking failure but never lists parking as a comfort', () => {
+  it('names a parking failure and lists parking as a comfort only while parked', () => {
     expect(stressReasons({ ...none, parking: 30, wait: 1 }).unhappy).toEqual([
       'No encontrar cochera',
     ]);
     const { happy } = stressReasons({ ...none, wait: 30 });
     expect(happy).toHaveLength(3);
     expect(happy.some((reason) => reason.includes('cochera'))).toBe(false);
+    expect(stressReasons({ ...none, wait: 30 }, true).happy[0]).toBe('Tener cochera');
+    expect(stressReasons(none, true).happy).toEqual(['Tener cochera']);
+    expect(stressReasons({ ...none, parkingPrice: 30, wait: 1 }).unhappy).toEqual([
+      'La cochera es demasiado cara',
+    ]);
   });
 
   it('lists nothing before the person has felt any stress', () => {

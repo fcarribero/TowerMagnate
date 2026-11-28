@@ -1,11 +1,11 @@
-import { STARTING_MONEY, type TowerState } from '@tower-magnate/shared';
+import { PARKING_HOURLY_PRICE, STARTING_MONEY, type TowerState } from '@tower-magnate/shared';
 import { createGrid } from './grid';
 import { createLedger } from './money';
 import { clonePersonPool, createPersonPool } from './people';
 import { createRng } from './rng';
 import { copyPlainData, copyUnits } from './step-copy';
 
-export const SCHEMA_VERSION = 49;
+export const SCHEMA_VERSION = 50;
 
 export function createTower(seed: number): TowerState {
   if (!Number.isInteger(seed)) {
@@ -38,7 +38,7 @@ export function createTower(seed: number): TowerState {
     lastMedicalFailureStep: null,
     lastParkingFailureStep: null,
     medicalDay: { day: 0, visits: {}, noticed: [] },
-    parking: { spaces: {}, noticeDay: 0, noticed: [] },
+    parking: { spaces: {}, parkedAt: {}, price: PARKING_HOURLY_PRICE, noticeDay: 0, noticed: [] },
     wedding: null,
     lastWeddingDay: null,
   };

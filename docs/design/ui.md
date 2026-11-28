@@ -1189,6 +1189,7 @@ Line format `{weekday abbr} {HH:MM}  {text}`. "Alert" marks the red kind of 8.1.
 | `news.parkingOffice` | Los oficinistas no encuentran cochera. |  |
 | `news.parkingSuite` | Los huéspedes del hotel no encuentran cochera. |  |
 | `news.parkingVisitors` | Los visitantes no encuentran cochera. |  |
+| `news.parkingExpensive` | Los conductores dicen que la cochera es demasiado cara. |  |
 | `news.partyHallEmpty` | El salón de fiestas no cobró nada: vinieron menos de 25 invitados. |  |
 | `news.restaurantLoss` | Un restaurante tuvo pérdidas: vinieron menos de 25 clientes. |  |
 | `news.starBlockedRecycling` | La torre no subió de estrellas: hace falta un centro de reciclaje cada 2.500 personas. | yes |

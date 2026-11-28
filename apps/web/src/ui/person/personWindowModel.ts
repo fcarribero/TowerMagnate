@@ -107,10 +107,11 @@ const BURDENS: readonly BurdenCause[] = [
   'noise',
   'dirt',
   'parking',
+  'parkingPrice',
 ];
 
 /** Causes that can please a person by their absence; most people never drive, so parking is not one. */
-type LightCause = Exclude<BurdenCause, 'parking'>;
+type LightCause = Exclude<BurdenCause, 'parking' | 'parkingPrice'>;
 
 const UNHAPPY_KEYS: Readonly<Record<BurdenCause, StringKey>> = {
   wait: 'window.person.unhappy.wait',
@@ -122,6 +123,7 @@ const UNHAPPY_KEYS: Readonly<Record<BurdenCause, StringKey>> = {
   noise: 'window.person.unhappy.noise',
   dirt: 'window.person.unhappy.dirt',
   parking: 'window.person.unhappy.parking',
+  parkingPrice: 'window.person.unhappy.parkingPrice',
 };
 
 const HAPPY_KEYS: Readonly<Record<LightCause, StringKey>> = {
@@ -152,10 +154,14 @@ export interface StressReasons {
  * The main reasons a person is unhappy and the things they are happy with, from the minutes of
  * stress felt lately for each cause. Nothing is listed before the person has felt any stress.
  */
-export function stressReasons(causes: Readonly<Record<StressCause, number>>): StressReasons {
+export function stressReasons(
+  causes: Readonly<Record<StressCause, number>>,
+  parked = false,
+): StressReasons {
   const total = BURDENS.reduce((sum, cause) => sum + causes[cause], 0);
+  const parkedText = parked ? [t('window.person.happy.parked')] : [];
   if (total <= 0 && causes.calm <= 0) {
-    return { unhappy: [], happy: [] };
+    return { unhappy: [], happy: parkedText };
   }
   const unhappy = BURDENS.filter(
     (cause) => causes[cause] >= 1 && causes[cause] >= total * UNHAPPY_SHARE,
@@ -164,11 +170,13 @@ export function stressReasons(causes: Readonly<Record<StressCause, number>>): St
     .slice(0, MOST_REASONS)
     .map((cause) => t(UNHAPPY_KEYS[cause]));
   const calm = causes.calm >= 1 ? [t('window.person.happy.calm')] : [];
-  const light = BURDENS.filter((cause): cause is LightCause => cause !== 'parking')
+  const light = BURDENS.filter(
+    (cause): cause is LightCause => cause !== 'parking' && cause !== 'parkingPrice',
+  )
     .filter((cause) => causes[cause] < total * HAPPY_SHARE || causes[cause] < 1)
     .sort((a, b) => causes[a] - causes[b])
     .map((cause) => t(HAPPY_KEYS[cause]));
-  return { unhappy, happy: [...calm, ...light].slice(0, MOST_REASONS) };
+  return { unhappy, happy: [...parkedText, ...calm, ...light].slice(0, MOST_REASONS) };
 }
 
 /** What the person is doing; `unit` is the unit they are in, when there is one. A courier on foot is delivering. */

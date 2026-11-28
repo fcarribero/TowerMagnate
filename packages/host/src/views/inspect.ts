@@ -33,6 +33,7 @@ import {
   isPricedType,
   stressScore,
   lobbyUpgradePrice,
+  PARKING_PRICE_MAX,
   priceBand,
   priceBounds,
   UNIT_CATALOG,
@@ -81,6 +82,7 @@ const EARNING_TYPES: ReadonlySet<UnitType> = new Set<UnitType>([
   'restaurant',
   'cinema',
   'party-hall',
+  'parking-space',
 ]);
 
 /** The people standing still inside the unit now, whoever they are. One pass over the pool. */
@@ -238,6 +240,7 @@ export function inspectPerson(state: TowerState, personId: string): InspectData 
     stressCauses: minutesOf(stressCausesOf(pool, slot)),
     homeUnitId: person.homeUnit,
   };
+  if (Object.hasOwn(state.parking.spaces, pool.id[slot] as number)) result.parked = true;
   const path = plannedPath(state, slot);
   if (path.length > 1) {
     result.path = path.slice(0, 128).map((place) => ({ level: place.level, x: place.column }));
@@ -316,9 +319,15 @@ function unitDetails(state: TowerState, unit: Unit): UnitDetails {
   }
 }
 
-/** Who holds a parking space, and the unit they belong to. */
+/** Who holds a parking space, the unit they belong to, and the hourly price of every space. */
 function parkingDetails(state: TowerState, unit: Unit): UnitDetails {
   const space = Number(unit.id.slice(1));
+  const pricing = {
+    price: state.parking.price,
+    priceMin: 0 as const,
+    priceMax: PARKING_PRICE_MAX,
+    priceStep: 1 as const,
+  };
   for (const [holder, held] of Object.entries(state.parking.spaces)) {
     if (held !== space) continue;
     const slot = slotOfPerson(state.people, Number(holder));
@@ -330,6 +339,7 @@ function parkingDetails(state: TowerState, unit: Unit): UnitDetails {
       holder: person.id,
       holderKind: person.kind,
       holderUnitId: person.homeUnit,
+      ...pricing,
     };
   }
   const connected = connectedSpaces(state).some((other) => other.id === unit.id);
@@ -339,6 +349,7 @@ function parkingDetails(state: TowerState, unit: Unit): UnitDetails {
     holder: null,
     holderKind: null,
     holderUnitId: null,
+    ...pricing,
   };
 }
 

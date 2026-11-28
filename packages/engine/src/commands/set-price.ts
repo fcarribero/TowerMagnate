@@ -1,4 +1,4 @@
-import { isPricedType, priceBounds } from '@tower-magnate/shared';
+import { isPricedType, PARKING_PRICE_MAX, priceBounds } from '@tower-magnate/shared';
 import type { CommandHandler } from '../step';
 
 /**
@@ -28,6 +28,14 @@ export const setPrice: CommandHandler<'setPrice'> = (context, command) => {
     : undefined;
   if (!unit) {
     return { ok: false, error: 'UNKNOWN_ENTITY' };
+  }
+  // One price for every space (people spec 17.4): setting it on any space sets it on all of them.
+  if (unit.type === 'parking-space') {
+    if (command.price > PARKING_PRICE_MAX) {
+      return { ok: false, error: 'INVALID_COMMAND' };
+    }
+    context.state.parking = { ...context.state.parking, price: command.price };
+    return { ok: true, cost: 0, refund: 0, events: [] };
   }
   if (!isPricedType(unit.type)) {
     return { ok: false, error: 'NOT_PRICED' };

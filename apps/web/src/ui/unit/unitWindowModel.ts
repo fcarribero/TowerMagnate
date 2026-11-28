@@ -47,6 +47,9 @@ export function priceLabelKey(type: UnitType): StringKey | null {
   if (type === 'single-room' || type === 'double-room' || type === 'suite') {
     return 'window.unit.pricePerNight';
   }
+  if (type === 'parking-space') {
+    return 'window.unit.pricePerHour';
+  }
   return type === 'condo' ? 'window.unit.salePrice' : null;
 }
 
@@ -59,7 +62,8 @@ type Details<G extends InspectedUnitDetails['group']> = Extract<InspectedUnitDet
 export interface PriceControl {
   price: number;
   appraisal: number;
-  band: PriceBand;
+  /** Null for the parking price, which has no fair price. */
+  band: PriceBand | null;
   min: number;
   max: number;
   step: number;
@@ -68,6 +72,17 @@ export interface PriceControl {
 /** The price the player can change, or null for a unit with no price and for a sold condo. */
 export function priceControlOf(unit: Pick<UnitInspect, 'details'>): PriceControl | null {
   const { details } = unit;
+  // The parking price is one for all spaces and has no fair price to mark.
+  if (details?.group === 'parking') {
+    return {
+      price: details.price,
+      appraisal: 0,
+      band: null,
+      min: details.priceMin,
+      max: details.priceMax,
+      step: details.priceStep,
+    };
+  }
   if (details === null || !('priceMin' in details) || isSoldCondo(unit)) {
     return null;
   }
@@ -478,6 +493,8 @@ function moneyTone(amount: number): UnitRow['tone'] {
 /** The finance rows a unit of this type always shows, money or not. */
 export function financeCategoriesOf(type: UnitType): readonly LedgerCategory[] {
   switch (type) {
+    case 'parking-space':
+      return ['parking'];
     case 'cinema':
       return ['venues', 'films', 'upkeep'];
     case 'fast-food':
@@ -766,6 +783,7 @@ const CAUSE_KEYS: Readonly<Record<Exclude<WorkerCause, 'calm' | 'walk'>, StringK
   noise: 'window.unit.reason.cause.noise',
   dirt: 'window.unit.reason.cause.dirt',
   parking: 'window.unit.reason.cause.parking',
+  parkingPrice: 'window.unit.reason.cause.parkingPrice',
 };
 
 export interface EvaluationReasons {

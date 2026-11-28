@@ -147,7 +147,8 @@ export function PersonWindow({
   const title = known === undefined ? '' : personTitle(known.personKind, known.name);
   const home = found === undefined ? null : homeRow(found.personKind, found.homeUnitId, unitOf);
   const stress = found === undefined ? null : stressBar(found.stressScore);
-  const reasons = found === undefined ? null : stressReasons(found.stressCauses);
+  const reasons =
+    found === undefined ? null : stressReasons(found.stressCauses, found.parked === true);
 
   const starButton = (
     <button

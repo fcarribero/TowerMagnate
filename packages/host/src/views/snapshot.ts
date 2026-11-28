@@ -74,6 +74,7 @@ const REASON_OF_CATEGORY: Record<LedgerCategory, { income: MoneyReason; expense:
   upkeep: { income: 'upkeep', expense: 'upkeep' },
   condoBuybacks: { income: 'condoBuyback', expense: 'condoBuyback' },
   films: { income: 'film', expense: 'film' },
+  parking: { income: 'parking', expense: 'parking' },
 };
 
 /**

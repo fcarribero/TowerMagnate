@@ -448,8 +448,12 @@ export interface WeddingAttempt {
 export type WeddingOutcome = 'pending' | 'completed' | 'failed';
 
 export interface ParkingState {
-  /** Parking holders by person number; the value is the unit number of their space, or 0 for none. */
+  /** Parked vehicles by the person number of their driver; the value is the unit number of the space. */
   spaces: Record<number, number>;
+  /** The step each parked vehicle came in, by the person number of its driver. */
+  parkedAt: Record<number, number>;
+  /** Price of an hour in any space; 0 is free. */
+  price: number;
   /** Day number of the notices below; a new day starts them over. */
   noticeDay: number;
   /** News keys already shown on `noticeDay`. */

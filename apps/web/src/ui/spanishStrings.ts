@@ -195,6 +195,7 @@ export const SPANISH_STRINGS = {
   'window.unit.evaluation': 'Evaluación',
   'window.unit.pricePerWeek': 'Precio por semana',
   'window.unit.pricePerNight': 'Precio por noche',
+  'window.unit.pricePerHour': 'Precio por hora, igual en todas las cocheras',
   'window.unit.salePrice': 'Precio de venta',
   'window.unit.appraisalCondo': 'Tasación',
   'window.stressScore': '{n} / 10',
@@ -234,6 +235,7 @@ export const SPANISH_STRINGS = {
   'window.unit.reason.cause.noise': 'Demasiado ruido',
   'window.unit.reason.cause.dirt': 'Demasiada suciedad',
   'window.unit.reason.cause.parking': 'No encuentran cochera',
+  'window.unit.reason.cause.parkingPrice': 'La cochera es demasiado cara',
   'window.unit.peopleAudience': 'Público',
   'window.unit.openPerson': 'Ver a esta persona',
   'window.unit.enabled': 'Habilitado',
@@ -312,6 +314,7 @@ export const SPANISH_STRINGS = {
   'window.person.unhappy.noise': 'Ruido',
   'window.person.unhappy.dirt': 'Suciedad',
   'window.person.unhappy.parking': 'No encontrar cochera',
+  'window.person.unhappy.parkingPrice': 'La cochera es demasiado cara',
   'window.person.happy.wait': 'Ascensores sin espera',
   'window.person.happy.ride': 'Viajes cortos en ascensor',
   'window.person.happy.stairs': 'Casi no usa escaleras',
@@ -321,6 +324,7 @@ export const SPANISH_STRINGS = {
   'window.person.happy.noise': 'Ambiente silencioso',
   'window.person.happy.dirt': 'Ambiente limpio',
   'window.person.happy.calm': 'Lugares tranquilos',
+  'window.person.happy.parked': 'Tener cochera',
   'window.followed.empty':
     'Todavía no seguís a nadie. Abrí una persona con la Lupa, ponele nombre y tocá Seguir.',
   'window.elevator.route': 'Recorrido',
@@ -370,6 +374,7 @@ export const SPANISH_STRINGS = {
   'window.finance.category.upkeep': 'Mantenimiento',
   'window.finance.category.condoBuybacks': 'Devolución de departamentos',
   'window.finance.category.films': 'Películas',
+  'window.finance.category.parking': 'Cocheras',
   'window.stars.current': 'Rango actual: {n} estrellas',
   'window.stars.currentOne': 'Rango actual: 1 estrella',
   'window.stars.currentTower': 'Rango actual: Torre',
@@ -401,6 +406,7 @@ export const SPANISH_STRINGS = {
   'value.ledger.upkeep': 'Mantenimiento',
   'value.ledger.condoBuybacks': 'Devolución de departamentos',
   'value.ledger.films': 'Películas',
+  'value.ledger.parking': 'Cocheras',
 
   // 13.6 Values
   'value.evaluation.good': 'Buena',
@@ -564,6 +570,7 @@ export const SPANISH_STRINGS = {
   'news.parkingOffice': 'Los oficinistas no encuentran cochera.',
   'news.parkingSuite': 'Los huéspedes del hotel no encuentran cochera.',
   'news.parkingVisitors': 'Los visitantes no encuentran cochera.',
+  'news.parkingExpensive': 'Los conductores dicen que la cochera es demasiado cara.',
   'news.partyHallEmpty': 'El salón de fiestas no cobró nada: vinieron menos de 25 invitados.',
   'news.restaurantLoss': 'Un restaurante tuvo pérdidas: vinieron menos de 25 clientes.',
   'news.starBlockedRecycling':

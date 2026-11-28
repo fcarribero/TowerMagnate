@@ -12,6 +12,8 @@ import {
   ELEVATOR_QUEUE_CAPACITY,
   HotelRoomStateSchema,
   isLevel,
+  PARKING_HOURLY_PRICE,
+  PARKING_PRICE_MAX,
   PRICE_LEVELS,
   RESPONSE_DISTANCE_MAX,
   RESPONSE_DISTANCE_MIN,
@@ -119,7 +121,37 @@ const MIGRATIONS: readonly Migration[] = [
   addObradorLooks,
   dropPurchaseRecords,
   dropParkingHolders,
+  addParkingFees,
 ];
+
+/**
+ * Version 50 charges parking by the hour. Vehicles parked in an older save count their stay from
+ * the step the tower was saved at, the price starts at the base price and both ledger weeks get an
+ * empty parking line.
+ */
+function addParkingFees(raw: Record<string, unknown>): Record<string, unknown> {
+  const parking = isRecord(raw.parking) ? raw.parking : {};
+  const step = isNonNegativeInteger(raw.step) ? raw.step : 0;
+  const parkedAt: Record<string, number> = {};
+  if (isRecord(parking.spaces)) {
+    for (const person of Object.keys(parking.spaces)) parkedAt[person] = step;
+  }
+  const withParkingLine = (week: unknown): unknown =>
+    isRecord(week) ? { ...week, parking: week.parking ?? { income: 0, expense: 0 } } : week;
+  const ledger = isRecord(raw.ledger)
+    ? {
+        ...raw.ledger,
+        currentWeek: withParkingLine(raw.ledger.currentWeek),
+        previousWeek: withParkingLine(raw.ledger.previousWeek),
+      }
+    : raw.ledger;
+  return {
+    ...raw,
+    ledger,
+    parking: { price: PARKING_HOURLY_PRICE, ...parking, parkedAt },
+    schemaVersion: 50,
+  };
+}
 
 /**
  * Version 49 parks cars only while their driver is in the tower. The holders of older saves held a
@@ -1209,12 +1241,24 @@ function readParking(raw: unknown): ParkingState {
   if (!Array.isArray(raw.noticed) || !raw.noticed.every((key) => typeof key === 'string')) {
     return fail();
   }
+  if (!isRecord(raw.parkedAt) || !isNonNegativeInteger(raw.price)) return fail();
+  if (raw.price > PARKING_PRICE_MAX) return fail();
   const spaces: Record<number, number> = {};
+  const parkedAt: Record<number, number> = {};
   for (const [person, space] of Object.entries(raw.spaces)) {
     if (!isNonNegativeInteger(Number(person)) || !isNonNegativeInteger(space)) return fail();
+    const since = raw.parkedAt[person];
+    if (!isNonNegativeInteger(since)) return fail();
     spaces[Number(person)] = space;
+    parkedAt[Number(person)] = since;
   }
-  return { spaces, noticeDay: raw.noticeDay, noticed: [...(raw.noticed as string[])] };
+  return {
+    spaces,
+    parkedAt,
+    price: raw.price,
+    noticeDay: raw.noticeDay,
+    noticed: [...(raw.noticed as string[])],
+  };
 }
 
 function readMedicalDay(raw: unknown): MedicalDay {

@@ -783,6 +783,7 @@ describe('inspecting a person', () => {
         dirt: 0,
         calm: 0,
         parking: 0,
+        parkingPrice: 0,
       },
       homeUnitId: 'u7',
     });

@@ -396,9 +396,10 @@ Design call on the share: at 15,000 population a typical tower has about 6,000 t
 
 From 3 stars, every time a person with a vehicle comes into the tower from outside:
 
-1. The vehicle takes the free connected space with the lowest unit id. A space is connected while it exists and reaches a ramp (construction C-47, C-48); it is free while no parked vehicle holds it.
-2. The person appears next to the vehicle, at the space's point (routing 1), and walks to where they are going. The parked vehicle is drawn in the space, with a new look each time a vehicle parks.
-3. With every connected space taken, the person comes in by the street or subway like anyone else. A full lot is a parking failure: the trip in carries 180 extra stress steps (`STRESS_NO_PARKING`) under the cause `parking`, the failure is recorded for the star check (TM-14, stars.md 6), and one notice shows per kind at most once a day: `news.parkingOffice` for office workers, `news.parkingSuite` for hotel guests, `news.parkingVisitors` for everyone else. With no route from the space, the vehicle leaves again and the person comes in by an entrance, with no failure.
+1. The person decides whether to pay for parking today (section 17.4). A person who will not pay comes in by the street or subway, and it is a parking failure like a full lot, under the cause `parkingPrice` ("La cochera es demasiado cara") and with the notice `news.parkingExpensive`.
+2. The vehicle takes the free connected space with the lowest unit id. A space is connected while it exists and reaches a ramp (construction C-47, C-48); it is free while no parked vehicle holds it.
+3. The person appears next to the vehicle, at the space's point (routing 1), and walks to where they are going. The parked vehicle is drawn in the space, with a new look each time a vehicle parks.
+4. With every connected space taken, the person comes in by the street or subway like anyone else. A full lot is a parking failure: the trip in carries 180 extra stress steps (`STRESS_NO_PARKING`) under the cause `parking`, the failure is recorded for the star check (TM-14, stars.md 6), and one notice shows per kind at most once a day: `news.parkingOffice` for office workers, `news.parkingSuite` for hotel guests, `news.parkingVisitors` for everyone else. With no route from the space, the vehicle leaves again and the person comes in by an entrance, with no failure.
 
 When a person whose vehicle is parked leaves the tower, they walk to the vehicle instead of an entrance, and when they reach it they leave with it and the space is free again. With no route to the vehicle they walk out by an entrance and the vehicle leaves when they do. A space that is destroyed sends its vehicle away; the driver walks out by an entrance.
 
@@ -406,7 +407,21 @@ Below 3 stars nobody drives in and there are no parking failures.
 
 ### 17.3 Parking and the units
 
-From 3 stars, an office or hotel room misses parking while one of its workers or guests still feels a failure to park (the `parking` cause, which fades like every cause), and has parking while one of them is parked. A unit that misses parking takes 10% off its fair price.
+From 3 stars, an office or hotel room misses parking while one of its workers or guests still feels a failure to park (the `parking` or `parkingPrice` cause, which fade like every cause), and has parking while one of them is parked. A unit that misses parking takes 10% off its fair price.
+
+### 17.4 Parking price
+
+Parking is paid by the hour. One price holds for every space in the tower: changing it in the window of any space changes it for all of them. It starts at $90 an hour (`PARKING_HOURLY_PRICE`) and the player can set any whole price from $0 (free) to $270 (`PARKING_PRICE_MAX`). There is no fair price for parking.
+
+When a vehicle leaves its space, by its driver leaving, its driver being removed or the space being destroyed, the stay is paid: every hour begun costs the price in force at that moment. The money goes to the `parking` ledger line (economy 9.1) and to the space's own week totals.
+
+Each day, the first time a driver comes in, they decide whether the price is worth it. The chance to pay depends on the price `p` and the person's stress score `S` (stress-evaluation 3.2):
+
+- `s = min(1, S / 7)`, so 0 is a calm person and 1 is a very stressed one (red from 7).
+- `m = p / 90`, the price against the starting price.
+- Chance to pay: `1 - (0.5 + 0.5 s) × max(0, m - (1 - s))`, kept between 0 and 1.
+
+A calm person always pays up to $90 and pays half the time at $180. A very stressed person pays half the time at $45 and never at $90. Free parking is always taken. The draw is made from the person id and the day, so a person decides once a day.
 
 ## 18. Tenant demand for vacant units
 
@@ -494,6 +509,7 @@ The schedule windows and weights in sections 6 to 15 also go into `packages/shar
 | `news.parkingOffice` | Los oficinistas no encuentran cochera. |
 | `news.parkingSuite` | Los huéspedes del hotel no encuentran cochera. |
 | `news.parkingVisitors` | Los visitantes no encuentran cochera. |
+| `news.parkingExpensive` | Los conductores dicen que la cochera es demasiado cara. |
 
 The messages catalog (TM-17, `docs/design/messages.md` section 6) holds the final keys, texts and limits.
 
@@ -602,6 +618,8 @@ P-38. Office workers own a vehicle with 10% chance; hotel guests, customers, aud
 P-39. From 3 stars, a person with a vehicle who comes in from outside parks in the free connected space with the lowest unit id and appears next to it. With every space taken they come in by an entrance, their trip in carries 180 stress steps of the `parking` cause, a parking failure is recorded for the star check (stars.md S-17) and their kind's notice shows at most once that day.
 
 P-40. A person whose vehicle is parked leaves the tower by walking to it, and the space is free once they leave. Below 3 stars nobody drives in and there is no parking failure.
+
+P-40a. Parking costs one hourly price for every space, $90 at the start and $0 to $270. Each hour begun is paid when the vehicle leaves. Once a day each driver decides whether to pay, with the chance in section 17.4; a driver who will not pay comes in on foot with a `parkingPrice` failure.
 
 ### Wedding
 

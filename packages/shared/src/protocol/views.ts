@@ -457,6 +457,11 @@ const InspectedUnitDetailsSchema = z.discriminatedUnion('group', [
     holderKind: PersonKindSchema.nullable(),
     /** The unit the holder belongs to: their office, condo or hotel room. */
     holderUnitId: UnitEntityIdSchema.nullable(),
+    /** Price of an hour, the same for every space; 0 is free. */
+    price: z.int().nonnegative(),
+    priceMin: z.literal(0),
+    priceMax: z.int().positive(),
+    priceStep: pricingFields.priceStep,
   }),
   z.object({
     group: z.literal('visit'),
@@ -586,6 +591,8 @@ export const InspectDataSchema = z.union([
     /** Minutes of stress felt lately for each cause, fading day by day (stress-evaluation 2.8). */
     stressCauses: z.record(z.enum(STRESS_CAUSES), z.number().nonnegative()),
     homeUnitId: UnitEntityIdSchema.nullable(),
+    /** Whether the person's vehicle is parked in the tower now. */
+    parked: z.boolean().optional(),
     /**
      * The cells the person's trip goes through as planned now, from where they stand to where it
      * ends: each flight or shaft they take and where it lets them off. Left out while idle.

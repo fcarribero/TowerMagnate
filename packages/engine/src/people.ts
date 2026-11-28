@@ -8,7 +8,6 @@ import {
   type ErrorCode,
   type Level,
   type PersonKind,
-  type ParkingState,
   type PersonPool,
   type StressCauseArrays,
   type StressCauseField,
@@ -19,6 +18,7 @@ import {
 import { childNameSeed, rollCondoHousehold } from './children';
 import { startingEnergy } from './energy';
 import { leaveQueues } from './elevator-queues';
+import { unpark } from './parking';
 import { stressBand, type StressBand } from './person-stress';
 import { nextInt, nextUint32 } from './rng';
 import type { SimulationSystem, StepContext } from './step';
@@ -289,7 +289,7 @@ export function removePeopleOfUnit(state: TowerState, unitId: UnitId): EntityId[
   const homeUnit = parseUnitNumber(unitId);
   if (homeUnit === null) return [];
   const removed = removePeopleWhere(
-    state.parking,
+    state,
     state.people,
     (pool, slot) => pool.homeUnit[slot] === homeUnit,
   );
@@ -309,7 +309,7 @@ function forgetTrips(state: TowerState, removed: readonly EntityId[]): void {
 export function removePerson(state: TowerState, personId: number): boolean {
   if (slotOfPerson(state.people, personId) < 0) return false;
   const removed = removePeopleWhere(
-    state.parking,
+    state,
     state.people,
     (pool, slot) => pool.id[slot] === personId,
   );
@@ -320,7 +320,7 @@ export function removePerson(state: TowerState, personId: number): boolean {
 
 /** Keeps the pool dense and in id order by sliding the kept people down over the removed ones. */
 function removePeopleWhere(
-  parking: ParkingState,
+  state: TowerState,
   pool: PersonPool,
   shouldRemove: (pool: PersonPool, slot: number) => boolean,
 ): EntityId[] {
@@ -340,7 +340,8 @@ function removePeopleWhere(
     const removedIds = new Set(removed);
     pool.followed = pool.followed.filter((id) => !removedIds.has(id));
     for (const id of removed) Reflect.deleteProperty(pool.names, id);
-    for (const id of removed) Reflect.deleteProperty(parking.spaces, id);
+    // Their vehicles leave with them and the stay is paid.
+    for (const id of removed) unpark(state, id);
   }
   return removed.map(personEntityId);
 }

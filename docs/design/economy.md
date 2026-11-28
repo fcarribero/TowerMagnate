@@ -272,6 +272,7 @@ Every change to the balance is one ledger entry with an amount and a category. I
 | `upkeep` | Mantenimiento | - | Section 8 |
 | `condoBuybacks` | Devolución de departamentos | - | Condo buybacks, including the charge on demolishing a sold condo |
 | `films` | Películas | - | Film changes |
+| `parking` | Cocheras | + | Hourly parking fees, paid when a vehicle leaves its space (people.md 17.4) |
 
 ### 9.2 Weeks
 

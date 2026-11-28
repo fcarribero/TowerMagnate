@@ -99,7 +99,12 @@ const demolishCommands = [
 ] as const;
 
 const operateCommands = [
-  z.object({ type: z.literal('setPrice'), unitId: UnitEntityIdSchema, price: PriceSchema }),
+  z.object({
+    type: z.literal('setPrice'),
+    unitId: UnitEntityIdSchema,
+    /** 0 is allowed only for the parking price, which can be free. */
+    price: z.int().nonnegative(),
+  }),
   z.object({ type: z.literal('setListed'), unitId: UnitEntityIdSchema, listed: z.boolean() }),
   z.object({
     type: z.literal('buyBackCondo'),

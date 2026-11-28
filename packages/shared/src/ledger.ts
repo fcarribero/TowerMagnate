@@ -9,6 +9,7 @@ export const LEDGER_CATEGORIES = [
   'upkeep',
   'condoBuybacks',
   'films',
+  'parking',
 ] as const;
 
 export type LedgerCategory = (typeof LEDGER_CATEGORIES)[number];

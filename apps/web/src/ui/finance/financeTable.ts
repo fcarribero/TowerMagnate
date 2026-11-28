@@ -19,6 +19,7 @@ const CATEGORY_OF_REASON: Record<MoneyReason, LedgerCategory> = {
   upkeep: 'upkeep',
   condoBuyback: 'condoBuybacks',
   film: 'films',
+  parking: 'parking',
 };
 
 export interface WeekColumn {

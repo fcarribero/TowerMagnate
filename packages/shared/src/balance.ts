@@ -633,6 +633,10 @@ export const VEHICLE_CHANCE = 0.05;
 export const OFFICE_WORKER_VEHICLE_CHANCE = 0.1;
 /** Chance that a wedding guest comes by car: most of them drive to a wedding. */
 export const WEDDING_GUEST_VEHICLE_CHANCE = 0.5;
+/** The starting price of an hour in a parking space; one price holds for every space. */
+export const PARKING_HOURLY_PRICE = 90;
+/** The dearest hourly parking price a player can set: three times the starting price. */
+export const PARKING_PRICE_MAX = 270;
 /** Stress steps added to the trip in of a person whose vehicle finds every space taken. */
 export const STRESS_NO_PARKING = 180;
 

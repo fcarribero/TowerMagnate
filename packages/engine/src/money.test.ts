@@ -52,6 +52,7 @@ describe('starting balance', () => {
       'upkeep',
       'condoBuybacks',
       'films',
+      'parking',
     ]);
   });
 });

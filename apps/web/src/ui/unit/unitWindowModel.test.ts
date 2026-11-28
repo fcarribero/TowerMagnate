@@ -208,6 +208,10 @@ describe('unit window model', () => {
           holder: 'p9',
           holderKind: 'resident',
           holderUnitId: 'u3',
+          price: 90,
+          priceMin: 0 as const,
+          priceMax: 270,
+          priceStep: 1 as const,
         },
       }),
     ).toEqual([['holder', 1]]);
@@ -268,6 +272,10 @@ describe('unit window model', () => {
         holder: 'p9',
         holderKind: 'resident' as const,
         holderUnitId: 'u3',
+        price: 90,
+        priceMin: 0 as const,
+        priceMax: 270,
+        priceStep: 1 as const,
       },
     };
     const rows = unitRows(space, (id) => (id === 'u3' ? 'Condominio · Piso 5' : undefined));
