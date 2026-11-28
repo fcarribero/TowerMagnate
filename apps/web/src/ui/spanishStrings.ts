@@ -212,6 +212,8 @@ export const SPANISH_STRINGS = {
   'window.unit.peopleMaids': 'Mucamas',
   'window.unit.peopleCleaners': 'Limpiadores',
   'window.unit.peopleOfficers': 'Seguridad',
+  'window.unit.peopleHolder': 'Titular',
+  'window.unit.parkingUsedBy': 'Usada por',
   'window.unit.peopleDoctors': 'Médicos',
   'window.unit.reason.dear.rent': 'Alquiler caro',
   'window.unit.reason.dear.rate': 'Tarifa cara',

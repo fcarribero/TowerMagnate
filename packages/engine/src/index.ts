@@ -236,6 +236,7 @@ export type { CustomerSystems, OutsideCustomerFactors } from './customers';
 export { startWeddingAttempt, startWeddingNow, weddingAttemptHook, weddingSystem } from './wedding';
 export { infestDirtyRoomNow } from './infestation';
 export { newUnit } from './units';
+export { connectedSpaces } from './parking';
 export type {
   CommandContext,
   CommandEvent,

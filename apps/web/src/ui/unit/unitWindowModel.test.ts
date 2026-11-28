@@ -199,6 +199,18 @@ describe('unit window model', () => {
         },
       }),
     ).toEqual([['maids', 2]]);
+    expect(
+      ids({
+        type: 'parking-space',
+        details: {
+          group: 'parking',
+          state: 'assigned',
+          holder: 'p9',
+          holderKind: 'resident',
+          holderUnitId: 'u3',
+        },
+      }),
+    ).toEqual([['holder', 1]]);
     expect(ids({ type: 'security', details: { group: 'security', officers: ['p3'] } })).toEqual([
       ['officers', 1],
     ]);
@@ -243,6 +255,25 @@ describe('unit window model', () => {
       ['Estado', 'Ocupada'],
       ['Evaluación', 'Regular'],
       ['Renta semanal', '$10.500'],
+    ]);
+  });
+
+  it('names the unit that uses a parking space', () => {
+    const space = {
+      ...office,
+      type: 'parking-space' as const,
+      details: {
+        group: 'parking' as const,
+        state: 'assigned' as const,
+        holder: 'p9',
+        holderKind: 'resident' as const,
+        holderUnitId: 'u3',
+      },
+    };
+    const rows = unitRows(space, (id) => (id === 'u3' ? 'Condominio · Piso 5' : undefined));
+    expect(rows.map((row) => [row.label, row.value])).toEqual([
+      ['Estado', 'Asignada'],
+      ['Usada por', 'Condominio · Piso 5'],
     ]);
   });
 

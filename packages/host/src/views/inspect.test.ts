@@ -369,6 +369,38 @@ describe('inspecting a unit', () => {
     expect(data).toMatchObject({ status: 'ok', type: 'security', details: { group: 'security' } });
   });
 
+  it('names the holder of a parking space and the unit they belong to', () => {
+    const state = createTower(3);
+    state.units.u7 = newUnit('u7', 'parking-space', 10, -1);
+    state.units.u8 = newUnit('u8', 'office', 10, 4);
+    addOfficeWorker(state, { homeUnit: 8, level: 4, column: 10 });
+    state.parking.spaces[1] = 7;
+
+    const data = inspectUnit(state, 'u7');
+
+    expect(throughTheWire(data)).toBe(true);
+    expect(data).toMatchObject({
+      details: {
+        group: 'parking',
+        state: 'assigned',
+        holder: 'p1',
+        holderKind: 'officeWorker',
+        holderUnitId: 'u8',
+      },
+    });
+  });
+
+  it('answers a parking space with no ramp as cut off', () => {
+    const { state, id } = towerWith('parking-space');
+
+    const data = inspectUnit(state, id);
+
+    expect(throughTheWire(data)).toBe(true);
+    expect(data).toMatchObject({
+      details: { group: 'parking', state: 'disconnected', holder: null, holderUnitId: null },
+    });
+  });
+
   it('answers a recycling center with the common fields only', () => {
     const { state, id } = towerWith('recycling-center');
     const data = inspectUnit(state, id);

@@ -143,7 +143,11 @@ export function UnitWindow({ unitId, connection, anchored = false }: UnitWindowP
   const inside = found?.inside === undefined ? undefined : new Set(found.inside);
   const upgrades = found === undefined ? [] : upgradeRows(found, money, gone);
 
-  const groups = found === undefined ? null : groupUnitRows(unitRows(found));
+  const unitLabelOf = (otherId: string): string | undefined => {
+    const other = connection.store.current?.latest?.units.get(otherId);
+    return other === undefined ? undefined : unitTitle(other);
+  };
+  const groups = found === undefined ? null : groupUnitRows(unitRows(found, unitLabelOf));
   const reasons = found === undefined ? null : evaluationReasons(found);
 
   return (

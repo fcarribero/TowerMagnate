@@ -135,7 +135,8 @@ export interface PeopleGroup {
     | 'cleaners'
     | 'officers'
     | 'audience'
-    | 'doctors';
+    | 'doctors'
+    | 'holder';
   label: string;
   /** Person ids, in the order the server sent them. */
   people: readonly string[];
@@ -236,6 +237,17 @@ export function peopleGroups(unit: Pick<UnitInspect, 'type' | 'details'>): Peopl
           kind: 'police',
         },
       ];
+    case 'parking':
+      return details.holder === null || details.holderKind === null
+        ? []
+        : [
+            {
+              id: 'holder',
+              label: t('window.unit.peopleHolder'),
+              people: [details.holder],
+              kind: details.holderKind,
+            },
+          ];
     case 'cinema': {
       const groups: PeopleGroup[] = [];
       if (details.workers && details.workers.length > 0) {
@@ -596,7 +608,43 @@ function inServiceRows(): UnitRow[] {
   ];
 }
 
-function detailRows(details: InspectedUnitDetails, type: UnitType): UnitRow[] {
+const PARKING_STATE_KEYS: Readonly<Record<Details<'parking'>['state'], StringKey>> = {
+  free: 'value.parking.free',
+  assigned: 'value.parking.assigned',
+  disconnected: 'value.parking.disconnected',
+};
+
+const PARKING_STATE_TONES: Readonly<Record<Details<'parking'>['state'], RowTone>> = {
+  free: 'plain',
+  assigned: 'good',
+  disconnected: 'bad',
+};
+
+/** A parking space shows whether it is held and, when it is, the unit its holder belongs to. */
+function parkingRows(parking: Details<'parking'>, unitLabelOf: UnitLabelOf): UnitRow[] {
+  const rows: UnitRow[] = [
+    {
+      id: 'status',
+      label: t('window.unit.status'),
+      value: t(PARKING_STATE_KEYS[parking.state]),
+      tone: PARKING_STATE_TONES[parking.state],
+    },
+  ];
+  const label = parking.holderUnitId === null ? undefined : unitLabelOf(parking.holderUnitId);
+  if (label !== undefined) {
+    rows.push({ id: 'usedBy', label: t('window.unit.parkingUsedBy'), value: label, tone: 'plain' });
+  }
+  return rows;
+}
+
+/** The name and level of another unit of the tower, or undefined when the view does not have it. */
+export type UnitLabelOf = (unitId: string) => string | undefined;
+
+function detailRows(
+  details: InspectedUnitDetails,
+  type: UnitType,
+  unitLabelOf: UnitLabelOf,
+): UnitRow[] {
   switch (details.group) {
     case 'lease':
       return leaseRows(details, type === 'office');
@@ -612,6 +660,8 @@ function detailRows(details: InspectedUnitDetails, type: UnitType): UnitRow[] {
       return venueRows(details);
     case 'security':
       return inServiceRows();
+    case 'parking':
+      return parkingRows(details, unitLabelOf);
     case 'visit':
     case 'cleaning':
       return [];
@@ -621,9 +671,9 @@ function detailRows(details: InspectedUnitDetails, type: UnitType): UnitRow[] {
 }
 
 /** Rows below Nombre and Ubicacion. Types without details have none, or an in-service row. */
-export function unitRows(unit: UnitInspect): UnitRow[] {
+export function unitRows(unit: UnitInspect, unitLabelOf: UnitLabelOf = () => undefined): UnitRow[] {
   if (unit.details !== null) {
-    const rows = detailRows(unit.details, unit.type);
+    const rows = detailRows(unit.details, unit.type, unitLabelOf);
     // A fast food has the hours slider, so the plain hours row would say it twice.
     return unit.type === 'fast-food' ? rows.filter((row) => row.id !== 'hours') : rows;
   }

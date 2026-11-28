@@ -1,4 +1,5 @@
 import {
+  connectedSpaces,
   countPeopleOfUnit,
   staffOfUnit,
   evaluationParts,
@@ -299,6 +300,8 @@ function unitDetails(state: TowerState, unit: Unit): UnitDetails {
         workers: staffOfUnit(state, unit, 'doctor'),
         customers: visitorsOfUnit(state, unit),
       };
+    case 'parking-space':
+      return parkingDetails(state, unit);
     case 'cleaning-room':
       return { group: 'cleaning', workers: staffOfUnit(state, unit, 'cleaner') };
     case 'party-hall':
@@ -311,6 +314,32 @@ function unitDetails(state: TowerState, unit: Unit): UnitDetails {
     default:
       return null;
   }
+}
+
+/** Who holds a parking space, and the unit they belong to. */
+function parkingDetails(state: TowerState, unit: Unit): UnitDetails {
+  const space = Number(unit.id.slice(1));
+  for (const [holder, held] of Object.entries(state.parking.spaces)) {
+    if (held !== space) continue;
+    const slot = slotOfPerson(state.people, Number(holder));
+    if (slot < 0) continue;
+    const person = personAt(state.people, slot);
+    return {
+      group: 'parking',
+      state: 'assigned',
+      holder: person.id,
+      holderKind: person.kind,
+      holderUnitId: person.homeUnit,
+    };
+  }
+  const connected = connectedSpaces(state).some((other) => other.id === unit.id);
+  return {
+    group: 'parking',
+    state: connected ? 'free' : 'disconnected',
+    holder: null,
+    holderKind: null,
+    holderUnitId: null,
+  };
 }
 
 function cinemaDetails(state: TowerState, unit: Unit): UnitDetails {

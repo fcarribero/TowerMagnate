@@ -448,6 +448,17 @@ const InspectedUnitDetailsSchema = z.discriminatedUnion('group', [
     officers: PersonIdsSchema,
   }),
   z.object({
+    group: z.literal('parking'),
+    /** Free, held by someone, or cut off from every ramp that reaches the street. */
+    state: z.enum(['free', 'assigned', 'disconnected']),
+    /** The person who holds the space; null while free or cut off. */
+    holder: PersonEntityIdSchema.nullable(),
+    /** Kind of the holder, to draw them when the tower view does not know them. */
+    holderKind: PersonKindSchema.nullable(),
+    /** The unit the holder belongs to: their office, condo or hotel room. */
+    holderUnitId: UnitEntityIdSchema.nullable(),
+  }),
+  z.object({
     group: z.literal('visit'),
     /** The crew who belong to the unit. */
     workers: PersonIdsSchema,
