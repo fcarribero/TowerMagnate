@@ -120,6 +120,7 @@ export const SPANISH_STRINGS = {
   'ui.soundOn': 'Sonido: sí',
   'ui.soundOff': 'Sonido: no',
   'ui.volume': 'Efectos',
+  'ui.musicVolume': 'Música',
   'ui.newTower': 'Empezar una torre nueva',
   'ui.dev.debug': 'Debug',
   'ui.dev.infiniteMoney': 'Dinero infinito',

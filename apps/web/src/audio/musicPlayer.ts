@@ -44,6 +44,8 @@ export class MusicPlayer {
   private playlist = new Playlist(0);
   private loadedIndex: number | null = null;
   private playing = false;
+  /** Counts play attempts so a late refusal of an old attempt cannot stop a newer one. */
+  private attempt = 0;
   private gain = 1;
   private readonly listeners = new Set<() => void>();
   private snapshot: MusicState = { track: null, number: 0, count: 0, playing: false, position: 0 };
@@ -82,11 +84,11 @@ export class MusicPlayer {
     }
   }
 
-  /** Must run inside a user gesture the first time, or the browser blocks it. */
+  /**
+   * The browser may refuse to play before the first click or key press. Then the player
+   * turns itself off; calling play again from a gesture starts it.
+   */
   play(): void {
-    if (this.playing) {
-      return;
-    }
     this.playing = true;
     this.load(this.loadedIndex !== this.playlist.current);
     this.update();
@@ -143,8 +145,16 @@ export class MusicPlayer {
       this.loadedIndex = index;
     }
     if (this.playing) {
+      this.attempt += 1;
+      const attempt = this.attempt;
       element.play().catch((error: unknown) => {
-        this.warn(`Could not play music "${track.id}": ${String(error)}`);
+        if (attempt !== this.attempt) {
+          return;
+        }
+        // Blocked before the first gesture is expected; anything else is worth a warning.
+        if (!(error instanceof DOMException && error.name === 'NotAllowedError')) {
+          this.warn(`Could not play music "${track.id}": ${String(error)}`);
+        }
         this.playing = false;
         this.update();
       });

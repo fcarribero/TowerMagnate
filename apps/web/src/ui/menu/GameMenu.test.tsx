@@ -73,7 +73,7 @@ function build(): void {
 }
 
 function volumeSlider(): HTMLInputElement {
-  return screen.getByRole('slider') as HTMLInputElement;
+  return screen.getByRole('slider', { name: 'Efectos' }) as HTMLInputElement;
 }
 
 describe('GameMenu sound settings', () => {

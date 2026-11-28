@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { useSoundSettings } from '../../audio/useSfx';
+import { useMusic, useSoundSettings } from '../../audio/useSfx';
 import { t } from '../strings';
 import './menu.css';
 
@@ -143,6 +143,7 @@ function MenuEntry({ item, expanded, onToggle, onChoose }: MenuEntryProps) {
 
 function SoundItems() {
   const { settings, setMuted, setVolume } = useSoundSettings();
+  const music = useMusic();
   const onVolumeInput = (event: Event): void => {
     setVolume(Number((event.currentTarget as HTMLInputElement).value));
   };
@@ -161,9 +162,26 @@ function SoundItems() {
           step={1}
           value={settings.volume}
           disabled={settings.muted}
+          aria-label={t('ui.volume')}
           onInput={onVolumeInput}
         />
         <span>{settings.volume}</span>
+      </label>
+      <label class="game-menu-volume">
+        {t('ui.musicVolume')}
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={music.volume}
+          disabled={settings.muted}
+          aria-label={t('ui.musicVolume')}
+          onInput={(event) =>
+            music.setVolume(Number((event.currentTarget as HTMLInputElement).value))
+          }
+        />
+        <span>{music.volume}</span>
       </label>
     </>
   );

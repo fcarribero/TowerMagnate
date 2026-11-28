@@ -120,6 +120,36 @@ describe('music player', () => {
     expect(player.state.playing).toBe(false);
   });
 
+  it('starts on a second play after the browser refused the first', async () => {
+    const { element, player } = setup();
+    element.playResult = Promise.reject(new DOMException('blocked', 'NotAllowedError'));
+    player.play();
+    await Promise.resolve();
+    await Promise.resolve();
+    element.playResult = Promise.resolve();
+    player.play();
+    await Promise.resolve();
+    expect(player.state.playing).toBe(true);
+    expect(element.paused).toBe(false);
+  });
+
+  it('ignores a late refusal of an older play attempt', async () => {
+    const { element, player } = setup();
+    let refuse: (error: unknown) => void = () => {};
+    element.playResult = new Promise((_, reject) => {
+      refuse = reject;
+    });
+    player.play();
+    element.playResult = Promise.resolve();
+    const src = element.src;
+    player.play();
+    expect(element.src).toBe(src);
+    refuse(new DOMException('blocked', 'NotAllowedError'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(player.state.playing).toBe(true);
+  });
+
   it('tells listeners when the state changes', () => {
     const { player } = setup();
     const listener = vi.fn();

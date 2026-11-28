@@ -223,9 +223,16 @@ export function SfxProvider({
       });
     }
     if (music.state.count === 0) {
-      loadMusic(music).catch((error: unknown) => {
-        console.warn('Music is off: could not load the manifest', error);
-      });
+      loadMusic(music)
+        .then(() => {
+          // Browsers that allow autoplay start right away; the others wait for the gesture below.
+          if (musicWasOn) {
+            music.play();
+          }
+        })
+        .catch((error: unknown) => {
+          console.warn('Music is off: could not load the manifest', error);
+        });
     }
     return unlockOnFirstGesture(window, () => {
       player.unlock().catch((error: unknown) => {
