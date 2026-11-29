@@ -59,8 +59,8 @@ export function readProgress(raw: unknown): { progress?: ProgressState } {
     last.month <= 12;
   if (validDate && isRecord(last) && Array.isArray(last.won)) {
     progress.lastAwards = {
-      year: last.year,
-      month: last.month,
+      year: last.year as number,
+      month: last.month as number,
       won: last.won.filter((id): id is (typeof AWARD_IDS)[number] =>
         (AWARD_IDS as readonly unknown[]).includes(id),
       ),
