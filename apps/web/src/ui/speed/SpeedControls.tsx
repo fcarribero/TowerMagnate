@@ -1,6 +1,6 @@
 import { ObraIcon } from '../icons/ObraIcon';
 import { t } from '../strings';
-import { GAME_SPEEDS } from './developerSettings';
+import { GAME_SPEEDS } from './gameSpeed';
 import './speedControls.css';
 
 export interface SpeedControlsProps {
@@ -11,16 +11,16 @@ export interface SpeedControlsProps {
   onTogglePause: () => void;
 }
 
-/** Developer controls under the clock: pause and the game speeds. Keys: Space and 1 to 5. */
+/** Controls under the clock: pause and the game speeds. Keys: Space, and Shift with 1 to 5. */
 export function SpeedControls({ speed, paused, onPick, onTogglePause }: SpeedControlsProps) {
   return (
-    <div class="speed-controls" role="group" aria-label={t('ui.dev.gameSpeed')}>
+    <div class="speed-controls" role="group" aria-label={t('ui.speed.label')}>
       <button
         type="button"
         class={paused ? 'speed-controls__button is-active' : 'speed-controls__button'}
-        aria-label={t('ui.dev.pause')}
+        aria-label={t('ui.speed.pause')}
         aria-pressed={paused}
-        title={`${t('ui.dev.pause')} (Espacio)`}
+        title={`${t('ui.speed.pause')} (Espacio)`}
         onClick={onTogglePause}
       >
         <ObraIcon name="pause" class="speed-controls__icon" />
@@ -33,7 +33,7 @@ export function SpeedControls({ speed, paused, onPick, onTogglePause }: SpeedCon
             type="button"
             class={active ? 'speed-controls__button is-active' : 'speed-controls__button'}
             aria-pressed={active}
-            title={`${candidate}x (${index + 1})`}
+            title={`${candidate}x (Mayús+${index + 1})`}
             onClick={() => onPick(candidate)}
           >
             {candidate}x

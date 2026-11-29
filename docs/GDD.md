@@ -23,11 +23,10 @@ Nombre, arte, sonido y textos son propios. No se usa ningún asset, nombre de pe
 - Electricidad, agua, cañerías y necesidades de inquilinos estilo Project Highrise.
 - Varios terrenos o varias torres por jugador (Yoot Tower).
 - Música. Por ahora solo efectos de sonido.
-- Pausa o control de velocidad para el jugador. El reloj es uno solo para todos.
 
 ## Tiempo y calendario
 
-Un minuto del juego dura un segundo real, así que un día del juego dura 24 minutos reales. Una hora del juego dura 1 minuto real y una semana dura 2 horas y 48 minutos. El reloj es lineal, a diferencia del original que estiraba el mediodía.
+Un minuto del juego dura un segundo real, así que un día del juego dura 24 minutos reales a velocidad normal. El jugador puede pausar y elegir velocidad x1, x2, x5, x10 o x20 con los botones debajo del reloj, con Espacio para pausar y Mayús con 1 a 5 para la velocidad. La velocidad elegida se recuerda en el navegador; la pausa no. Una hora del juego dura 1 minuto real y una semana dura 2 horas y 48 minutos. El reloj es lineal, a diferencia del original que estiraba el mediodía.
 
 El calendario es gregoriano en UTC. Toda torre nueva empieza el lunes 1 de enero del año 1 a las 00:00. Los días hábiles son de lunes a viernes y el fin de semana es sábado y domingo. Los años tienen sus 365 o 366 días y la torre puede vivir cientos de años del juego.
 

@@ -8,13 +8,11 @@ export interface DebugFramesOptions {
   runner: TowerRunner;
   /** False in production: every debug message is answered with NOT_ALLOWED and does nothing. */
   enabled: boolean;
-  /** Whether the user may use the developer-only messages, infinite money and game speed. */
+  /** Whether the user may use the developer-only messages, such as infinite money. */
   isDeveloper?: (userId: string) => Promise<boolean>;
 }
 
-function changeOf(
-  message: Exclude<DebugMessage, { t: 'debug.setInfiniteMoney' | 'debug.setSpeed' }>,
-): TowerChange {
+function changeOf(message: Exclude<DebugMessage, { t: 'debug.setInfiniteMoney' }>): TowerChange {
   switch (message.t) {
     case 'debug.forceEvent':
       return forceEvent(message.p.kind, message.p.unitId);
@@ -54,16 +52,12 @@ export function createDebugFrames({
       const { id } = message.p;
       let result: CommandResult;
       try {
-        if (message.t === 'debug.setInfiniteMoney' || message.t === 'debug.setSpeed') {
+        if (message.t === 'debug.setInfiniteMoney') {
           if (!(await isDeveloper(identity.userId))) {
             sendError(socket, 'NOT_ALLOWED', 'Only developer accounts can do this');
             return;
           }
-          if (message.t === 'debug.setSpeed') {
-            await runner.setSpeed(identity.towerId, message.p.speed);
-          } else {
-            await runner.setInfiniteMoney(identity.towerId, message.p.enabled);
-          }
+          await runner.setInfiniteMoney(identity.towerId, message.p.enabled);
         } else {
           await runner.change(identity.towerId, changeOf(message));
         }

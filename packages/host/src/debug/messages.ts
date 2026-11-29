@@ -4,7 +4,6 @@ import { z } from 'zod';
 export const DEBUG_MESSAGE_PREFIX = 'debug.';
 export const MAX_FAST_FORWARD_STEPS = 8_640;
 export const MAX_CLOCK_JUMP_DAYS = 400;
-export const MAX_GAME_SPEED = 20;
 
 export const DEBUG_EVENT_KINDS = [
   'bomb',
@@ -59,8 +58,6 @@ export const DebugMessageSchema = z.discriminatedUnion('t', [
   ),
   debugMessage('setMoney', { amount: z.int().min(-MONEY_CAP).max(MONEY_CAP) }),
   debugMessage('setInfiniteMoney', { enabled: z.boolean() }),
-  /** 0 pauses the tower's clock. */
-  debugMessage('setSpeed', { speed: z.int().min(0).max(MAX_GAME_SPEED) }),
   debugMessage('loadScenario', { name: z.enum(DEBUG_SCENARIOS) }),
 ]);
 

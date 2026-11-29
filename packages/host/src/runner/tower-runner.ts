@@ -156,7 +156,7 @@ export class TowerRunner {
     return this.running.get(towerId)?.state;
   }
 
-  /** How many times faster than real time the tower runs: 1 unless a developer changed it, 0 paused. */
+  /** How many times faster than real time the tower runs: 1 unless the player changed it, 0 paused. */
   speedOf(towerId: TowerId): number | undefined {
     return this.running.get(towerId)?.speed;
   }
@@ -204,7 +204,7 @@ export class TowerRunner {
     });
   }
 
-  /** Developer setting: runs the tower `speed` times faster than real time, from now on. */
+  /** The player's game speed: runs the tower `speed` times faster than real time from now on, 0 pauses it. */
   setSpeed(towerId: TowerId, speed: number): Promise<void> {
     return this.inOrder(towerId, async () => {
       const tower = this.running.get(towerId);

@@ -84,6 +84,22 @@ describe('local session', () => {
     expect(Math.max(...steps)).toBeGreaterThan(first);
   });
 
+  it('setSpeed runs the tower faster and 0 pauses it, without debug', async () => {
+    await session.start();
+    await session.receive(HELLO);
+    await session.receive(JSON.stringify(clientMessage('setSpeed', { speed: 20 })));
+    const before = (await session.savedState()).step;
+    await vi.advanceTimersByTimeAsync(1_000);
+    const fast = (await session.savedState()).step;
+    // One real second at x20 is 20 game minutes, 120 steps.
+    expect(fast - before).toBeGreaterThanOrEqual(100);
+
+    await session.receive(JSON.stringify(clientMessage('setSpeed', { speed: 0 })));
+    const paused = (await session.savedState()).step;
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect((await session.savedState()).step).toBe(paused);
+  });
+
   it('a build command answers its commandResult and calls onChange', async () => {
     await session.start();
     await session.receive(HELLO);

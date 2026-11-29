@@ -1,6 +1,6 @@
 import type { PlayResponse, StarRating } from '@tower-magnate/shared';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
-import { TOWER_LAYOUT, type Level } from '@tower-magnate/shared';
+import { clientMessage, TOWER_LAYOUT, type Level } from '@tower-magnate/shared';
 import { createCommandApi } from '../api/commandApi';
 import { useSfx } from '../audio/useSfx';
 import { pageTitle } from '../index';
@@ -34,7 +34,8 @@ import { FinanceWindow } from './finance/FinanceWindow';
 import { isFinanceToggleKey, isMapToggleKey, isPlainShortcut } from './keys';
 import { ConnectionOverlay } from './ConnectionOverlay';
 import { PlayBlocker, type PlayBlockReason } from './PlayBlocker';
-import { SpeedControls } from './developer/SpeedControls';
+import { SpeedControls } from './speed/SpeedControls';
+import { useGameSpeed } from './speed/useGameSpeed';
 import { useDeveloperMenu } from './developer/useDeveloperMenu';
 import { BuildFeedback } from './placement/BuildFeedback';
 import { bindBuildInput, type DragLabel } from './placement/bindBuildInput';
@@ -430,22 +431,24 @@ export function App({
         setFinanceOpen((open) => !open);
         return;
       }
-      // Developers use the keys 1 to 5 for the game speed.
-      const picked = isPlainShortcut(event) && !developer ? overlayForKey(event.key) : null;
+      // Shift with 1 to 5 is the game speed.
+      const picked = isPlainShortcut(event) && !event.shiftKey ? overlayForKey(event.key) : null;
       if (picked !== null) {
         setOverlay(picked);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [developer]);
+  }, []);
 
-  const {
-    items: developerMenuItems,
-    settings: developerSettings,
-    speedControls,
-  } = useDeveloperMenu(developer, connectionStatus === 'live', (type, payload) =>
-    connection.socket.sendDebug(type, payload),
+  const gameSpeed = useGameSpeed(connectionStatus === 'live', (speed) =>
+    connection.socket.send(clientMessage('setSpeed', { speed })),
+  );
+
+  const { items: developerMenuItems, settings: developerSettings } = useDeveloperMenu(
+    developer,
+    connectionStatus === 'live',
+    (type, payload) => connection.socket.sendDebug(type, payload),
   );
 
   // Logging out first would end the session before the last save could reach the server.
@@ -467,7 +470,7 @@ export function App({
           overlaySlot={<OverlaySelector overlay={overlay} onSelect={setOverlay} />}
           onLogout={logout}
           infiniteMoney={developer && developerSettings.infiniteMoney}
-          belowClock={speedControls !== null && <SpeedControls {...speedControls} />}
+          belowClock={<SpeedControls {...gameSpeed} />}
           saveFailing={saveFailing}
           extraMenuItems={[
             {

@@ -85,6 +85,11 @@ export function towerSocketHandlers({
     heat: (message, { socket }) => {
       broadcaster.setHeat(socket, message.p.kind);
     },
+    setSpeed: async (message, { identity }) => {
+      if (runner.stateOf(identity.towerId) !== undefined) {
+        await runner.setSpeed(identity.towerId, message.p.speed);
+      }
+    },
     ping: (message, { socket, identity }) => {
       const serverStep = runner.stateOf(identity.towerId)?.step ?? 0;
       sendMessage(socket, serverMessage('pong', { clientTime: message.p.clientTime, serverStep }));

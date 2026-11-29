@@ -21,6 +21,9 @@ import {
 
 export const PROTOCOL_VERSION = 1;
 
+/** The fastest the player may run the tower, in times real time. */
+export const MAX_GAME_SPEED = 20;
+
 /**
  * `v` is any positive version so a client on another version still parses;
  * the server answers its `hello` with PROTOCOL_MISMATCH.
@@ -55,6 +58,8 @@ export const ClientMessageSchema = z.discriminatedUnion('t', [
   envelope('inspectRemove', z.object({ target: InspectTargetSchema })),
   envelope('heat', z.object({ kind: HeatKindSchema.nullable() })),
   envelope('ping', z.object({ clientTime: ClientTimeSchema })),
+  /** How many times faster than real time the tower runs; 0 pauses it. */
+  envelope('setSpeed', z.object({ speed: z.int().min(0).max(MAX_GAME_SPEED) })),
 ]);
 
 export const ServerMessageSchema = z.discriminatedUnion('t', [

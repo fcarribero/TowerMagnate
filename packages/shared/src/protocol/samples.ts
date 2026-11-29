@@ -103,6 +103,8 @@ export const sampleClientMessages: ClientMessage[] = [
   { v, t: 'heat', p: { kind: 'noise' } },
   { v, t: 'heat', p: { kind: null } },
   { v, t: 'ping', p: { clientTime: 1234.5 } },
+  { v, t: 'setSpeed', p: { speed: 20 } },
+  { v, t: 'setSpeed', p: { speed: 0 } },
 ];
 
 export const sampleServerMessages: ServerMessage[] = [
