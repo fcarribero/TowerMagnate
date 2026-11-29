@@ -231,3 +231,15 @@ function assertSpan(level: Level, x0: number, x1: number): void {
     throw new RangeError(`Cells ${x0}..${x1} on level ${level} are not on the grid (${error})`);
   }
 }
+
+/**
+ * A rooftop unit sits on the top of the tower where it stands: nothing is built on the level above
+ * any of its columns, neither floor nor unit.
+ */
+export function isOpenAbove(grid: GridState, level: Level, x0: number, x1: number): boolean {
+  const above = (level + 1) as Level;
+  for (let x = x0; x <= x1; x++) {
+    if (structureAt(grid, above, x) !== null || occupantAt(grid, above, x) !== null) return false;
+  }
+  return true;
+}

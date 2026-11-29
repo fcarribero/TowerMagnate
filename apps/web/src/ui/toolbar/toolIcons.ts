@@ -41,6 +41,10 @@ const TOOL_ICONS: Readonly<Record<ToolId, ObraIconName>> = {
   spa: 'lounge',
   coworking: 'offices',
   'data-center': 'generic',
+  terrace: 'garden',
+  viewpoint: 'eye',
+  'rooftop-pool': 'lounge',
+  helipad: 'generic',
 } satisfies Record<ToolId, ObraIconName> & Record<UnitType, ObraIconName>;
 
 const CATEGORY_ICONS: Readonly<Record<ToolbarCategory, ObraIconName>> = {

@@ -56,6 +56,7 @@ const ERROR_CODES: Readonly<Record<ErrorCode | SocketErrorCode, true>> = {
   INSPECT_LIMIT: true,
   CONDO_OWNED: true,
   PRICE_CHANGED: true,
+  ROOFTOP_ONLY: true,
   PROTOCOL_MISMATCH: true,
   NOT_AUTHENTICATED: true,
   RATE_LIMITED: true,

@@ -50,6 +50,7 @@ export const ERROR_CODES = [
   'INSPECT_LIMIT',
   'CONDO_OWNED',
   'PRICE_CHANGED',
+  'ROOFTOP_ONLY',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

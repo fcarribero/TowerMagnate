@@ -39,6 +39,10 @@ export const SPANISH_STRINGS = {
   'unit.spa': 'Spa',
   'unit.coworking': 'Coworking',
   'unit.data-center': 'Centro de datos',
+  'unit.terrace': 'Terraza',
+  'unit.viewpoint': 'Mirador',
+  'unit.rooftop-pool': 'Pileta',
+  'unit.helipad': 'Helipuerto',
   'window.unit.reason.near': '{name} cerca',
   'ui.ruins': 'Escombros',
   'ui.mainLobby': 'Lobby principal',
@@ -597,6 +601,7 @@ export const SPANISH_STRINGS = {
   'error.PROTOCOL_MISMATCH': 'Hay una versión nueva del juego. Recargá la página.',
   'error.NOT_AUTHENTICATED': 'La sesión se cerró. Entrá de nuevo.',
   'error.RATE_LIMITED': 'Demasiadas órdenes seguidas. Esperá un momento.',
+  'error.ROOFTOP_ONLY': 'Va en la azotea: no puede haber nada construido en el piso de arriba.',
   'error.unknown': 'No se pudo hacer.',
 
   // 13.9 News and notices

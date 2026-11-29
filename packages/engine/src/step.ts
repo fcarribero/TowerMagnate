@@ -36,6 +36,7 @@ import { contractsHook, contractSystem } from './contracts';
 import { awardsHook } from './awards';
 import { loanInterestHook } from './loans';
 import { dataCenterHook } from './data-centers';
+import { rooftopHook } from './rooftop';
 import { createOfficeRoutine } from './office-routine';
 import { createResidentRoutine } from './resident-routine';
 import { createVenueStaff, venueSwitchHook } from './venue-staff';
@@ -321,6 +322,7 @@ export const namedTowerSystems: readonly { name: string; system: SimulationSyste
       contractsHook,
       awardsHook,
       dataCenterHook,
+      rooftopHook,
     ]),
   },
   { name: 'leases', system: createLeaseSystem(storedGrade) },

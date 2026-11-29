@@ -121,6 +121,10 @@ export const SECURITY_PATROL_WEIGHTS: Readonly<Record<UnitType, number>> = {
   spa: 1,
   coworking: 1,
   'data-center': 0,
+  terrace: 1,
+  viewpoint: 2,
+  'rooftop-pool': 1,
+  helipad: 0,
   'recycling-center': 0,
   office: 1,
   'single-room': 1,
@@ -575,6 +579,54 @@ export const UNIT_CATALOG: Readonly<Record<UnitType, UnitDefinition>> = {
     placement: { zone: 'basement' },
     limitGroup: null,
   },
+  terrace: {
+    type: 'terrace',
+    name: 'Terraza',
+    category: 'services',
+    width: 12,
+    height: fixedHeight(1),
+    cost: perUnit(80_000),
+    capacity: null,
+    unlockStars: 2,
+    placement: { zone: 'rooftop' },
+    limitGroup: null,
+  },
+  viewpoint: {
+    type: 'viewpoint',
+    name: 'Mirador',
+    category: 'services',
+    width: 10,
+    height: fixedHeight(1),
+    cost: perUnit(250_000),
+    capacity: null,
+    unlockStars: 3,
+    placement: { zone: 'rooftop' },
+    limitGroup: null,
+  },
+  'rooftop-pool': {
+    type: 'rooftop-pool',
+    name: 'Pileta',
+    category: 'services',
+    width: 16,
+    height: fixedHeight(1),
+    cost: perUnit(400_000),
+    capacity: null,
+    unlockStars: 3,
+    placement: { zone: 'rooftop' },
+    limitGroup: null,
+  },
+  helipad: {
+    type: 'helipad',
+    name: 'Helipuerto',
+    category: 'services',
+    width: 16,
+    height: fixedHeight(1),
+    cost: perUnit(1_200_000),
+    capacity: null,
+    unlockStars: 4,
+    placement: { zone: 'rooftop' },
+    limitGroup: null,
+  },
 };
 
 export const TOWER_LIMITS: Readonly<Record<LimitGroupId, number>> = {
@@ -813,6 +865,10 @@ export const WEEKLY_UPKEEP: Readonly<Record<UnitType, UpkeepRule>> = {
   spa: flatUpkeep('per-unit', 20_000),
   coworking: flatUpkeep('per-unit', 8_000),
   'data-center': flatUpkeep('per-unit', 60_000),
+  terrace: flatUpkeep('per-unit', 5_000),
+  viewpoint: flatUpkeep('per-unit', 10_000),
+  'rooftop-pool': flatUpkeep('per-unit', 25_000),
+  helipad: flatUpkeep('per-unit', 40_000),
 };
 
 export interface NoiseRule {
@@ -1141,6 +1197,7 @@ export const COMFORT_AURA: Readonly<Partial<Record<UnitType, { calm: number; cel
   garden: { calm: 0.5, cells: 8 },
   lounge: { calm: 0.5, cells: 6 },
   library: { calm: 0.5, cells: 6 },
+  terrace: { calm: 0.5, cells: 8 },
 };
 
 /**
@@ -1167,7 +1224,22 @@ export const SYNERGIES: readonly SynergyRule[] = [
   { source: 'daycare', targets: ['condo'], levels: 3, cells: 40, fairPricePercent: 8 },
   { source: 'spa', targets: ['suite', 'double-room'], levels: 2, cells: 30, fairPricePercent: 10 },
   { source: 'coworking', targets: ['office'], levels: 1, cells: 20, fairPricePercent: 6 },
+  { source: 'terrace', targets: ['condo', 'suite'], levels: 2, cells: 20, fairPricePercent: 5 },
+  {
+    source: 'rooftop-pool',
+    targets: ['suite', 'double-room', 'condo'],
+    levels: 3,
+    cells: 40,
+    fairPricePercent: 10,
+  },
 ];
+
+/** A viewpoint earns this much a day for each person in the tower... */
+export const VIEWPOINT_PER_PERSON = 2;
+/** ...up to this much a day. */
+export const VIEWPOINT_MAX_DAILY = 20_000;
+/** Hotel and business reputation a helipad adds each day. */
+export const HELIPAD_DAILY_REPUTATION = 1;
 
 /** What a data center earns at 00:00 for the day that ended. */
 export const DATA_CENTER_DAILY_INCOME = 25_000;

@@ -35,6 +35,7 @@ import {
   payForConstruction,
   pricePerCell,
 } from './structure';
+import { isOpenAbove } from '../grid';
 
 /** The cells a unit would cover: columns x0..x1 on every level, bottom level first. */
 interface Footprint {
@@ -97,6 +98,9 @@ function zoneError(zone: PlacementZone, footprint: Footprint): ErrorCode | null 
       break;
     case 'above-top-floor':
       return bottom === CATHEDRAL_BOTTOM_LEVEL ? null : 'CATHEDRAL_POSITION';
+    case 'rooftop':
+      if (isBasement(bottom) || top > TOP_FLOOR_LEVEL) return 'ABOVE_GROUND_ONLY';
+      break;
     case 'any':
     case 'lobby-floors':
       break;
@@ -159,6 +163,12 @@ export const buildUnit: CommandHandler<'buildUnit'> = (context, command) => {
   const grid = state.grid;
   if (!isFootprintFree(grid, footprint)) {
     return { ok: false, error: 'CELL_OCCUPIED' };
+  }
+  if (
+    definition.placement.zone === 'rooftop' &&
+    !isOpenAbove(grid, footprint.top, footprint.x0, footprint.x1)
+  ) {
+    return { ok: false, error: 'ROOFTOP_ONLY' };
   }
   if (!isFootprintSupported(grid, footprint)) {
     return { ok: false, error: 'NO_SUPPORT' };

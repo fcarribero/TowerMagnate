@@ -34,6 +34,10 @@ export const UNIT_TYPES = [
   'spa',
   'coworking',
   'data-center',
+  'terrace',
+  'viewpoint',
+  'rooftop-pool',
+  'helipad',
 ] as const;
 
 export type UnitType = (typeof UNIT_TYPES)[number];
@@ -84,7 +88,14 @@ export interface UnitCapacity {
 }
 
 export type PlacementZone =
-  'any' | 'above-ground' | 'basement' | 'lowest-basement' | 'lobby-floors' | 'above-top-floor';
+  | 'any'
+  | 'above-ground'
+  | 'basement'
+  | 'lowest-basement'
+  | 'lobby-floors'
+  | 'above-top-floor'
+  /** Above ground, with nothing built on the level above: the roof of the tower where it stands. */
+  | 'rooftop';
 
 export type ElevatorStopRule = 'any-floor' | 'basements-main-and-sky-lobbies';
 

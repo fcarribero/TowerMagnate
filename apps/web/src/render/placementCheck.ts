@@ -223,6 +223,18 @@ function unitProblem(
   if (levels.some((level) => view.backOccupied(level, x0, x1) || view.hasLobby(level, x0, x1))) {
     return 'CELL_OCCUPIED';
   }
+  if (definition.placement.zone === 'rooftop') {
+    const above = top + 1;
+    const blocked =
+      view.backOccupied(above, x0, x1) ||
+      view.footprintAt(above, x0, x1) ||
+      view.landingAt(above, x0, x1) ||
+      view.shaftAt(above, x0, x1, null) ||
+      columnsOf(x0, x1).some((column) => view.hasStructure(above, column));
+    if (blocked) {
+      return 'ROOFTOP_ONLY';
+    }
+  }
   const anchor = isBasement(bottom) ? top : bottom;
   if (!columnsOf(x0, x1).every((column) => view.isSupported(anchor, column))) {
     return 'NO_SUPPORT';
@@ -264,6 +276,11 @@ function zoneProblem(
       break;
     case 'above-top-floor':
       return bottom === CATHEDRAL_BOTTOM_LEVEL ? null : 'CATHEDRAL_POSITION';
+    case 'rooftop':
+      if (isBasement(bottom) || top > TOP_FLOOR_LEVEL) {
+        return 'ABOVE_GROUND_ONLY';
+      }
+      break;
     case 'any':
     case 'lobby-floors':
       break;
