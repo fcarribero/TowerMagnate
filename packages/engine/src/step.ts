@@ -31,6 +31,7 @@ import { endStepCopy, stepCopy } from './step-copy';
 import { ledgerDayRollHook, ledgerWeekRollHook } from './money';
 import { morningReportHook } from './morning-report';
 import { milestoneSystem } from './milestones';
+import { reputationHook } from './reputation';
 import { createOfficeRoutine } from './office-routine';
 import { createResidentRoutine } from './resident-routine';
 import { createVenueStaff, venueSwitchHook } from './venue-staff';
@@ -311,6 +312,7 @@ export const namedTowerSystems: readonly { name: string; system: SimulationSyste
       fadeStressCausesHook,
       constructionEndHook,
       morningReportHook,
+      reputationHook,
     ]),
   },
   { name: 'leases', system: createLeaseSystem(storedGrade) },

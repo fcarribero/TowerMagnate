@@ -48,9 +48,12 @@ export function bookingChance(room: Unit): number {
   return HOTEL_BOOKING_CHANCE[room.evaluation ?? 'ungraded'];
 }
 
-/** One booking roll for a room by its stored grade; true books it. */
-export function rollBooking(rng: RngState, room: Unit): boolean {
-  return nextInt(rng, 0, 99) < bookingChance(room);
+/**
+ * One booking roll for a room by its stored grade; true books it. `demand` scales the chance, as
+ * the hotel reputation does, and the chance stays at most 100.
+ */
+export function rollBooking(rng: RngState, room: Unit, demand = 1): boolean {
+  return nextInt(rng, 0, 99) < Math.min(100, bookingChance(room) * demand);
 }
 
 function isCheckInTime(step: number): boolean {

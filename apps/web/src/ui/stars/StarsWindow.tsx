@@ -1,4 +1,10 @@
-import type { MilestoneView, StarRating, StarRequirementView } from '@tower-magnate/shared';
+import {
+  reputationLevelOf,
+  type MilestoneView,
+  type ReputationView,
+  type StarRating,
+  type StarRequirementView,
+} from '@tower-magnate/shared';
 import { useEffect } from 'preact/hooks';
 import type { ClientStore } from '../../model/clientStore';
 import type { GameState } from '../../model/gameState';
@@ -6,7 +12,7 @@ import { useStoreSelect } from '../../model/useStoreSelect';
 import { Window } from '../kit/Window';
 import { useWindowManager } from '../kit/WindowLayer';
 import { formatCount } from '../status/statusFormat';
-import { t } from '../strings';
+import { t, type StringKey } from '../strings';
 import { milestoneLines, nextStarChecklist, populationProgress, starsView } from './starsModel';
 import './starsWindow.css';
 
@@ -17,6 +23,7 @@ interface StarsValues {
   population: number;
   requirements: readonly StarRequirementView[];
   milestones: readonly MilestoneView[];
+  reputation: readonly ReputationView[] | undefined;
 }
 
 const selectStars = (state: GameState): StarsValues => ({
@@ -24,6 +31,7 @@ const selectStars = (state: GameState): StarsValues => ({
   population: state.population,
   requirements: state.starRequirements,
   milestones: state.progress.milestones,
+  reputation: state.progress.reputation,
 });
 
 export interface StarsWindowProps {
@@ -84,6 +92,22 @@ export function StarsWindow({ store, onClose }: StarsWindowProps) {
                     {item.met ? '✓' : '✗'}
                   </span>
                   {t(item.label, item.params)}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {values.reputation !== undefined && values.reputation.length > 0 && (
+          <>
+            <p class="stars-window__heading">{t('window.stars.reputation')}</p>
+            <ul class="stars-window__milestones">
+              {values.reputation.map(({ segment, value }) => (
+                <li key={segment} class="stars-window__reputation">
+                  <span>{t(`reputation.segment.${segment}` as StringKey)}</span>
+                  <span class="stars-window__bar stars-window__bar--small" aria-hidden="true">
+                    <span class="stars-window__fill" style={{ width: `${value}%` }} />
+                  </span>
+                  <span>{t(`reputation.level.${reputationLevelOf(value)}` as StringKey)}</span>
                 </li>
               ))}
             </ul>

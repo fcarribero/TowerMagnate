@@ -4,7 +4,7 @@ import { CAR_DIRECTIONS } from '../engine';
 import { MAX_FLIGHT_STEPS } from '../flight';
 import { MAX_NAME_LENGTH } from '../names';
 import { STRESS_CAUSES } from '../people';
-import { MILESTONE_GROUPS, MILESTONE_THRESHOLDS } from '../progress';
+import { MILESTONE_GROUPS, MILESTONE_THRESHOLDS, REPUTATION_SEGMENTS } from '../progress';
 import { WEDDING_GUESTS } from '../people-schedules';
 import { ElevatorScheduleSchema, MAX_CARS_PER_SHAFT } from './commands';
 import {
@@ -246,9 +246,17 @@ export const MilestoneViewSchema = z.object({
   tier: z.int().min(0).max(MILESTONE_THRESHOLDS.length),
 });
 
+/** One segment's reputation, 0 to 100. */
+export const ReputationViewSchema = z.object({
+  segment: z.enum(REPUTATION_SEGMENTS),
+  value: z.int().min(0).max(100),
+});
+
 /** The tower's meta progress as the player sees it. */
 export const ProgressViewSchema = z.object({
   milestones: z.array(MilestoneViewSchema),
+  /** Missing from hosts made before reputation. */
+  reputation: z.array(ReputationViewSchema).optional(),
 });
 
 export const SnapshotSchema = z.object({
@@ -650,6 +658,7 @@ export const InspectDataSchema = z.union([
 export type UnitView = z.infer<typeof UnitViewSchema>;
 export type MilestoneView = z.infer<typeof MilestoneViewSchema>;
 export type ProgressView = z.infer<typeof ProgressViewSchema>;
+export type ReputationView = z.infer<typeof ReputationViewSchema>;
 export type TransportView = z.infer<typeof TransportViewSchema>;
 export type ShaftView = z.infer<typeof ShaftViewSchema>;
 export type CarView = z.infer<typeof CarViewSchema>;

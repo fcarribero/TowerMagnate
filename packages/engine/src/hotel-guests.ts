@@ -84,6 +84,7 @@ import { fileShopVisit, fileUnitTrip } from './unit-evaluation';
 import { unitNumber } from './units';
 import type { CustomerEntrance } from './venue-visitors';
 import { countVenueVisit } from './venues';
+import { reputationDemandFactor } from './reputation';
 
 type RoomType = keyof typeof HOTEL_PARTY_SIZE;
 type RoomUnit = Unit & { type: RoomType; hotel: HotelRoom };
@@ -168,7 +169,7 @@ function clearRollDue(state: TowerState, room: RoomUnit): void {
 function rollForBooking(state: TowerState, shared: RoomUnit, atNoon: boolean): void {
   const room = writableUnit(state, shared);
   room.hotel.rollDue = false;
-  if (!rollBooking(state.rng, room)) return;
+  if (!rollBooking(state.rng, room, reputationDemandFactor(state, room.type))) return;
   room.hotel.arrivalStep = drawArrivalStep(state, atNoon);
 }
 

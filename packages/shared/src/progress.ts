@@ -39,6 +39,35 @@ export function milestoneTierFor(count: number): number {
   return MILESTONE_THRESHOLDS.filter((threshold) => count >= threshold).length;
 }
 
+/** The three markets the tower has a reputation in. */
+export const REPUTATION_SEGMENTS = ['hotel', 'business', 'residential'] as const;
+export type ReputationSegment = (typeof REPUTATION_SEGMENTS)[number];
+
+export const REPUTATION_START = 50;
+export const REPUTATION_MAX = 100;
+/** Share of the gap to where the grades point that a segment closes each day. */
+export const REPUTATION_DAILY_SHARE = 0.2;
+/** Upper bounds of the reputation words, lowest first; the last word goes up to 100. */
+export const REPUTATION_LEVELS = [20, 40, 60, 80] as const;
+
+const SEGMENT_OF_TYPE: Partial<Record<UnitType, ReputationSegment>> = {
+  'single-room': 'hotel',
+  'double-room': 'hotel',
+  suite: 'hotel',
+  office: 'business',
+  'retail-shop': 'business',
+  condo: 'residential',
+};
+
+export function reputationSegmentOf(type: UnitType): ReputationSegment | null {
+  return SEGMENT_OF_TYPE[type] ?? null;
+}
+
+/** 0 (mala) to 4 (excelente): how many level bounds the value reaches. */
+export function reputationLevelOf(value: number): number {
+  return REPUTATION_LEVELS.filter((bound) => value >= bound).length;
+}
+
 /**
  * Meta progress of the tower: what the player has earned beyond stars. Every part is optional so
  * saves made before a part existed load with it empty.
@@ -46,6 +75,8 @@ export function milestoneTierFor(count: number): number {
 export interface ProgressState {
   /** Milestone tier reached by each family, 1 to 4; a missing family has none. Tiers never drop. */
   milestones: Partial<Record<MilestoneGroup, number>>;
+  /** Reputation of each segment, 0 to 100; a missing segment is at REPUTATION_START. */
+  reputation?: Partial<Record<ReputationSegment, number>>;
 }
 
 export function createProgress(): ProgressState {

@@ -60,3 +60,19 @@
 .stars-window__milestones li {
   margin-bottom: var(--space-1);
 }
+
+.stars-window__reputation {
+  display: grid;
+  grid-template-columns: calc(50 * var(--tm-px)) 1fr calc(50 * var(--tm-px));
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.stars-window__bar--small {
+  display: block;
+  height: calc(6 * var(--tm-px));
+}
+
+.stars-window__bar--small .stars-window__fill {
+  display: block;
+}

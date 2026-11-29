@@ -23,6 +23,7 @@ import {
   slotOfPerson,
   unitPeople,
 } from './people';
+import { reputationDemandFactor } from './reputation';
 import { chance } from './rng';
 import type { HookOccurrence, ScheduledHook } from './scheduler';
 import type { SimulationSystem, StepContext } from './step';
@@ -117,7 +118,11 @@ function rollForProspects(
     .filter((unit) => !waiting.has(unitNumber(unit.id)))
     .sort((a, b) => unitNumber(a.id) - unitNumber(b.id));
   for (const unit of vacant) {
-    const odds = byPriceRatio(unit.type, PROSPECT_CHANCE, priceRatio(unit));
+    const odds = Math.min(
+      1,
+      byPriceRatio(unit.type, PROSPECT_CHANCE, priceRatio(unit)) *
+        reputationDemandFactor(state, unit.type),
+    );
     if (chance(state.rng, odds)) sendProspect(context, unit);
   }
 }
