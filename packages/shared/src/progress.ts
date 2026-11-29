@@ -108,6 +108,37 @@ export interface Contract {
   deadlineStep: number;
 }
 
+/** The monthly awards, in the order the ceremony reads them. */
+export const AWARD_IDS = ['hotel', 'business', 'housing', 'growth', 'profit'] as const;
+export type AwardId = (typeof AWARD_IDS)[number];
+
+/** Reputation a segment needs at the end of the month to win its award. */
+export const AWARD_REPUTATION_NEEDED = 70;
+/** Reputation points a segment award adds. */
+export const AWARD_REPUTATION = 3;
+/** The growth award needs this much more population than at the start of the month, in percent. */
+export const AWARD_GROWTH_PERCENT = 10;
+/** ...and at least this many more people. */
+export const AWARD_GROWTH_MIN_PEOPLE = 100;
+/** Money each award pays, by the tower's rating (index 1 to 6). */
+export const AWARD_PRIZE_BY_STARS: readonly number[] = [
+  0, 30_000, 75_000, 150_000, 300_000, 500_000, 750_000,
+];
+
+/** The awards handed out at the start of a month, for the month before. */
+export interface AwardsResult {
+  year: number;
+  month: number;
+  won: AwardId[];
+}
+
+/** The month under way, for the awards that compare it with its start. */
+export interface MonthRecord {
+  startPopulation: number;
+  /** Income plus expenses of the days of this month that have ended. */
+  net: number;
+}
+
 /**
  * Meta progress of the tower: what the player has earned beyond stars. Every part is optional so
  * saves made before a part existed load with it empty.
@@ -123,6 +154,12 @@ export interface ProgressState {
   nextContractId?: number;
   /** Contracts met so far. */
   contractsDone?: number;
+  /** The month under way; missing until the first 00:00 with progress. */
+  month?: MonthRecord;
+  /** The last ceremony; missing until the first one. */
+  lastAwards?: AwardsResult;
+  /** Awards won so far. */
+  awardsWon?: number;
 }
 
 export function createProgress(): ProgressState {

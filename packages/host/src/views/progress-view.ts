@@ -24,5 +24,7 @@ export function progressView(state: TowerState, population: number): ProgressVie
       current: contractProgress(state, contract, population),
     })),
     contractsDone: state.progress?.contractsDone ?? 0,
+    ...(state.progress?.lastAwards === undefined ? {} : { lastAwards: state.progress.lastAwards }),
+    awardsWon: state.progress?.awardsWon ?? 0,
   };
 }

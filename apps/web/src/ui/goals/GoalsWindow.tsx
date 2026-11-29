@@ -1,11 +1,11 @@
-import type { ContractView } from '@tower-magnate/shared';
+import { AWARD_IDS, type ContractView, type ProgressView } from '@tower-magnate/shared';
 import { useEffect } from 'preact/hooks';
 import type { ClientStore } from '../../model/clientStore';
 import type { GameState } from '../../model/gameState';
 import { useStoreSelect } from '../../model/useStoreSelect';
 import { Window } from '../kit/Window';
 import { useWindowManager } from '../kit/WindowLayer';
-import { t } from '../strings';
+import { t, type StringKey } from '../strings';
 import { contractLine, STEPS_PER_DAY } from './goalsModel';
 import './goalsWindow.css';
 
@@ -16,6 +16,8 @@ interface GoalsValues {
   dayStart: number;
   contracts: readonly ContractView[];
   contractsDone: number;
+  lastAwards: ProgressView['lastAwards'];
+  awardsWon: number;
 }
 
 const NO_CONTRACTS: readonly ContractView[] = [];
@@ -24,7 +26,16 @@ const selectGoals = (state: GameState): GoalsValues => ({
   dayStart: Math.floor(state.step / STEPS_PER_DAY) * STEPS_PER_DAY,
   contracts: state.progress.contracts ?? NO_CONTRACTS,
   contractsDone: state.progress.contractsDone ?? 0,
+  lastAwards: state.progress.lastAwards,
+  awardsWon: state.progress.awardsWon ?? 0,
 });
+
+function lastAwardsText(last: NonNullable<ProgressView['lastAwards']>): string {
+  const month = t(`calendar.month.${last.month}` as StringKey);
+  if (last.won.length === 0) return t('window.goals.lastAwardsNone', { month });
+  const list = last.won.map((id) => t(`award.short.${id}` as StringKey)).join(', ');
+  return t('window.goals.lastAwards', { month, list });
+}
 
 export interface GoalsWindowProps {
   store: ClientStore;
@@ -82,6 +93,15 @@ export function GoalsWindow({ store, onClose }: GoalsWindowProps) {
           </ul>
         )}
         <p class="goals-window__done">{t('window.goals.done', { n: values.contractsDone })}</p>
+        <p class="goals-window__heading goals-window__section">{t('window.goals.awards')}</p>
+        <p>{t('window.goals.awardsHow')}</p>
+        <ul class="goals-window__awards">
+          {AWARD_IDS.map((id) => (
+            <li key={id}>{t(`award.${id}` as StringKey)}</li>
+          ))}
+        </ul>
+        {values.lastAwards !== undefined && <p>{lastAwardsText(values.lastAwards)}</p>}
+        <p>{t('window.goals.awardsWon', { n: values.awardsWon })}</p>
       </div>
     </Window>
   );

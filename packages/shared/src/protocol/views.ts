@@ -5,6 +5,7 @@ import { MAX_FLIGHT_STEPS } from '../flight';
 import { MAX_NAME_LENGTH } from '../names';
 import { STRESS_CAUSES } from '../people';
 import {
+  AWARD_IDS,
   CONTRACT_KINDS,
   MILESTONE_GROUPS,
   MILESTONE_THRESHOLDS,
@@ -277,6 +278,15 @@ export const ProgressViewSchema = z.object({
   reputation: z.array(ReputationViewSchema).optional(),
   contracts: z.array(ContractViewSchema).optional(),
   contractsDone: z.int().nonnegative().optional(),
+  /** The last monthly ceremony; missing before the first. */
+  lastAwards: z
+    .object({
+      year: z.int().positive(),
+      month: z.int().min(1).max(12),
+      won: z.array(z.enum(AWARD_IDS)),
+    })
+    .optional(),
+  awardsWon: z.int().nonnegative().optional(),
 });
 
 export const SnapshotSchema = z.object({

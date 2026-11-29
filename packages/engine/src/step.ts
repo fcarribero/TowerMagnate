@@ -33,6 +33,7 @@ import { morningReportHook } from './morning-report';
 import { milestoneSystem } from './milestones';
 import { reputationHook } from './reputation';
 import { contractsHook, contractSystem } from './contracts';
+import { awardsHook } from './awards';
 import { createOfficeRoutine } from './office-routine';
 import { createResidentRoutine } from './resident-routine';
 import { createVenueStaff, venueSwitchHook } from './venue-staff';
@@ -315,6 +316,7 @@ export const namedTowerSystems: readonly { name: string; system: SimulationSyste
       morningReportHook,
       reputationHook,
       contractsHook,
+      awardsHook,
     ]),
   },
   { name: 'leases', system: createLeaseSystem(storedGrade) },

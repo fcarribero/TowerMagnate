@@ -4,6 +4,7 @@ import {
   MILESTONE_THRESHOLDS,
   REPUTATION_MAX,
   REPUTATION_SEGMENTS,
+  AWARD_IDS,
   CONTRACT_KINDS,
   UNIT_TYPES,
   type Contract,
@@ -43,6 +44,28 @@ export function readProgress(raw: unknown): { progress?: ProgressState } {
   if (Array.isArray(raw.contracts)) progress.contracts = raw.contracts.flatMap(readContract);
   if (isCount(raw.nextContractId)) progress.nextContractId = raw.nextContractId;
   if (isCount(raw.contractsDone)) progress.contractsDone = raw.contractsDone;
+  if (isCount(raw.awardsWon)) progress.awardsWon = raw.awardsWon;
+  const month = raw.month;
+  if (isRecord(month) && isCount(month.startPopulation) && Number.isSafeInteger(month.net)) {
+    progress.month = { startPopulation: month.startPopulation, net: month.net as number };
+  }
+  const last = raw.lastAwards;
+  const validDate =
+    isRecord(last) &&
+    isCount(last.year) &&
+    last.year >= 1 &&
+    isCount(last.month) &&
+    last.month >= 1 &&
+    last.month <= 12;
+  if (validDate && isRecord(last) && Array.isArray(last.won)) {
+    progress.lastAwards = {
+      year: last.year,
+      month: last.month,
+      won: last.won.filter((id): id is (typeof AWARD_IDS)[number] =>
+        (AWARD_IDS as readonly unknown[]).includes(id),
+      ),
+    };
+  }
   return { progress };
 }
 
