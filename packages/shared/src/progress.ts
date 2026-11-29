@@ -68,6 +68,46 @@ export function reputationLevelOf(value: number): number {
   return REPUTATION_LEVELS.filter((bound) => value >= bound).length;
 }
 
+/** What a city contract asks for. */
+export const CONTRACT_KINDS = ['units', 'goodGrades', 'population', 'guests'] as const;
+export type ContractKind = (typeof CONTRACT_KINDS)[number];
+
+/** Contracts open at once. */
+export const CONTRACTS_ACTIVE = 3;
+/** Game days a contract stays open from the day it is offered. */
+export const CONTRACT_DAYS = 7;
+/** Reputation points a met contract gives its segment. */
+export const CONTRACT_REPUTATION = 4;
+/** Money a met contract pays, by the tower's rating (index 1 to 6). */
+export const CONTRACT_REWARD_BY_STARS: readonly number[] = [
+  0, 60_000, 150_000, 300_000, 600_000, 1_000_000, 1_500_000,
+];
+/** Unit types a "build more" contract can name. */
+export const CONTRACT_UNIT_TYPES: readonly UnitType[] = [
+  'office',
+  'condo',
+  'fast-food',
+  'single-room',
+  'double-room',
+  'suite',
+  'restaurant',
+  'retail-shop',
+];
+
+/** A goal the city offers: meet `target` before `deadlineStep` to earn the reward. */
+export interface Contract {
+  id: number;
+  kind: ContractKind;
+  /** The unit type to build, for a `units` contract only. */
+  unitType?: UnitType;
+  /** Built units, good grades, population or rooms with guests, by kind. */
+  target: number;
+  reward: number;
+  /** The segment whose reputation rises when the contract is met; null for none. */
+  segment: ReputationSegment | null;
+  deadlineStep: number;
+}
+
 /**
  * Meta progress of the tower: what the player has earned beyond stars. Every part is optional so
  * saves made before a part existed load with it empty.
@@ -77,6 +117,12 @@ export interface ProgressState {
   milestones: Partial<Record<MilestoneGroup, number>>;
   /** Reputation of each segment, 0 to 100; a missing segment is at REPUTATION_START. */
   reputation?: Partial<Record<ReputationSegment, number>>;
+  /** Open city contracts, oldest first. */
+  contracts?: Contract[];
+  /** Id of the next contract offered. */
+  nextContractId?: number;
+  /** Contracts met so far. */
+  contractsDone?: number;
 }
 
 export function createProgress(): ProgressState {

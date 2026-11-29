@@ -1,0 +1,49 @@
+.goals-window p {
+  margin: 0 0 var(--space-2);
+  font: var(--text-body);
+}
+
+.goals-window .goals-window__heading {
+  font: var(--text-body-strong);
+}
+
+.goals-window__list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.goals-window__contract {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-control);
+}
+
+.goals-window__goal {
+  font: var(--text-body-strong);
+}
+
+.goals-window__bar {
+  box-sizing: border-box;
+  display: block;
+  height: calc(8 * var(--tm-px));
+  overflow: hidden;
+  background: var(--obra-field);
+  border: var(--border-control);
+}
+
+.goals-window__fill {
+  display: block;
+  height: 100%;
+  background: var(--obra-green);
+}
+
+.goals-window__meta {
+  font: var(--text-body);
+}
+
+.goals-window .goals-window__done {
+  margin: var(--space-3) 0 0;
+}

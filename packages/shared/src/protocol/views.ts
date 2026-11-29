@@ -4,7 +4,13 @@ import { CAR_DIRECTIONS } from '../engine';
 import { MAX_FLIGHT_STEPS } from '../flight';
 import { MAX_NAME_LENGTH } from '../names';
 import { STRESS_CAUSES } from '../people';
-import { MILESTONE_GROUPS, MILESTONE_THRESHOLDS, REPUTATION_SEGMENTS } from '../progress';
+import {
+  CONTRACT_KINDS,
+  MILESTONE_GROUPS,
+  MILESTONE_THRESHOLDS,
+  REPUTATION_SEGMENTS,
+} from '../progress';
+import { UNIT_TYPES } from '../units';
 import { WEDDING_GUESTS } from '../people-schedules';
 import { ElevatorScheduleSchema, MAX_CARS_PER_SHAFT } from './commands';
 import {
@@ -252,11 +258,25 @@ export const ReputationViewSchema = z.object({
   value: z.int().min(0).max(100),
 });
 
+/** An open city contract with where the tower stands on it now. */
+export const ContractViewSchema = z.object({
+  id: z.int().nonnegative(),
+  kind: z.enum(CONTRACT_KINDS),
+  unitType: z.enum(UNIT_TYPES).optional(),
+  target: z.int().nonnegative(),
+  current: z.int().nonnegative(),
+  reward: MoneySchema,
+  segment: z.enum(REPUTATION_SEGMENTS).nullable(),
+  deadlineStep: StepSchema,
+});
+
 /** The tower's meta progress as the player sees it. */
 export const ProgressViewSchema = z.object({
   milestones: z.array(MilestoneViewSchema),
   /** Missing from hosts made before reputation. */
   reputation: z.array(ReputationViewSchema).optional(),
+  contracts: z.array(ContractViewSchema).optional(),
+  contractsDone: z.int().nonnegative().optional(),
 });
 
 export const SnapshotSchema = z.object({
@@ -659,6 +679,7 @@ export type UnitView = z.infer<typeof UnitViewSchema>;
 export type MilestoneView = z.infer<typeof MilestoneViewSchema>;
 export type ProgressView = z.infer<typeof ProgressViewSchema>;
 export type ReputationView = z.infer<typeof ReputationViewSchema>;
+export type ContractView = z.infer<typeof ContractViewSchema>;
 export type TransportView = z.infer<typeof TransportViewSchema>;
 export type ShaftView = z.infer<typeof ShaftViewSchema>;
 export type CarView = z.infer<typeof CarViewSchema>;

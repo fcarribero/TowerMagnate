@@ -296,3 +296,4 @@ export {
 export type { Lobby } from './lobbies';
 export { milestoneCounts, withMilestoneBonus } from './milestones';
 export { addReputation, reputationOf } from './reputation';
+export { contractProgress } from './contracts';

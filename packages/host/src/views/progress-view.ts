@@ -1,4 +1,4 @@
-import { milestoneCounts, reputationOf } from '@tower-magnate/engine';
+import { contractProgress, milestoneCounts, reputationOf } from '@tower-magnate/engine';
 import {
   MILESTONE_GROUPS,
   REPUTATION_SEGMENTS,
@@ -7,7 +7,7 @@ import {
 } from '@tower-magnate/shared';
 
 /** The tower's meta progress for the client. */
-export function progressView(state: TowerState): ProgressView {
+export function progressView(state: TowerState, population: number): ProgressView {
   const counts = milestoneCounts(state);
   return {
     milestones: MILESTONE_GROUPS.map((group) => ({
@@ -19,5 +19,10 @@ export function progressView(state: TowerState): ProgressView {
       segment,
       value: reputationOf(state, segment),
     })),
+    contracts: (state.progress?.contracts ?? []).map((contract) => ({
+      ...contract,
+      current: contractProgress(state, contract, population),
+    })),
+    contractsDone: state.progress?.contractsDone ?? 0,
   };
 }

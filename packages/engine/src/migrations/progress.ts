@@ -4,6 +4,9 @@ import {
   MILESTONE_THRESHOLDS,
   REPUTATION_MAX,
   REPUTATION_SEGMENTS,
+  CONTRACT_KINDS,
+  UNIT_TYPES,
+  type Contract,
   type ProgressState,
 } from '@tower-magnate/shared';
 import { isRecord } from './errors';
@@ -37,5 +40,37 @@ export function readProgress(raw: unknown): { progress?: ProgressState } {
     }
     progress.reputation = reputation;
   }
+  if (Array.isArray(raw.contracts)) progress.contracts = raw.contracts.flatMap(readContract);
+  if (isCount(raw.nextContractId)) progress.nextContractId = raw.nextContractId;
+  if (isCount(raw.contractsDone)) progress.contractsDone = raw.contractsDone;
   return { progress };
+}
+
+function isCount(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0;
+}
+
+function readContract(raw: unknown): Contract[] {
+  if (!isRecord(raw)) return [];
+  const { id, kind, unitType, target, reward, segment, deadlineStep } = raw;
+  const valid =
+    isCount(id) &&
+    (CONTRACT_KINDS as readonly unknown[]).includes(kind) &&
+    (unitType === undefined || (UNIT_TYPES as readonly unknown[]).includes(unitType)) &&
+    isCount(target) &&
+    isCount(reward) &&
+    (segment === null || (REPUTATION_SEGMENTS as readonly unknown[]).includes(segment)) &&
+    isCount(deadlineStep);
+  if (!valid) return [];
+  return [
+    {
+      id,
+      kind: kind as Contract['kind'],
+      ...(unitType === undefined ? {} : { unitType: unitType as Contract['unitType'] }),
+      target,
+      reward,
+      segment: segment as Contract['segment'],
+      deadlineStep,
+    },
+  ];
 }

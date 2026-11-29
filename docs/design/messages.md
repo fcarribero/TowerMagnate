@@ -144,6 +144,9 @@ The `starBlocked` server event carries a `reason`; the reasons `security`, `vip`
 | `news.milestoneHotel` | ¡Hito! La torre tiene {n} habitaciones de hotel. Rinden un {m}% más. | Built hotel rooms of any size reach 10, 25, 50 or 100 for the first time. |  | `n`, `m` | tower |
 | `news.milestoneFood` | ¡Hito! La torre tiene {n} locales de comida. Sus ganancias rinden un {m}% más. | Built fast food and restaurants together reach 10, 25, 50 or 100 for the first time. |  | `n`, `m` | tower |
 | `news.milestoneShop` | ¡Hito! La torre tiene {n} locales comerciales. Sus alquileres rinden un {m}% más. | Built retail shops reach 10, 25, 50 or 100 for the first time. |  | `n`, `m` | tower |
+| `news.contractNew` | La ciudad ofrece contratos nuevos. Miralos en Objetivos. | 00:00, when new city contracts fill empty places. `n` is how many. |  | `n` | tower |
+| `news.contractDone` | ¡Contratos cumplidos: {n}! La ciudad pagó {amount}. | One or more city contracts reach their target; checked every game hour. `n` is how many, `amount` the total paid. |  | `amount`, `n` | tower |
+| `news.contractFailed` | Venció un contrato de la ciudad sin cumplirse. | 00:00, when one or more contracts reached their deadline unmet. |  |  | tower |
 
 Choosing `burn` has no notice of its own; at the deadline `news.decisionDefault` says "No llamar" was applied (events.md 12). The `level` of `news.bombExploded` and `news.fire` is the level of the bomb or of the first ignition. In `news.treasure`, `level` is always a basement, so it reads "en el S3".
 

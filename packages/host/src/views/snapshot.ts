@@ -106,12 +106,13 @@ export function buildSnapshot(
     ),
     ...Object.values(state.sites).map((site) => siteView(state, site, disconnected.has(site.id))),
   ];
+  const population = populationOf(state).total;
   return {
     step: state.step,
     money: state.money,
     stars: state.stars,
     ...(state.starsPending === true ? { starsPending: true as const } : {}),
-    population: populationOf(state).total,
+    population,
     starRequirements: nextStarRequirements(state),
     grid: {
       levels: structureRows(state),
@@ -138,7 +139,7 @@ export function buildSnapshot(
       hotel: hotelOverlay(state),
     },
     finances: financeSummary(state),
-    progress: progressView(state),
+    progress: progressView(state, population),
   };
 }
 

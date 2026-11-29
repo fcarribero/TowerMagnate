@@ -54,6 +54,7 @@ import { StageHost } from './StageHost';
 import { WindowLayer } from './kit';
 import { RestartTowerDialogs, type RestartStep } from './menu/RestartTowerDialogs';
 import { StarsWindow } from './stars/StarsWindow';
+import { GoalsWindow } from './goals/GoalsWindow';
 import { WeatherWindow } from './weather/WeatherWindow';
 import { StatusPanel, type StatusWindowId } from './status/StatusPanel';
 import { debugStarsFromQuery } from './toolbar/debugStars';
@@ -132,6 +133,7 @@ export function App({
   const [weatherOpen, setWeatherOpen] = useState(false);
   const [followedOpen, setFollowedOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
+  const [goalsOpen, setGoalsOpen] = useState(false);
   const [restartStep, setRestartStep] = useState<RestartStep | null>(null);
   const [overlay, setOverlay] = useState<OverlayId>('normal');
   const [tool, setTool] = useState<ToolId>(DEFAULT_TOOL);
@@ -162,6 +164,9 @@ export function App({
     if (id === 'music') {
       setMusicOpen((open) => !open);
     }
+    if (id === 'goals') {
+      setGoalsOpen((open) => !open);
+    }
   };
   const { playTrigger, director } = useSfx();
   const commandApi = useMemo(() => {
@@ -191,6 +196,7 @@ export function App({
       ['weather', weatherOpen],
       ['followed', followedOpen],
       ['music', musicOpen],
+      ['goals', goalsOpen],
     ];
     for (const [id, isOpen] of flags) {
       if (isOpen) {
@@ -198,7 +204,16 @@ export function App({
       }
     }
     return open;
-  }, [mapOpen, financeOpen, avisosOpen, starsOpen, weatherOpen, followedOpen, musicOpen]);
+  }, [
+    mapOpen,
+    financeOpen,
+    avisosOpen,
+    starsOpen,
+    weatherOpen,
+    followedOpen,
+    musicOpen,
+    goalsOpen,
+  ]);
   const incomeFloats = useIncomeFloaters(stage, connection);
   const [pendingDemolition, setPendingDemolition] = useState<{
     confirmation: Confirmation;
@@ -540,6 +555,9 @@ export function App({
               onSeeUnit={seeUnit}
               onClose={() => setAvisosOpen(false)}
             />
+          )}
+          {goalsOpen && (
+            <GoalsWindow store={connection.store} onClose={() => setGoalsOpen(false)} />
           )}
           {starsOpen && (
             <StarsWindow store={connection.store} onClose={() => setStarsOpen(false)} />

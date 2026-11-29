@@ -32,6 +32,7 @@ import { ledgerDayRollHook, ledgerWeekRollHook } from './money';
 import { morningReportHook } from './morning-report';
 import { milestoneSystem } from './milestones';
 import { reputationHook } from './reputation';
+import { contractsHook, contractSystem } from './contracts';
 import { createOfficeRoutine } from './office-routine';
 import { createResidentRoutine } from './resident-routine';
 import { createVenueStaff, venueSwitchHook } from './venue-staff';
@@ -313,6 +314,7 @@ export const namedTowerSystems: readonly { name: string; system: SimulationSyste
       constructionEndHook,
       morningReportHook,
       reputationHook,
+      contractsHook,
     ]),
   },
   { name: 'leases', system: createLeaseSystem(storedGrade) },
@@ -339,6 +341,7 @@ export const namedTowerSystems: readonly { name: string; system: SimulationSyste
   { name: 'scheduler (star check)', system: createScheduler([starCheckHook]) },
   { name: 'star promotion', system: starPromotionSystem },
   { name: 'milestones', system: milestoneSystem },
+  { name: 'contracts', system: contractSystem },
   { name: 'events', system: eventsPhase },
 ];
 
