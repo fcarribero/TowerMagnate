@@ -64,3 +64,10 @@
 .game-menu-check input {
   flex: none;
 }
+
+.game-menu-note {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--space-2);
+  font: var(--text-body);
+}

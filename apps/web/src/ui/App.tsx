@@ -35,6 +35,7 @@ import { isFinanceToggleKey, isMapToggleKey, isPlainShortcut } from './keys';
 import { ConnectionOverlay } from './ConnectionOverlay';
 import { PlayBlocker, type PlayBlockReason } from './PlayBlocker';
 import { SpeedControls } from './speed/SpeedControls';
+import { useAutoPause } from './speed/useAutoPause';
 import { useGameSpeed } from './speed/useGameSpeed';
 import { useDeveloperMenu } from './developer/useDeveloperMenu';
 import { BuildFeedback } from './placement/BuildFeedback';
@@ -444,6 +445,7 @@ export function App({
   const gameSpeed = useGameSpeed(connectionStatus === 'live', (speed) =>
     connection.socket.send(clientMessage('setSpeed', { speed })),
   );
+  const autoPauseItem = useAutoPause(connection, gameSpeed);
 
   const { items: developerMenuItems, settings: developerSettings } = useDeveloperMenu(
     developer,
@@ -479,6 +481,7 @@ export function App({
               separated: true,
               onSelect: () => setRestartStep('first'),
             },
+            autoPauseItem,
             ...developerMenuItems,
           ]}
         />
