@@ -32,6 +32,10 @@ export function readLedger(raw: unknown): Ledger {
   return {
     currentWeek: readWeekTotals(raw.currentWeek, 'currentWeek'),
     previousWeek: readWeekTotals(raw.previousWeek, 'previousWeek'),
+    ...(raw.today === undefined ? {} : { today: readCategoryTotals(raw.today, 'today') }),
+    ...(raw.yesterday === undefined
+      ? {}
+      : { yesterday: readCategoryTotals(raw.yesterday, 'yesterday') }),
   };
 }
 

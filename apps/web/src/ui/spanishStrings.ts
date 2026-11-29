@@ -570,6 +570,11 @@ export const SPANISH_STRINGS = {
     'Hay cucarachas en una habitación del piso {level}. Solo se eliminan demoliendo.',
   'news.santa': '¡Feliz Navidad! Papá Noel pasó por la torre.',
   'news.decisionDefault': 'Se terminó el plazo. Se aplicó: {option}.',
+  'news.morningReport': 'Informe de la mañana. Resultado de ayer: {amount}. Ocupación: {n}%.',
+  'news.reportPoorUnits':
+    'Hay {n} unidades con nota mala. Revisá sus precios y cómo llega la gente.',
+  'news.reportVacant': 'Hay muchas unidades vacías. Probá bajar los precios.',
+  'news.reportLoss': 'Ayer la torre perdió plata. Mirá la ventana de finanzas.',
   'news.balanceNegative': 'La caja quedó en rojo. No se puede construir hasta recuperar.',
   'news.bombSearch': 'Seguridad empezó a buscar la bomba.',
   'news.cinemaLowAudience': 'El cine no cobró nada: menos de 40 espectadores por función.',

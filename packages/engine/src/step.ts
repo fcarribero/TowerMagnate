@@ -28,7 +28,8 @@ import { balanceNegativeNews } from './news';
 import { recordNotices } from './notices';
 import { cloneState } from './state';
 import { endStepCopy, stepCopy } from './step-copy';
-import { ledgerWeekRollHook } from './money';
+import { ledgerDayRollHook, ledgerWeekRollHook } from './money';
+import { morningReportHook } from './morning-report';
 import { createOfficeRoutine } from './office-routine';
 import { createResidentRoutine } from './resident-routine';
 import { createVenueStaff, venueSwitchHook } from './venue-staff';
@@ -286,6 +287,7 @@ export const namedTowerSystems: readonly { name: string; system: SimulationSyste
       venueSwitchHook,
       infestationHook,
       ledgerWeekRollHook,
+      ledgerDayRollHook,
       nightReset,
       weeklyUpkeepHook,
       ...venuePayoutHooks,
@@ -307,6 +309,7 @@ export const namedTowerSystems: readonly { name: string; system: SimulationSyste
       policeRosterHook,
       fadeStressCausesHook,
       constructionEndHook,
+      morningReportHook,
     ]),
   },
   { name: 'leases', system: createLeaseSystem(storedGrade) },

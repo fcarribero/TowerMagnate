@@ -43,6 +43,10 @@ export function creditMoney(state: TowerState, category: LedgerCategory, amount:
   const credited = Math.min(amount, room);
   state.money += credited;
   state.ledger.currentWeek[category].income += credited;
+  state.ledger.today = {
+    income: (state.ledger.today?.income ?? 0) + credited,
+    expense: state.ledger.today?.expense ?? 0,
+  };
   return credited;
 }
 
@@ -51,6 +55,10 @@ export function chargeMoney(state: TowerState, category: LedgerCategory, amount:
   assertWholeDollars(amount);
   state.money -= amount;
   state.ledger.currentWeek[category].expense -= amount;
+  state.ledger.today = {
+    income: state.ledger.today?.income ?? 0,
+    expense: (state.ledger.today?.expense ?? 0) - amount,
+  };
 }
 
 const CATEGORY_OF_UNIT_REASON: Partial<Record<MoneyReason, LedgerCategory>> = {
@@ -146,6 +154,17 @@ export function summarizeWeek(totals: WeekTotals): WeekSummary {
   }
   return { income, expense, result: income + expense };
 }
+
+/** At 00:00 the day's totals become yesterday's and today starts at zero. */
+export const ledgerDayRollHook: ScheduledHook = {
+  name: 'ledger-day-roll',
+  schedule: { every: 'day', hour: 0, minute: 0 },
+  run(context) {
+    const { ledger } = context.state;
+    ledger.yesterday = ledger.today ?? { income: 0, expense: 0 };
+    ledger.today = { income: 0, expense: 0 };
+  },
+};
 
 /** Must be listed before the upkeep hook, so upkeep lands in the week it pays for. */
 export const ledgerWeekRollHook: ScheduledHook = {

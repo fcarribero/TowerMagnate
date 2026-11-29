@@ -44,6 +44,10 @@ export const NEWS_IDS = [
   'news.treasure',
   'news.santa',
   'news.decisionDefault',
+  'news.morningReport',
+  'news.reportPoorUnits',
+  'news.reportVacant',
+  'news.reportLoss',
 ] as const;
 
 export const DIALOG_MESSAGE_IDS = [
@@ -152,4 +156,8 @@ export const NEWS_RULES: Record<NewsId, NewsRule> = {
   'news.treasure': rule('level'),
   'news.santa': rule('tower'),
   'news.decisionDefault': rule('event'),
+  'news.morningReport': rule('tower', daily),
+  'news.reportPoorUnits': rule('tower', daily),
+  'news.reportVacant': rule('tower', daily),
+  'news.reportLoss': rule('tower', daily),
 };

@@ -135,6 +135,10 @@ The `starBlocked` server event carries a `reason`; the reasons `security`, `vip`
 | `news.treasure` | ¡Apareció un tesoro en el {level}! Ganaste {amount}. | A construction command finds treasure on a basement level (events.md 7). | | `level`, `amount` | level |
 | `news.santa` | ¡Feliz Navidad! Papá Noel pasó por la torre. | 22:00 on 24 December (events.md 8). | | | tower |
 | `news.decisionDefault` | Se terminó el plazo. Se aplicó: {option}. | A decision reaches its deadline unanswered and the default option is applied (events.md 3.3, ui.md 9.1). The engine sends the option id and the client shows its button text. | | `option` | event |
+| `news.morningReport` | Informe de la mañana. Resultado de ayer: {amount}. Ocupación: {n}%. | 07:00 every day once a day has ended. `amount` is yesterday's income plus expenses; `n` is the share of offices, condos, shops and hotel rooms taken (a room counts when a party checked in during the last day). | | `amount`, `n` | tower, 1 per day |
+| `news.reportPoorUnits` | Hay {n} unidades con nota mala. Revisá sus precios y cómo llega la gente. | Right after `news.morningReport`, when any unit is graded poor. | | `n` | tower, 1 per day |
+| `news.reportVacant` | Hay muchas unidades vacías. Probá bajar los precios. | Right after `news.morningReport`, when no unit is graded poor, the tower has at least 4 rentable units and fewer than half are taken. | | | tower, 1 per day |
+| `news.reportLoss` | Ayer la torre perdió plata. Mirá la ventana de finanzas. | Right after `news.morningReport`, when neither tip above applies and yesterday's result was below zero. | | | tower, 1 per day |
 
 Choosing `burn` has no notice of its own; at the deadline `news.decisionDefault` says "No llamar" was applied (events.md 12). The `level` of `news.bombExploded` and `news.fire` is the level of the bomb or of the first ignition. In `news.treasure`, `level` is always a basement, so it reads "en el S3".
 

@@ -25,6 +25,10 @@ export type WeekTotals = Record<LedgerCategory, CategoryTotals>;
 export interface Ledger {
   currentWeek: WeekTotals;
   previousWeek: WeekTotals;
+  /** Every category together since the last 00:00; missing in saves made before it existed. */
+  today?: CategoryTotals;
+  /** `today` as it stood at the last 00:00; missing until the first day ends. */
+  yesterday?: CategoryTotals;
 }
 
 /** One unit's share of the ledger: only the categories it has moved money in. */
