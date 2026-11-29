@@ -18,9 +18,12 @@ interface GoalsValues {
   contractsDone: number;
   lastAwards: ProgressView['lastAwards'];
   awardsWon: number;
+  requests: NonNullable<ProgressView['requests']>;
+  requestsDone: number;
 }
 
 const NO_CONTRACTS: readonly ContractView[] = [];
+const NO_REQUESTS: NonNullable<ProgressView['requests']> = [];
 
 const selectGoals = (state: GameState): GoalsValues => ({
   dayStart: Math.floor(state.step / STEPS_PER_DAY) * STEPS_PER_DAY,
@@ -28,6 +31,8 @@ const selectGoals = (state: GameState): GoalsValues => ({
   contractsDone: state.progress.contractsDone ?? 0,
   lastAwards: state.progress.lastAwards,
   awardsWon: state.progress.awardsWon ?? 0,
+  requests: state.progress.requests ?? NO_REQUESTS,
+  requestsDone: state.progress.requestsDone ?? 0,
 });
 
 function lastAwardsText(last: NonNullable<ProgressView['lastAwards']>): string {
@@ -93,6 +98,30 @@ export function GoalsWindow({ store, onClose }: GoalsWindowProps) {
           </ul>
         )}
         <p class="goals-window__done">{t('window.goals.done', { n: values.contractsDone })}</p>
+        <p class="goals-window__heading goals-window__section">{t('window.goals.requests')}</p>
+        <p>{t('window.goals.requestsHow')}</p>
+        {values.requests.length === 0 ? (
+          <p>{t('window.goals.noRequests')}</p>
+        ) : (
+          <ul class="goals-window__awards">
+            {values.requests.map((request) => {
+              const daysLeft = Math.max(
+                1,
+                Math.ceil((request.deadlineStep - values.dayStart) / STEPS_PER_DAY),
+              );
+              return (
+                <li key={request.id}>
+                  {t('window.goals.request', { name: t(`unit.${request.wants}` as StringKey) })}
+                  {' · '}
+                  {daysLeft === 1
+                    ? t('window.goals.dayLeft')
+                    : t('window.goals.daysLeft', { n: daysLeft })}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p>{t('window.goals.requestsDone', { n: values.requestsDone })}</p>
         <p class="goals-window__heading goals-window__section">{t('window.goals.awards')}</p>
         <p>{t('window.goals.awardsHow')}</p>
         <ul class="goals-window__awards">

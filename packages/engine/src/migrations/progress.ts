@@ -8,6 +8,7 @@ import {
   CONTRACT_KINDS,
   UNIT_TYPES,
   type Contract,
+  type PersonRequest,
   type ProgressState,
 } from '@tower-magnate/shared';
 import { isRecord } from './errors';
@@ -46,6 +47,9 @@ export function readProgress(raw: unknown): { progress?: ProgressState } {
   if (isCount(raw.contractsDone)) progress.contractsDone = raw.contractsDone;
   if (isCount(raw.awardsWon)) progress.awardsWon = raw.awardsWon;
   if (isCount(raw.loan) && raw.loan > 0) progress.loan = raw.loan;
+  if (Array.isArray(raw.requests)) progress.requests = raw.requests.flatMap(readRequest);
+  if (isCount(raw.nextRequestId)) progress.nextRequestId = raw.nextRequestId;
+  if (isCount(raw.requestsDone)) progress.requestsDone = raw.requestsDone;
   const month = raw.month;
   if (isRecord(month) && isCount(month.startPopulation) && Number.isSafeInteger(month.net)) {
     progress.month = { startPopulation: month.startPopulation, net: month.net as number };
@@ -72,6 +76,27 @@ export function readProgress(raw: unknown): { progress?: ProgressState } {
 
 function isCount(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= 0;
+}
+
+function readRequest(raw: unknown): PersonRequest[] {
+  if (!isRecord(raw)) return [];
+  const { id, wants, asker, segment, deadlineStep } = raw;
+  const valid =
+    isCount(id) &&
+    (UNIT_TYPES as readonly unknown[]).includes(wants) &&
+    (asker === null || isCount(asker)) &&
+    (REPUTATION_SEGMENTS as readonly unknown[]).includes(segment) &&
+    isCount(deadlineStep);
+  if (!valid) return [];
+  return [
+    {
+      id,
+      wants: wants as PersonRequest['wants'],
+      asker: asker as number | null,
+      segment: segment as PersonRequest['segment'],
+      deadlineStep,
+    },
+  ];
 }
 
 function readContract(raw: unknown): Contract[] {

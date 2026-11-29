@@ -15,6 +15,7 @@ import type { Stage } from '../render/stage';
 import { bindUnitClicks } from '../render/unitClick';
 import { bindShafts, carSourceOf } from '../render/elevatorSource';
 import { bindFollowed } from '../render/followedSource';
+import { bindRequesters } from '../render/requestBalloons';
 import { bindEffects, bindEvents } from '../render/eventSource';
 import { bindStructure, fullWidthTestTower, testTowerFromQuery } from '../render/structureSource';
 import { skyPhaseAt, stepAtHour } from '../render/timeOfDay';
@@ -307,11 +308,13 @@ export function App({
     const unbindFollowed = bindFollowed(connection.store, (followed) =>
       stage.showFollowed(followed),
     );
+    const unbindRequesters = bindRequesters(connection.store, (ids) => stage.showRequesters(ids));
     const unbindEvents = bindEvents(connection.store, (input) => stage.showEvents(input));
     const unbindEffects = bindEffects(connection.onMessage, (effect) => stage.playEffect(effect));
     stage.feedCars(carSourceOf(connection.store));
     return () => {
       unbindFollowed();
+      unbindRequesters();
       unbindEvents();
       unbindEffects();
       unbindSky();

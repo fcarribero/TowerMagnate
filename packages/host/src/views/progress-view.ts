@@ -33,5 +33,12 @@ export function progressView(state: TowerState, population: number): ProgressVie
     ...(state.progress?.lastAwards === undefined ? {} : { lastAwards: state.progress.lastAwards }),
     awardsWon: state.progress?.awardsWon ?? 0,
     loan: { owed: loanOwed(state), limit: loanLimit(state) },
+    requests: (state.progress?.requests ?? []).map((request) => ({
+      id: request.id,
+      wants: request.wants,
+      asker: request.asker === null ? null : `p${request.asker}`,
+      deadlineStep: request.deadlineStep,
+    })),
+    requestsDone: state.progress?.requestsDone ?? 0,
   };
 }

@@ -29,6 +29,7 @@ import { EventLayer } from './eventLayer';
 import type { EffectDrawing, TransientEffect } from './eventPlan';
 import { PeopleLayer } from './peopleLayer';
 import { SelectionMarker, type PathPoint } from './selectionMarker';
+import { RequestBalloons } from './requestBalloons';
 import {
   SKY_BACKGROUND,
   createSky,
@@ -131,6 +132,8 @@ export interface Stage {
   showHeat(data: HeatData | null): void;
   /** Marks the followed people on the floor with a lamp above the head. */
   showFollowed(followed: ReadonlySet<string>): void;
+  /** Puts a speech balloon over the people who asked the tower for something. */
+  showRequesters(ids: readonly string[]): void;
   /** Draws elevator shafts; later calls change only the shafts that differ. */
   showShafts(shafts: Iterable<ShaftView>, structure: ReadonlyMap<Level, string>): void;
   /**
@@ -185,6 +188,8 @@ export async function mountStage(host: HTMLElement, options: StageOptions = {}):
   world.addChild(ghost.view);
   const selectionMarker = new SelectionMarker();
   world.addChild(selectionMarker.view);
+  const requestBalloons = new RequestBalloons();
+  world.addChild(requestBalloons.view);
   app.stage.addChild(world);
 
   const firstSize = measureHost(host);
@@ -338,6 +343,7 @@ export async function mountStage(host: HTMLElement, options: StageOptions = {}):
     if (selectedPerson !== null) {
       drawPersonSelection();
     }
+    requestBalloons.place(personRectOf);
   };
   app.ticker.add(drawCars);
   const drawEvents = (): void => events.tick(animationNow());
@@ -455,6 +461,10 @@ export async function mountStage(host: HTMLElement, options: StageOptions = {}):
       units.update({ ...input, units: placed, transports: flights });
       people.setUnits(placed);
       people.setTransports(flights);
+    },
+    showRequesters(ids) {
+      if (destroyed) return;
+      requestBalloons.setPeople(ids);
     },
     showFollowed(followed) {
       people.markFollowed(followed);

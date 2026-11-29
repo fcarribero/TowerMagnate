@@ -150,6 +150,8 @@ The `starBlocked` server event carries a `reason`; the reasons `security`, `vip`
 | `news.awardsWon` | Premios del mes: la torre ganó {n} y cobró {amount}. | 00:00 on the first of a month, when the month that ended earned one or more awards. |  | `n`, `amount` | tower |
 | `news.awardsNone` | Premios del mes: esta vez la torre no ganó ninguno. | 00:00 on the first of a month, when the month that ended earned no award. |  |  | tower |
 | `news.loanInterest` | El banco cobró {amount} de interés por el préstamo. | Monday 00:00, when the tower owes the bank; the interest is 2% of what is owed, rounded up. |  | `amount` | tower |
+| `news.requestNew` | Alguien de la torre pidió algo. Miralo en Objetivos. | 08:00, when a person asks for a unit the tower lacks. |  |  | tower |
+| `news.requestDone` | ¡Pedidos cumplidos: {n}! La gente está contenta. | A unit someone asked for now stands in the tower; checked every game hour. |  | `n` | tower |
 
 Choosing `burn` has no notice of its own; at the deadline `news.decisionDefault` says "No llamar" was applied (events.md 12). The `level` of `news.bombExploded` and `news.fire` is the level of the bomb or of the first ignition. In `news.treasure`, `level` is always a basement, so it reads "en el S3".
 

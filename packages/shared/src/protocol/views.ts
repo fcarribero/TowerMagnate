@@ -289,6 +289,18 @@ export const ProgressViewSchema = z.object({
   awardsWon: z.int().nonnegative().optional(),
   /** What the tower owes the bank and the most it may owe at its rating. */
   loan: z.object({ owed: z.int().nonnegative(), limit: z.int().nonnegative() }).optional(),
+  /** Open requests of the tower's people; `asker` names who asked, for the balloon. */
+  requests: z
+    .array(
+      z.object({
+        id: z.int().nonnegative(),
+        wants: z.enum(UNIT_TYPES),
+        asker: PersonEntityIdSchema.nullable(),
+        deadlineStep: StepSchema,
+      }),
+    )
+    .optional(),
+  requestsDone: z.int().nonnegative().optional(),
 });
 
 export const SnapshotSchema = z.object({

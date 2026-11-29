@@ -419,6 +419,12 @@ export const SPANISH_STRINGS = {
   'window.goals.dayLeft': 'Queda 1 día',
   'window.goals.done': 'Contratos cumplidos: {n}',
   'window.goals.awards': 'Premios del mes',
+  'window.goals.requests': 'Pedidos de la gente',
+  'window.goals.noRequests': 'Nadie pidió nada por ahora. Los pedidos llegan a las 8:00.',
+  'window.goals.request': 'Quieren: {name}',
+  'window.goals.requestsDone': 'Pedidos cumplidos: {n}',
+  'window.goals.requestsHow':
+    'Construí lo que piden para sumar reputación. Las personas que piden algo llevan un globo encima.',
   'window.goals.awardsHow':
     'El día 1 de cada mes la ciudad premia el mes que terminó. Cada premio paga y suma reputación.',
   'window.goals.lastAwards': 'Último mes ({month}): {list}',
@@ -633,6 +639,8 @@ export const SPANISH_STRINGS = {
     'Hay cucarachas en una habitación del piso {level}. Solo se eliminan demoliendo.',
   'news.santa': '¡Feliz Navidad! Papá Noel pasó por la torre.',
   'news.decisionDefault': 'Se terminó el plazo. Se aplicó: {option}.',
+  'news.requestNew': 'Alguien de la torre pidió algo. Miralo en Objetivos.',
+  'news.requestDone': '¡Pedidos cumplidos: {n}! La gente está contenta.',
   'news.loanInterest': 'El banco cobró {amount} de interés por el préstamo.',
   'news.awardsWon': 'Premios del mes: la torre ganó {n} y cobró {amount}.',
   'news.awardsNone': 'Premios del mes: esta vez la torre no ganó ninguno.',

@@ -1,4 +1,5 @@
-import type { UnitType } from './units';
+import type { PERSON_KINDS } from './people';
+import type { StarRating, UnitType } from './units';
 
 /**
  * Families of units that reach milestones together: every built unit of the family counts, and
@@ -153,6 +154,94 @@ export function loanInterestOf(owed: number): number {
   return Math.ceil((owed * LOAN_INTEREST_PERCENT) / 100);
 }
 
+/** Requests open at once. */
+export const REQUESTS_OPEN = 2;
+/** Game days a request stays open. */
+export const REQUEST_DAYS = 5;
+/** Reputation points a met request adds to its segment. */
+export const REQUEST_REPUTATION = 5;
+
+/**
+ * What people of the tower may ask for: `asker` people want a `wants` unit once the tower has at
+ * least `when.atLeast` units of `when.type` and none of what they want.
+ */
+export interface RequestRule {
+  wants: UnitType;
+  asker: (typeof PERSON_KINDS)[number];
+  segment: ReputationSegment;
+  minStars: StarRating;
+  when: { type: UnitType; atLeast: number };
+}
+
+export const REQUEST_RULES: readonly RequestRule[] = [
+  {
+    wants: 'garden',
+    asker: 'resident',
+    segment: 'residential',
+    minStars: 1,
+    when: { type: 'condo', atLeast: 2 },
+  },
+  {
+    wants: 'fast-food',
+    asker: 'officeWorker',
+    segment: 'business',
+    minStars: 1,
+    when: { type: 'office', atLeast: 3 },
+  },
+  {
+    wants: 'gym',
+    asker: 'resident',
+    segment: 'residential',
+    minStars: 2,
+    when: { type: 'condo', atLeast: 4 },
+  },
+  {
+    wants: 'coworking',
+    asker: 'officeWorker',
+    segment: 'business',
+    minStars: 2,
+    when: { type: 'office', atLeast: 6 },
+  },
+  {
+    wants: 'daycare',
+    asker: 'resident',
+    segment: 'residential',
+    minStars: 3,
+    when: { type: 'condo', atLeast: 8 },
+  },
+  {
+    wants: 'restaurant',
+    asker: 'officeWorker',
+    segment: 'business',
+    minStars: 3,
+    when: { type: 'office', atLeast: 10 },
+  },
+  {
+    wants: 'spa',
+    asker: 'hotelGuest',
+    segment: 'hotel',
+    minStars: 3,
+    when: { type: 'suite', atLeast: 3 },
+  },
+  {
+    wants: 'medical-center',
+    asker: 'officeWorker',
+    segment: 'business',
+    minStars: 3,
+    when: { type: 'office', atLeast: 10 },
+  },
+];
+
+/** A unit some person of the tower asked for. */
+export interface PersonRequest {
+  id: number;
+  wants: UnitType;
+  /** Person number of who asked, for the balloon over them; null when nobody of the kind was in. */
+  asker: number | null;
+  segment: ReputationSegment;
+  deadlineStep: number;
+}
+
 /**
  * Meta progress of the tower: what the player has earned beyond stars. Every part is optional so
  * saves made before a part existed load with it empty.
@@ -176,6 +265,11 @@ export interface ProgressState {
   awardsWon?: number;
   /** What the tower owes the bank; missing or 0 with no loan. */
   loan?: number;
+  /** Open requests of the tower's people, oldest first. */
+  requests?: PersonRequest[];
+  nextRequestId?: number;
+  /** Requests met so far. */
+  requestsDone?: number;
 }
 
 export function createProgress(): ProgressState {

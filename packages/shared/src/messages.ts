@@ -59,6 +59,8 @@ export const NEWS_IDS = [
   'news.awardsWon',
   'news.awardsNone',
   'news.loanInterest',
+  'news.requestNew',
+  'news.requestDone',
 ] as const;
 
 export const DIALOG_MESSAGE_IDS = [
@@ -182,4 +184,6 @@ export const NEWS_RULES: Record<NewsId, NewsRule> = {
   'news.awardsWon': rule('tower'),
   'news.awardsNone': rule('tower'),
   'news.loanInterest': rule('tower'),
+  'news.requestNew': rule('tower'),
+  'news.requestDone': rule('tower'),
 };
