@@ -37,6 +37,8 @@ import { PlayBlocker, type PlayBlockReason } from './PlayBlocker';
 import { SpeedControls } from './speed/SpeedControls';
 import { useAutoPause } from './speed/useAutoPause';
 import { useGameSpeed } from './speed/useGameSpeed';
+import { SkipAheadButton } from './speed/SkipAheadButton';
+import { useSkipAhead } from './speed/useSkipAhead';
 import { useDeveloperMenu } from './developer/useDeveloperMenu';
 import { BuildFeedback } from './placement/BuildFeedback';
 import { bindBuildInput, type DragLabel } from './placement/bindBuildInput';
@@ -446,6 +448,7 @@ export function App({
     connection.socket.send(clientMessage('setSpeed', { speed })),
   );
   const autoPauseItem = useAutoPause(connection, gameSpeed);
+  const skipAhead = useSkipAhead(connection, gameSpeed);
 
   const { items: developerMenuItems, settings: developerSettings } = useDeveloperMenu(
     developer,
@@ -472,7 +475,7 @@ export function App({
           overlaySlot={<OverlaySelector overlay={overlay} onSelect={setOverlay} />}
           onLogout={logout}
           infiniteMoney={developer && developerSettings.infiniteMoney}
-          belowClock={<SpeedControls {...gameSpeed} />}
+          belowClock={<SpeedControls {...gameSpeed} extra={<SkipAheadButton skip={skipAhead} />} />}
           saveFailing={saveFailing}
           extraMenuItems={[
             {

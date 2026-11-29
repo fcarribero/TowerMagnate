@@ -1,4 +1,5 @@
 import { ObraIcon } from '../icons/ObraIcon';
+import type { ComponentChildren } from 'preact';
 import { t } from '../strings';
 import { GAME_SPEEDS } from './gameSpeed';
 import './speedControls.css';
@@ -9,10 +10,12 @@ export interface SpeedControlsProps {
   paused: boolean;
   onPick: (speed: number) => void;
   onTogglePause: () => void;
+  /** Drawn after the speed buttons, such as the skip-ahead button. */
+  extra?: ComponentChildren;
 }
 
 /** Controls under the clock: pause and the game speeds. Keys: Space, and Shift with 1 to 5. */
-export function SpeedControls({ speed, paused, onPick, onTogglePause }: SpeedControlsProps) {
+export function SpeedControls({ speed, paused, onPick, onTogglePause, extra }: SpeedControlsProps) {
   return (
     <div class="speed-controls" role="group" aria-label={t('ui.speed.label')}>
       <button
@@ -40,6 +43,7 @@ export function SpeedControls({ speed, paused, onPick, onTogglePause }: SpeedCon
           </button>
         );
       })}
+      {extra}
     </div>
   );
 }

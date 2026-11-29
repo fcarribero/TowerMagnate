@@ -7,7 +7,11 @@ import type { SpeedControlsProps } from './SpeedControls';
 export interface GameSpeed extends SpeedControlsProps {
   /** Runs the tower at `speed` and leaves the pause. */
   setSpeed: (speed: number) => void;
+  /** Runs the tower at `speed` for now without remembering it or touching the pause. */
+  runAt: (speed: number) => void;
   setPaused: (paused: boolean) => void;
+  /** Goes up each time the player picks a speed, even the one already set. */
+  picks: number;
 }
 
 /**
@@ -19,6 +23,7 @@ export interface GameSpeed extends SpeedControlsProps {
 export function useGameSpeed(live: boolean, send: (speed: number) => void): GameSpeed {
   const [speed, setSpeedState] = useState<number>(loadSpeed);
   const [paused, setPaused] = useState(false);
+  const [picks, setPicks] = useState(0);
 
   useEffect(() => {
     if (live) {
@@ -40,6 +45,7 @@ export function useGameSpeed(live: boolean, send: (speed: number) => void): Game
     saveSpeed(next);
     setSpeedState(next);
     setPaused(false);
+    setPicks((count) => count + 1);
   };
   const togglePause = (): void => setPaused((was) => !was);
 
@@ -65,5 +71,14 @@ export function useGameSpeed(live: boolean, send: (speed: number) => void): Game
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  return { speed, paused, onPick: setSpeed, onTogglePause: togglePause, setSpeed, setPaused };
+  return {
+    speed,
+    paused,
+    onPick: setSpeed,
+    onTogglePause: togglePause,
+    setSpeed,
+    runAt: setSpeedState,
+    setPaused,
+    picks,
+  };
 }

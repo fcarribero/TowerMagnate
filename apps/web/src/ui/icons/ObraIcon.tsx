@@ -30,6 +30,7 @@ export const OBRA_ICON_PATHS = {
   fire: '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 5 2-2 1-6 1-9z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
+  skip: '<path d="M4 6l7 6-7 6zM11 6l7 6-7 6zM20 5v14"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
   pencil: '<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M14 6l4 4"/>',
   // Units without a drawing in the reference.
