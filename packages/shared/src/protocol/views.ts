@@ -4,6 +4,7 @@ import { CAR_DIRECTIONS } from '../engine';
 import { MAX_FLIGHT_STEPS } from '../flight';
 import { MAX_NAME_LENGTH } from '../names';
 import { STRESS_CAUSES } from '../people';
+import { MILESTONE_GROUPS, MILESTONE_THRESHOLDS } from '../progress';
 import { WEDDING_GUESTS } from '../people-schedules';
 import { ElevatorScheduleSchema, MAX_CARS_PER_SHAFT } from './commands';
 import {
@@ -238,6 +239,18 @@ export const StarRequirementViewSchema = z.object({
   met: z.boolean(),
 });
 
+/** One milestone family: its built units and the tier it has reached for good. */
+export const MilestoneViewSchema = z.object({
+  group: z.enum(MILESTONE_GROUPS),
+  count: z.int().nonnegative(),
+  tier: z.int().min(0).max(MILESTONE_THRESHOLDS.length),
+});
+
+/** The tower's meta progress as the player sees it. */
+export const ProgressViewSchema = z.object({
+  milestones: z.array(MilestoneViewSchema),
+});
+
 export const SnapshotSchema = z.object({
   step: StepSchema,
   money: MoneySchema,
@@ -262,6 +275,8 @@ export const SnapshotSchema = z.object({
   notices: z.array(NoticeViewSchema),
   overlays: OverlayDataSchema,
   finances: FinanceSummarySchema,
+  /** Missing from hosts that did not send progress yet; the client shows none. */
+  progress: ProgressViewSchema.optional(),
 });
 
 export const DeltaSchema = z.object({
@@ -290,6 +305,7 @@ export const DeltaSchema = z.object({
   notices: z.array(NoticeViewSchema).optional(),
   overlays: OverlayDataSchema.partial().optional(),
   finances: FinanceSummarySchema.optional(),
+  progress: ProgressViewSchema.optional(),
 });
 
 export const ClientEventSchema = z.discriminatedUnion('type', [
@@ -632,6 +648,8 @@ export const InspectDataSchema = z.union([
 ]);
 
 export type UnitView = z.infer<typeof UnitViewSchema>;
+export type MilestoneView = z.infer<typeof MilestoneViewSchema>;
+export type ProgressView = z.infer<typeof ProgressViewSchema>;
 export type TransportView = z.infer<typeof TransportViewSchema>;
 export type ShaftView = z.infer<typeof ShaftViewSchema>;
 export type CarView = z.infer<typeof CarViewSchema>;

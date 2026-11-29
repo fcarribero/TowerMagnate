@@ -9,6 +9,7 @@ import type {
 } from './protocol/primitives';
 import type { PersonPool } from './people';
 import type { VenueHours } from './people-schedules';
+import type { ProgressState } from './progress';
 import type { ShaftType, StarRating, UnitType } from './units';
 
 /** Id of a placed unit, transport or shaft, with a type prefix: `u12`, `t3`, `s4`. */
@@ -415,6 +416,8 @@ export interface TowerState {
   wedding: WeddingAttempt | null;
   /** Day number of the last wedding attempt, kept after its guests leave; null if none yet. */
   lastWeddingDay: number | null;
+  /** Milestones and the other meta progress; missing in saves made before it existed. */
+  progress?: ProgressState;
 }
 
 export type VipOutcome = 'pending' | 'approved' | 'rejected';
@@ -474,6 +477,8 @@ export interface NoticeParams {
   level?: Level;
   amount?: number;
   n?: number;
+  /** A second count, such as the bonus percent of a milestone. */
+  m?: number;
   /** Id of the option a decision applied by default; the client shows its button text. */
   option?: string;
 }

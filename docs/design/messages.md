@@ -139,6 +139,11 @@ The `starBlocked` server event carries a `reason`; the reasons `security`, `vip`
 | `news.reportPoorUnits` | Hay {n} unidades con nota mala. Revisá sus precios y cómo llega la gente. | Right after `news.morningReport`, when any unit is graded poor. | | `n` | tower, 1 per day |
 | `news.reportVacant` | Hay muchas unidades vacías. Probá bajar los precios. | Right after `news.morningReport`, when no unit is graded poor, the tower has at least 4 rentable units and fewer than half are taken. | | | tower, 1 per day |
 | `news.reportLoss` | Ayer la torre perdió plata. Mirá la ventana de finanzas. | Right after `news.morningReport`, when neither tip above applies and yesterday's result was below zero. | | | tower, 1 per day |
+| `news.milestoneOffice` | ¡Hito! La torre tiene {n} oficinas. Sus alquileres rinden un {m}% más. | Built offices reach 10, 25, 50 or 100 for the first time (milestones). |  | `n`, `m` | tower |
+| `news.milestoneCondo` | ¡Hito! La torre tiene {n} departamentos. Sus ventas rinden un {m}% más. | Built condos reach 10, 25, 50 or 100 for the first time. |  | `n`, `m` | tower |
+| `news.milestoneHotel` | ¡Hito! La torre tiene {n} habitaciones de hotel. Rinden un {m}% más. | Built hotel rooms of any size reach 10, 25, 50 or 100 for the first time. |  | `n`, `m` | tower |
+| `news.milestoneFood` | ¡Hito! La torre tiene {n} locales de comida. Sus ganancias rinden un {m}% más. | Built fast food and restaurants together reach 10, 25, 50 or 100 for the first time. |  | `n`, `m` | tower |
+| `news.milestoneShop` | ¡Hito! La torre tiene {n} locales comerciales. Sus alquileres rinden un {m}% más. | Built retail shops reach 10, 25, 50 or 100 for the first time. |  | `n`, `m` | tower |
 
 Choosing `burn` has no notice of its own; at the deadline `news.decisionDefault` says "No llamar" was applied (events.md 12). The `level` of `news.bombExploded` and `news.fire` is the level of the bomb or of the first ignition. In `news.treasure`, `level` is always a basement, so it reads "en el S3".
 

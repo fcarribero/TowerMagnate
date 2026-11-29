@@ -44,3 +44,19 @@
   width: calc(8 * var(--tm-px));
   font: var(--text-body-strong);
 }
+
+.stars-window .stars-window__heading {
+  margin: var(--space-4) 0 var(--space-2);
+  font: var(--text-body-strong);
+}
+
+.stars-window__milestones {
+  padding: 0;
+  margin: 0;
+  font: var(--text-body);
+  list-style: none;
+}
+
+.stars-window__milestones li {
+  margin-bottom: var(--space-1);
+}

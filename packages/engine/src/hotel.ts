@@ -20,6 +20,7 @@ import type { SimulationSystem, StepContext } from './step';
 import { writableUnit } from './step-copy';
 import { unitNumber } from './units';
 import { clearUnitLedger, storeGrade } from './unit-evaluation';
+import { withMilestoneBonus } from './milestones';
 
 type RoomType = keyof typeof HOTEL_NIGHTLY_PRICE;
 export type RoomUnit = Unit & { type: RoomType; hotel: NonNullable<Unit['hotel']> };
@@ -153,7 +154,14 @@ function checkOut(context: StepContext, room: RoomUnit): void {
   const nights = stayNightsOf(room);
   // A stay from an older save has no rate: it was paid at check-in.
   const rate = room.hotel.stayRate ?? 0;
-  const paid = rate > 0 ? creditMoney(context.state, 'hotel', nights * rate) : 0;
+  const paid =
+    rate > 0
+      ? creditMoney(
+          context.state,
+          'hotel',
+          withMilestoneBonus(context.state, room.type, nights * rate),
+        )
+      : 0;
   room.hotel.stayEndStep = null;
   room.hotel.stayRate = null;
   context.events.push({

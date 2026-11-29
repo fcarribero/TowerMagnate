@@ -257,6 +257,7 @@ function readNoticeParams(raw: unknown): NoticeParams {
     (raw.level === undefined || isLevel(raw.level)) &&
     (raw.amount === undefined || Number.isInteger(raw.amount)) &&
     (raw.n === undefined || Number.isInteger(raw.n)) &&
+    (raw.m === undefined || Number.isInteger(raw.m)) &&
     (raw.option === undefined || typeof raw.option === 'string');
   if (!valid) {
     throw new StateMigrationError('State notice params are malformed');
@@ -265,6 +266,7 @@ function readNoticeParams(raw: unknown): NoticeParams {
   if (raw.level !== undefined) params.level = raw.level as Level;
   if (raw.amount !== undefined) params.amount = raw.amount as number;
   if (raw.n !== undefined) params.n = raw.n as number;
+  if (raw.m !== undefined) params.m = raw.m as number;
   if (raw.option !== undefined) params.option = raw.option as string;
   return params;
 }

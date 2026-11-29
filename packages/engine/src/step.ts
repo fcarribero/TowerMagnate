@@ -30,6 +30,7 @@ import { cloneState } from './state';
 import { endStepCopy, stepCopy } from './step-copy';
 import { ledgerDayRollHook, ledgerWeekRollHook } from './money';
 import { morningReportHook } from './morning-report';
+import { milestoneSystem } from './milestones';
 import { createOfficeRoutine } from './office-routine';
 import { createResidentRoutine } from './resident-routine';
 import { createVenueStaff, venueSwitchHook } from './venue-staff';
@@ -335,6 +336,7 @@ export const namedTowerSystems: readonly { name: string; system: SimulationSyste
   { name: 'children', system: createChildSystem() },
   { name: 'scheduler (star check)', system: createScheduler([starCheckHook]) },
   { name: 'star promotion', system: starPromotionSystem },
+  { name: 'milestones', system: milestoneSystem },
   { name: 'events', system: eventsPhase },
 ];
 

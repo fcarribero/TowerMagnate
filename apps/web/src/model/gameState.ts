@@ -5,6 +5,7 @@ import {
   type Delta,
   type EventView,
   type FinanceSummary,
+  type ProgressView,
   type FollowedView,
   type Level,
   type NoticeView,
@@ -40,7 +41,11 @@ export interface GameState {
   readonly notices: readonly NoticeView[];
   readonly overlays: OverlayData;
   readonly finances: FinanceSummary;
+  /** Milestones and other meta progress; empty until the host sends it. */
+  readonly progress: ProgressView;
 }
+
+const EMPTY_PROGRESS: ProgressView = { milestones: [] };
 
 export function carKey(car: { shaftId: string; index: number }): string {
   return `${car.shaftId}#${car.index}`;
@@ -78,6 +83,7 @@ export function stateFromSnapshot(snapshot: Snapshot): GameState {
     notices: snapshot.notices,
     overlays: snapshot.overlays,
     finances: snapshot.finances,
+    progress: snapshot.progress ?? EMPTY_PROGRESS,
   };
 }
 
@@ -148,5 +154,6 @@ export function applyDelta(state: GameState, delta: Delta): GameState {
     notices: delta.notices ?? state.notices,
     overlays: delta.overlays ? { ...state.overlays, ...delta.overlays } : state.overlays,
     finances: delta.finances ?? state.finances,
+    progress: delta.progress ?? state.progress,
   };
 }

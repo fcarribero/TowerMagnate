@@ -20,6 +20,7 @@ import { writableUnit } from './step-copy';
 import { reseedLook, unitNumber } from './units';
 import { clearUnitLedger, storeGrade } from './unit-evaluation';
 import { emitNews } from './news';
+import { withMilestoneBonus } from './milestones';
 
 export const STEPS_PER_WEEK = STEPS_PER_DAY * DAYS_PER_WEEK;
 
@@ -67,7 +68,11 @@ function startTerm(context: StepContext, unit: LeasedUnit, event: 'leaseSigned' 
   };
   unit.used = true;
   if (event === 'leaseSigned') reseedLook(unit, step);
-  const rent = creditMoney(context.state, 'rent', unit.price);
+  const rent = creditMoney(
+    context.state,
+    'rent',
+    withMilestoneBonus(context.state, unit.type, unit.price),
+  );
   pushUnitMoney(context, unit.id, rent, 'rent');
   addCrew(context.state, unit.id);
   context.events.push({ type: event, step, unitId: unit.id });

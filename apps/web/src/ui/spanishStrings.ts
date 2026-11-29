@@ -393,6 +393,14 @@ export const SPANISH_STRINGS = {
   'window.stars.nextTower': 'Para el rango Torre:',
   'window.stars.population': 'Población {n} de {target}',
   'window.stars.max': 'La torre llegó al rango máximo.',
+  'window.stars.milestones': 'Hitos',
+  'window.stars.milestone': '{name}: {count} de {next}. Bonus actual: {bonus}%',
+  'window.stars.milestoneMax': '{name}: {count}. Bonus máximo: {bonus}%',
+  'milestone.group.office': 'Oficinas',
+  'milestone.group.condo': 'Departamentos',
+  'milestone.group.hotel': 'Habitaciones de hotel',
+  'milestone.group.food': 'Locales de comida',
+  'milestone.group.shop': 'Locales comerciales',
 
   'window.weather.title': 'Pronóstico',
   'ui.weather': 'Clima: {condition}, {temperature} grados',
@@ -570,6 +578,13 @@ export const SPANISH_STRINGS = {
     'Hay cucarachas en una habitación del piso {level}. Solo se eliminan demoliendo.',
   'news.santa': '¡Feliz Navidad! Papá Noel pasó por la torre.',
   'news.decisionDefault': 'Se terminó el plazo. Se aplicó: {option}.',
+  'news.milestoneOffice': '¡Hito! La torre tiene {n} oficinas. Sus alquileres rinden un {m}% más.',
+  'news.milestoneCondo': '¡Hito! La torre tiene {n} departamentos. Sus ventas rinden un {m}% más.',
+  'news.milestoneHotel': '¡Hito! La torre tiene {n} habitaciones de hotel. Rinden un {m}% más.',
+  'news.milestoneFood':
+    '¡Hito! La torre tiene {n} locales de comida. Sus ganancias rinden un {m}% más.',
+  'news.milestoneShop':
+    '¡Hito! La torre tiene {n} locales comerciales. Sus alquileres rinden un {m}% más.',
   'news.morningReport': 'Informe de la mañana. Resultado de ayer: {amount}. Ocupación: {n}%.',
   'news.reportPoorUnits':
     'Hay {n} unidades con nota mala. Revisá sus precios y cómo llega la gente.',

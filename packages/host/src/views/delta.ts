@@ -107,6 +107,9 @@ export function diffSnapshots(before: Snapshot, after: Snapshot): DeltaResult {
   if (overlays && Object.keys(overlays).length) set('overlays', overlays);
 
   if (!sameData(before.finances, after.finances)) set('finances', after.finances);
+  if (after.progress && !sameData(before.progress, after.progress)) {
+    set('progress', after.progress);
+  }
 
   return { delta, quiet };
 }

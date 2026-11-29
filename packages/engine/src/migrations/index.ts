@@ -63,6 +63,7 @@ import {
 import { readGrid } from './grid';
 import { readLedger, readMoney, readUnitMoney } from './money';
 import { readPeople, readTripLedger } from './people';
+import { readProgress } from './progress';
 import { readSites } from './sites';
 import { readLastWeddingDay, readStars, readWedding } from './stars';
 import { readTransports } from './transports';
@@ -1174,6 +1175,7 @@ function assertCurrentShape(raw: Record<string, unknown>): TowerState {
     parking: readParking(raw.parking),
     wedding: readWedding(raw.wedding),
     lastWeddingDay: readLastWeddingDay(raw.lastWeddingDay),
+    ...readProgress(raw.progress),
   };
 }
 

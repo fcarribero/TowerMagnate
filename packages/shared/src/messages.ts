@@ -48,6 +48,11 @@ export const NEWS_IDS = [
   'news.reportPoorUnits',
   'news.reportVacant',
   'news.reportLoss',
+  'news.milestoneOffice',
+  'news.milestoneCondo',
+  'news.milestoneHotel',
+  'news.milestoneFood',
+  'news.milestoneShop',
 ] as const;
 
 export const DIALOG_MESSAGE_IDS = [
@@ -160,4 +165,9 @@ export const NEWS_RULES: Record<NewsId, NewsRule> = {
   'news.reportPoorUnits': rule('tower', daily),
   'news.reportVacant': rule('tower', daily),
   'news.reportLoss': rule('tower', daily),
+  'news.milestoneOffice': rule('tower'),
+  'news.milestoneCondo': rule('tower'),
+  'news.milestoneHotel': rule('tower'),
+  'news.milestoneFood': rule('tower'),
+  'news.milestoneShop': rule('tower'),
 };

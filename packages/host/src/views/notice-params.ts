@@ -6,6 +6,7 @@ export function noticeParamTexts(params: NoticeParams): Record<string, string | 
   if (params.level !== undefined) texts.level = levelLabel(params.level);
   if (params.amount !== undefined) texts.amount = formatMoney(params.amount);
   if (params.n !== undefined) texts.n = params.n;
+  if (params.m !== undefined) texts.m = params.m;
   if (params.option !== undefined) texts.option = params.option;
   return texts;
 }

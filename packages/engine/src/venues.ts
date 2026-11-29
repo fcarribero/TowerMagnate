@@ -23,6 +23,7 @@ import type { StepContext } from './step';
 import { writableUnit } from './step-copy';
 import { isVenueType, unitNumber } from './units';
 import { customersInsideVenue } from './venue-visitors';
+import { withMilestoneBonus } from './milestones';
 
 type VenueType = keyof typeof VENUE_PAYOUT_HOURS;
 type VenueUnit = Unit & { type: VenueType; venue: VenueDay };
@@ -226,7 +227,7 @@ function payOut(context: StepContext, unit: VenueUnit): void {
   if (wasOpenToday(unit, state.step)) {
     result = venueResult(unit.type, customers);
     if (result > 0) {
-      const paid = creditMoney(state, 'venues', result);
+      const paid = creditMoney(state, 'venues', withMilestoneBonus(state, unit.type, result));
       pushUnitMoney(context, unit.id, paid, 'dailyPayout');
     }
     if (result < 0) {

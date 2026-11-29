@@ -60,6 +60,7 @@ import {
   priceBand,
 } from '@tower-magnate/shared';
 import { noticeParamTexts } from './notice-params';
+import { progressView } from './progress-view';
 
 const STEPS_PER_WEEK = STEPS_PER_DAY * DAYS_PER_WEEK;
 
@@ -137,6 +138,7 @@ export function buildSnapshot(
       hotel: hotelOverlay(state),
     },
     finances: financeSummary(state),
+    progress: progressView(state),
   };
 }
 

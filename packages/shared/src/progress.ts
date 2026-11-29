@@ -1,0 +1,53 @@
+import type { UnitType } from './units';
+
+/**
+ * Families of units that reach milestones together: every built unit of the family counts, and
+ * the bonus raises the income of every unit in it.
+ */
+export const MILESTONE_GROUPS = ['office', 'condo', 'hotel', 'food', 'shop'] as const;
+export type MilestoneGroup = (typeof MILESTONE_GROUPS)[number];
+
+export const MILESTONE_GROUP_TYPES: Record<MilestoneGroup, readonly UnitType[]> = {
+  office: ['office'],
+  condo: ['condo'],
+  hotel: ['single-room', 'double-room', 'suite'],
+  food: ['fast-food', 'restaurant'],
+  shop: ['retail-shop'],
+};
+
+/** Units of a family needed for each milestone tier, lowest first. */
+export const MILESTONE_THRESHOLDS = [10, 25, 50, 100] as const;
+/** Extra income of the family's units at each tier, in percent. Tier 0 has none. */
+export const MILESTONE_BONUS_PERCENT = [5, 10, 15, 25] as const;
+
+export function milestoneGroupOf(type: UnitType): MilestoneGroup | null {
+  for (const group of MILESTONE_GROUPS) {
+    if (MILESTONE_GROUP_TYPES[group].includes(type)) return group;
+  }
+  return null;
+}
+
+/** The extra income in percent for a family at `tier` (0 to 4). */
+export function milestoneBonusPercent(tier: number): number {
+  return tier <= 0
+    ? 0
+    : (MILESTONE_BONUS_PERCENT[Math.min(tier, MILESTONE_BONUS_PERCENT.length) - 1] ?? 0);
+}
+
+/** The tier a family with `count` units has reached: how many thresholds it meets. */
+export function milestoneTierFor(count: number): number {
+  return MILESTONE_THRESHOLDS.filter((threshold) => count >= threshold).length;
+}
+
+/**
+ * Meta progress of the tower: what the player has earned beyond stars. Every part is optional so
+ * saves made before a part existed load with it empty.
+ */
+export interface ProgressState {
+  /** Milestone tier reached by each family, 1 to 4; a missing family has none. Tiers never drop. */
+  milestones: Partial<Record<MilestoneGroup, number>>;
+}
+
+export function createProgress(): ProgressState {
+  return { milestones: {} };
+}

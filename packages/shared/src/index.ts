@@ -8,6 +8,7 @@ export * from './people';
 export * from './people-schedules';
 export * from './units';
 export * from './balance';
+export * from './progress';
 export * from './stairs-spacing';
 export * from './levels';
 export * from './ledger';

@@ -12,6 +12,7 @@ import type { TenantEvaluator } from './leases';
 import { reseedLook, unitNumber } from './units';
 import { clearUnitLedger, storeGrade } from './unit-evaluation';
 import { emitNews } from './news';
+import { withMilestoneBonus } from './milestones';
 
 const EVALUATION_INTERVAL_STEPS = CONDO_EVALUATION_WEEKS * STEPS_PER_WEEK;
 
@@ -34,7 +35,11 @@ export function sellCondo(context: StepContext, unitId: UnitId): void {
   const step = context.state.step;
   const price = unit.price;
   clearUnitLedger(context.state, unitId);
-  const paid = creditMoney(context.state, 'condoSales', price);
+  const paid = creditMoney(
+    context.state,
+    'condoSales',
+    withMilestoneBonus(context.state, unit.type, price),
+  );
   pushUnitMoney(context, unitId, paid, 'sale');
   const sale: CondoSale = {
     price,

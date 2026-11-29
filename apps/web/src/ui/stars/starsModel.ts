@@ -1,9 +1,12 @@
 import {
+  MILESTONE_THRESHOLDS,
+  milestoneBonusPercent,
   STAR_POPULATION_THRESHOLDS,
+  type MilestoneView,
   type StarRating,
   type StarRequirementView,
 } from '@tower-magnate/shared';
-import type { StringKey } from '../strings';
+import { t, type StringKey } from '../strings';
 
 export interface NextStep {
   titleLabel: StringKey;
@@ -88,6 +91,27 @@ export function nextStarChecklist(
       met: item.met,
     })),
   ];
+}
+
+/** One line of the milestones list. */
+export interface MilestoneLine {
+  label: StringKey;
+  params: Record<string, string | number>;
+}
+
+/**
+ * Each family's built units against its next threshold and the bonus it already earned, or the
+ * top bonus once the last threshold is met.
+ */
+export function milestoneLines(milestones: readonly MilestoneView[]): MilestoneLine[] {
+  return milestones.map(({ group, count, tier }): MilestoneLine => {
+    const name = t(`milestone.group.${group}` as StringKey);
+    const bonus = milestoneBonusPercent(tier);
+    const next: number | undefined = MILESTONE_THRESHOLDS[tier];
+    return next === undefined
+      ? { label: 'window.stars.milestoneMax', params: { name, count, bonus } }
+      : { label: 'window.stars.milestone', params: { name, count, next, bonus } };
+  });
 }
 
 /** Share of the target reached, from 0 to 1. */

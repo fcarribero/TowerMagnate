@@ -1,4 +1,4 @@
-import type { StarRating, StarRequirementView } from '@tower-magnate/shared';
+import type { MilestoneView, StarRating, StarRequirementView } from '@tower-magnate/shared';
 import { useEffect } from 'preact/hooks';
 import type { ClientStore } from '../../model/clientStore';
 import type { GameState } from '../../model/gameState';
@@ -7,7 +7,7 @@ import { Window } from '../kit/Window';
 import { useWindowManager } from '../kit/WindowLayer';
 import { formatCount } from '../status/statusFormat';
 import { t } from '../strings';
-import { nextStarChecklist, populationProgress, starsView } from './starsModel';
+import { milestoneLines, nextStarChecklist, populationProgress, starsView } from './starsModel';
 import './starsWindow.css';
 
 export const STARS_WINDOW_ID = 'stars';
@@ -16,12 +16,14 @@ interface StarsValues {
   stars: StarRating;
   population: number;
   requirements: readonly StarRequirementView[];
+  milestones: readonly MilestoneView[];
 }
 
 const selectStars = (state: GameState): StarsValues => ({
   stars: state.stars,
   population: state.population,
   requirements: state.starRequirements,
+  milestones: state.progress.milestones,
 });
 
 export interface StarsWindowProps {
@@ -83,6 +85,16 @@ export function StarsWindow({ store, onClose }: StarsWindowProps) {
                   </span>
                   {t(item.label, item.params)}
                 </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {values.milestones.length > 0 && (
+          <>
+            <p class="stars-window__heading">{t('window.stars.milestones')}</p>
+            <ul class="stars-window__milestones">
+              {milestoneLines(values.milestones).map((line) => (
+                <li key={String(line.params.name)}>{t(line.label, line.params)}</li>
               ))}
             </ul>
           </>
