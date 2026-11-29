@@ -117,6 +117,10 @@ export const SECURITY_PATROL_WEIGHTS: Readonly<Record<UnitType, number>> = {
   lounge: 0,
   library: 0,
   gym: 1,
+  daycare: 0,
+  spa: 1,
+  coworking: 1,
+  'data-center': 0,
   'recycling-center': 0,
   office: 1,
   'single-room': 1,
@@ -523,6 +527,54 @@ export const UNIT_CATALOG: Readonly<Record<UnitType, UnitDefinition>> = {
     placement: { zone: 'above-ground' },
     limitGroup: null,
   },
+  daycare: {
+    type: 'daycare',
+    name: 'Guardería',
+    category: 'services',
+    width: 16,
+    height: fixedHeight(1),
+    cost: perUnit(200_000),
+    capacity: null,
+    unlockStars: 3,
+    placement: { zone: 'above-ground' },
+    limitGroup: null,
+  },
+  spa: {
+    type: 'spa',
+    name: 'Spa',
+    category: 'services',
+    width: 10,
+    height: fixedHeight(1),
+    cost: perUnit(300_000),
+    capacity: null,
+    unlockStars: 3,
+    placement: { zone: 'above-ground' },
+    limitGroup: null,
+  },
+  coworking: {
+    type: 'coworking',
+    name: 'Coworking',
+    category: 'services',
+    width: 12,
+    height: fixedHeight(1),
+    cost: perUnit(120_000),
+    capacity: null,
+    unlockStars: 2,
+    placement: { zone: 'any' },
+    limitGroup: null,
+  },
+  'data-center': {
+    type: 'data-center',
+    name: 'Centro de datos',
+    category: 'services',
+    width: 26,
+    height: fixedHeight(1),
+    cost: perUnit(800_000),
+    capacity: null,
+    unlockStars: 4,
+    placement: { zone: 'basement' },
+    limitGroup: null,
+  },
 };
 
 export const TOWER_LIMITS: Readonly<Record<LimitGroupId, number>> = {
@@ -757,6 +809,10 @@ export const WEEKLY_UPKEEP: Readonly<Record<UnitType, UpkeepRule>> = {
   lounge: flatUpkeep('per-unit', 5_000),
   library: flatUpkeep('per-unit', 10_000),
   gym: flatUpkeep('per-unit', 10_000),
+  daycare: flatUpkeep('per-unit', 15_000),
+  spa: flatUpkeep('per-unit', 20_000),
+  coworking: flatUpkeep('per-unit', 8_000),
+  'data-center': flatUpkeep('per-unit', 60_000),
 };
 
 export interface NoiseRule {
@@ -1108,7 +1164,13 @@ export interface SynergyRule {
 
 export const SYNERGIES: readonly SynergyRule[] = [
   { source: 'gym', targets: ['condo'], levels: 2, cells: 30, fairPricePercent: 10 },
+  { source: 'daycare', targets: ['condo'], levels: 3, cells: 40, fairPricePercent: 8 },
+  { source: 'spa', targets: ['suite', 'double-room'], levels: 2, cells: 30, fairPricePercent: 10 },
+  { source: 'coworking', targets: ['office'], levels: 1, cells: 20, fairPricePercent: 6 },
 ];
+
+/** What a data center earns at 00:00 for the day that ended. */
+export const DATA_CENTER_DAILY_INCOME = 25_000;
 
 export interface UpgradeDefinition {
   id: string;

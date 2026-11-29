@@ -87,6 +87,10 @@ La población se cuenta así: 6 por oficina ocupada, 3 por departamento vendido,
 | Estación de subte | 30 x 3 | $1.000.000 | | 4 |
 | Catedral | 28 x 4 | $3.000.000 | 40 invitados | 5 |
 | Gimnasio | 15 x 1 | $150.000 | | 2 |
+| Coworking | 12 x 1 | $120.000 | | 2 |
+| Guardería | 16 x 1 | $200.000 | | 3 |
+| Spa | 10 x 1 | $300.000 | | 3 |
+| Centro de datos | 26 x 1, solo en subsuelos | $800.000 | | 4 |
 
 Reglas de ubicación:
 
@@ -98,7 +102,7 @@ Reglas de ubicación:
 
 Límites por torre: 24 huecos de ascensor, 64 escaleras más escaleras mecánicas, 10 de seguridad, 10 centros médicos, 16 cines más salones, 512 comercios, 512 cocheras, 1 subte y 1 catedral.
 
-Un gimnasio sube un 10% el precio justo de los departamentos que están a 30 casilleros o menos y hasta 2 pisos arriba o abajo. Las sinergias de este tipo están en la tabla `SYNERGIES` de `packages/shared/src/balance.ts`.
+Un gimnasio sube un 10% el precio justo de los departamentos que están a 30 casilleros o menos y hasta 2 pisos arriba o abajo. Una guardería sube un 8% el de los departamentos a 40 casilleros y 3 pisos, un spa un 10% el de suites y habitaciones dobles a 30 casilleros y 2 pisos, y un coworking un 6% el de las oficinas a 20 casilleros y 1 piso. El centro de datos no recibe gente: cobra $25.000 cada día a las 00:00 y paga $60.000 de mantenimiento por semana. Las sinergias de este tipo están en la tabla `SYNERGIES` de `packages/shared/src/balance.ts`.
 
 ## Economía
 

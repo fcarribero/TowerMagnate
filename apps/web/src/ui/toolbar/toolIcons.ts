@@ -37,6 +37,10 @@ const TOOL_ICONS: Readonly<Record<ToolId, ObraIconName>> = {
   lounge: 'lounge',
   library: 'library',
   gym: 'gym',
+  daycare: 'user',
+  spa: 'lounge',
+  coworking: 'offices',
+  'data-center': 'generic',
 } satisfies Record<ToolId, ObraIconName> & Record<UnitType, ObraIconName>;
 
 const CATEGORY_ICONS: Readonly<Record<ToolbarCategory, ObraIconName>> = {

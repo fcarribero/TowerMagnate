@@ -30,6 +30,10 @@ export const UNIT_TYPES = [
   'lounge',
   'library',
   'gym',
+  'daycare',
+  'spa',
+  'coworking',
+  'data-center',
 ] as const;
 
 export type UnitType = (typeof UNIT_TYPES)[number];

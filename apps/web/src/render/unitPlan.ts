@@ -242,7 +242,9 @@ const SERVICE_STATES = { empty: 'closed', occupied: 'occupied' } as const;
 /** Units with no art of their own yet, drawn with another unit's sprites of the same width. */
 // The obrador and the cleaning room only take the housekeeping bare room and put their own
 // furniture on it (render/interior/obrador.ts, cleaning.ts).
-// TODO: the garden, the lounge and the library borrow the shop, suite and housekeeping art.
+// TODO: the garden, the lounge and the library borrow the shop, suite and housekeeping art; the
+// gym, daycare, spa, coworking and data center borrow the housekeeping, fast food, suite, shop
+// and medical center art.
 const SPRITE_SUBJECT: Partial<Record<UnitType, string>> = {
   obrador: 'housekeeping',
   'cleaning-room': 'housekeeping',
@@ -250,6 +252,10 @@ const SPRITE_SUBJECT: Partial<Record<UnitType, string>> = {
   lounge: 'suite',
   library: 'housekeeping',
   gym: 'housekeeping',
+  daycare: 'fast-food',
+  spa: 'suite',
+  coworking: 'retail-shop',
+  'data-center': 'medical-center',
 };
 
 const SPRITE_STATES: Partial<Record<UnitType, { empty: string; occupied: string }>> = {
@@ -267,6 +273,10 @@ const SPRITE_STATES: Partial<Record<UnitType, { empty: string; occupied: string 
   lounge: { empty: 'occupied', occupied: 'occupied' },
   library: { empty: 'occupied', occupied: 'occupied' },
   gym: { empty: 'occupied', occupied: 'occupied' },
+  daycare: { empty: 'open', occupied: 'open' },
+  spa: { empty: 'occupied', occupied: 'occupied' },
+  coworking: { empty: 'open', occupied: 'open' },
+  'data-center': { empty: 'occupied', occupied: 'occupied' },
   'fast-food': SHOP_STATES,
   restaurant: SHOP_STATES,
   'retail-shop': SHOP_STATES,

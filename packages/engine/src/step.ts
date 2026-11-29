@@ -35,6 +35,7 @@ import { reputationHook } from './reputation';
 import { contractsHook, contractSystem } from './contracts';
 import { awardsHook } from './awards';
 import { loanInterestHook } from './loans';
+import { dataCenterHook } from './data-centers';
 import { createOfficeRoutine } from './office-routine';
 import { createResidentRoutine } from './resident-routine';
 import { createVenueStaff, venueSwitchHook } from './venue-staff';
@@ -319,6 +320,7 @@ export const namedTowerSystems: readonly { name: string; system: SimulationSyste
       reputationHook,
       contractsHook,
       awardsHook,
+      dataCenterHook,
     ]),
   },
   { name: 'leases', system: createLeaseSystem(storedGrade) },
