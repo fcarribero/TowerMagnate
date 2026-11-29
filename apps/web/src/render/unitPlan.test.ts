@@ -24,8 +24,8 @@ function shown(drawing: UnitDrawing | null): { state?: string; time?: string } |
 }
 
 describe('planUnit', () => {
-  it('draws 23 unit types', () => {
-    expect(UNIT_TYPES.filter(isPlacedUnit)).toHaveLength(23);
+  it('draws 32 unit types', () => {
+    expect(UNIT_TYPES.filter(isPlacedUnit)).toHaveLength(32);
   });
 
   it('picks the empty or occupied sprite and the time of day', () => {

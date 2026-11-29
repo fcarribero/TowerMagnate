@@ -71,6 +71,7 @@ describe('error codes', () => {
         "INSPECT_LIMIT",
         "CONDO_OWNED",
         "PRICE_CHANGED",
+        "ROOFTOP_ONLY",
       ]
     `);
   });

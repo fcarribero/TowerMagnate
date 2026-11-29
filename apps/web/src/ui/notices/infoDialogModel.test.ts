@@ -12,6 +12,9 @@ describe('unitsUnlockedAt', () => {
       'Seguridad',
       'Cuarto de limpieza',
       'Sala de estar',
+      'Gimnasio',
+      'Coworking',
+      'Terraza',
     ]);
     expect(unitsUnlockedAt(3)).toEqual([
       'Restaurante',
@@ -23,8 +26,12 @@ describe('unitsUnlockedAt', () => {
       'Cochera',
       'Centro de reciclaje',
       'Biblioteca',
+      'Guardería',
+      'Spa',
+      'Mirador',
+      'Pileta',
     ]);
-    expect(unitsUnlockedAt(4)).toEqual(['Estación de subte']);
+    expect(unitsUnlockedAt(4)).toEqual(['Estación de subte', 'Centro de datos', 'Helipuerto']);
     expect(unitsUnlockedAt(5)).toEqual(['Catedral']);
   });
 });
@@ -35,7 +42,7 @@ describe('messagesForEvents', () => {
 
     expect(message).toEqual({
       title: '¡4 estrellas!',
-      body: 'La torre llegó a 4 estrellas. Ahora podés construir: Estación de subte.',
+      body: 'La torre llegó a 4 estrellas. Ahora podés construir: Estación de subte, Centro de datos, Helipuerto.',
       stars: 4,
     });
   });

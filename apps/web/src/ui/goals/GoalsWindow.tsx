@@ -42,7 +42,7 @@ const selectGoals = (state: GameState): GoalsValues => ({
 function lastAwardsText(last: NonNullable<ProgressView['lastAwards']>): string {
   const month = t(`calendar.month.${last.month}` as StringKey);
   if (last.won.length === 0) return t('window.goals.lastAwardsNone', { month });
-  const list = last.won.map((id) => t(`award.short.${id}` as StringKey)).join(', ');
+  const list = last.won.map((id) => t(`window.goals.award.short.${id}` as StringKey)).join(', ');
   return t('window.goals.lastAwards', { month, list });
 }
 
@@ -149,7 +149,7 @@ export function GoalsWindow({ store, onClose }: GoalsWindowProps) {
         <p>{t('window.goals.awardsHow')}</p>
         <ul class="goals-window__awards">
           {AWARD_IDS.map((id) => (
-            <li key={id}>{t(`award.${id}` as StringKey)}</li>
+            <li key={id}>{t(`window.goals.award.${id}` as StringKey)}</li>
           ))}
         </ul>
         {values.lastAwards !== undefined && <p>{lastAwardsText(values.lastAwards)}</p>}

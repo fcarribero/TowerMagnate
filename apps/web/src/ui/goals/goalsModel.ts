@@ -20,16 +20,16 @@ function goalText(contract: ContractView): string {
   const target = contract.target;
   switch (contract.kind) {
     case 'units':
-      return t('goals.contract.units', {
+      return t('window.goals.contract.units', {
         name: t(`unit.${contract.unitType ?? 'office'}` as StringKey),
         target,
       });
     case 'goodGrades':
-      return t('goals.contract.goodGrades', { target });
+      return t('window.goals.contract.goodGrades', { target });
     case 'population':
-      return t('goals.contract.population', { target });
+      return t('window.goals.contract.population', { target });
     case 'guests':
-      return t('goals.contract.guests', { target });
+      return t('window.goals.contract.guests', { target });
   }
 }
 

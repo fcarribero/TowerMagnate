@@ -103,11 +103,13 @@ export function StarsWindow({ store, onClose }: StarsWindowProps) {
             <ul class="stars-window__milestones">
               {values.reputation.map(({ segment, value }) => (
                 <li key={segment} class="stars-window__reputation">
-                  <span>{t(`reputation.segment.${segment}` as StringKey)}</span>
+                  <span>{t(`window.stars.reputation.segment.${segment}` as StringKey)}</span>
                   <span class="stars-window__bar stars-window__bar--small" aria-hidden="true">
                     <span class="stars-window__fill" style={{ width: `${value}%` }} />
                   </span>
-                  <span>{t(`reputation.level.${reputationLevelOf(value)}` as StringKey)}</span>
+                  <span>
+                    {t(`window.stars.reputation.level.${reputationLevelOf(value)}` as StringKey)}
+                  </span>
                 </li>
               ))}
             </ul>

@@ -16,6 +16,7 @@ import { createRng } from './rng';
 import { step } from './step';
 import { buildTower, type PlannedShaft, type PlannedUnit } from './testing';
 import { GUEST_ON_THE_WAY } from './wedding';
+import { isProgressNews } from './testing/progress-news';
 
 const population = vi.hoisted(() => ({ total: null as number | null }));
 
@@ -84,7 +85,9 @@ function runMidnight(state: TowerState, day: number): Run {
 /** News keys, without the parking notices of the guests who drive to a tower with no parking. */
 function newsKeys(events: readonly EngineEvent[]): string[] {
   return events.flatMap((event) =>
-    event.type === 'news' && !event.key.startsWith('news.parking') ? [event.key] : [],
+    event.type === 'news' && !event.key.startsWith('news.parking') && !isProgressNews(event.key)
+      ? [event.key]
+      : [],
   );
 }
 

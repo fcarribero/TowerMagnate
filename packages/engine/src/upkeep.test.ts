@@ -5,6 +5,7 @@ import { createRng } from './rng';
 import { runDays, step } from './step';
 import { chargeWeeklyUpkeep } from './upkeep';
 import { buildTower } from './testing';
+import { isProgressNews, withoutProgressNews } from './testing/progress-news';
 
 const FIRST_MONDAY = STEPS_PER_WEEK;
 /** No fire or bomb threat in the first two weeks, so only upkeep moves the balance. */
@@ -101,7 +102,7 @@ describe('weekly upkeep', () => {
     expect(result.state.money).toBe(40_000 - 176_000);
     const news = result.events
       .filter((event) => event.type === 'news')
-      .filter((event) => event.key !== 'news.vipNoSuite');
+      .filter((event) => event.key !== 'news.vipNoSuite' && !isProgressNews(event.key));
     expect(news).toEqual([
       {
         type: 'news',
@@ -122,7 +123,7 @@ describe('weekly upkeep', () => {
   it('does not charge or emit news for an empty tower', () => {
     const result = runDays(buildTower({}).state, 15);
     expect(result.state.ledger.previousWeek.upkeep.expense).toBe(0);
-    expect(result.events).toEqual([]);
+    expect(withoutProgressNews(result.events)).toEqual([]);
   });
 });
 

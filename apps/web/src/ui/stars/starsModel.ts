@@ -105,7 +105,7 @@ export interface MilestoneLine {
  */
 export function milestoneLines(milestones: readonly MilestoneView[]): MilestoneLine[] {
   return milestones.map(({ group, count, tier }): MilestoneLine => {
-    const name = t(`milestone.group.${group}` as StringKey);
+    const name = t(`window.stars.group.${group}` as StringKey);
     const bonus = milestoneBonusPercent(tier);
     const next: number | undefined = MILESTONE_THRESHOLDS[tier];
     return next === undefined

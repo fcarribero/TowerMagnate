@@ -36,10 +36,15 @@ export interface BioFacts {
 function stayText(sinceStep: number | null, step: number): string | null {
   if (sinceStep === null) return null;
   const days = Math.floor((step - sinceStep) / STEPS_PER_DAY);
-  if (days < 1) return t('bio.sinceToday');
-  if (days < 365) return days === 1 ? t('bio.sinceDay') : t('bio.sinceDays', { n: days });
+  if (days < 1) return t('window.person.bio.sinceToday');
+  if (days < 365)
+    return days === 1
+      ? t('window.person.bio.sinceDay')
+      : t('window.person.bio.sinceDays', { n: days });
   const years = Math.floor(days / 365);
-  return years === 1 ? t('bio.sinceYear') : t('bio.sinceYears', { n: years });
+  return years === 1
+    ? t('window.person.bio.sinceYear')
+    : t('window.person.bio.sinceYears', { n: years });
 }
 
 /**
@@ -48,16 +53,25 @@ function stayText(sinceStep: number | null, step: number): string | null {
  */
 export function personBio(facts: BioFacts): PersonBio {
   const age = 18 + (hashOf(facts.id, 1) % 60);
-  const town = t(`bio.town.${hashOf(facts.id, 2) % TOWN_COUNT}` as StringKey);
-  const hobby = t(`bio.hobby.${hashOf(facts.id, 3) % HOBBY_COUNT}` as StringKey);
-  const lines = [t('bio.origin', { age, town }), t('bio.likes', { hobby })];
+  const town = t(`window.person.bio.town.${hashOf(facts.id, 2) % TOWN_COUNT}` as StringKey);
+  const hobby = t(`window.person.bio.hobby.${hashOf(facts.id, 3) % HOBBY_COUNT}` as StringKey);
+  const lines = [
+    t('window.person.bio.origin', { age, town }),
+    t('window.person.bio.likes', { hobby }),
+  ];
   if (facts.kind === 'officeWorker') {
-    lines.push(t('bio.job', { job: t(`bio.job.${hashOf(facts.id, 4) % JOB_COUNT}` as StringKey) }));
+    lines.push(
+      t('window.person.bio.job', {
+        job: t(`window.person.bio.job.${hashOf(facts.id, 4) % JOB_COUNT}` as StringKey),
+      }),
+    );
   }
   const stay = stayText(facts.sinceStep, facts.step);
   if (stay !== null) lines.push(stay);
   lines.push(
-    facts.tripsToday === 1 ? t('bio.tripToday') : t('bio.tripsToday', { n: facts.tripsToday }),
+    facts.tripsToday === 1
+      ? t('window.person.bio.tripToday')
+      : t('window.person.bio.tripsToday', { n: facts.tripsToday }),
   );
   return { lines };
 }

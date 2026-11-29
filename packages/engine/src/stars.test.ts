@@ -12,6 +12,7 @@ import { STEPS_PER_DAY } from './clock';
 import { nextCheckWindowStart, nextStarRequirements } from './stars';
 import { step } from './step';
 import { buildTower, type PlannedUnit } from './testing';
+import { withoutProgressNews } from './testing/progress-news';
 
 const STEPS_PER_HOUR = 360;
 const FIVE_PM = 17 * STEPS_PER_HOUR;
@@ -55,11 +56,11 @@ function runCheckAt(state: TowerState, day: number): { state: TowerState; events
   const checkStep = day * STEPS_PER_DAY + FIVE_PM;
   const before = { ...state, step: checkStep - 1 };
   const { state: after, events } = step(before, [], 1);
-  return { state: after, events };
+  return { state: after, events: withoutProgressNews(events) };
 }
 
 function newsKeys(events: readonly EngineEvent[]): string[] {
-  return events.flatMap((event) => (event.type === 'news' ? [event.key] : []));
+  return withoutProgressNews(events).flatMap((event) => (event.type === 'news' ? [event.key] : []));
 }
 
 const TUESDAY = 1;

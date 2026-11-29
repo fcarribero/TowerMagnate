@@ -130,6 +130,7 @@ describe('inspecting a unit', () => {
           mainCause: null,
           neighborPull: false,
           parking: null,
+          synergies: [],
         },
       },
     });
@@ -802,6 +803,8 @@ describe('inspecting a person', () => {
         parkingPrice: 0,
       },
       homeUnitId: 'u7',
+      sinceStep: null,
+      tripsToday: 0,
     });
   });
 

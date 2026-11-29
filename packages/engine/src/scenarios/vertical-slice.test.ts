@@ -2,6 +2,7 @@ import type { TowerState, Unit } from '@tower-magnate/shared';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { isWeekendDay, STEPS_PER_MINUTE, weekdayOfDay } from '../calendar';
 import { STEPS_PER_DAY } from '../clock';
+import { withMilestoneBonus } from '../milestones';
 import { step } from '../step';
 import {
   formatSliceDays,
@@ -91,7 +92,8 @@ describe('scenario: vertical slice part A, tenants, commute and rent over 7 days
       expect(lease.nextDueStep).toBe(lease.anchorStep + WEEK_STEPS);
     }
     const weekRent = run.days.reduce((sum, day) => sum + day.rentIncome, 0);
-    expect(weekRent).toBe(OFFICE_RENT * signed.length);
+    // 90 offices reach the 50 office milestone before the first lease, so rents carry its bonus.
+    expect(weekRent).toBe(withMilestoneBonus(run.state, 'office', OFFICE_RENT) * signed.length);
     expect(run.days.at(-1)?.rentIncome).toBe(0);
   });
 
@@ -111,7 +113,9 @@ describe('scenario: vertical slice part A, tenants, commute and rent over 7 days
         atDue.units[unit.id]?.lease !== null,
     ).length;
     expect(renewed).toBeGreaterThan(dueTogether / 2);
-    expect(rentThisWeek(atDue) - rentThisWeek(justBefore)).toBe(OFFICE_RENT * renewed);
+    expect(rentThisWeek(atDue) - rentThisWeek(justBefore)).toBe(
+      withMilestoneBonus(atDue, 'office', OFFICE_RENT) * renewed,
+    );
   });
 
   it('brings workers from the weekday after move-in, 07:30 to 09:30, home 17:00 to 19:00', () => {
