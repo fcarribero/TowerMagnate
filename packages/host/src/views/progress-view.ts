@@ -1,4 +1,10 @@
-import { contractProgress, milestoneCounts, reputationOf } from '@tower-magnate/engine';
+import {
+  contractProgress,
+  loanLimit,
+  loanOwed,
+  milestoneCounts,
+  reputationOf,
+} from '@tower-magnate/engine';
 import {
   MILESTONE_GROUPS,
   REPUTATION_SEGMENTS,
@@ -26,5 +32,6 @@ export function progressView(state: TowerState, population: number): ProgressVie
     contractsDone: state.progress?.contractsDone ?? 0,
     ...(state.progress?.lastAwards === undefined ? {} : { lastAwards: state.progress.lastAwards }),
     awardsWon: state.progress?.awardsWon ?? 0,
+    loan: { owed: loanOwed(state), limit: loanLimit(state) },
   };
 }

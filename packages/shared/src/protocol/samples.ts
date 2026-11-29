@@ -49,6 +49,8 @@ export const sampleCommands: Command[] = [
   { type: 'followPerson', personId: 'p3401' },
   { type: 'unfollowPerson', personId: 'p3401' },
   { type: 'acceptStars' },
+  { type: 'takeLoan', amount: 500_000 },
+  { type: 'repayLoan', amount: 100_000 },
 ];
 
 const unit: UnitView = {

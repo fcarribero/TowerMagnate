@@ -547,7 +547,11 @@ export function App({
           />
           {musicOpen && <MusicWindow onClose={() => setMusicOpen(false)} />}
           {financeOpen && (
-            <FinanceWindow store={connection.store} onClose={() => setFinanceOpen(false)} />
+            <FinanceWindow
+              store={connection.store}
+              commands={connection.commands}
+              onClose={() => setFinanceOpen(false)}
+            />
           )}
           {avisosOpen && (
             <AvisosWindow

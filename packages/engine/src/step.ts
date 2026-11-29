@@ -34,6 +34,7 @@ import { milestoneSystem } from './milestones';
 import { reputationHook } from './reputation';
 import { contractsHook, contractSystem } from './contracts';
 import { awardsHook } from './awards';
+import { loanInterestHook } from './loans';
 import { createOfficeRoutine } from './office-routine';
 import { createResidentRoutine } from './resident-routine';
 import { createVenueStaff, venueSwitchHook } from './venue-staff';
@@ -294,6 +295,7 @@ export const namedTowerSystems: readonly { name: string; system: SimulationSyste
       ledgerDayRollHook,
       nightReset,
       weeklyUpkeepHook,
+      loanInterestHook,
       ...venuePayoutHooks,
       filmNewsHook,
       officeRoutine.planHook,

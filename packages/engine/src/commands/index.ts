@@ -13,6 +13,7 @@ import { followPersonCommand, unfollowPersonCommand } from './follow-person';
 import { acceptStarsCommand } from './accept-stars';
 import { buyBackCondo } from './buy-back-condo';
 import { buyUpgrade } from './buy-upgrade';
+import { repayLoan, takeLoan } from '../loans';
 import { renamePerson } from './rename-person';
 import { renameUnit } from './rename-unit';
 import { setListed } from './set-listed';
@@ -39,6 +40,8 @@ export const towerCommandHandlers: CommandHandlers = {
   setListed,
   buyBackCondo,
   buyUpgrade,
+  takeLoan,
+  repayLoan,
   setSitePriority,
   setVenueHours,
   setVenueEnabled,

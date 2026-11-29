@@ -156,6 +156,10 @@ const operateCommands = [
   z.object({ type: z.literal('followPerson'), personId: PersonEntityIdSchema }),
   z.object({ type: z.literal('unfollowPerson'), personId: PersonEntityIdSchema }),
   z.object({ type: z.literal('acceptStars') }),
+  /** Borrows from the bank, in whole steps of LOAN_STEP. */
+  z.object({ type: z.literal('takeLoan'), amount: z.int().positive() }),
+  /** Pays back up to `amount` of what the tower owes. */
+  z.object({ type: z.literal('repayLoan'), amount: z.int().positive() }),
 ] as const;
 
 export const CommandSchema = z.discriminatedUnion('type', [

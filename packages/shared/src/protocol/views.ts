@@ -287,6 +287,8 @@ export const ProgressViewSchema = z.object({
     })
     .optional(),
   awardsWon: z.int().nonnegative().optional(),
+  /** What the tower owes the bank and the most it may owe at its rating. */
+  loan: z.object({ owed: z.int().nonnegative(), limit: z.int().nonnegative() }).optional(),
 });
 
 export const SnapshotSchema = z.object({

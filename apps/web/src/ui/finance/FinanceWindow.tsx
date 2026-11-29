@@ -1,5 +1,8 @@
 import { dateOfStep } from '@tower-magnate/engine/calendar';
+import { LOAN_INTEREST_PERCENT, LOAN_STEP, loanInterestOf } from '@tower-magnate/shared';
 import { useEffect } from 'preact/hooks';
+import type { CommandClient } from '../../net/commandClient';
+import { Button } from '../kit/Button';
 import type { ClientStore } from '../../model/clientStore';
 import type { GameState } from '../../model/gameState';
 import { useStoreSelect } from '../../model/useStoreSelect';
@@ -14,14 +17,60 @@ import './financeWindow.css';
 
 export const FINANCE_WINDOW_ID = 'finance';
 
-const selectFinance = (state: GameState) => ({ money: state.money, finances: state.finances });
+const selectFinance = (state: GameState) => ({
+  money: state.money,
+  finances: state.finances,
+  loan: state.progress.loan,
+});
 
 export interface FinanceWindowProps {
   store: ClientStore;
+  /** Sends the loan commands; without it the loan buttons are not shown. */
+  commands?: CommandClient;
   onClose: () => void;
 }
 
-export function FinanceWindow({ store, onClose }: FinanceWindowProps) {
+interface LoanSectionProps {
+  money: number;
+  owed: number;
+  limit: number;
+  commands: CommandClient;
+}
+
+/** What the tower owes the bank, the next interest, and buttons to borrow or pay back one step. */
+function LoanSection({ money, owed, limit, commands }: LoanSectionProps) {
+  const repay = Math.min(LOAN_STEP, owed);
+  return (
+    <div class="finance-window__loan">
+      <p class="finance-window__loan-title">{t('window.finance.loan')}</p>
+      <p>{t('window.finance.loanOwed', { owed: formatMoney(owed), limit: formatMoney(limit) })}</p>
+      {owed > 0 && (
+        <p>
+          {t('window.finance.loanInterest', {
+            amount: formatMoney(loanInterestOf(owed)),
+            percent: LOAN_INTEREST_PERCENT,
+          })}
+        </p>
+      )}
+      <div class="finance-window__loan-buttons">
+        <Button
+          disabled={owed + LOAN_STEP > limit}
+          onClick={() => void commands.takeLoan(LOAN_STEP)}
+        >
+          {t('window.finance.loanTake', { amount: formatMoney(LOAN_STEP) })}
+        </Button>
+        <Button
+          disabled={repay === 0 || money < repay}
+          onClick={() => void commands.repayLoan(repay)}
+        >
+          {t('window.finance.loanRepay', { amount: formatMoney(repay || LOAN_STEP) })}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function FinanceWindow({ store, commands, onClose }: FinanceWindowProps) {
   const manager = useWindowManager();
   const selected = useStoreSelect(store, selectFinance);
   useEffect(() => {
@@ -57,6 +106,14 @@ export function FinanceWindow({ store, onClose }: FinanceWindowProps) {
           <span class="finance-window__balance-amount">{formatMoney(selected.money)}</span>
         </p>
         <FinanceWeeksTable table={table} />
+        {commands !== undefined && selected.loan !== undefined && (
+          <LoanSection
+            money={selected.money}
+            owed={selected.loan.owed}
+            limit={selected.loan.limit}
+            commands={commands}
+          />
+        )}
       </div>
     </Window>
   );

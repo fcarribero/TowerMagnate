@@ -98,6 +98,14 @@ export class CommandClient {
     return this.send({ type: 'buyUpgrade', unitId, upgradeId });
   }
 
+  takeLoan(amount: number): Promise<CommandResult> {
+    return this.send({ type: 'takeLoan', amount });
+  }
+
+  repayLoan(amount: number): Promise<CommandResult> {
+    return this.send({ type: 'repayLoan', amount });
+  }
+
   setSitePriority(unitId: string, priority: boolean): Promise<CommandResult> {
     return this.send({ type: 'setSitePriority', unitId, priority });
   }

@@ -58,6 +58,8 @@ const COMMAND_TRIGGERS: Record<CommandType, SfxTrigger | null> = {
   followPerson: null,
   unfollowPerson: null,
   acceptStars: null,
+  takeLoan: null,
+  repayLoan: null,
 };
 
 const ALARM_TRIGGERS: Record<DecisionKind, SfxTrigger> = {

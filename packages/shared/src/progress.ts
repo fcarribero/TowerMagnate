@@ -139,6 +139,20 @@ export interface MonthRecord {
   net: number;
 }
 
+/** Loans go up and down in steps of this many dollars. */
+export const LOAN_STEP = 500_000;
+/** Interest charged every Monday on what is owed, in percent. */
+export const LOAN_INTEREST_PERCENT = 2;
+/** The most the tower may owe, by its rating (index 1 to 6). */
+export const LOAN_LIMIT_BY_STARS: readonly number[] = [
+  0, 1_000_000, 2_000_000, 4_000_000, 8_000_000, 12_000_000, 16_000_000,
+];
+
+/** The interest a Monday charges on `owed`, rounded up to whole dollars. */
+export function loanInterestOf(owed: number): number {
+  return Math.ceil((owed * LOAN_INTEREST_PERCENT) / 100);
+}
+
 /**
  * Meta progress of the tower: what the player has earned beyond stars. Every part is optional so
  * saves made before a part existed load with it empty.
@@ -160,6 +174,8 @@ export interface ProgressState {
   lastAwards?: AwardsResult;
   /** Awards won so far. */
   awardsWon?: number;
+  /** What the tower owes the bank; missing or 0 with no loan. */
+  loan?: number;
 }
 
 export function createProgress(): ProgressState {

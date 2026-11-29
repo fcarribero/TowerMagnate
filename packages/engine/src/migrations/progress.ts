@@ -45,6 +45,7 @@ export function readProgress(raw: unknown): { progress?: ProgressState } {
   if (isCount(raw.nextContractId)) progress.nextContractId = raw.nextContractId;
   if (isCount(raw.contractsDone)) progress.contractsDone = raw.contractsDone;
   if (isCount(raw.awardsWon)) progress.awardsWon = raw.awardsWon;
+  if (isCount(raw.loan) && raw.loan > 0) progress.loan = raw.loan;
   const month = raw.month;
   if (isRecord(month) && isCount(month.startPopulation) && Number.isSafeInteger(month.net)) {
     progress.month = { startPopulation: month.startPopulation, net: month.net as number };
