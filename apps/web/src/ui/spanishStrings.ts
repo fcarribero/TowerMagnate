@@ -380,6 +380,8 @@ export const SPANISH_STRINGS = {
   'window.elevator.dwellInvalid': 'La espera va de 0 a 60 s, de 10 en 10.',
   'window.elevator.responseInvalid': 'La respuesta va de 1 a 99 pisos.',
   'window.finance.loan': 'Préstamo del banco',
+  'window.finance.weeksTab': 'Semanas',
+  'window.finance.loanTab': 'Préstamo',
   'window.finance.loanOwed': 'Deuda: {owed} de {limit}',
   'window.finance.loanInterest': 'Interés de cada lunes: {amount} ({percent}%)',
   'window.finance.loanTake': 'Pedir {amount}',

@@ -104,9 +104,7 @@
 }
 
 .finance-window__loan {
-  margin-top: var(--space-4);
-  padding-top: var(--space-3);
-  border-top: var(--border-control);
+  padding-top: var(--space-2);
 }
 
 .finance-window__loan p {

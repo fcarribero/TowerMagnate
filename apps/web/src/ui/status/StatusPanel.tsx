@@ -436,6 +436,9 @@ function useWindowsFit(
     const observer = new ResizeObserver(measure);
     observer.observe(panel);
     observer.observe(row);
+    // The row keeps its width when an item grows, as it does when the fonts load, so each item is
+    // watched too.
+    for (const child of Array.from(row.children)) observer.observe(child);
     return () => observer.disconnect();
   }, [panelRef, rowRef, windowsRef]);
 

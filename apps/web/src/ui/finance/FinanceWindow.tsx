@@ -1,8 +1,9 @@
 import { dateOfStep } from '@tower-magnate/engine/calendar';
 import { LOAN_INTEREST_PERCENT, LOAN_STEP, loanInterestOf } from '@tower-magnate/shared';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { CommandClient } from '../../net/commandClient';
 import { Button } from '../kit/Button';
+import { Tabs } from '../kit/Tabs';
 import type { ClientStore } from '../../model/clientStore';
 import type { GameState } from '../../model/gameState';
 import { useStoreSelect } from '../../model/useStoreSelect';
@@ -73,6 +74,7 @@ function LoanSection({ money, owed, limit, commands }: LoanSectionProps) {
 export function FinanceWindow({ store, commands, onClose }: FinanceWindowProps) {
   const manager = useWindowManager();
   const selected = useStoreSelect(store, selectFinance);
+  const [tab, setTab] = useState('weeks');
   useEffect(() => {
     manager.open({ id: FINANCE_WINDOW_ID, corner: 'topRight', belowId: MAP_WINDOW_ID });
     return () => manager.close(FINANCE_WINDOW_ID);
@@ -105,13 +107,33 @@ export function FinanceWindow({ store, commands, onClose }: FinanceWindowProps) 
           <span>{t('window.finance.balance')}</span>
           <span class="finance-window__balance-amount">{formatMoney(selected.money)}</span>
         </p>
-        <FinanceWeeksTable table={table} />
-        {commands !== undefined && selected.loan !== undefined && (
-          <LoanSection
-            money={selected.money}
-            owed={selected.loan.owed}
-            limit={selected.loan.limit}
-            commands={commands}
+        {commands === undefined || selected.loan === undefined ? (
+          <FinanceWeeksTable table={table} />
+        ) : (
+          <Tabs
+            id="finance-tabs"
+            label={t('window.finance.title')}
+            selectedId={tab}
+            onSelect={setTab}
+            tabs={[
+              {
+                id: 'weeks',
+                label: t('window.finance.weeksTab'),
+                content: <FinanceWeeksTable table={table} />,
+              },
+              {
+                id: 'loan',
+                label: t('window.finance.loanTab'),
+                content: (
+                  <LoanSection
+                    money={selected.money}
+                    owed={selected.loan.owed}
+                    limit={selected.loan.limit}
+                    commands={commands}
+                  />
+                ),
+              },
+            ]}
           />
         )}
       </div>

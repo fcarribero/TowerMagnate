@@ -81,19 +81,17 @@ export function StarsWindow({ store, onClose }: StarsWindowProps) {
               })}
             </p>
             <ul class="stars-window__checklist">
-              {nextStarChecklist(
-                values.stars,
-                values.population,
-                values.requirements,
-                formatCount,
-              ).map((item) => (
-                <li key={item.label} class={item.met ? 'is-met' : ''}>
-                  <span class="stars-window__mark" aria-hidden="true">
-                    {item.met ? '✓' : '✗'}
-                  </span>
-                  {t(item.label, item.params)}
-                </li>
-              ))}
+              {nextStarChecklist(values.stars, values.population, values.requirements, formatCount)
+                // The bar above already shows the population.
+                .slice(1)
+                .map((item) => (
+                  <li key={item.label} class={item.met ? 'is-met' : ''}>
+                    <span class="stars-window__mark" aria-hidden="true">
+                      {item.met ? '✓' : '✗'}
+                    </span>
+                    {t(item.label, item.params)}
+                  </li>
+                ))}
             </ul>
           </>
         )}

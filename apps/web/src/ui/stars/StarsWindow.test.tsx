@@ -29,7 +29,6 @@ describe('StarsWindow', () => {
     expect(screen.getByText('Estrellas')).toBeTruthy();
     expect(screen.getByText('Rango actual: 1 estrella')).toBeTruthy();
     expect(screen.getByText('Para 2 estrellas:')).toBeTruthy();
-    expect(screen.getByText('Población: 120 de 300')).toBeTruthy();
     expect(screen.getByText('Población 120 de 300')).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('120');
   });
@@ -61,7 +60,7 @@ describe('StarsWindow', () => {
         <StarsWindow store={store} onClose={() => undefined} />
       </WindowLayer>,
     );
-    expect(screen.getByText('Población: 5.000 de 5.000').closest('li')?.className).toBe('is-met');
+    expect(screen.queryByText('Población: 5.000 de 5.000')).toBeNull();
     expect(screen.getByText('Visita del VIP aprobada').closest('li')?.className).toBe('is-met');
     expect(screen.getByText('Al menos 2 suites').closest('li')?.className).toBe('');
   });
