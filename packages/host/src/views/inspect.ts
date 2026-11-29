@@ -26,6 +26,7 @@ import {
   parsePersonId,
   personAt,
   slotOfPerson,
+  STEPS_PER_DAY,
   STEPS_PER_MINUTE,
   trekPhaseAt,
 } from '@tower-magnate/engine';
@@ -255,11 +256,35 @@ export function inspectPerson(state: TowerState, personId: string): InspectData 
   };
   const space = state.parking.spaces[pool.id[slot] as number];
   if (space !== undefined) result.parkedIn = `u${space}`;
+  result.sinceStep = stayStartOf(state, person.homeUnit);
+  result.tripsToday = tripsToday(state, pool.id[slot] as number);
   const path = plannedPath(state, slot);
   if (path.length > 1) {
     result.path = path.slice(0, 128).map((place) => ({ level: place.level, x: place.column }));
   }
   return result;
+}
+
+/**
+ * When the person's tie to their unit started: the condo sale or the hotel check-in. A lease starts
+ * a new term every week, so it gives no lasting date and leased units give none.
+ */
+function stayStartOf(state: TowerState, homeUnit: string | null): number | null {
+  if (homeUnit === null || !Object.hasOwn(state.units, homeUnit)) return null;
+  const unit = state.units[homeUnit];
+  if (unit === undefined) return null;
+  return unit.sale?.anchorStep ?? unit.hotel?.checkInStep ?? null;
+}
+
+/** Trips of the person that ended since today's 00:00, from the trip ledger's end steps. */
+function tripsToday(state: TowerState, person: number): number {
+  const entries = state.tripLedger[String(person)] ?? [];
+  const dayStart = Math.floor(state.step / STEPS_PER_DAY) * STEPS_PER_DAY;
+  let count = 0;
+  for (let index = 0; index < entries.length; index += 2) {
+    if ((entries[index] as number) >= dayStart) count += 1;
+  }
+  return count;
 }
 
 function personState(

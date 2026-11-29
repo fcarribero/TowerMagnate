@@ -7,6 +7,7 @@ import { Button, PromptDialog, Tooltip, Window, dialogRequest, useWindowManager 
 import { ObraIcon } from '../icons/ObraIcon';
 import { personPanelId, personWindowId } from '../inspectTarget';
 import { PersonPortrait, VehiclePortrait } from './PersonPortrait';
+import { personBio } from './personBio';
 import { t } from '../strings';
 import { NAME_MAX_LENGTH } from '../unit/unitWindowModel';
 import {
@@ -114,6 +115,7 @@ export function PersonWindow({
   const facts = useTowerFacts(connection, personId);
   const data = usePersonInspect(connection, personId);
   const found: Found | undefined = data?.status === 'ok' ? data : undefined;
+  const currentStep = connection.store.current?.latest.step ?? 0;
   const known = useLastKnown(found);
   const place = useLastKnown(facts.place);
   const gone = data?.status === 'gone';
@@ -212,6 +214,18 @@ export function PersonWindow({
                 <Row label={home.label} value={home.value} />
               </dl>
             )}
+            <section class="tm-person__bio">
+              <h3>{t('window.person.bio')}</h3>
+              {personBio({
+                id: personId,
+                kind: found.personKind,
+                sinceStep: found.sinceStep ?? null,
+                tripsToday: found.tripsToday ?? 0,
+                step: currentStep,
+              }).lines.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </section>
           </>
         )}
         <div class="tm-person__buttons">

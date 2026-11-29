@@ -233,3 +233,17 @@
 .tm-person__reason-group.is-happy h3 {
   color: var(--obra-green);
 }
+
+.tm-person__bio {
+  margin-top: var(--space-3);
+  font: var(--text-body);
+}
+
+.tm-person__bio h3 {
+  margin: 0 0 var(--space-1);
+  font: var(--text-body-strong);
+}
+
+.tm-person__bio p {
+  margin: 0 0 var(--space-1);
+}

@@ -677,6 +677,10 @@ export const InspectDataSchema = z.union([
       .array(z.object({ level: LevelSchema, x: ColumnSchema }))
       .max(128)
       .optional(),
+    /** When the person's stay started: the condo sale or the hotel check-in; null otherwise. */
+    sinceStep: StepSchema.nullable().optional(),
+    /** Trips the person finished since today's 00:00. */
+    tripsToday: z.int().nonnegative().optional(),
   }),
   InspectedShaftGoneSchema,
   z.object({
