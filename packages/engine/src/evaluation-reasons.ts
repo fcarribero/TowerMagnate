@@ -4,9 +4,11 @@ import {
   type TowerState,
   type Unit,
   type UnitId,
+  type UnitType,
 } from '@tower-magnate/shared';
 import { appraisalFactors, computeAppraisal } from './appraisal';
 import { isNoisy } from './noise';
+import { synergySources } from './synergies';
 import { stressCausesOf } from './trip-ledger';
 import type { UnitParking } from './unit-parking';
 import { unitNumber } from './units';
@@ -27,6 +29,8 @@ export interface EvaluationParts {
   pulledBy: UnitId | null;
   /** Whether the people who ask for parking have it; null when nobody asks. */
   parking: UnitParking | null;
+  /** Unit types near it that lift its fair price, such as a gym near a condo. */
+  synergies: UnitType[];
 }
 
 /** The cause with the largest running total among the people who belong to the unit. */
@@ -60,11 +64,15 @@ export function evaluationParts(state: TowerState, unit: Unit): EvaluationParts 
   const factors = appraisalFactors(state);
   return {
     occupantScore: occupantScore(state, unit, noisy, factors.towerScore),
-    fairPrice: computeAppraisal(state, unit, { ...factors, noisy: noisy ? new Set([unit.id]) : new Set() }),
+    fairPrice: computeAppraisal(state, unit, {
+      ...factors,
+      noisy: noisy ? new Set([unit.id]) : new Set(),
+    }),
     price: paidPrice(unit),
     noisy,
     mainCause: mainCauseOf(state, unit),
     pulledBy: unitValue(state, unit, noisy, factors).pulledBy,
     parking: factors.parking?.get(unitNumber(unit.id)) ?? null,
+    synergies: synergySources(state, unit),
   };
 }

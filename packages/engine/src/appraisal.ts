@@ -14,6 +14,7 @@ import {
 import type { LevelIndex } from './neighbors';
 import { noisyUnitIds } from './noise';
 import { parkingByUnit, type UnitParking } from './unit-parking';
+import { synergyPercent } from './synergies';
 import { unitNumber } from './units';
 import { occupantPercent, occupantScore, towerScore } from './unit-value';
 import { writableUnit } from './step-copy';
@@ -79,7 +80,8 @@ export function computeAppraisal(
     stars +
     amenities +
     occupantPercent(scoreOf(state, unit, factors)) +
-    parkingPercent(state, unit, factors);
+    parkingPercent(state, unit, factors) +
+    synergyPercent(state, unit);
   const clamped = Math.min(
     APPRAISAL_RANGE_PERCENT.max,
     Math.max(APPRAISAL_RANGE_PERCENT.min, percent),

@@ -36,6 +36,7 @@ const TOOL_ICONS: Readonly<Record<ToolId, ObraIconName>> = {
   garden: 'garden',
   lounge: 'lounge',
   library: 'library',
+  gym: 'gym',
 } satisfies Record<ToolId, ObraIconName> & Record<UnitType, ObraIconName>;
 
 const CATEGORY_ICONS: Readonly<Record<ToolbarCategory, ObraIconName>> = {

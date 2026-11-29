@@ -255,8 +255,8 @@ function floorsOf(type: UnitType): GddUnitRow['floors'] {
 }
 
 describe('unit catalog', () => {
-  it('has the 25 GDD units, the obrador, the cleaning room, the garden, the lounge and the library, keyed by their own type', () => {
-    expect(UNIT_TYPES).toHaveLength(30);
+  it('has the 25 GDD units, the obrador, the cleaning room, the garden, the lounge, the library and the gym, keyed by their own type', () => {
+    expect(UNIT_TYPES).toHaveLength(31);
     expect(Object.keys(UNIT_CATALOG).sort()).toEqual([...UNIT_TYPES].sort());
     for (const type of UNIT_TYPES) {
       expect(UNIT_CATALOG[type].type).toBe(type);
@@ -538,6 +538,7 @@ describe('weekly upkeep', () => {
       garden: flat('per-unit', 5_000),
       lounge: flat('per-unit', 5_000),
       library: flat('per-unit', 10_000),
+      gym: flat('per-unit', 10_000),
     });
   });
 

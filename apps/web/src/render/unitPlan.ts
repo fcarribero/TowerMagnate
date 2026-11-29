@@ -249,6 +249,7 @@ const SPRITE_SUBJECT: Partial<Record<UnitType, string>> = {
   garden: 'retail-shop',
   lounge: 'suite',
   library: 'housekeeping',
+  gym: 'housekeeping',
 };
 
 const SPRITE_STATES: Partial<Record<UnitType, { empty: string; occupied: string }>> = {
@@ -265,6 +266,7 @@ const SPRITE_STATES: Partial<Record<UnitType, { empty: string; occupied: string 
   garden: { empty: 'open', occupied: 'open' },
   lounge: { empty: 'occupied', occupied: 'occupied' },
   library: { empty: 'occupied', occupied: 'occupied' },
+  gym: { empty: 'occupied', occupied: 'occupied' },
   'fast-food': SHOP_STATES,
   restaurant: SHOP_STATES,
   'retail-shop': SHOP_STATES,

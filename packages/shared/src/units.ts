@@ -29,6 +29,7 @@ export const UNIT_TYPES = [
   'garden',
   'lounge',
   'library',
+  'gym',
 ] as const;
 
 export type UnitType = (typeof UNIT_TYPES)[number];

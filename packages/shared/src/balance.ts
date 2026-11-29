@@ -116,6 +116,7 @@ export const SECURITY_PATROL_WEIGHTS: Readonly<Record<UnitType, number>> = {
   garden: 0,
   lounge: 0,
   library: 0,
+  gym: 1,
   'recycling-center': 0,
   office: 1,
   'single-room': 1,
@@ -510,6 +511,18 @@ export const UNIT_CATALOG: Readonly<Record<UnitType, UnitDefinition>> = {
     placement: { zone: 'any' },
     limitGroup: null,
   },
+  gym: {
+    type: 'gym',
+    name: 'Gimnasio',
+    category: 'services',
+    width: 15,
+    height: fixedHeight(1),
+    cost: perUnit(150_000),
+    capacity: null,
+    unlockStars: 2,
+    placement: { zone: 'above-ground' },
+    limitGroup: null,
+  },
 };
 
 export const TOWER_LIMITS: Readonly<Record<LimitGroupId, number>> = {
@@ -743,6 +756,7 @@ export const WEEKLY_UPKEEP: Readonly<Record<UnitType, UpkeepRule>> = {
   garden: flatUpkeep('per-unit', 5_000),
   lounge: flatUpkeep('per-unit', 5_000),
   library: flatUpkeep('per-unit', 10_000),
+  gym: flatUpkeep('per-unit', 10_000),
 };
 
 export interface NoiseRule {
@@ -1078,6 +1092,23 @@ export const COMFORT_AURA: Readonly<Partial<Record<UnitType, { calm: number; cel
  * the same columns as its calm (guess).
  */
 export const LIBRARY_NOISE_KEEP = 0.7;
+
+/**
+ * A unit that lifts the fair price of other units near it: every unit of a `targets` type within
+ * `levels` floors up or down and `cells` columns to either side of a `source` unit gets
+ * `fairPricePercent` more fair price. Each source type counts once per unit, however many are near.
+ */
+export interface SynergyRule {
+  source: UnitType;
+  targets: readonly UnitType[];
+  levels: number;
+  cells: number;
+  fairPricePercent: number;
+}
+
+export const SYNERGIES: readonly SynergyRule[] = [
+  { source: 'gym', targets: ['condo'], levels: 2, cells: 30, fairPricePercent: 10 },
+];
 
 export interface UpgradeDefinition {
   id: string;

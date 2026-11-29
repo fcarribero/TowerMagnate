@@ -877,5 +877,8 @@ export function evaluationReasons(
   }
   if (parts.parking === 'has') good.push(t('window.unit.reason.parking'));
   else if (parts.parking === 'missing') bad.push(t('window.unit.reason.noParking'));
+  for (const type of parts.synergies ?? []) {
+    good.push(t('window.unit.reason.near', { name: t(`unit.${type}` as StringKey) }));
+  }
   return { good, bad };
 }

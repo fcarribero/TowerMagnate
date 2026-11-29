@@ -86,6 +86,7 @@ La población se cuenta así: 6 por oficina ocupada, 3 por departamento vendido,
 | Centro de reciclaje | 25 x 2 | $500.000 | | 3 |
 | Estación de subte | 30 x 3 | $1.000.000 | | 4 |
 | Catedral | 28 x 4 | $3.000.000 | 40 invitados | 5 |
+| Gimnasio | 15 x 1 | $150.000 | | 2 |
 
 Reglas de ubicación:
 
@@ -96,6 +97,8 @@ Reglas de ubicación:
 - Los ascensores estándar y de servicio cubren hasta 30 pisos. Cada hueco tiene hasta 8 cabinas y tiene que estar separado de otro hueco.
 
 Límites por torre: 24 huecos de ascensor, 64 escaleras más escaleras mecánicas, 10 de seguridad, 10 centros médicos, 16 cines más salones, 512 comercios, 512 cocheras, 1 subte y 1 catedral.
+
+Un gimnasio sube un 10% el precio justo de los departamentos que están a 30 casilleros o menos y hasta 2 pisos arriba o abajo. Las sinergias de este tipo están en la tabla `SYNERGIES` de `packages/shared/src/balance.ts`.
 
 ## Economía
 

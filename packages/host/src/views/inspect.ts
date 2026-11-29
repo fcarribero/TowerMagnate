@@ -442,6 +442,7 @@ function unitEvaluationParts(state: TowerState, unit: Unit) {
     mainCause: parts.mainCause,
     neighborPull: parts.pulledBy !== null,
     parking: parts.parking,
+    synergies: parts.synergies,
   };
 }
 

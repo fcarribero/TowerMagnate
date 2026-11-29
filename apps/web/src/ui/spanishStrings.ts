@@ -34,6 +34,8 @@ export const SPANISH_STRINGS = {
   'unit.garden': 'Jardín',
   'unit.lounge': 'Sala de estar',
   'unit.library': 'Biblioteca',
+  'unit.gym': 'Gimnasio',
+  'window.unit.reason.near': '{name} cerca',
   'ui.ruins': 'Escombros',
   'ui.mainLobby': 'Lobby principal',
   'ui.skyLobby': 'Lobby del cielo',

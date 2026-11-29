@@ -425,6 +425,8 @@ const EvaluationPartsSchema = z.object({
   neighborPull: z.boolean(),
   /** Whether the people who ask for parking have it; null when none asks. */
   parking: z.enum(['has', 'missing']).nullable(),
+  /** Unit types near it that lift its fair price; missing from older hosts. */
+  synergies: z.array(UnitTypeSchema).optional(),
 });
 
 const pricingFields = {
