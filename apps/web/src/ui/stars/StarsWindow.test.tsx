@@ -29,7 +29,7 @@ describe('StarsWindow', () => {
     expect(screen.getByText('Estrellas')).toBeTruthy();
     expect(screen.getByText('Rango actual: 1 estrella')).toBeTruthy();
     expect(screen.getByText('Para 2 estrellas:')).toBeTruthy();
-    expect(screen.getByText('Población de 300.')).toBeTruthy();
+    expect(screen.getByText('Población: 120 de 300')).toBeTruthy();
     expect(screen.getByText('Población 120 de 300')).toBeTruthy();
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('120');
   });
@@ -42,8 +42,28 @@ describe('StarsWindow', () => {
   it('shows the 4 star step and target at 3 stars', () => {
     renderWindow(3, 2000);
     expect(screen.getByText('Para 4 estrellas:')).toBeTruthy();
-    expect(screen.getByText(/^Población de 5\.000, visita del VIP/)).toBeTruthy();
     expect(screen.getByText('Población 2.000 de 5.000')).toBeTruthy();
+  });
+
+  it('lists each requirement of the next step with whether it is met', () => {
+    const store = new ClientStore({ requestResync: () => undefined });
+    store.applySnapshot({
+      ...snapshot,
+      stars: 3,
+      population: 6000,
+      starRequirements: [
+        { requirement: 'vip', met: true },
+        { requirement: 'suites', met: false },
+      ],
+    });
+    render(
+      <WindowLayer>
+        <StarsWindow store={store} onClose={() => undefined} />
+      </WindowLayer>,
+    );
+    expect(screen.getByText('Población: 5.000 de 5.000').closest('li')?.className).toBe('is-met');
+    expect(screen.getByText('Visita del VIP aprobada').closest('li')?.className).toBe('is-met');
+    expect(screen.getByText('Al menos 2 suites').closest('li')?.className).toBe('');
   });
 
   it('shows the Torre step at 5 stars', () => {

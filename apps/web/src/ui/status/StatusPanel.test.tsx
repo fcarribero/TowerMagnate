@@ -97,11 +97,11 @@ describe('StatusPanel', () => {
   it('words the star button title and label in singular at 1 star and plural at 2', () => {
     renderPanel(storeAt({ stars: 1 }));
     const single = screen.getByRole('button', { name: 'Rango actual: 1 estrella' });
-    expect(single.getAttribute('title')).toBe('Rango actual: 1 estrella');
+    expect(single.getAttribute('title')).toMatch(/^Rango actual: 1 estrella\nPróxima estrella: /);
     cleanup();
     renderPanel(storeAt({ stars: 2 }));
     const plural = screen.getByRole('button', { name: 'Rango actual: 2 estrellas' });
-    expect(plural.getAttribute('title')).toBe('Rango actual: 2 estrellas');
+    expect(plural.getAttribute('title')).toMatch(/^Rango actual: 2 estrellas\n/);
   });
 
   it('shows 5 filled stars and TORRE at rank 6', () => {

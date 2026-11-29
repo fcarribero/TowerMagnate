@@ -163,9 +163,31 @@
 }
 
 .status-panel__stars {
+  position: relative;
   gap: var(--space-1);
   padding: 0 var(--space-4);
   cursor: pointer;
+}
+
+/* Lines of the next-star checklist met so far, along the bottom of the stars button. */
+.status-panel__next-star {
+  position: absolute;
+  right: var(--space-4);
+  bottom: calc(3 * var(--tm-px));
+  left: var(--space-4);
+  height: calc(3 * var(--tm-px));
+  overflow: hidden;
+  background: var(--obra-field);
+}
+
+.status-panel__next-star-fill {
+  display: block;
+  height: 100%;
+  background: var(--obra-yellow);
+}
+
+.status-panel__next-star.is-ready .status-panel__next-star-fill {
+  background: var(--obra-green);
 }
 
 .status-panel__weather {

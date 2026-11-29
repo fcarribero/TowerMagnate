@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { populationProgress, starsView } from './starsModel';
+import { nextStarChecklist, populationProgress, starsView } from './starsModel';
 
 describe('starsView', () => {
   it('points 1 star at the 2 star requirement and 300 population', () => {
@@ -38,5 +38,25 @@ describe('populationProgress', () => {
     expect(populationProgress(120, 300)).toBeCloseTo(0.4);
     expect(populationProgress(900, 300)).toBe(1);
     expect(populationProgress(-5, 300)).toBe(0);
+  });
+});
+
+describe('nextStarChecklist', () => {
+  const count = (n: number): string => String(n);
+
+  it('puts the population first, capped at the target, then each requirement', () => {
+    const items = nextStarChecklist(2, 1500, [{ requirement: 'security', met: false }], count);
+    expect(items).toEqual([
+      {
+        label: 'stars.check.population',
+        params: { n: '1000', target: '1000' },
+        met: true,
+      },
+      { label: 'stars.check.security', params: {}, met: false },
+    ]);
+  });
+
+  it('is empty at the Torre rank', () => {
+    expect(nextStarChecklist(6, 20000, [], count)).toEqual([]);
   });
 });

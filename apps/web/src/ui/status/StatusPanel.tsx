@@ -9,7 +9,7 @@ import { useStoreSelect } from '../../model/useStoreSelect';
 import { Tooltip } from '../kit';
 import { GameMenu, type MenuItem } from '../menu/GameMenu';
 import { formatMoney } from '../money';
-import { currentRankLabel } from '../stars/starsModel';
+import { currentRankLabel, nextStarChecklist } from '../stars/starsModel';
 import {
   conditionLabel,
   currentWeather,
@@ -21,6 +21,7 @@ import { ObraIcon, type ObraIconName } from '../icons/ObraIcon';
 import {
   STAR_SLOTS,
   filledStars,
+  formatCount,
   formatGameDate,
   formatGameTime,
   formatPopulation,
@@ -74,6 +75,10 @@ interface StatusValues {
   money: number;
   population: number;
   stars: StarRating;
+  /** The next-star checklist: lines met, all lines, and the text of the missing ones. */
+  nextDone: number;
+  nextTotal: number;
+  nextMissing: string;
   condition: WeatherCondition;
   isNight: boolean;
   temperature: number;
@@ -91,7 +96,26 @@ function selectStatus(state: GameState): StatusValues {
     money: state.money,
     population: state.population,
     stars: state.stars,
+    ...selectNextStar(state),
     ...selectWeather(state.step),
+  };
+}
+
+/** Spread into the status values, which are compared field by field. */
+function selectNextStar(
+  state: GameState,
+): Pick<StatusValues, 'nextDone' | 'nextTotal' | 'nextMissing'> {
+  const items = nextStarChecklist(
+    state.stars,
+    state.population,
+    state.starRequirements,
+    formatCount,
+  );
+  const missing = items.filter((item) => !item.met);
+  return {
+    nextDone: items.length - missing.length,
+    nextTotal: items.length,
+    nextMissing: missing.map((item) => t(item.label, item.params)).join(', '),
   };
 }
 
@@ -280,7 +304,13 @@ function StatusValuesView({
         <span class="status-panel__label">{population.slice(0, labelEnd)}</span>
         {population.slice(labelEnd)}
       </span>
-      <StarsButton stars={status.stars} onClick={onOpenStars} />
+      <StarsButton
+        stars={status.stars}
+        nextDone={status.nextDone}
+        nextTotal={status.nextTotal}
+        nextMissing={status.nextMissing}
+        onClick={onOpenStars}
+      />
       <WeatherButton
         weather={{
           condition: status.condition,
@@ -296,16 +326,28 @@ function StatusValuesView({
 
 const STAR_POINTS = '12,2 15,9 22,9.5 16.5,14.5 18.5,22 12,18 5.5,22 7.5,14.5 2,9.5 9,9';
 
-function StarsButton({ stars, onClick }: { stars: StarRating; onClick: () => void }) {
+interface StarsButtonProps {
+  stars: StarRating;
+  nextDone: number;
+  nextTotal: number;
+  nextMissing: string;
+  onClick: () => void;
+}
+
+function StarsButton({ stars, nextDone, nextTotal, nextMissing, onClick }: StarsButtonProps) {
   const filled = filledStars(stars);
   const tower = isTowerRank(stars);
-  const label = t(currentRankLabel(stars), { n: stars });
+  const rank = t(currentRankLabel(stars), { n: stars });
+  const next =
+    nextTotal === 0
+      ? ''
+      : `\n${t('stars.bar.title', { done: nextDone, total: nextTotal })}\n${nextMissing === '' ? t('stars.bar.ready') : t('stars.bar.missing', { list: nextMissing })}`;
   return (
     <button
       type="button"
       class="status-panel__stars"
-      aria-label={label}
-      title={label}
+      aria-label={rank}
+      title={rank + next}
       onClick={onClick}
     >
       {Array.from({ length: STAR_SLOTS }, (_, index) => (
@@ -319,6 +361,19 @@ function StarsButton({ stars, onClick }: { stars: StarRating; onClick: () => voi
         </svg>
       ))}
       {tower && <span class="status-panel__tower">{t('ui.towerRank')}</span>}
+      {nextTotal > 0 && (
+        <span
+          class={
+            nextDone === nextTotal ? 'status-panel__next-star is-ready' : 'status-panel__next-star'
+          }
+          aria-hidden="true"
+        >
+          <span
+            class="status-panel__next-star-fill"
+            style={{ width: `${(nextDone / nextTotal) * 100}%` }}
+          />
+        </span>
+      )}
     </button>
   );
 }

@@ -1,4 +1,8 @@
-import { STAR_POPULATION_THRESHOLDS, type StarRating } from '@tower-magnate/shared';
+import {
+  STAR_POPULATION_THRESHOLDS,
+  type StarRating,
+  type StarRequirementView,
+} from '@tower-magnate/shared';
 import type { StringKey } from '../strings';
 
 export interface NextStep {
@@ -48,6 +52,42 @@ export function starsView(stars: StarRating): StarsView {
       targetPopulation,
     },
   };
+}
+
+/** One line of the next-star checklist. */
+export interface ChecklistItem {
+  label: StringKey;
+  /** Filled in the label: the population and the target on the population line. */
+  params: Record<string, string | number>;
+  met: boolean;
+}
+
+/**
+ * Everything the next rank needs, population first, each with whether the tower meets it now.
+ * Empty at the top rank.
+ */
+export function nextStarChecklist(
+  stars: StarRating,
+  population: number,
+  requirements: readonly StarRequirementView[],
+  formatCount: (n: number) => string,
+): ChecklistItem[] {
+  if (stars === 6) {
+    return [];
+  }
+  const target = STAR_POPULATION_THRESHOLDS[stars];
+  return [
+    {
+      label: 'stars.check.population',
+      params: { n: formatCount(Math.min(population, target)), target: formatCount(target) },
+      met: population >= target,
+    },
+    ...requirements.map((item) => ({
+      label: `stars.check.${item.requirement}` as StringKey,
+      params: {},
+      met: item.met,
+    })),
+  ];
 }
 
 /** Share of the target reached, from 0 to 1. */

@@ -593,6 +593,21 @@ export const SPANISH_STRINGS = {
   'stars.req.tower':
     'Población de 15.000, catedral construida y una boda completa un sábado o domingo antes de las 12:30.',
 
+  // Next-star checklist (Estrellas window and the bar under the stars)
+  'stars.check.population': 'Población: {n} de {target}',
+  'stars.check.security': 'Una oficina de seguridad',
+  'stars.check.vip': 'Visita del VIP aprobada',
+  'stars.check.suites': 'Al menos 2 suites',
+  'stars.check.recycling': 'Un centro de reciclaje cada 2.500 personas',
+  'stars.check.medical': 'Nadie sin centro médico desde la última revisión',
+  'stars.check.parking': 'Nadie sin cochera desde la última revisión',
+  'stars.check.subway': 'Estación de subte',
+  'stars.check.cathedral': 'Catedral construida',
+  'stars.check.wedding': 'Una boda completa',
+  'stars.bar.title': 'Próxima estrella: {done} de {total} requisitos',
+  'stars.bar.missing': 'Falta: {list}',
+  'stars.bar.ready': 'Todo listo para la próxima estrella',
+
   // 13.11 Dialog texts
   'dialog.bomb.title': 'Amenaza de bomba',
   'dialog.bomb.body':

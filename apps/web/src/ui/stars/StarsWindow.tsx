@@ -1,4 +1,4 @@
-import type { StarRating } from '@tower-magnate/shared';
+import type { StarRating, StarRequirementView } from '@tower-magnate/shared';
 import { useEffect } from 'preact/hooks';
 import type { ClientStore } from '../../model/clientStore';
 import type { GameState } from '../../model/gameState';
@@ -7,7 +7,7 @@ import { Window } from '../kit/Window';
 import { useWindowManager } from '../kit/WindowLayer';
 import { formatCount } from '../status/statusFormat';
 import { t } from '../strings';
-import { populationProgress, starsView } from './starsModel';
+import { nextStarChecklist, populationProgress, starsView } from './starsModel';
 import './starsWindow.css';
 
 export const STARS_WINDOW_ID = 'stars';
@@ -15,11 +15,13 @@ export const STARS_WINDOW_ID = 'stars';
 interface StarsValues {
   stars: StarRating;
   population: number;
+  requirements: readonly StarRequirementView[];
 }
 
 const selectStars = (state: GameState): StarsValues => ({
   stars: state.stars,
   population: state.population,
+  requirements: state.starRequirements,
 });
 
 export interface StarsWindowProps {
@@ -48,7 +50,6 @@ export function StarsWindow({ store, onClose }: StarsWindowProps) {
         ) : (
           <>
             <p>{t(next.titleLabel, { n: next.rank ?? '' })}</p>
-            <p>{t(next.requirement)}</p>
             <div
               class="stars-window__bar"
               role="progressbar"
@@ -69,6 +70,21 @@ export function StarsWindow({ store, onClose }: StarsWindowProps) {
                 target: formatCount(next.targetPopulation),
               })}
             </p>
+            <ul class="stars-window__checklist">
+              {nextStarChecklist(
+                values.stars,
+                values.population,
+                values.requirements,
+                formatCount,
+              ).map((item) => (
+                <li key={item.label} class={item.met ? 'is-met' : ''}>
+                  <span class="stars-window__mark" aria-hidden="true">
+                    {item.met ? '✓' : '✗'}
+                  </span>
+                  {t(item.label, item.params)}
+                </li>
+              ))}
+            </ul>
           </>
         )}
       </div>

@@ -20,3 +20,27 @@
   margin: var(--space-1) 0 0;
   font: var(--text-body-strong);
 }
+
+.stars-window__checklist {
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  font: var(--text-body);
+  list-style: none;
+}
+
+.stars-window__checklist li {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+  color: var(--obra-red);
+}
+
+.stars-window__checklist li.is-met {
+  color: inherit;
+}
+
+.stars-window__mark {
+  flex: none;
+  width: calc(8 * var(--tm-px));
+  font: var(--text-body-strong);
+}
