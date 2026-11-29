@@ -298,3 +298,4 @@ export { milestoneCounts, withMilestoneBonus } from './milestones';
 export { addReputation, reputationOf } from './reputation';
 export { contractProgress } from './contracts';
 export { loanInterest, loanLimit, loanOwed } from './loans';
+export { storyOutlook } from './stories';

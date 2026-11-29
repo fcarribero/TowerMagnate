@@ -242,6 +242,37 @@ export interface PersonRequest {
   deadlineStep: number;
 }
 
+/** Visitors who stay a few days and judge part of the tower. */
+export const STORY_KINDS = ['critic', 'inspector', 'influencer'] as const;
+export type StoryKind = (typeof STORY_KINDS)[number];
+
+/** Game days a visit lasts. */
+export const STORY_DAYS = 3;
+/** Chance in percent that a visitor comes on a Monday when none is visiting. */
+export const STORY_WEEKLY_CHANCE_PERCENT = 50;
+/** Reputation a pleased critic or influencer adds, and what a displeased one takes away. */
+export const STORY_REPUTATION_GAIN = 10;
+export const STORY_REPUTATION_LOSS = 6;
+/** The inspector is pleased while at most this share of graded units is graded poor, in percent. */
+export const STORY_INSPECTOR_MAX_POOR_PERCENT = 20;
+/** Grant of a pleased inspector and fine of a displeased one, by rating (index 1 to 6). */
+export const STORY_INSPECTOR_GRANT_BY_STARS: readonly number[] = [
+  0, 50_000, 100_000, 200_000, 400_000, 600_000, 800_000,
+];
+export const STORY_INSPECTOR_FINE_BY_STARS: readonly number[] = [
+  0, 25_000, 50_000, 100_000, 200_000, 300_000, 400_000,
+];
+/** The influencer is pleased when food venues and shops averaged this many customers yesterday. */
+export const STORY_INFLUENCER_VISITS = 35;
+
+/** A visit under way. */
+export interface Story {
+  kind: StoryKind;
+  startStep: number;
+  /** The 09:00 the visitor gives the verdict. */
+  endStep: number;
+}
+
 /**
  * Meta progress of the tower: what the player has earned beyond stars. Every part is optional so
  * saves made before a part existed load with it empty.
@@ -270,6 +301,10 @@ export interface ProgressState {
   nextRequestId?: number;
   /** Requests met so far. */
   requestsDone?: number;
+  /** The visit under way; missing when nobody is visiting. */
+  story?: Story;
+  /** Visits that ended so far. */
+  storiesDone?: number;
 }
 
 export function createProgress(): ProgressState {

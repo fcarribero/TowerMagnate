@@ -152,6 +152,17 @@ The `starBlocked` server event carries a `reason`; the reasons `security`, `vip`
 | `news.loanInterest` | El banco cobró {amount} de interés por el préstamo. | Monday 00:00, when the tower owes the bank; the interest is 2% of what is owed, rounded up. |  | `amount` | tower |
 | `news.requestNew` | Alguien de la torre pidió algo. Miralo en Objetivos. | 08:00, when a person asks for a unit the tower lacks. |  |  | tower |
 | `news.requestDone` | ¡Pedidos cumplidos: {n}! La gente está contenta. | A unit someone asked for now stands in the tower; checked every game hour. |  | `n` | tower |
+| `news.storyCriticArrives` | Llegó una crítica de hoteles. En {n} días publica su reseña de las habitaciones. | Monday 09:00, when a visit starts (half the weeks with nobody visiting) and the tower has 3 or more hotel rooms. |  | `n` | tower |
+| `news.storyInspectorArrives` | Llegó un inspector municipal. En {n} días da su informe sobre la torre. | Monday 09:00, when a visit starts and the tower has 2 or more stars. |  | `n` | tower |
+| `news.storyInfluencerArrives` | Llegó una influencer. En {n} días cuenta qué le parecieron los locales. | Monday 09:00, when a visit starts and the tower has 2 or more food venues or shops. |  | `n` | tower |
+| `news.storyGoingWell` | La visita va bien: por ahora se iría conforme. | 09:00 on each day of a visit before the last. |  |  | tower |
+| `news.storyGoingBadly` | La visita va mal: por ahora se iría disconforme. | 09:00 on each day of a visit before the last. |  |  | tower |
+| `news.storyCriticGood` | La crítica elogió el hotel. Sube la reputación del hotel. | The last 09:00 of a critic's visit, with at least one room graded good and no more poor than good. |  |  | tower |
+| `news.storyCriticBad` | La crítica habló mal del hotel. Baja la reputación del hotel. | The last 09:00 of a critic's visit, otherwise. |  |  | tower |
+| `news.storyInspectorGood` | El inspector aprobó la torre y la ciudad dio un subsidio de {amount}. | The last 09:00 of an inspector's visit, with at most 20% of graded units graded poor. |  | `amount` | tower |
+| `news.storyInspectorBad` | El inspector encontró problemas y multó a la torre con {amount}. | The last 09:00 of an inspector's visit, otherwise. |  | `amount` | tower |
+| `news.storyInfluencerGood` | La influencer recomendó los locales. Sube la reputación de negocios. | The last 09:00 of an influencer's visit, when food venues and shops averaged 35 or more customers the day before. |  |  | tower |
+| `news.storyInfluencerBad` | La influencer dijo que los locales están vacíos. Baja la reputación de negocios. | The last 09:00 of an influencer's visit, otherwise. |  |  | tower |
 
 Choosing `burn` has no notice of its own; at the deadline `news.decisionDefault` says "No llamar" was applied (events.md 12). The `level` of `news.bombExploded` and `news.fire` is the level of the bomb or of the first ignition. In `news.treasure`, `level` is always a basement, so it reads "en el S3".
 

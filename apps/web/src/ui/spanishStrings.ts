@@ -420,6 +420,14 @@ export const SPANISH_STRINGS = {
   'window.goals.done': 'Contratos cumplidos: {n}',
   'window.goals.awards': 'Premios del mes',
   'window.goals.requests': 'Pedidos de la gente',
+  'window.goals.visits': 'Visitas',
+  'window.goals.noVisit': 'Nadie está de visita. A veces llega alguien un lunes a las 9:00.',
+  'window.goals.visit.critic': 'Una crítica de hoteles mira las habitaciones.',
+  'window.goals.visit.inspector': 'Un inspector municipal revisa las notas de las unidades.',
+  'window.goals.visit.influencer': 'Una influencer cuenta los clientes de los locales.',
+  'window.goals.visitPleased': 'Por ahora se va conforme.',
+  'window.goals.visitDispleased': 'Por ahora se va disconforme.',
+  'window.goals.visitsDone': 'Visitas terminadas: {n}',
   'window.goals.noRequests': 'Nadie pidió nada por ahora. Los pedidos llegan a las 8:00.',
   'window.goals.request': 'Quieren: {name}',
   'window.goals.requestsDone': 'Pedidos cumplidos: {n}',
@@ -639,6 +647,23 @@ export const SPANISH_STRINGS = {
     'Hay cucarachas en una habitación del piso {level}. Solo se eliminan demoliendo.',
   'news.santa': '¡Feliz Navidad! Papá Noel pasó por la torre.',
   'news.decisionDefault': 'Se terminó el plazo. Se aplicó: {option}.',
+  'news.storyCriticArrives':
+    'Llegó una crítica de hoteles. En {n} días publica su reseña de las habitaciones.',
+  'news.storyInspectorArrives':
+    'Llegó un inspector municipal. En {n} días da su informe sobre la torre.',
+  'news.storyInfluencerArrives':
+    'Llegó una influencer. En {n} días cuenta qué le parecieron los locales.',
+  'news.storyGoingWell': 'La visita va bien: por ahora se iría conforme.',
+  'news.storyGoingBadly': 'La visita va mal: por ahora se iría disconforme.',
+  'news.storyCriticGood': 'La crítica elogió el hotel. Sube la reputación del hotel.',
+  'news.storyCriticBad': 'La crítica habló mal del hotel. Baja la reputación del hotel.',
+  'news.storyInspectorGood':
+    'El inspector aprobó la torre y la ciudad dio un subsidio de {amount}.',
+  'news.storyInspectorBad': 'El inspector encontró problemas y multó a la torre con {amount}.',
+  'news.storyInfluencerGood':
+    'La influencer recomendó los locales. Sube la reputación de negocios.',
+  'news.storyInfluencerBad':
+    'La influencer dijo que los locales están vacíos. Baja la reputación de negocios.',
   'news.requestNew': 'Alguien de la torre pidió algo. Miralo en Objetivos.',
   'news.requestDone': '¡Pedidos cumplidos: {n}! La gente está contenta.',
   'news.loanInterest': 'El banco cobró {amount} de interés por el préstamo.',

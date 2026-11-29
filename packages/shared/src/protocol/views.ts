@@ -7,6 +7,7 @@ import { STRESS_CAUSES } from '../people';
 import {
   AWARD_IDS,
   CONTRACT_KINDS,
+  STORY_KINDS,
   MILESTONE_GROUPS,
   MILESTONE_THRESHOLDS,
   REPUTATION_SEGMENTS,
@@ -301,6 +302,11 @@ export const ProgressViewSchema = z.object({
     )
     .optional(),
   requestsDone: z.int().nonnegative().optional(),
+  /** The visitor in the tower now and whether they would leave pleased today. */
+  story: z
+    .object({ kind: z.enum(STORY_KINDS), endStep: StepSchema, pleased: z.boolean() })
+    .optional(),
+  storiesDone: z.int().nonnegative().optional(),
 });
 
 export const SnapshotSchema = z.object({

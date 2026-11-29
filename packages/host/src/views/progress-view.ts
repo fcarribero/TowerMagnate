@@ -4,6 +4,7 @@ import {
   loanOwed,
   milestoneCounts,
   reputationOf,
+  storyOutlook,
 } from '@tower-magnate/engine';
 import {
   MILESTONE_GROUPS,
@@ -40,5 +41,15 @@ export function progressView(state: TowerState, population: number): ProgressVie
       deadlineStep: request.deadlineStep,
     })),
     requestsDone: state.progress?.requestsDone ?? 0,
+    ...(state.progress?.story === undefined
+      ? {}
+      : {
+          story: {
+            kind: state.progress.story.kind,
+            endStep: state.progress.story.endStep,
+            pleased: storyOutlook(state, state.progress.story.kind),
+          },
+        }),
+    storiesDone: state.progress?.storiesDone ?? 0,
   };
 }

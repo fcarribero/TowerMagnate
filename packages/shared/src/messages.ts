@@ -61,6 +61,17 @@ export const NEWS_IDS = [
   'news.loanInterest',
   'news.requestNew',
   'news.requestDone',
+  'news.storyCriticArrives',
+  'news.storyInspectorArrives',
+  'news.storyInfluencerArrives',
+  'news.storyGoingWell',
+  'news.storyGoingBadly',
+  'news.storyCriticGood',
+  'news.storyCriticBad',
+  'news.storyInspectorGood',
+  'news.storyInspectorBad',
+  'news.storyInfluencerGood',
+  'news.storyInfluencerBad',
 ] as const;
 
 export const DIALOG_MESSAGE_IDS = [
@@ -186,4 +197,15 @@ export const NEWS_RULES: Record<NewsId, NewsRule> = {
   'news.loanInterest': rule('tower'),
   'news.requestNew': rule('tower'),
   'news.requestDone': rule('tower'),
+  'news.storyCriticArrives': rule('tower'),
+  'news.storyInspectorArrives': rule('tower'),
+  'news.storyInfluencerArrives': rule('tower'),
+  'news.storyGoingWell': rule('tower'),
+  'news.storyGoingBadly': rule('tower'),
+  'news.storyCriticGood': rule('tower'),
+  'news.storyCriticBad': rule('tower'),
+  'news.storyInspectorGood': rule('tower'),
+  'news.storyInspectorBad': rule('tower'),
+  'news.storyInfluencerGood': rule('tower'),
+  'news.storyInfluencerBad': rule('tower'),
 };

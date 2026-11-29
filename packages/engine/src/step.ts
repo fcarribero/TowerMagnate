@@ -38,6 +38,7 @@ import { loanInterestHook } from './loans';
 import { dataCenterHook } from './data-centers';
 import { rooftopHook } from './rooftop';
 import { requestsHook, requestSystem } from './requests';
+import { storyArrivalHook, storyDailyHook } from './stories';
 import { createOfficeRoutine } from './office-routine';
 import { createResidentRoutine } from './resident-routine';
 import { createVenueStaff, venueSwitchHook } from './venue-staff';
@@ -325,6 +326,8 @@ export const namedTowerSystems: readonly { name: string; system: SimulationSyste
       dataCenterHook,
       rooftopHook,
       requestsHook,
+      storyDailyHook,
+      storyArrivalHook,
     ]),
   },
   { name: 'leases', system: createLeaseSystem(storedGrade) },

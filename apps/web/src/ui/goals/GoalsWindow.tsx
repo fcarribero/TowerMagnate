@@ -20,6 +20,8 @@ interface GoalsValues {
   awardsWon: number;
   requests: NonNullable<ProgressView['requests']>;
   requestsDone: number;
+  story: ProgressView['story'];
+  storiesDone: number;
 }
 
 const NO_CONTRACTS: readonly ContractView[] = [];
@@ -33,6 +35,8 @@ const selectGoals = (state: GameState): GoalsValues => ({
   awardsWon: state.progress.awardsWon ?? 0,
   requests: state.progress.requests ?? NO_REQUESTS,
   requestsDone: state.progress.requestsDone ?? 0,
+  story: state.progress.story,
+  storiesDone: state.progress.storiesDone ?? 0,
 });
 
 function lastAwardsText(last: NonNullable<ProgressView['lastAwards']>): string {
@@ -122,6 +126,25 @@ export function GoalsWindow({ store, onClose }: GoalsWindowProps) {
           </ul>
         )}
         <p>{t('window.goals.requestsDone', { n: values.requestsDone })}</p>
+        <p class="goals-window__heading goals-window__section">{t('window.goals.visits')}</p>
+        {values.story === undefined ? (
+          <p>{t('window.goals.noVisit')}</p>
+        ) : (
+          <p>
+            {t(`window.goals.visit.${values.story.kind}` as StringKey)}{' '}
+            {t(values.story.pleased ? 'window.goals.visitPleased' : 'window.goals.visitDispleased')}{' '}
+            {(() => {
+              const left = Math.max(
+                1,
+                Math.ceil((values.story.endStep - values.dayStart) / STEPS_PER_DAY),
+              );
+              return left === 1
+                ? t('window.goals.dayLeft')
+                : t('window.goals.daysLeft', { n: left });
+            })()}
+          </p>
+        )}
+        <p>{t('window.goals.visitsDone', { n: values.storiesDone })}</p>
         <p class="goals-window__heading goals-window__section">{t('window.goals.awards')}</p>
         <p>{t('window.goals.awardsHow')}</p>
         <ul class="goals-window__awards">

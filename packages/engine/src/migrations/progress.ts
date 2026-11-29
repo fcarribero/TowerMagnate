@@ -6,6 +6,7 @@ import {
   REPUTATION_SEGMENTS,
   AWARD_IDS,
   CONTRACT_KINDS,
+  STORY_KINDS,
   UNIT_TYPES,
   type Contract,
   type PersonRequest,
@@ -50,6 +51,20 @@ export function readProgress(raw: unknown): { progress?: ProgressState } {
   if (Array.isArray(raw.requests)) progress.requests = raw.requests.flatMap(readRequest);
   if (isCount(raw.nextRequestId)) progress.nextRequestId = raw.nextRequestId;
   if (isCount(raw.requestsDone)) progress.requestsDone = raw.requestsDone;
+  if (isCount(raw.storiesDone)) progress.storiesDone = raw.storiesDone;
+  const story = raw.story;
+  if (
+    isRecord(story) &&
+    (STORY_KINDS as readonly unknown[]).includes(story.kind) &&
+    isCount(story.startStep) &&
+    isCount(story.endStep)
+  ) {
+    progress.story = {
+      kind: story.kind as (typeof STORY_KINDS)[number],
+      startStep: story.startStep,
+      endStep: story.endStep,
+    };
+  }
   const month = raw.month;
   if (isRecord(month) && isCount(month.startPopulation) && Number.isSafeInteger(month.net)) {
     progress.month = { startPopulation: month.startPopulation, net: month.net as number };
