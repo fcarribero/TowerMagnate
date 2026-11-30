@@ -11,10 +11,14 @@ import { retailGroup } from '../src/groups/retail.mjs';
 import { parkingGroup } from '../src/groups/parking.mjs';
 import { obradorGroup } from '../src/groups/obrador.mjs';
 import { libraryGroup } from '../src/groups/library.mjs';
+import { loungeGroup } from '../src/groups/lounge.mjs';
+import { coworkingGroup } from '../src/groups/coworking.mjs';
 import { gymGroup } from '../src/groups/gym.mjs';
 import { spaGroup } from '../src/groups/spa.mjs';
 import { daycareGroup } from '../src/groups/daycare.mjs';
 import { viewpointGroup } from '../src/groups/viewpoint.mjs';
+import { terraceGroup } from '../src/groups/terrace.mjs';
+import { helipadGroup } from '../src/groups/helipad.mjs';
 import { poolGroup } from '../src/groups/pool.mjs';
 import { housekeepingGroup } from '../src/groups/housekeeping.mjs';
 import { officeGroup } from '../src/groups/office.mjs';
@@ -39,10 +43,14 @@ describe('interior props', () => {
       parkingGroup,
       obradorGroup,
       libraryGroup,
+      loungeGroup,
+      coworkingGroup,
       gymGroup,
       spaGroup,
       daycareGroup,
       viewpointGroup,
+      terraceGroup,
+      helipadGroup,
       poolGroup,
     ])) {
       for (const { id, canvas } of sprites) {

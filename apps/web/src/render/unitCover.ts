@@ -6,11 +6,14 @@ import { isPlacedUnit } from './unitPlan';
 
 /** Marks a cell that a unit sprite covers. */
 export const COVERED = 'u';
+/** Marks a cell under a rooftop unit: an open deck, so the floor there has no walls, roof or roof props. */
+export const OPEN_AIR = 'o';
 
 /**
  * For each level a placed unit stands on, a row of the same width as the structure row with
  * `COVERED` on every cell under a unit. The structure layer draws no floor there, because the
- * unit sprite brings its own floor and slab and its windows are transparent.
+ * unit sprite brings its own floor and slab and its windows are transparent. A rooftop unit marks
+ * its cells `OPEN_AIR` instead.
  */
 export function coveredRows(
   units: Iterable<Pick<UnitView, 'type' | 'x' | 'level' | 'construction'>>,
@@ -23,12 +26,13 @@ export function coveredRows(
     }
     const definition = UNIT_CATALOG[unit.type];
     const floors = definition.height.kind === 'fixed' ? definition.height.floors : 1;
+    const mark = definition.placement.zone === 'rooftop' ? OPEN_AIR : COVERED;
     const bottom = levelToIndex(unit.level);
     for (let index = bottom; index < bottom + floors; index += 1) {
       const level = indexToLevel(index);
       const row = rows.get(level) ?? Array.from({ length: TOWER_WIDTH_TILES }, () => '.');
       for (let x = unit.x; x < unit.x + definition.width && x < TOWER_WIDTH_TILES; x += 1) {
-        row[x] = COVERED;
+        row[x] = mark;
       }
       rows.set(level, row);
     }

@@ -12,6 +12,11 @@ describe('coveredRows', () => {
     expect(covered.get(5)?.slice(9, 20)).toBe('.' + 'u'.repeat(9) + '.');
   });
 
+  it('marks the cells under a rooftop unit as open air', () => {
+    const covered = coveredRows([{ type: 'viewpoint', x: 10, level: 5 }]);
+    expect(covered.get(5)?.slice(9, 21)).toBe('.' + 'o'.repeat(10) + '.');
+  });
+
   it('leaves construction sites uncovered so the floor stays under them', () => {
     expect(coveredRows([{ type: 'office', x: 10, level: 5, construction: 40 }]).size).toBe(0);
   });
@@ -33,5 +38,20 @@ describe('floor under units', () => {
       [80, 40],
       [160, 80],
     ]);
+  });
+
+  it('draws no walls, roof or roof props over a rooftop unit', () => {
+    // A floor run 10..39 on level 5 with a viewpoint on 30..39 at its right end.
+    const source = {
+      row: (level: number) => (level === 5 ? row(10, 39, 'f') : undefined),
+      mainLobbyHeight: null,
+      covered: () => row(30, 39, 'o'),
+    };
+    const pieces = planStructureRow(5, source);
+    const right = pieces.find((piece) => piece.subject === 'edge-right');
+    expect(right?.x).toBe(30 * 8);
+    for (const piece of pieces) {
+      expect(piece.x, piece.subject).toBeLessThan(30 * 8 + 3);
+    }
   });
 });

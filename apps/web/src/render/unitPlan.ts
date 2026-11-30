@@ -63,7 +63,7 @@ const BARE_ROOM: SpriteVariant = { state: 'empty', time: 'day' };
  * `<state>-underground` copy of its sprites (tools/art/src/groups/units.mjs).
  */
 const UNDERGROUND_ART: ReadonlySet<string> = new Set(
-  ['housekeeping', 'library', 'security', 'medical-center', 'suite', 'party-hall'].map(
+  ['housekeeping', 'library', 'lounge', 'coworking', 'security', 'medical-center', 'suite', 'party-hall'].map(
     (subject) => `units/${subject}`,
   ),
 );
@@ -245,19 +245,14 @@ const AMENITY_STATES = { empty: 'empty', occupied: 'empty' } as const;
 /** Units with no art of their own yet, drawn with another unit's sprites of the same width. */
 // The obrador and the cleaning room only take the housekeeping bare room and put their own
 // furniture on it (render/interior/obrador.ts, cleaning.ts).
-// The library, gym, daycare, spa, viewpoint and rooftop pool have bare rooms of their own and
+// The lounge, coworking, library, gym, daycare, spa and the rooftop units have bare rooms of their own and
 // seeded props (render/interior/library.ts and the rest).
-// TODO: the garden, the lounge, the coworking, the data center, the terrace and the helipad
-// borrow the shop, suite, medical center and fast food art.
+// TODO: the garden and the data center borrow the shop and medical center art.
 const SPRITE_SUBJECT: Partial<Record<UnitType, string>> = {
   obrador: 'housekeeping',
   'cleaning-room': 'housekeeping',
   garden: 'retail-shop',
-  lounge: 'suite',
-  coworking: 'retail-shop',
   'data-center': 'medical-center',
-  terrace: 'retail-shop',
-  helipad: 'fast-food',
 };
 
 const SPRITE_STATES: Partial<Record<UnitType, { empty: string; occupied: string }>> = {
@@ -271,18 +266,18 @@ const SPRITE_STATES: Partial<Record<UnitType, { empty: string; occupied: string 
   obrador: SERVICE_STATES,
   'cleaning-room': SERVICE_STATES,
   // Nobody lives or works in these, so they are always drawn open and lit.
+  lounge: AMENITY_STATES,
+  coworking: AMENITY_STATES,
   library: AMENITY_STATES,
   gym: AMENITY_STATES,
   daycare: AMENITY_STATES,
   spa: AMENITY_STATES,
   viewpoint: AMENITY_STATES,
+  terrace: AMENITY_STATES,
+  helipad: AMENITY_STATES,
   'rooftop-pool': AMENITY_STATES,
   garden: { empty: 'open', occupied: 'open' },
-  lounge: { empty: 'occupied', occupied: 'occupied' },
-  coworking: { empty: 'open', occupied: 'open' },
   'data-center': { empty: 'occupied', occupied: 'occupied' },
-  terrace: { empty: 'open', occupied: 'open' },
-  helipad: { empty: 'open', occupied: 'open' },
   'fast-food': SHOP_STATES,
   restaurant: SHOP_STATES,
   'retail-shop': SHOP_STATES,

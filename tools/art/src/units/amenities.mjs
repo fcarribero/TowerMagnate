@@ -2,8 +2,8 @@ import { PixelCanvas } from '../canvas.mjs';
 import { metrics } from '../metrics.mjs';
 import { FLOOR_ROW, TIMES, drawWindow, nightVersion, roomShell } from './shell.mjs';
 
-// Bare rooms of the amenity units: the library, the gym, the spa, the daycare and, on the roof,
-// the viewpoint and the pool. Each has one sprite per time, `units/<type>/empty_<time>`; the
+// Bare rooms of the amenity units: the lounge, the coworking, the library, the gym, the spa, the daycare and, on the roof,
+// the terrace, the helipad, the viewpoint and the pool. Each has one sprite per time, `units/<type>/empty_<time>`; the
 // client puts the unit's seeded props on the day sprite (apps/web/src/render/interior). The
 // window rectangles here must match the specs there.
 
@@ -14,6 +14,14 @@ export const LIBRARY_WINDOWS = [
 export const GYM_WINDOWS = [
   { left: 18, top: 4, width: 24, height: 8 },
   { left: 78, top: 4, width: 24, height: 8 },
+];
+export const LOUNGE_WINDOWS = [
+  { left: 14, top: 4, width: 12, height: 7 },
+  { left: 54, top: 4, width: 12, height: 7 },
+];
+export const COWORKING_WINDOWS = [
+  { left: 14, top: 4, width: 16, height: 8 },
+  { left: 66, top: 4, width: 16, height: 8 },
 ];
 export const SPA_WINDOWS = [{ left: 34, top: 4, width: 12, height: 7 }];
 export const DAYCARE_WINDOWS = [
@@ -45,6 +53,35 @@ function library() {
     },
   );
   return room;
+}
+
+function lounge() {
+  return indoorRoom(
+    10,
+    { wall: 'dusk', wallLight: 'lamp-glow', wallDark: 'wood', floor: ['wood-light', 'wood', 'wood-dark'] },
+    LOUNGE_WINDOWS,
+    (canvas) => {
+      // A warm wall over a dark wainscot, and a rug in the middle of the floor.
+      canvas.fillRect(1, 20, canvas.width - 2, 6, 'wood-dark');
+      canvas.hline(1, 20, canvas.width - 2, 'wood');
+      canvas.fillRect(16, 26, 48, 2, 'cloth-red');
+      canvas.hline(16, 26, 48, 'dusk');
+    },
+  );
+}
+
+function coworking() {
+  return indoorRoom(
+    12,
+    { wall: 'white', wallLight: 'white', wallDark: 'cloud', floor: ['concrete', 'concrete-dark', 'concrete-dark'] },
+    COWORKING_WINDOWS,
+    (canvas) => {
+      // A bare brick strip at the foot of the wall and a teal accent line.
+      canvas.fillRect(1, 18, canvas.width - 2, 8, 'concrete-light');
+      for (let y = 18; y < 26; y += 2) canvas.hline(1, y, canvas.width - 2, 'concrete');
+      canvas.hline(1, 15, canvas.width - 2, 'glass');
+    },
+  );
 }
 
 function gym() {
@@ -110,6 +147,23 @@ function deck(widthTiles) {
   return canvas;
 }
 
+function terrace() {
+  return deck(12);
+}
+
+// A helipad: a raised concrete pad with a lit, striped edge on the deck.
+function helipad() {
+  const canvas = deck(16);
+  const top = FLOOR_ROW - 5;
+  canvas.fillRect(8, top, canvas.width - 16, 6, 'concrete');
+  canvas.hline(8, top, canvas.width - 16, 'concrete-light');
+  canvas.hline(8, FLOOR_ROW, canvas.width - 16, 'concrete-dark');
+  for (let x = 10; x < canvas.width - 10; x += 8) canvas.fillRect(x, top + 2, 4, 2, 'lamp');
+  canvas.vline(8, top, 6, 'ink');
+  canvas.vline(canvas.width - 9, top, 6, 'ink');
+  return canvas;
+}
+
 function viewpoint() {
   return deck(10);
 }
@@ -130,10 +184,14 @@ function pool() {
 }
 
 const ROOMS = [
+  ['lounge', lounge, LOUNGE_WINDOWS],
+  ['coworking', coworking, COWORKING_WINDOWS],
   ['library', library, LIBRARY_WINDOWS],
   ['gym', gym, GYM_WINDOWS],
   ['spa', spa, SPA_WINDOWS],
   ['daycare', daycare, DAYCARE_WINDOWS],
+  ['terrace', terrace, []],
+  ['helipad', helipad, []],
   ['viewpoint', viewpoint, []],
   ['rooftop-pool', pool, []],
 ];

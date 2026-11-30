@@ -124,7 +124,14 @@ const MIGRATIONS: readonly Migration[] = [
   dropParkingHolders,
   addParkingFees,
   addAmenityLooks,
+  addLoungeLooks,
 ];
+
+/** Version 52 gives every lounge, coworking, terrace and helipad a furniture seed. */
+function addLoungeLooks(raw: Record<string, unknown>): Record<string, unknown> {
+  const types: UnitType[] = ['lounge', 'coworking', 'terrace', 'helipad'];
+  return types.reduce((state, type) => addLooks(state, type, 52), raw);
+}
 
 /** Version 51 gives every library, gym, spa, daycare, viewpoint and rooftop pool a furniture seed. */
 function addAmenityLooks(raw: Record<string, unknown>): Record<string, unknown> {

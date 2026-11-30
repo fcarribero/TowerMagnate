@@ -165,10 +165,17 @@ function planAboveGround(level: Level, source: StructureSource): StructurePiece[
 
 /**
  * The row as this level draws it. The upper rows of a tall main lobby are
- * drawn by the level 1 sprite, so their lobby cells count as empty here.
+ * drawn by the level 1 sprite, so their lobby cells count as empty here. So do
+ * the cells under a rooftop unit: it is an open deck on the roof, with no walls,
+ * roof or roof props of the floor around it.
  */
 function drawnRow(level: Level, source: StructureSource): string | undefined {
-  const row = source.row(level);
+  const built = source.row(level);
+  const covered = source.covered?.(level);
+  const row =
+    built === undefined || covered === undefined || !covered.includes('o')
+      ? built
+      : [...built].map((cell, column) => (covered[column] === 'o' ? '.' : cell)).join('');
   const height = source.mainLobbyHeight ?? 1;
   if (row === undefined || level <= MAIN_LOBBY_LEVEL || level >= MAIN_LOBBY_LEVEL + height) {
     return row;
