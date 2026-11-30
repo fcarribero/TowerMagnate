@@ -7,7 +7,6 @@ import { STAIRS_TOP_MARGIN } from './transport/walkways.mjs';
 const SCENE_TILES = 24;
 const TOWER_FIRST_TILE = 6;
 const TOWER_TILES = 12;
-const COLUMN_EVERY = 4;
 const LEVEL_ROWS = 17;
 const FIRST_BASEMENT_ROW = 7;
 const TUNNEL_LAMP_EVERY = 4;
@@ -83,11 +82,10 @@ export function drawStructureScene(sprites, time) {
   eachTowerTile((tile, x) => scene.stamp(sprite(`structure/roof/${unitTime}`), x, 3 * floor - 4));
   scene.stamp(sprite(`structure/roof-right/${unitTime}`), towerRight, 3 * floor - 4);
 
-  eachTowerTile((tile, x) => {
-    const column = tile % COLUMN_EVERY === 1 ? '-column' : '';
-    scene.stamp(sprite(`structure/sky-lobby${column}/${unitTime}`), x, 3 * floor);
+  eachTowerTile((_tile, x) => {
+    scene.stamp(sprite(`structure/sky-lobby/${unitTime}`), x, 3 * floor);
     scene.stamp(sprite(`structure/floor/${unitTime}`), x, 4 * floor);
-    scene.stamp(sprite(`structure/lobby-2${column}/${unitTime}`), x, 5 * floor);
+    scene.stamp(sprite(`structure/lobby-2/${unitTime}`), x, 5 * floor);
     scene.stamp(sprite(`structure/basement/${unitTime}`), x, 7 * floor);
     scene.stamp(sprite(`structure/basement/${unitTime}`), x, 8 * floor);
   });

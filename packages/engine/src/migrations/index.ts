@@ -123,7 +123,14 @@ const MIGRATIONS: readonly Migration[] = [
   dropPurchaseRecords,
   dropParkingHolders,
   addParkingFees,
+  addAmenityLooks,
 ];
+
+/** Version 51 gives every library, gym, spa, daycare, viewpoint and rooftop pool a furniture seed. */
+function addAmenityLooks(raw: Record<string, unknown>): Record<string, unknown> {
+  const types: UnitType[] = ['library', 'gym', 'spa', 'daycare', 'viewpoint', 'rooftop-pool'];
+  return types.reduce((state, type) => addLooks(state, type, 51), raw);
+}
 
 /**
  * Version 50 charges parking by the hour. Vehicles parked in an older save count their stay from

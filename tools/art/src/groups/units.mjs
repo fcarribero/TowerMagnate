@@ -1,3 +1,4 @@
+import { LIBRARY_WINDOWS, amenitySprites } from '../units/amenities.mjs';
 import { cathedralSprites } from '../units/cathedral.mjs';
 import { condoSprites } from '../units/condo.mjs';
 import {
@@ -23,10 +24,11 @@ import {
 } from '../units/services.mjs';
 
 // Units with windows that can also be built underground, and the art subjects they are drawn
-// with: housekeeping (also the cleaning room, the obrador and the library), security, the
+// with: housekeeping (also the cleaning room and the obrador), the library, security, the
 // medical center, the suite (the lounge) and the party hall. Below ground they have no windows.
 const UNDERGROUND_SUBJECTS = {
   housekeeping: HOUSEKEEPING_WINDOWS,
+  library: LIBRARY_WINDOWS,
   security: SECURITY_WINDOWS,
   'medical-center': MEDICAL_WINDOWS,
   suite: SUITE_WINDOWS,
@@ -74,6 +76,7 @@ export const unitsGroup = {
       ...cathedralSprites(),
       ...cinemaSprites(),
       ...partyHallSprites(),
+      ...amenitySprites(),
     ];
     return [...sprites, ...undergroundSprites(sprites)];
   },

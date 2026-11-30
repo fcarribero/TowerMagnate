@@ -88,8 +88,8 @@ describe('planUnit', () => {
     expect(above?.variant).toEqual({ state: 'empty', time: 'day' });
     expect(above?.interior?.underground).toBeUndefined();
     const library = planUnit({ ...base, type: 'library', level: -1 }, 'night');
-    expect(library?.subject).toBe('units/housekeeping');
-    expect(library?.variant).toEqual({ state: 'occupied-underground', time: 'night' });
+    expect(library?.subject).toBe('units/library');
+    expect(library?.variant).toEqual({ state: 'empty-underground', time: 'night' });
     const fastFood = planUnit({ ...base, type: 'fast-food', level: -1, look: 3 }, 'day');
     expect(fastFood?.variant).toEqual({ state: 'empty', time: 'day' });
   });

@@ -681,6 +681,15 @@ describe('migrateState unit evaluation', () => {
     expect(migrated.units.u3?.look).toBe(lookSeed('u3', 10, -1, 0));
   });
 
+  it('gives the amenities saved at version 50 their furniture seeds', () => {
+    const tower = createTower(5);
+    tower.units.u3 = newUnit('u3', 'gym', 10, 2);
+    tower.units.u4 = newUnit('u4', 'rooftop-pool', 40, 3);
+    const migrated = migrateState({ ...JSON.parse(JSON.stringify(tower)), schemaVersion: 50 });
+    expect(migrated.units.u3?.look).toBe(lookSeed('u3', 10, 2, 0));
+    expect(migrated.units.u4?.look).toBe(lookSeed('u4', 40, 3, 0));
+  });
+
   it('gives an obrador saved at version 46 its furniture seed', () => {
     const tower = createTower(5);
     tower.units.u3 = newUnit('u3', 'obrador', 10, 2);

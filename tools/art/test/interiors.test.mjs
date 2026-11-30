@@ -10,6 +10,12 @@ import { restaurantGroup } from '../src/groups/restaurant.mjs';
 import { retailGroup } from '../src/groups/retail.mjs';
 import { parkingGroup } from '../src/groups/parking.mjs';
 import { obradorGroup } from '../src/groups/obrador.mjs';
+import { libraryGroup } from '../src/groups/library.mjs';
+import { gymGroup } from '../src/groups/gym.mjs';
+import { spaGroup } from '../src/groups/spa.mjs';
+import { daycareGroup } from '../src/groups/daycare.mjs';
+import { viewpointGroup } from '../src/groups/viewpoint.mjs';
+import { poolGroup } from '../src/groups/pool.mjs';
 import { housekeepingGroup } from '../src/groups/housekeeping.mjs';
 import { officeGroup } from '../src/groups/office.mjs';
 import { colorIndex } from '../src/palette.mjs';
@@ -32,6 +38,12 @@ describe('interior props', () => {
       retailGroup,
       parkingGroup,
       obradorGroup,
+      libraryGroup,
+      gymGroup,
+      spaGroup,
+      daycareGroup,
+      viewpointGroup,
+      poolGroup,
     ])) {
       for (const { id, canvas } of sprites) {
         expect(

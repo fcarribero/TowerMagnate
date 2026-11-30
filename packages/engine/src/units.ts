@@ -91,6 +91,12 @@ export const SEEDED_LOOK_TYPES: readonly UnitType[] = [
   'medical-center',
   'parking-space',
   'obrador',
+  'library',
+  'gym',
+  'spa',
+  'daycare',
+  'viewpoint',
+  'rooftop-pool',
 ];
 
 /**

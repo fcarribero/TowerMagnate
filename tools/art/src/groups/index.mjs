@@ -13,6 +13,12 @@ import { restaurantGroup } from './restaurant.mjs';
 import { retailGroup } from './retail.mjs';
 import { parkingGroup } from './parking.mjs';
 import { obradorGroup } from './obrador.mjs';
+import { libraryGroup } from './library.mjs';
+import { gymGroup } from './gym.mjs';
+import { spaGroup } from './spa.mjs';
+import { daycareGroup } from './daycare.mjs';
+import { viewpointGroup } from './viewpoint.mjs';
+import { poolGroup } from './pool.mjs';
 import { peopleGroup } from './people.mjs';
 import { rooftopGroup } from './rooftop.mjs';
 import { skyGroup } from './sky.mjs';
@@ -37,6 +43,12 @@ export const groups = [
   retailGroup,
   parkingGroup,
   obradorGroup,
+  libraryGroup,
+  gymGroup,
+  spaGroup,
+  daycareGroup,
+  viewpointGroup,
+  poolGroup,
   rooftopGroup,
   transportGroup,
   uiGroup,

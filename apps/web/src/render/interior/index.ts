@@ -5,6 +5,12 @@ import { DOUBLE_ROOM_INTERIOR, SINGLE_ROOM_INTERIOR, SUITE_INTERIOR } from './ho
 import { HOUSEKEEPING_INTERIOR } from './housekeeping';
 import { MEDICAL_INTERIOR } from './medical';
 import { OBRADOR_INTERIOR } from './obrador';
+import { LIBRARY_INTERIOR } from './library';
+import { GYM_INTERIOR } from './gym';
+import { SPA_INTERIOR } from './spa';
+import { DAYCARE_INTERIOR } from './daycare';
+import { VIEWPOINT_INTERIOR } from './viewpoint';
+import { ROOFTOP_POOL_INTERIOR } from './rooftopPool';
 import { OFFICE_INTERIOR } from './office';
 import { PARKING_SPACE_INTERIOR } from './parking';
 import { RESTAURANT_INTERIOR } from './restaurant';
@@ -27,6 +33,12 @@ export { RETAIL_LINES, retailLineOf } from './retail';
 export { SECURITY_INTERIOR } from './security';
 export { PARKING_SPACE_INTERIOR } from './parking';
 export { OBRADOR_INTERIOR } from './obrador';
+export { LIBRARY_INTERIOR } from './library';
+export { GYM_INTERIOR } from './gym';
+export { SPA_INTERIOR } from './spa';
+export { DAYCARE_INTERIOR } from './daycare';
+export { VIEWPOINT_INTERIOR } from './viewpoint';
+export { ROOFTOP_POOL_INTERIOR } from './rooftopPool';
 
 /** Every unit type whose furniture is built from a seed, by unit type. */
 export const INTERIOR_SPECS: Readonly<Record<string, InteriorSpec>> = {
@@ -43,6 +55,12 @@ export const INTERIOR_SPECS: Readonly<Record<string, InteriorSpec>> = {
   'medical-center': MEDICAL_INTERIOR as InteriorSpec,
   'parking-space': PARKING_SPACE_INTERIOR as InteriorSpec,
   obrador: OBRADOR_INTERIOR as InteriorSpec,
+  library: LIBRARY_INTERIOR as InteriorSpec,
+  gym: GYM_INTERIOR as InteriorSpec,
+  spa: SPA_INTERIOR as InteriorSpec,
+  daycare: DAYCARE_INTERIOR as InteriorSpec,
+  viewpoint: VIEWPOINT_INTERIOR as InteriorSpec,
+  'rooftop-pool': ROOFTOP_POOL_INTERIOR as InteriorSpec,
   // A retail shop sells one of four lines, each with its own bare shop: retail-shop (clothes),
   // retail-shop-books, retail-shop-grocery and retail-shop-electronics.
   ...Object.fromEntries(RETAIL_LINES.map((spec) => [spec.unitType, spec as InteriorSpec])),
