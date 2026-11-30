@@ -50,6 +50,45 @@ function throughTheWire(data: ReturnType<typeof inspectUnit>) {
   return ServerMessageSchema.safeParse(message).success;
 }
 
+describe('inspecting a service unit', () => {
+  it('answers a gym with its upkeep and the condos it lifts now', () => {
+    const { state, id } = towerWith('gym');
+    state.units.u8 = newUnit('u8', 'condo', 30, 5);
+    state.units.u9 = newUnit('u9', 'condo', 200, 5);
+    const data = inspectUnit(state, id);
+    expect(data).toMatchObject({
+      details: {
+        group: 'service',
+        upkeep: 10_000,
+        synergy: { targets: ['condo'], levels: 2, cells: 30, percent: 10, lifted: 1 },
+      },
+    });
+    expect(throughTheWire(data)).toBe(true);
+  });
+
+  it('answers a library with its calm and its quiet, and a viewpoint with its income', () => {
+    const library = towerWith('library');
+    expect(inspectUnit(library.state, library.id)).toMatchObject({
+      details: { group: 'service', calm: { factor: 0.5, cells: 6 }, noiseKeep: 0.7 },
+    });
+    const viewpoint = towerWith('viewpoint');
+    const data = inspectUnit(viewpoint.state, viewpoint.id);
+    expect(data).toMatchObject({ details: { group: 'service', dailyIncome: 0 } });
+    expect(throughTheWire(data)).toBe(true);
+  });
+
+  it('answers an obrador with its crew and a ramp with its access', () => {
+    const obrador = towerWith('obrador');
+    expect(inspectUnit(obrador.state, obrador.id)).toMatchObject({
+      details: { group: 'service', workers: [], crew: 5 },
+    });
+    const ramp = towerWith('parking-ramp');
+    expect(inspectUnit(ramp.state, ramp.id)).toMatchObject({
+      details: { group: 'service', ramp: { connected: false, spaces: 0 } },
+    });
+  });
+});
+
 describe('inspecting a unit', () => {
   it('lists the upgrades of a security office with their levels and the next price', () => {
     const { state, id } = towerWith('security');
@@ -418,12 +457,16 @@ describe('inspecting a unit', () => {
     });
   });
 
-  it('answers a recycling center with the common fields only', () => {
+  it('answers a recycling center with the people it serves', () => {
     const { state, id } = towerWith('recycling-center');
     const data = inspectUnit(state, id);
 
     expect(throughTheWire(data)).toBe(true);
-    expect(data).toMatchObject({ status: 'ok', type: 'recycling-center', details: null });
+    expect(data).toMatchObject({
+      status: 'ok',
+      type: 'recycling-center',
+      details: { group: 'service', upkeep: 50_000, servesPeople: 2_500 },
+    });
   });
 
   it('lists the maids of a housekeeping unit', () => {

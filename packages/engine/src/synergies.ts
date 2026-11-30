@@ -36,6 +36,18 @@ export function synergySources(state: TowerState, unit: Unit | { type: UnitType 
   return found;
 }
 
+/** The units whose fair price `source` lifts now: every unit of a target type in its reach. */
+export function synergyTargets(state: TowerState, source: Unit): Unit[] {
+  const rule = SYNERGIES.find((entry) => entry.source === source.type);
+  if (rule === undefined) return [];
+  return Object.values(state.units).filter(
+    (other) =>
+      rule.targets.includes(other.type) &&
+      Math.abs(other.level - source.level) <= rule.levels &&
+      columnGap(source, other) <= rule.cells,
+  );
+}
+
 /** The fair price percent the nearby units add to `unit`. */
 export function synergyPercent(state: TowerState, unit: Unit | { type: UnitType }): number {
   const sources = synergySources(state, unit);

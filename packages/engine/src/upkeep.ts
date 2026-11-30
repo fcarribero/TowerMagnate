@@ -51,7 +51,8 @@ function countUpkeepItems(state: TowerState): Partial<Record<UnitType, number>> 
   return counts;
 }
 
-function amountAtStars(type: UnitType, stars: StarRating): number {
+/** The flat weekly upkeep of one unit of `type` at a star rating, before any opening-hours part. */
+export function amountAtStars(type: UnitType, stars: StarRating): number {
   let amount = 0;
   for (const tier of WEEKLY_UPKEEP[type].amountByStars) {
     if (stars >= tier.minStars) {

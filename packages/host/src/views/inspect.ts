@@ -1,5 +1,11 @@
 import {
+  amountAtStars,
+  connectedRamps,
   connectedSpaces,
+  crewSize,
+  populationOf,
+  synergyTargets,
+  viewpointIncome,
   countPeopleOfUnit,
   staffOfUnit,
   evaluationParts,
@@ -31,6 +37,13 @@ import {
   trekPhaseAt,
 } from '@tower-magnate/engine';
 import {
+  COMFORT_AURA,
+  DATA_CENTER_DAILY_INCOME,
+  HELIPAD_DAILY_REPUTATION,
+  LIBRARY_NOISE_KEEP,
+  RECYCLING_PEOPLE_PER_CENTER,
+  SUBWAY_VISITOR_FACTOR,
+  SYNERGIES,
   isPricedType,
   stressScore,
   lobbyUpgradePrice,
@@ -85,6 +98,8 @@ const EARNING_TYPES: ReadonlySet<UnitType> = new Set<UnitType>([
   'cinema',
   'party-hall',
   'parking-space',
+  'viewpoint',
+  'data-center',
 ]);
 
 /** A unit's own week totals; every parking space shows the totals of all spaces together. */
@@ -354,8 +369,66 @@ function unitDetails(state: TowerState, unit: Unit): UnitDetails {
         customers: visitorsOfUnit(state, unit),
       };
     default:
-      return null;
+      return SERVICE_TYPES.has(unit.type) ? serviceDetails(state, unit) : null;
   }
+}
+
+/** Service and amenity units nobody rents; their window shows upkeep and what they do. */
+const SERVICE_TYPES: ReadonlySet<UnitType> = new Set<UnitType>([
+  'obrador',
+  'garden',
+  'lounge',
+  'library',
+  'gym',
+  'daycare',
+  'spa',
+  'coworking',
+  'data-center',
+  'terrace',
+  'viewpoint',
+  'rooftop-pool',
+  'helipad',
+  'parking-ramp',
+  'recycling-center',
+  'subway-station',
+]);
+
+type ServiceDetails = Extract<NonNullable<UnitDetails>, { group: 'service' }>;
+
+function serviceDetails(state: TowerState, unit: Unit): ServiceDetails {
+  const details: ServiceDetails = {
+    group: 'service',
+    upkeep: amountAtStars(unit.type, state.stars),
+  };
+  if (unit.type === 'obrador') {
+    details.workers = staffOfUnit(state, unit, 'builder');
+    details.crew = crewSize(unit);
+  }
+  const aura = COMFORT_AURA[unit.type];
+  if (aura !== undefined) details.calm = { factor: aura.calm, cells: aura.cells };
+  if (unit.type === 'library') details.noiseKeep = LIBRARY_NOISE_KEEP;
+  const rule = SYNERGIES.find((entry) => entry.source === unit.type);
+  if (rule !== undefined) {
+    details.synergy = {
+      targets: [...rule.targets],
+      levels: rule.levels,
+      cells: rule.cells,
+      percent: rule.fairPricePercent,
+      lifted: synergyTargets(state, unit).length,
+    };
+  }
+  if (unit.type === 'viewpoint') details.dailyIncome = viewpointIncome(populationOf(state).total);
+  if (unit.type === 'data-center') details.dailyIncome = DATA_CENTER_DAILY_INCOME;
+  if (unit.type === 'helipad') details.dailyReputation = HELIPAD_DAILY_REPUTATION;
+  if (unit.type === 'parking-ramp') {
+    details.ramp = {
+      connected: connectedRamps(state).includes(unit),
+      spaces: connectedSpaces(state).length,
+    };
+  }
+  if (unit.type === 'recycling-center') details.servesPeople = RECYCLING_PEOPLE_PER_CENTER;
+  if (unit.type === 'subway-station') details.visitorFactor = SUBWAY_VISITOR_FACTOR;
+  return details;
 }
 
 /** Who holds a parking space, the unit they belong to, and the hourly price of every space. */

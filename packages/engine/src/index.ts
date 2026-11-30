@@ -73,7 +73,13 @@ export {
 } from './hotel';
 export type { CheckInResult } from './hotel';
 export { housekeepingSummary, maidTaskAt } from './housekeeping';
-export { completeSite, constructionPointsFor, siteAppraisal, siteProgress } from './construction';
+export {
+  completeSite,
+  constructionPointsFor,
+  crewSize,
+  siteAppraisal,
+  siteProgress,
+} from './construction';
 export {
   cleanerCrewSize,
   cleanerRate,
@@ -208,7 +214,7 @@ export { cloneState, createTower, SCHEMA_VERSION } from './state';
 export { createEngine, runDays, step } from './step';
 export { populationOf } from './population';
 export type { PopulationBreakdown } from './population';
-export { chargeWeeklyUpkeep, weeklyUpkeepHook } from './upkeep';
+export { amountAtStars, chargeWeeklyUpkeep, weeklyUpkeepHook } from './upkeep';
 export { cinemaShowCap, filmAgeDays, filmNewsHook } from './films';
 export {
   countVenueVisit,
@@ -236,7 +242,9 @@ export type { CustomerSystems, OutsideCustomerFactors } from './customers';
 export { startWeddingAttempt, startWeddingNow, weddingAttemptHook, weddingSystem } from './wedding';
 export { infestDirtyRoomNow } from './infestation';
 export { newUnit } from './units';
-export { connectedSpaces } from './parking';
+export { connectedRamps, connectedSpaces } from './parking';
+export { synergyTargets } from './synergies';
+export { viewpointIncome } from './rooftop';
 export type {
   CommandContext,
   CommandEvent,

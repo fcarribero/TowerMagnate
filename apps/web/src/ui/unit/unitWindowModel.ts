@@ -151,6 +151,7 @@ export interface PeopleGroup {
     | 'officers'
     | 'audience'
     | 'doctors'
+    | 'builders'
     | 'holder';
   label: string;
   /** Person ids, in the order the server sent them. */
@@ -234,6 +235,17 @@ export function peopleGroups(unit: Pick<UnitInspect, 'type' | 'details'>): Peopl
           kind: 'maid',
         },
       ];
+    case 'service':
+      return details.workers === undefined
+        ? []
+        : [
+            {
+              id: 'builders',
+              label: t('window.unit.peopleBuilders'),
+              people: details.workers,
+              kind: 'builder',
+            },
+          ];
     case 'cleaning':
       return [
         {
@@ -495,6 +507,9 @@ export function financeCategoriesOf(type: UnitType): readonly LedgerCategory[] {
   switch (type) {
     case 'parking-space':
       return ['parking'];
+    case 'viewpoint':
+    case 'data-center':
+      return ['venues'];
     case 'cinema':
       return ['venues', 'films', 'upkeep'];
     case 'fast-food':
@@ -614,6 +629,91 @@ function constructionRows(): UnitRow[] {
   ];
 }
 
+/** What a service or amenity unit does for the tower, and what it costs a week. */
+function serviceRows(service: Details<'service'>): UnitRow[] {
+  const rows: UnitRow[] = [...inServiceRows()];
+  const row = (id: string, label: StringKey, value: string, tone: RowTone = 'plain'): void => {
+    rows.push({ id, label: t(label), value, tone });
+  };
+  if (service.crew !== undefined) {
+    row('crew', 'window.unit.serviceCrew', t('value.service.crew', { count: service.crew }));
+  }
+  if (service.dailyIncome !== undefined) {
+    row('income', 'window.unit.serviceIncome', formatMoney(service.dailyIncome), 'good');
+  }
+  if (service.calm !== undefined) {
+    row(
+      'calm',
+      'window.unit.serviceCalm',
+      t('value.service.calm', {
+        percent: Math.round((1 - service.calm.factor) * 100),
+        cells: service.calm.cells,
+      }),
+      'good',
+    );
+  }
+  if (service.noiseKeep !== undefined) {
+    row(
+      'quiet',
+      'window.unit.serviceQuiet',
+      t('value.service.quiet', { percent: Math.round((1 - service.noiseKeep) * 100) }),
+      'good',
+    );
+  }
+  if (service.synergy !== undefined) {
+    const { targets, levels, cells, percent, lifted } = service.synergy;
+    row(
+      'synergy',
+      'window.unit.serviceSynergy',
+      t('value.service.synergy', {
+        targets: targets.map(typeName).join(', '),
+        percent,
+        levels,
+        cells,
+      }),
+    );
+    row('lifted', 'window.unit.serviceLifted', String(lifted), lifted > 0 ? 'good' : 'plain');
+  }
+  if (service.dailyReputation !== undefined) {
+    row(
+      'reputation',
+      'window.unit.serviceReputation',
+      t('value.service.reputation', { points: service.dailyReputation }),
+      'good',
+    );
+  }
+  if (service.ramp !== undefined) {
+    row(
+      'ramp',
+      'window.unit.serviceRamp',
+      t(service.ramp.connected ? 'value.service.rampConnected' : 'value.service.rampCut'),
+      service.ramp.connected ? 'good' : 'bad',
+    );
+    row('spaces', 'window.unit.serviceSpaces', String(service.ramp.spaces));
+  }
+  if (service.servesPeople !== undefined) {
+    row(
+      'serves',
+      'window.unit.serviceServes',
+      t('value.service.people', { count: service.servesPeople.toLocaleString('es-AR') }),
+    );
+  }
+  if (service.visitorFactor !== undefined) {
+    row(
+      'visitors',
+      'window.unit.serviceVisitors',
+      t('value.service.visitors', { percent: Math.round((service.visitorFactor - 1) * 100) }),
+      'good',
+    );
+  }
+  row(
+    'upkeep',
+    'window.unit.serviceUpkeep',
+    t('value.service.upkeep', { amount: formatMoney(service.upkeep) }),
+  );
+  return rows;
+}
+
 function inServiceRows(): UnitRow[] {
   return [
     {
@@ -679,6 +779,8 @@ function detailRows(
       return inServiceRows();
     case 'parking':
       return parkingRows(details, unitLabelOf);
+    case 'service':
+      return serviceRows(details);
     case 'visit':
     case 'cleaning':
       return [];

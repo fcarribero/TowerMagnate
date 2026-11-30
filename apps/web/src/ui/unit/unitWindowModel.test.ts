@@ -1,5 +1,6 @@
 import { stepOfDate } from '@tower-magnate/engine/calendar';
 import { describe, expect, it } from 'vitest';
+import { formatMoney } from '../money';
 import type { UnitInspect } from '../../model/inspectStore';
 import {
   evaluationReasons,
@@ -251,6 +252,24 @@ describe('unit window model', () => {
         details: { group: 'cleaning', workers: ['p1', 'p2'] },
       }),
     ).toEqual([{ id: 'cleaners', label: 'Limpiadores', people: ['p1', 'p2'], kind: 'cleaner' }]);
+  });
+
+  it('shows what a service unit does and what it costs a week', () => {
+    const gym: UnitInspect = {
+      ...office,
+      type: 'gym',
+      details: {
+        group: 'service',
+        upkeep: 10_000,
+        synergy: { targets: ['condo'], levels: 2, cells: 30, percent: 10, lifted: 3 },
+      },
+    };
+    expect(unitRows(gym).map((row) => [row.id, row.value])).toEqual([
+      ['status', 'En servicio'],
+      ['synergy', 'Departamento +10% (a 2 pisos y 30 casilleros)'],
+      ['lifted', '3'],
+      ['upkeep', `${formatMoney(10_000)} por semana`],
+    ]);
   });
 
   it('describes a leased office', () => {

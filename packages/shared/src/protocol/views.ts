@@ -588,6 +588,43 @@ const InspectedUnitDetailsSchema = z.discriminatedUnion('group', [
     /** Whether the builders take this site before the others. */
     priority: z.boolean().optional(),
   }),
+  /**
+   * A service or amenity unit nobody rents: its weekly upkeep and what it does for the tower. Each
+   * effect is sent only by the types that have it.
+   */
+  z.object({
+    group: z.literal('service'),
+    /** Weekly upkeep of this unit at the tower's stars. */
+    upkeep: z.int().nonnegative(),
+    /** An obrador's builders. */
+    workers: PersonIdsSchema.optional(),
+    /** Builders in an obrador's crew. */
+    crew: z.int().nonnegative().optional(),
+    /** Stress felt in the unit's cells is multiplied by `factor`, fading back to 1 over `cells` columns. */
+    calm: z.object({ factor: z.number().min(0).max(1), cells: z.int().positive() }).optional(),
+    /** A library keeps this share of the noise each minute, over the same columns. */
+    noiseKeep: z.number().min(0).max(1).optional(),
+    /** Units of `targets` within `levels` floors and `cells` columns get `percent` more fair price; `lifted` are in reach now. */
+    synergy: z
+      .object({
+        targets: z.array(UnitTypeSchema),
+        levels: z.int().positive(),
+        cells: z.int().positive(),
+        percent: z.int().positive(),
+        lifted: z.int().nonnegative(),
+      })
+      .optional(),
+    /** What the unit earns a day right now. */
+    dailyIncome: z.int().nonnegative().optional(),
+    /** Hotel and business reputation added each day. */
+    dailyReputation: z.int().positive().optional(),
+    /** A parking ramp: whether cars reach it from the street, and the spaces they can park in. */
+    ramp: z.object({ connected: z.boolean(), spaces: z.int().nonnegative() }).optional(),
+    /** People in the tower one recycling center serves. */
+    servesPeople: z.int().positive().optional(),
+    /** Visitors the subway brings, as a factor on the people who come from outside. */
+    visitorFactor: z.number().positive().optional(),
+  }),
   z.object({
     group: z.literal('housekeeping'),
     maidsWorking: z.int().nonnegative(),
