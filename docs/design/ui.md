@@ -596,7 +596,7 @@ Items:
 
 ## 7. Overlays
 
-The overlay selector in the status bar has 6 buttons; exactly one is on. Keys 1 to 6 pick them in order.
+The overlay selector in the status bar has 6 buttons; exactly one is on. Shift with the keys 1 to 6 picks them in order; the keys 1 to 5 alone pick the game speed.
 
 Ruido and Suciedad are heat maps (stress-evaluation.md 2.6). The units keep their normal look and a translucent layer covers each cell of each level that has noise or dirt, from green (little) through yellow to red (a lot). The legend shows Mucho, Medio and Poco. While one is on, the client asks the server for the map and gets a new one every game minute; the server scales noise to 20 and dirt to 5 for full red.
 

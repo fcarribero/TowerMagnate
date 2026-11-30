@@ -14,7 +14,7 @@ export interface SpeedControlsProps {
   extra?: ComponentChildren;
 }
 
-/** Controls under the clock: pause and the game speeds. Keys: Space, and Shift with 1 to 5. */
+/** Controls under the clock: pause and the game speeds. Keys: Space, and 1 to 5. */
 export function SpeedControls({ speed, paused, onPick, onTogglePause, extra }: SpeedControlsProps) {
   return (
     <div class="speed-controls" role="group" aria-label={t('ui.speed.label')}>
@@ -36,7 +36,7 @@ export function SpeedControls({ speed, paused, onPick, onTogglePause, extra }: S
             type="button"
             class={active ? 'speed-controls__button is-active' : 'speed-controls__button'}
             aria-pressed={active}
-            title={`${candidate}x (Mayús+${index + 1})`}
+            title={`${candidate}x (${index + 1})`}
             onClick={() => onPick(candidate)}
           >
             {candidate}x

@@ -4,7 +4,7 @@ const STORAGE_KEY = 'tm.speed';
 /** Where the speed was kept when only developers had it. */
 const OLD_STORAGE_KEY = 'tm.developer';
 
-/** The speed that Shift and the key 1 to 5 pick (by key code, so any layout works), or null. */
+/** The speed that the keys 1 to 5 pick (by key code, so any layout works), or null. */
 export function speedForKeyCode(code: string): number | null {
   const match = /^(?:Digit|Numpad)([1-5])$/.exec(code);
   return match ? (GAME_SPEEDS[Number(match[1]) - 1] ?? null) : null;

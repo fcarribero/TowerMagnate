@@ -54,8 +54,8 @@ export function legendOf(overlay: OverlayId): readonly LegendEntry[] {
   return overlay === 'normal' ? [] : LEGENDS[overlay];
 }
 
-/** Keys 1 to 6 pick the overlays in order. */
-export function overlayForKey(key: string): OverlayId | null {
-  const index = Number(key) - 1;
-  return Number.isInteger(index) ? (OVERLAY_IDS[index] ?? null) : null;
+/** Shift with the keys 1 to 6 picks the overlays in order (by key code, so any layout works). */
+export function overlayForKeyCode(code: string): OverlayId | null {
+  const match = /^(?:Digit|Numpad)([1-6])$/.exec(code);
+  return match ? (OVERLAY_IDS[Number(match[1]) - 1] ?? null) : null;
 }

@@ -30,7 +30,7 @@ import {
 import { isHeatOverlay, type OverlayId } from '../render/overlayColors';
 import { OverlayLegend } from './overlay/OverlayLegend';
 import { OverlaySelector } from './overlay/OverlaySelector';
-import { overlayForKey } from './overlay/overlayModel';
+import { overlayForKeyCode } from './overlay/overlayModel';
 import { FinanceWindow } from './finance/FinanceWindow';
 import { isFinanceToggleKey, isMapToggleKey, isPlainShortcut } from './keys';
 import { ConnectionOverlay } from './ConnectionOverlay';
@@ -452,9 +452,11 @@ export function App({
         setFinanceOpen((open) => !open);
         return;
       }
-      // Shift with 1 to 5 is the game speed.
-      const picked = isPlainShortcut(event) && !event.shiftKey ? overlayForKey(event.key) : null;
+      // The keys 1 to 5 alone are the game speed; with Shift, 1 to 6 pick the overlay.
+      const picked =
+        isPlainShortcut(event) && event.shiftKey ? overlayForKeyCode(event.code) : null;
       if (picked !== null) {
+        event.preventDefault();
         setOverlay(picked);
       }
     };

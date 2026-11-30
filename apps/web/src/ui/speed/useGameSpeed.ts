@@ -61,7 +61,7 @@ export function useGameSpeed(live: boolean, send: (speed: number) => void): Game
         togglePause();
         return;
       }
-      const picked = event.shiftKey ? speedForKeyCode(event.code) : null;
+      const picked = event.shiftKey ? null : speedForKeyCode(event.code);
       if (picked !== null) {
         event.preventDefault();
         setSpeed(picked);

@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { hasString } from '../strings';
-import { legendOf, overlayForKey } from './overlayModel';
+import { legendOf, overlayForKeyCode } from './overlayModel';
 
-describe('overlayForKey', () => {
+describe('overlayForKeyCode', () => {
   it('maps keys 1 to 6 to the overlays in order', () => {
-    expect(['1', '2', '3', '4', '5', '6'].map(overlayForKey)).toEqual([
-      'normal',
-      'evaluation',
-      'price',
-      'hotel',
-      'noise',
-      'dirt',
-    ]);
+    expect(
+      ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Numpad6'].map(overlayForKeyCode),
+    ).toEqual(['normal', 'evaluation', 'price', 'hotel', 'noise', 'dirt']);
   });
 
   it('ignores other keys', () => {
-    expect(['0', '7', 'a', ''].map(overlayForKey)).toEqual([null, null, null, null]);
+    expect(['Digit0', 'Digit7', 'KeyA', ''].map(overlayForKeyCode)).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
   });
 });
 
