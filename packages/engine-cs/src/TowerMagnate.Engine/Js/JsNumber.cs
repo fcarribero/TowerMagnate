@@ -6,6 +6,25 @@ namespace TowerMagnate.Engine
 {
     public static class JsNumber
     {
+        /// <summary>2^53: below it every integer is a double, and JS prints it with all its digits.</summary>
+        private const double MaxSafeInteger = 9007199254740992;
+
+        private const long FirstCached = -1024;
+        private const long LastCached = 65535;
+
+        /// <summary>
+        /// The text of small integers, made once. Keys built from levels, columns and ids are looked up
+        /// every step, and each lookup used to format a new string.
+        /// </summary>
+        private static readonly string?[] CachedIntegers = new string?[LastCached - FirstCached + 1];
+
+        private static string IntegerText(long value)
+        {
+            if (value < FirstCached || value > LastCached) return value.ToString(CultureInfo.InvariantCulture);
+            var index = value - FirstCached;
+            return CachedIntegers[index] ??= value.ToString(CultureInfo.InvariantCulture);
+        }
+
         /// <summary>Same text as JavaScript String(n) (ECMAScript Number::toString).</summary>
         public static string ToJsString(double d)
         {
@@ -13,6 +32,7 @@ namespace TowerMagnate.Engine
             if (d == 0) return "0";
             if (double.IsPositiveInfinity(d)) return "Infinity";
             if (double.IsNegativeInfinity(d)) return "-Infinity";
+            if (Math.Floor(d) == d && Math.Abs(d) < MaxSafeInteger) return IntegerText((long)d);
 
             var text = d.ToString("R", CultureInfo.InvariantCulture);
             if (double.Parse(text, CultureInfo.InvariantCulture) != d)

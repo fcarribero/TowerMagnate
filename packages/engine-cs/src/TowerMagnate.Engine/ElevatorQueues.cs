@@ -34,7 +34,8 @@ namespace TowerMagnate.Engine
             shaft.Queues = kept;
         }
 
-        public static double QueueLength(Shaft shaft, double level, string direction) => QueueAt(shaft, level, direction).Count;
+        public static double QueueLength(Shaft shaft, double level, string direction) =>
+            shaft.Queues.TryGetValue(JsNumber.ToJsString(level), out var stop) ? Side(stop, direction).Count : 0;
 
         public static bool IsQueueFull(Shaft shaft, double level, string direction) =>
             QueueLength(shaft, level, direction) >= Balance.ElevatorQueueCapacity;

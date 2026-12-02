@@ -14,7 +14,8 @@ namespace TowerMagnate.Engine
     public sealed class JsRecord<T>
     {
         private readonly Dictionary<string, T> _values = new Dictionary<string, T>(StringComparer.Ordinal);
-        private readonly SortedSet<uint> _indexKeys = new SortedSet<uint>();
+        /// <summary>Integer-like keys in ascending order, each with its key text (canonical, so it is the key itself).</summary>
+        private readonly SortedDictionary<uint, string> _indexKeys = new SortedDictionary<uint, string>();
         private readonly List<string> _otherKeys = new List<string>();
 
         public int Count => _values.Count;
@@ -37,7 +38,7 @@ namespace TowerMagnate.Engine
                 return;
             }
             _values[key] = value;
-            if (TryParseIndex(key, out var index)) _indexKeys.Add(index);
+            if (TryParseIndex(key, out var index)) _indexKeys.Add(index, key);
             else _otherKeys.Add(key);
         }
 
@@ -53,7 +54,7 @@ namespace TowerMagnate.Engine
         {
             get
             {
-                foreach (var index in _indexKeys) yield return index.ToString(CultureInfo.InvariantCulture);
+                foreach (var key in _indexKeys.Values) yield return key;
                 foreach (var key in _otherKeys) yield return key;
             }
         }

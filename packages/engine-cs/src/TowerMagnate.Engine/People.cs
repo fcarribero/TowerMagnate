@@ -267,21 +267,21 @@ namespace TowerMagnate.Engine
 
         private static void ForgetTrips(TowerState state, List<string> removed)
         {
-            var gone = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var person in removed) gone.Add(person.Substring(1));
-            var kept = new JsRecord<List<double>>();
-            foreach (var entry in state.TripLedger.Entries.ToList())
-            {
-                if (!gone.Contains(entry.Key)) kept.Set(entry.Key, entry.Value);
-            }
-            state.TripLedger = kept;
+            // TS builds a new record without the removed people; every reader goes through the state, so
+            // removing the keys in place leaves the same entries in the same order.
+            foreach (var person in removed) state.TripLedger.Remove(person.Substring(1));
         }
 
         /// <summary>Removes one person; returns false if there was no such person.</summary>
         public static bool RemovePerson(TowerState state, double personId)
         {
-            if (SlotOfPerson(state.People, personId) < 0) return false;
-            var removed = RemovePeopleWhere(state, state.People, (pool, slot) => pool.Id[slot] == personId);
+            var slot = SlotOfPerson(state.People, personId);
+            if (slot < 0) return false;
+            // Ids are unique, so this is RemovePeopleWhere with `id == personId`: the people after the
+            // slot slide down by one.
+            var pool = state.People;
+            foreach (var array in PoolArrays(pool)) array.RemoveAt(slot);
+            var removed = AfterRemoval(state, pool, new List<double> { personId });
             ElevatorQueues.LeaveQueues(state, removed);
             ForgetTrips(state, removed);
             return true;
@@ -293,6 +293,7 @@ namespace TowerMagnate.Engine
             var removed = new List<double>();
             var count = pool.Id.Count;
             var kept = 0;
+            var arrays = PoolArrays(pool);
             for (var slot = 0; slot < count; slot++)
             {
                 if (shouldRemove(pool, slot))
@@ -301,11 +302,20 @@ namespace TowerMagnate.Engine
                 }
                 else
                 {
-                    if (kept != slot) CopySlot(pool, slot, kept);
+                    if (kept != slot)
+                    {
+                        foreach (var array in arrays) array[kept] = array[slot];
+                    }
                     kept += 1;
                 }
             }
-            foreach (var array in PoolArrays(pool)) array.RemoveRange(kept, array.Count - kept);
+            foreach (var array in arrays) array.RemoveRange(kept, array.Count - kept);
+            return AfterRemoval(state, pool, removed);
+        }
+
+        /// <summary>What goes with the removed people once their slots are gone: follows, names, parked vehicles.</summary>
+        private static List<string> AfterRemoval(TowerState state, PersonPool pool, List<double> removed)
+        {
             if (removed.Count > 0)
             {
                 var removedIds = new HashSet<double>(removed);
@@ -505,11 +515,6 @@ namespace TowerMagnate.Engine
             };
             arrays.AddRange(CauseArrays(pool));
             return arrays;
-        }
-
-        private static void CopySlot(PersonPool pool, int from, int to)
-        {
-            foreach (var array in PoolArrays(pool)) array[to] = array[from];
         }
     }
 }
