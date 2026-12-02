@@ -36,5 +36,13 @@ namespace TowerMagnate.Engine.Tests
 
         [Fact(DisplayName = "reads the chance from the stored grade", Skip = NeedsTask13)]
         public void BookingChanceFromGrade() { }
+
+        [Theory(DisplayName = "books within 3 points of each chance over 1,000 rolls with seed %i", Skip = NeedsTask13)]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        [InlineData(4)]
+        [InlineData(5)]
+        public void BooksWithinThreePoints(int seed) { }
     }
 }

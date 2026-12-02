@@ -11,6 +11,9 @@ namespace TowerMagnate.Engine.Tests
     // untouched.
     public class TowerPeopleTests
     {
+        [Fact(DisplayName = "leaves the input state untouched", Skip = "n/a: C# step mutates in place (spec: Calls made during review)")]
+        public void LeavesInputStateUntouched() { }
+
         private static (TowerState State, string UnitId) TowerWithUnit(string type, double seed = 7)
         {
             var plan = TowerBuilder.PlainTowerPlan(3, 0, 60);
