@@ -29,6 +29,28 @@ namespace TowerMagnate.Engine.Tests.Js
             Assert.Empty(failures);
         }
 
+        /// <summary>
+        /// The text of every finite fixture, read the way a save is loaded (ExactJson, then the engine's
+        /// serializer), gives back its bits. JSON.stringify writes -0 as 0. The Unity check runs the same
+        /// check on Mono.
+        /// </summary>
+        [Fact(DisplayName = "reads every fixture text back to its bits the way a save is loaded")]
+        public void SaveReaderParsesFixtures()
+        {
+            var serializer = Newtonsoft.Json.JsonSerializer.Create(Serialization.Settings);
+            var failures = new List<string>();
+            foreach (var entry in Load())
+            {
+                var x = BitsToDouble((string)entry["bits"]!);
+                if (double.IsNaN(x) || double.IsInfinity(x)) continue;
+                var text = (string)entry["text"]!;
+                var parsed = ExactJson.Parse("[" + text + "]").ToObject<double[]>(serializer)![0];
+                var expected = x == 0 ? 0.0 : x;
+                if (BitConverter.DoubleToInt64Bits(parsed) != BitConverter.DoubleToInt64Bits(expected)) failures.Add($"{text}: {parsed:R}");
+            }
+            Assert.Empty(failures);
+        }
+
         [Fact(DisplayName = "the integer-only shortest-digits path gives the same text as ToJsString for every fixture")]
         public void ExactTextMatchesFixtures()
         {

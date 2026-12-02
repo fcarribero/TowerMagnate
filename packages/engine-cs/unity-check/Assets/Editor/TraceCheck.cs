@@ -12,8 +12,10 @@ using UnityEngine;
 
 /// <summary>
 /// Runs the C# engine on Unity's Mono runtime and compares it with the TypeScript reference:
-/// det-math and js-numbers fixtures, then the ten-floor-office and vertical-slice traces day by day.
-/// Entry point: -executeMethod TraceCheck.Run (exit code 0 only when every check passes).
+/// det-math and js-numbers fixtures (number text both ways), then the ten-floor-office,
+/// vertical-slice and command-tour traces day by day, with a gzip save and load in the middle of
+/// the first two. Entry point: -executeMethod TraceCheck.Run (exit code 0 only when every check
+/// passes).
 /// </summary>
 public static class TraceCheck
 {
@@ -27,8 +29,10 @@ public static class TraceCheck
             Debug.Log("runtime: " + System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription + " / Unity " + Application.unityVersion);
             failures += CheckDetMath();
             failures += CheckJsNumbers();
-            failures += CheckTrace("ten-floor-office");
-            failures += CheckTrace("vertical-slice");
+            failures += CheckNumberParsing();
+            failures += CheckTrace("ten-floor-office", 3);
+            failures += CheckTrace("vertical-slice", 7);
+            failures += CheckTrace("command-tour", null);
         }
         catch (Exception error)
         {
@@ -87,6 +91,59 @@ public static class TraceCheck
         return bad == 0 ? 0 : 1;
     }
 
+    /// <summary>
+    /// Reads every js-numbers text the way a save is loaded (ExactJson, then the engine's serializer)
+    /// and checks it gives the bits it was written from. JSON has no NaN or infinity, and
+    /// JSON.stringify writes -0 as 0, so those are skipped or come back as +0. Then writes and reads
+    /// back 20,000 random doubles.
+    /// </summary>
+    private static int CheckNumberParsing()
+    {
+        var entries = JArray.Parse(File.ReadAllText(Path.Combine(FixtureDir, "js-numbers.json")));
+        var serializer = JsonSerializer.Create(Serialization.Settings);
+        var bad = 0;
+        var total = 0;
+        foreach (var entry in entries)
+        {
+            var x = Bits((string)entry["bits"]);
+            if (double.IsNaN(x) || double.IsInfinity(x)) continue;
+            total++;
+            var text = (string)entry["text"];
+            var expected = x == 0 ? 0.0 : x;
+            double parsed;
+            try
+            {
+                parsed = ExactJson.Parse("[" + text + "]").ToObject<double[]>(serializer)[0];
+            }
+            catch (Exception error)
+            {
+                if (bad++ < 10) Debug.LogError("parse mismatch text=" + text + " threw " + error.GetType().Name + ": " + error.Message);
+                continue;
+            }
+            if (BitConverter.DoubleToInt64Bits(parsed) != BitConverter.DoubleToInt64Bits(expected) && bad++ < 10)
+            {
+                Debug.LogError("parse mismatch text=" + text + " expected bits " + (string)entry["bits"] + " actual " + BitConverter.DoubleToInt64Bits(parsed).ToString("x16"));
+            }
+        }
+        var random = new System.Random(7);
+        var bytes = new byte[8];
+        for (var index = 0; index < 20000; index++)
+        {
+            random.NextBytes(bytes);
+            var x = BitConverter.ToDouble(bytes, 0);
+            if (double.IsNaN(x) || double.IsInfinity(x) || x == 0) continue;
+            total++;
+            var text = JsNumber.ToJsString(x);
+            var parsed = ExactJson.ParseDouble(text);
+            if (BitConverter.DoubleToInt64Bits(parsed) != BitConverter.DoubleToInt64Bits(x) && bad++ < 10)
+            {
+                Debug.LogError("parse mismatch text=" + text + " expected bits " + BitConverter.DoubleToInt64Bits(x).ToString("x16") + " actual " + BitConverter.DoubleToInt64Bits(parsed).ToString("x16"));
+            }
+        }
+        if (bad == 0) Debug.Log("parsing ok (" + total + " values)");
+        return bad == 0 ? 0 : 1;
+    }
+
     // The scenario's bomb roll (same as VerticalSlice.ForcedBombRoll in the test project).
     private static readonly BombRoll ForcedBombRoll = context =>
     {
@@ -95,8 +152,77 @@ public static class TraceCheck
         Bomb.OpenRandomBombThreat(context);
     };
 
-    private static TowerMagnate.Engine.Engine EngineFor(string variant)
+    private struct ForcedEvent
     {
+        public double Step;
+        public string Kind;
+        public string UnitId;
+        public double X;
+        public double Level;
+    }
+
+    /// <summary>Runs one forced event, as `runForcedEvent` in scripts/engine-cs/traces.ts.</summary>
+    private static void RunForcedEvent(StepContext context, ForcedEvent forced)
+    {
+        var state = context.State;
+        switch (forced.Kind)
+        {
+            case "fire":
+                TowerMagnate.Engine.Fire.OpenRandomFire(context);
+                return;
+            case "bomb":
+                if (Decisions.HasActiveDisaster(state)) return;
+                var threat = Decisions.OpenBombThreat(context, Balance.BombRansom(state.Stars), new BombCell { X = forced.X, Level = forced.Level });
+                if (threat != null) context.Events.AddRange(News.EmitNews(state, "news.bombThreat", new NewsTarget { EventId = threat.Id }));
+                return;
+            case "wedding":
+                Wedding.StartWeddingNow(state);
+                return;
+            case "infestation":
+                Infestation.InfestDirtyRoomNow(context, state.Units[forced.UnitId]);
+                return;
+            case "sellCondo":
+                Condos.SellCondo(context, forced.UnitId);
+                return;
+            default:
+                throw new InvalidOperationException("Unknown forced event " + forced.Kind);
+        }
+    }
+
+    private static List<ForcedEvent> ForcedEventsOf(JObject root)
+    {
+        var forced = new List<ForcedEvent>();
+        if (!(root["forcedEvents"] is JArray entries)) return forced;
+        foreach (var entry in entries)
+        {
+            var forcedEvent = entry["event"];
+            forced.Add(new ForcedEvent
+            {
+                Step = (double)entry["step"],
+                Kind = (string)forcedEvent["kind"],
+                UnitId = (string)forcedEvent["unitId"],
+                X = (double?)forcedEvent["x"] ?? 0,
+                Level = (double?)forcedEvent["level"] ?? 0,
+            });
+        }
+        return forced;
+    }
+
+    private static TowerMagnate.Engine.Engine EngineFor(string variant, List<ForcedEvent> forced)
+    {
+        if (variant == "forced-events")
+        {
+            SimulationSystem forcedSystem = context =>
+            {
+                foreach (var entry in forced)
+                {
+                    if (entry.Step == context.State.Step) RunForcedEvent(context, entry);
+                }
+            };
+            return EngineApi.CreateEngine(new EngineRules(
+                EngineApi.TowerCommandHandlers,
+                EngineApi.TowerSystems.Concat(new[] { forcedSystem }).ToList()));
+        }
         if (variant == "no-events")
         {
             return EngineApi.CreateEngine(new EngineRules(
@@ -128,14 +254,19 @@ public static class TraceCheck
         public Command Command;
     }
 
-    private static int CheckTrace(string caseName)
+    /// <summary>
+    /// Replays the trace and compares every day. With `saveAfterDay`, the state goes through a gzip
+    /// save and load at the end of that day, must keep its hash, and the replay goes on from the
+    /// loaded state.
+    /// </summary>
+    private static int CheckTrace(string caseName, int? saveAfterDay)
     {
         var root = (JObject)Parse(File.ReadAllText(Path.Combine(FixtureDir, "traces", caseName + ".json")));
         var serializer = JsonSerializer.Create(Serialization.Settings);
         var variant = (string)root["engine"];
         var commands = ((JArray)root["commands"]).Select(e => new Pending { Step = (double)e["step"], Id = (string)e["id"], Command = e["command"].ToObject<Command>(serializer) }).ToList();
         var preActions = ((JArray)root["preActions"]).Select(e => new KeyValuePair<double, double>((double)e["step"], (double)e["action"]["day"])).ToList();
-        var engine = EngineFor(variant);
+        var engine = EngineFor(variant, ForcedEventsOf(root));
         var state = Serialization.DeserializeState(root["initialState"].ToString(Formatting.None));
         var preIndex = 0;
         var consumed = 0;
@@ -179,12 +310,22 @@ public static class TraceCheck
             {
                 var want = i < expectedEvents.Count ? expectedEvents[i] : "(no event)";
                 var got = i < actualEvents.Count ? actualEvents[i] : "(no event)";
-                if (want != got) return Fail(caseName, day, "event " + i + ": " + want, "event " + i + ": " + got);
+                if (want != got)
+                {
+                    return Fail(caseName, day, "event " + i + " of " + expectedEvents.Count + ": " + want, "event " + i + " of " + actualEvents.Count + ": " + got);
+                }
             }
             if (state.Step != (double)dayEntry["step"]) return Fail(caseName, day, "step " + (string)dayEntry["step"], "step " + JsNumber.ToJsString(state.Step));
             var hash = EngineApi.HashState(state);
             if (hash != (string)dayEntry["hash"]) return Fail(caseName, day, "hash " + (string)dayEntry["hash"], "hash " + hash);
             daysChecked++;
+            if (day == saveAfterDay)
+            {
+                state = EngineApi.FromGzip(EngineApi.ToGzip(state));
+                var loaded = EngineApi.HashState(state);
+                if (loaded != hash) return Fail(caseName, day, "hash " + hash + " after a save and load", "hash " + loaded);
+                Debug.Log("save and load ok: " + caseName + " after day " + day);
+            }
         }
         Debug.Log("trace ok: " + caseName + " (" + daysChecked + " days, engine " + variant + ")");
         return 0;

@@ -53,22 +53,23 @@ namespace TowerMagnate.Engine
             return sb.ToString();
         }
 
-        /// <summary>Reads saved text back into a state. Throws SaveFormatException for anything it cannot load.</summary>
+        /// <summary>
+        /// Reads saved text back into a state. Throws SaveFormatException for anything it cannot load.
+        /// The numbers are read by ExactJson, so the state is the same on every runtime.
+        /// </summary>
         public static TowerState DeserializeState(string text)
         {
             JObject obj;
             try
             {
-                using var reader = new JsonTextReader(new StringReader(text))
-                {
-                    DateParseHandling = DateParseHandling.None,
-                    FloatParseHandling = FloatParseHandling.Double,
-                };
-                obj = JToken.ReadFrom(reader) as JObject
+                obj = ExactJson.Parse(text) as JObject
                     ?? throw new SaveFormatException("Saved state is not a JSON object");
-                if (reader.Read()) throw new SaveFormatException("Saved state has text after its JSON");
             }
-            catch (JsonReaderException e)
+            catch (ExactJson.TrailingTextException e)
+            {
+                throw new SaveFormatException("Saved state has text after its JSON", e);
+            }
+            catch (FormatException e)
             {
                 throw new SaveFormatException("Saved state is not valid JSON", e);
             }

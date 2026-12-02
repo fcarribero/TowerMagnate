@@ -49,7 +49,7 @@ A TypeScript bug fix that changes rules must be mirrored in C#, and the traces m
 powershell -ExecutionPolicy Bypass -File scripts/engine-cs/unity-check.ps1
 ```
 
-It takes about 45 s. It opens `unity-check/` with Unity 6000.6.3f1 on the Mono scripting backend and replays det-math, js-numbers, ten-floor-office and vertical-slice. The editor path comes from the `-Editor` parameter or the `UNITY_EDITOR` environment variable. Without either, the script uses the newest Unity 6 editor that the `unity` CLI lists.
+It takes about 45 s. It opens `unity-check/` with Unity 6000.6.3f1 on the Mono scripting backend. It checks det-math and js-numbers, reads every js-numbers text and 20,000 random numbers back to their bits, and replays ten-floor-office, vertical-slice and command-tour, with a gzip save and load after day 3 of ten-floor-office and day 7 of vertical-slice. The editor path comes from the `-Editor` parameter or the `UNITY_EDITOR` environment variable. Without either, the script uses the newest Unity 6 editor that the `unity` CLI lists.
 
 ## JavaScript compatibility
 
@@ -60,6 +60,7 @@ The TypeScript engine relies on JavaScript behavior that .NET does not share. Th
 - `JsArray.StableSort`: JavaScript sort is stable and `List<T>.Sort` is not. `SortStrings` sorts by ordinal code unit.
 - `JsNumber.ToJsString`: the text of `String(n)`. On CoreCLR it uses the "R" format and checks that the text round-trips, and falls back to the exact path when it does not (this happens next to some powers of two). On Mono, IL2CPP or any unknown runtime it uses an exact shortest-digits path built on `BigInteger`, which costs about 15 us per fractional double.
 - `CanonicalJson`: sorted keys and JavaScript number text, the same as `canonicalJson` in `hash.ts`. The state hash is computed over it.
+- `ExactJson`: the JSON reader saves are loaded with. It reads each number to the nearest double, ties to even, without the runtime's `double.Parse`, which is one bit off for some texts on Mono and .NET Framework. Every runtime also truncates an integer too big for a long when Newtonsoft reads it, which `ExactJson` rounds.
 - `DetMath`: `cos`, `log` and `exp`, bit-identical to `packages/shared/src/det-math.ts`.
 
 Rules for code in the library:

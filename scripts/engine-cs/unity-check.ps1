@@ -26,18 +26,18 @@ Copy-Item (Join-Path $cs 'src\TowerMagnate.Engine\bin\Release\netstandard2.1\Tow
 $fix = Join-Path $project 'Fixtures'
 New-Item -ItemType Directory -Force (Join-Path $fix 'traces') | Out-Null
 Copy-Item (Join-Path $cs 'fixtures\det-math.json'), (Join-Path $cs 'fixtures\js-numbers.json') $fix -Force
-Copy-Item (Join-Path $cs 'fixtures\traces\ten-floor-office.json'), (Join-Path $cs 'fixtures\traces\vertical-slice.json') (Join-Path $fix 'traces') -Force
+Copy-Item (Join-Path $cs 'fixtures\traces\ten-floor-office.json'), (Join-Path $cs 'fixtures\traces\vertical-slice.json'), (Join-Path $cs 'fixtures\traces\command-tour.json') (Join-Path $fix 'traces') -Force
 
 $log = Join-Path $project 'unity-check.log'
 if (Test-Path $log) { Remove-Item $log }
 $proc = Start-Process -FilePath $Editor -Wait -PassThru -NoNewWindow -ArgumentList @(
     '-batchmode', '-nographics', '-projectPath', "`"$project`"", '-executeMethod', 'TraceCheck.Run', '-logFile', "`"$log`"")
 if (Test-Path $log) {
-    Select-String -Path $log -Pattern 'runtime:|detmath|jsnumbers|trace ok|MISMATCH|expected |actual |TraceCheck|error CS' | ForEach-Object { $_.Line }
+    Select-String -Path $log -Pattern 'runtime:|detmath|jsnumbers|parsing|parse mismatch|save and load|trace ok|MISMATCH|expected |actual |TraceCheck|error CS' | ForEach-Object { $_.Line }
 }
 Write-Host "Unity exit code: $($proc.ExitCode)"
 $code = $proc.ExitCode
-foreach ($needed in @('detmath ok', 'jsnumbers ok', 'trace ok: ten-floor-office', 'trace ok: vertical-slice')) {
+foreach ($needed in @('detmath ok', 'jsnumbers ok', 'parsing ok', 'save and load ok: ten-floor-office', 'trace ok: ten-floor-office', 'save and load ok: vertical-slice', 'trace ok: vertical-slice', 'trace ok: command-tour')) {
     if (-not ((Test-Path $log) -and (Select-String -Path $log -SimpleMatch -Quiet $needed))) {
         Write-Host "Missing from the Unity log: $needed"
         $code = 1
