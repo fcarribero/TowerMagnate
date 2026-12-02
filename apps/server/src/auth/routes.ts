@@ -7,13 +7,15 @@ import {
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { hashPassword, verifyAgainstUnknownUser, verifyPassword } from './passwords';
-import { SESSION_COOKIE, sessionUserOf } from './session-user';
+import { SESSION_COOKIE, sessionTokenOf, sessionUserOf } from './session-user';
 import { createSession, deleteSession } from './sessions';
 import { findUserByUsername, insertUser, UsernameTakenError } from './users';
 
 export { SESSION_COOKIE };
 // Browsers cap cookie lifetime at 400 days. The session row itself never expires.
 const SESSION_COOKIE_MAX_AGE_SECONDS = 400 * 24 * 60 * 60;
+/** Sent by clients without a cookie jar (the Unity client) to get the session token in the body. */
+export const SESSION_MODE_HEADER = 'x-session-mode';
 
 const MESSAGES = {
   usernameTaken: 'Ese usuario ya existe. Probá con otro.',
@@ -35,8 +37,19 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
   const withDeveloperFlag = (user: AuthUser): AuthUser =>
     developers.includes(user.username) ? { ...user, developer: true } : user;
 
-  async function startSession(reply: FastifyReply, userId: number): Promise<void> {
+  /**
+   * Opens a session. In token mode the token is returned for the answer body and no cookie is
+   * set; otherwise it goes in the cookie and nothing is returned.
+   */
+  async function startSession(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    userId: number,
+  ): Promise<{ token: string } | undefined> {
     const token = await createSession(pool, userId);
+    if (wantsTokenSession(request)) {
+      return { token };
+    }
     reply.setCookie(SESSION_COOKIE, token, {
       path: '/',
       httpOnly: true,
@@ -44,6 +57,7 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
       secure: secureCookies,
       maxAge: SESSION_COOKIE_MAX_AGE_SECONDS,
     });
+    return undefined;
   }
 
   app.post('/api/auth/register', async (request, reply) => {
@@ -54,8 +68,8 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
     const passwordHash = await hashPassword(credentials.password);
     try {
       const user = await insertUser(pool, credentials.username, passwordHash);
-      await startSession(reply, user.id);
-      return reply.code(201).send({ user });
+      const session = await startSession(request, reply, user.id);
+      return reply.code(201).send({ user, ...session });
     } catch (error) {
       if (error instanceof UsernameTakenError) {
         return sendError(reply, 409, MESSAGES.usernameTaken);
@@ -76,14 +90,15 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
     if (!stored || !passwordMatches) {
       return sendError(reply, 401, MESSAGES.wrongCredentials);
     }
-    await startSession(reply, stored.id);
+    const session = await startSession(request, reply, stored.id);
     return reply.send({
       user: withDeveloperFlag({ id: stored.id, username: stored.username }),
+      ...session,
     });
   });
 
   app.post('/api/auth/logout', async (request, reply) => {
-    const token = request.cookies[SESSION_COOKIE];
+    const token = sessionTokenOf(request);
     if (token) {
       await deleteSession(pool, token);
     }
@@ -99,6 +114,10 @@ export const authRoutes: FastifyPluginAsync<AuthRoutesOptions> = async (app, opt
     return reply.send({ user: withDeveloperFlag(user) });
   });
 };
+
+function wantsTokenSession(request: FastifyRequest): boolean {
+  return request.headers[SESSION_MODE_HEADER] === 'token';
+}
 
 function parseCredentials(request: FastifyRequest, reply: FastifyReply): Credentials | undefined {
   const result = credentialsSchema.safeParse(request.body);

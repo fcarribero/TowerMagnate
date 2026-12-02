@@ -208,4 +208,147 @@ describe('auth routes', () => {
       expect((await me('not-a-real-token')).statusCode).toBe(401);
     });
   });
+
+  describe('token sessions', () => {
+    const TOKEN_MODE = { 'x-session-mode': 'token' };
+
+    function postWithToken(url: string, payload: object) {
+      return app.inject({ method: 'POST', url, payload, headers: TOKEN_MODE });
+    }
+
+    function getWithBearer(url: string, authorization: string, cookie?: string) {
+      return app.inject({
+        method: 'GET',
+        url,
+        headers: { authorization },
+        cookies: cookie ? { [SESSION_COOKIE]: cookie } : undefined,
+      });
+    }
+
+    it('register returns the token in the body and sets no cookie', async () => {
+      const response = await postWithToken('/api/auth/register', {
+        username: 'tomas',
+        password: PASSWORD,
+      });
+
+      expect(response.statusCode).toBe(201);
+      const body = response.json();
+      expect(body).toEqual({
+        user: { id: expect.any(Number), username: 'tomas' },
+        token: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      });
+      expect(response.cookies).toEqual([]);
+      expect(response.headers['set-cookie']).toBeUndefined();
+      expect(await countSessions(body.token)).toBe(1);
+    });
+
+    it('login returns the token in the body and sets no cookie', async () => {
+      const registered = await register('ulises');
+      const response = await postWithToken('/api/auth/login', {
+        username: 'ulises',
+        password: PASSWORD,
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = response.json();
+      expect(body).toEqual({
+        user: registered.json().user,
+        token: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      });
+      expect(response.cookies).toEqual([]);
+      expect(await countSessions(body.token)).toBe(1);
+    });
+
+    it('a wrong password in token mode is still 401 without a token', async () => {
+      await register('valen');
+      const response = await postWithToken('/api/auth/login', {
+        username: 'valen',
+        password: 'no-es-esta',
+      });
+
+      expect(response.statusCode).toBe(401);
+      expect(response.json()).toEqual({ error: 'Usuario o contraseña incorrectos.' });
+    });
+
+    it('the token works as a bearer on /api/auth/me and /api/account', async () => {
+      const body = (
+        await postWithToken('/api/auth/register', { username: 'walter', password: PASSWORD })
+      ).json();
+
+      const meResponse = await getWithBearer('/api/auth/me', `Bearer ${body.token}`);
+      expect(meResponse.statusCode).toBe(200);
+      expect(meResponse.json()).toEqual({ user: body.user });
+
+      const account = await getWithBearer('/api/account', `Bearer ${body.token}`);
+      expect(account.statusCode).toBe(200);
+      expect(account.json()).toEqual({ user: body.user, tower: null });
+    });
+
+    it('logout with a bearer deletes the session and the token then gets 401', async () => {
+      const { token } = (
+        await postWithToken('/api/auth/register', { username: 'ximena', password: PASSWORD })
+      ).json();
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/auth/logout',
+        headers: { authorization: `Bearer ${token}` },
+      });
+
+      expect(response.statusCode).toBe(204);
+      expect(await countSessions(token)).toBe(0);
+      expect((await getWithBearer('/api/auth/me', `Bearer ${token}`)).statusCode).toBe(401);
+    });
+
+    it('logout with a bearer leaves the cookie session alone', async () => {
+      const cookieToken = sessionCookie(await register('yago')).value;
+      const { token } = (
+        await postWithToken('/api/auth/login', { username: 'yago', password: PASSWORD })
+      ).json();
+
+      await app.inject({
+        method: 'POST',
+        url: '/api/auth/logout',
+        headers: { authorization: `Bearer ${token}` },
+        cookies: { [SESSION_COOKIE]: cookieToken },
+      });
+
+      expect(await countSessions(token)).toBe(0);
+      expect(await countSessions(cookieToken)).toBe(1);
+    });
+
+    it.each([
+      ['a wrong scheme', 'zoe', (token: string) => `Basic ${token}`],
+      ['an unknown token', 'zulma', () => 'Bearer not-a-real-token'],
+      ['an empty bearer', 'zara', () => 'Bearer '],
+    ])('%s is 401 even with a valid cookie next to it', async (_name, username, header) => {
+      const cookieToken = sessionCookie(await register(username)).value;
+      expect((await me(cookieToken)).statusCode).toBe(200);
+
+      const response = await getWithBearer('/api/auth/me', header(cookieToken), cookieToken);
+
+      expect(response.statusCode).toBe(401);
+      expect(response.json()).toEqual({ error: 'La sesión se cerró. Entrá de nuevo.' });
+    });
+
+    it('accepts the scheme in any case', async () => {
+      const { token } = (
+        await postWithToken('/api/auth/register', { username: 'bruno', password: PASSWORD })
+      ).json();
+
+      expect((await getWithBearer('/api/auth/me', `bearer ${token}`)).statusCode).toBe(200);
+    });
+
+    it('an unknown session mode falls back to the cookie', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/auth/register',
+        payload: { username: 'cami', password: PASSWORD },
+        headers: { 'x-session-mode': 'cookie' },
+      });
+
+      expect(response.json()).toEqual({ user: { id: expect.any(Number), username: 'cami' } });
+      expect(sessionCookie(response).value).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    });
+  });
 });
