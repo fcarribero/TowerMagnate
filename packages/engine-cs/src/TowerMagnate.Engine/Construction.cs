@@ -90,6 +90,7 @@ namespace TowerMagnate.Engine
             Appraisal.StartAtAppraisal(state, built);
             if (site.Price != null) built.Price = site.Price.Value;
             state.Units.Set(id, built);
+            StepCopy.AddedUnit(state, id, built);
             if (site.Type == "security") People.AddPeopleForUnit(state, id);
             VenueStaff.AddCrew(state, id);
         }

@@ -27,6 +27,13 @@ namespace TowerMagnate.Engine
 
             /// <summary>The unit objects the call started with, by id; an entry leaves once its unit is copied.</summary>
             public Dictionary<string, Unit> Units { get; }
+
+            /// <summary>
+            /// True while the units record itself is still the input state's record. TS copies the record
+            /// on the first `writableUnits` call, which every `writableUnit` call makes; until then a unit
+            /// set straight into the record lands in the shared record too.
+            /// </summary>
+            public bool RecordShared { get; set; } = true;
         }
 
         private static readonly ConditionalWeakTable<TowerState, SharedUnits> SharedOf = new ConditionalWeakTable<TowerState, SharedUnits>();
@@ -49,11 +56,34 @@ namespace TowerMagnate.Engine
         /// <summary>A successful command: TS goes on with a full copy of the state, which shares nothing.</summary>
         public static void Unshare(TowerState state) => SharedOf.Remove(state);
 
+        /// <summary>Drops the sharing of a step call that ended, normally or by an exception.</summary>
+        public static void Abandon(TowerState state) => SharedOf.Remove(state);
+
         /// <summary>TS `endStepCopy`: the call returns `state`, and a later call may share its units.</summary>
         public static void End(TowerState state)
         {
             SharedOf.Remove(state);
             Stepped.AddOrUpdate(state, Marker);
+        }
+
+        /// <summary>
+        /// A unit set straight into the units record during a step call (construction.ts completeSite).
+        /// While TS still shares the record, the new unit is in the shared record too, so a later
+        /// `writableUnit` copies it like any unit the call started with.
+        /// </summary>
+        public static void AddedUnit(TowerState state, string id, Unit unit)
+        {
+            if (!SharedOf.TryGetValue(state, out var shared) || !shared.RecordShared) return;
+            shared.Units[id] = unit;
+        }
+
+        /// <summary>
+        /// TS `writableUnits`: the units record is the call's own from now on. The ported callers today
+        /// are the `WritableUnit` calls; events/bomb.ts calls it directly when it deletes a unit (Task 14).
+        /// </summary>
+        public static void WritableUnits(TowerState state)
+        {
+            if (SharedOf.TryGetValue(state, out var shared)) shared.RecordShared = false;
         }
 
         /// <summary>
@@ -63,6 +93,7 @@ namespace TowerMagnate.Engine
         public static bool WritableUnit(TowerState state, Unit unit)
         {
             if (!SharedOf.TryGetValue(state, out var shared)) return false;
+            shared.RecordShared = false;
             if (!state.Units.TryGetValue(unit.Id, out var current)) throw new InvalidOperationException("Unit " + unit.Id + " is not in the tower");
             if (!shared.Units.TryGetValue(unit.Id, out var start) || !ReferenceEquals(start, current)) return false;
             shared.Units.Remove(unit.Id);

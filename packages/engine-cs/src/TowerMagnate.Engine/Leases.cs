@@ -12,6 +12,7 @@ namespace TowerMagnate.Engine
         public static void RecordShopVisit(TowerState state, Unit unit)
         {
             if (unit.Type != "retail-shop" || unit.Lease == null) return;
+            StepCopy.WritableUnit(state, unit);
             unit.Lease.WeekVisits += 1;
         }
     }

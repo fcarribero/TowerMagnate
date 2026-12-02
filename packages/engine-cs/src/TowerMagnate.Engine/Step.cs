@@ -198,30 +198,38 @@ namespace TowerMagnate.Engine
             var known = graph ?? kept?.Graph;
             var context = new StepContext(state);
             StepCopy.Begin(state);
-            var results = new List<CommandResult>(commands.Count);
-            var changesGraph = false;
-            for (var index = 0; index < commands.Count; index++)
+            try
             {
-                var result = ApplyCommand(context, commands[index]);
-                results.Add(result);
-                if (result.Ok && LayoutChanges.IsLayoutCommand(commands[index].Command?.Type ?? "")) changesGraph = true;
+                var results = new List<CommandResult>(commands.Count);
+                var changesGraph = false;
+                for (var index = 0; index < commands.Count; index++)
+                {
+                    var result = ApplyCommand(context, commands[index]);
+                    results.Add(result);
+                    if (result.Ok && LayoutChanges.IsLayoutCommand(commands[index].Command?.Type ?? "")) changesGraph = true;
+                }
+                var currentGraph = known != null && !changesGraph
+                    ? known
+                    : new TransportGraph(context.State, TransportGraph.ShaftStopsOf(context.State));
+                context.Graph = currentGraph;
+                for (var count = 0; count < steps; count++)
+                {
+                    // A new rating holds the clock until the player accepts it.
+                    if (context.State.StarsPending == true) break;
+                    AdvanceOneStep(context);
+                }
+                var inputsBefore = kept != null && !AnyAccepted(results) ? kept.Inputs : null;
+                var inputs = GraphInputsAfter(context.State, inputsBefore);
+                _graphsByState.AddOrUpdate(context.State, new KeptGraph(currentGraph, inputs));
+                Notices.RecordNotices(context.State, context.Events);
+                StepCopy.End(context.State);
+                return new StepResult(context.State, results, context.Events, currentGraph);
             }
-            var currentGraph = known != null && !changesGraph
-                ? known
-                : new TransportGraph(context.State, TransportGraph.ShaftStopsOf(context.State));
-            context.Graph = currentGraph;
-            for (var count = 0; count < steps; count++)
+            finally
             {
-                // A new rating holds the clock until the player accepts it.
-                if (context.State.StarsPending == true) break;
-                AdvanceOneStep(context);
+                // A step call that throws leaves no sharing behind for the next call on this state.
+                StepCopy.Abandon(state);
             }
-            var inputsBefore = kept != null && !AnyAccepted(results) ? kept.Inputs : null;
-            var inputs = GraphInputsAfter(context.State, inputsBefore);
-            _graphsByState.AddOrUpdate(context.State, new KeptGraph(currentGraph, inputs));
-            Notices.RecordNotices(context.State, context.Events);
-            StepCopy.End(context.State);
-            return new StepResult(context.State, results, context.Events, currentGraph);
         }
 
         private static bool AnyAccepted(List<CommandResult> results)

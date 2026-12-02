@@ -276,6 +276,35 @@ namespace TowerMagnate.Engine.Tests
             Assert.Empty(GarbageNoticeDays(run.Events));
         }
 
+        [Fact(DisplayName = "posts the garbage notice for a venue finished earlier in the same step call")]
+        public void GarbageNoticeForVenueFinishedInCall()
+        {
+            // TS sets the finished unit straight into the units record; while the call has not copied
+            // the record yet, the unit is shared too, so the closing pile is the write that copies it.
+            var plan = TowerBuilder.PlainTowerPlan(3, 0, 80);
+            plan.Units.Add(new PlannedUnit { Type = "restaurant", X = 40, Level = 1 });
+            var built = TowerBuilder.BuildTower(plan);
+            var id = built.UnitIds[0];
+            var state = built.State;
+            var unit = state.Units[id];
+            state.Units.Remove(id);
+            state.Sites.Set(id, new ConstructionSite { Id = id, Type = unit.Type, X = unit.X, Level = unit.Level });
+            var finishAt = Day * Clock.StepsPerDay + 60;
+            var crew = VenueStaff.CreateVenueStaff();
+            SimulationSystem finisher = context =>
+            {
+                if (context.State.Step == finishAt) Construction.CompleteSite(context.State, id);
+            };
+            var engine = Step.CreateEngine(new EngineRules(
+                new Dictionary<string, CommandHandler>(),
+                new[] { Scheduler.CreateScheduler(new[] { crew.PlanHook }), finisher, Trek.CreateTrekSystem(), crew.System }));
+            state.Step = Day * Clock.StepsPerDay - 1;
+            state = engine.Step(state, Array.Empty<QueuedCommand>(), 1).State;
+            var run = engine.Step(state, Array.Empty<QueuedCommand>(), (int)Clock.StepsPerDay);
+            Assert.Equal(StaffOf("restaurant").Bags, GarbageOf(run.State, id));
+            Assert.Equal(new double[] { Day }, GarbageNoticeDays(run.Events));
+        }
+
         [Fact(DisplayName = "posts no garbage notice when the tower has a cleaning room")]
         public void NoNoticeWithCleaningRoom()
         {
