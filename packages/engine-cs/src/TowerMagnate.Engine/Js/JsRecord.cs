@@ -13,10 +13,24 @@ namespace TowerMagnate.Engine
     [JsonConverter(typeof(JsRecordConverter))]
     public sealed class JsRecord<T>
     {
-        private readonly Dictionary<string, T> _values = new Dictionary<string, T>(StringComparer.Ordinal);
-        /// <summary>Integer-like keys in ascending order, each with its key text (canonical, so it is the key itself).</summary>
-        private readonly SortedDictionary<uint, string> _indexKeys = new SortedDictionary<uint, string>();
-        private readonly List<string> _otherKeys = new List<string>();
+        /// <summary>One entry. Its value is changed in place, so setting a key that exists leaves enumerations running, as in JS.</summary>
+        private sealed class Slot
+        {
+            public Slot(string key, T value)
+            {
+                Key = key;
+                Value = value;
+            }
+
+            public readonly string Key;
+            public T Value;
+        }
+
+        private readonly Dictionary<string, Slot> _values = new Dictionary<string, Slot>(StringComparer.Ordinal);
+        /// <summary>Entries with integer-like keys, in ascending numeric order.</summary>
+        private readonly SortedDictionary<uint, Slot> _indexKeys = new SortedDictionary<uint, Slot>();
+        /// <summary>Entries with the other keys, in insertion order.</summary>
+        private readonly List<Slot> _otherKeys = new List<Slot>();
 
         public int Count => _values.Count;
 
@@ -28,33 +42,44 @@ namespace TowerMagnate.Engine
 
         public T this[string key]
         {
-            get => _values[key];
+            get => _values[key].Value;
             set => Set(key, value);
         }
 
-        public bool TryGetValue(string key, out T value) => _values.TryGetValue(key, out value!);
+        public bool TryGetValue(string key, out T value)
+        {
+            if (_values.TryGetValue(key, out var slot))
+            {
+                value = slot.Value;
+                return true;
+            }
+            value = default!;
+            return false;
+        }
 
         public bool ContainsKey(string key) => _values.ContainsKey(key);
 
         public void Set(string key, T value)
         {
             BeforeChange?.Invoke(key);
-            if (_values.ContainsKey(key))
+            if (_values.TryGetValue(key, out var existing))
             {
-                _values[key] = value;
+                existing.Value = value;
                 return;
             }
-            _values[key] = value;
-            if (TryParseIndex(key, out var index)) _indexKeys.Add(index, key);
-            else _otherKeys.Add(key);
+            var slot = new Slot(key, value);
+            _values[key] = slot;
+            if (TryParseIndex(key, out var index)) _indexKeys.Add(index, slot);
+            else _otherKeys.Add(slot);
         }
 
         public bool Remove(string key)
         {
             BeforeChange?.Invoke(key);
-            if (!_values.Remove(key)) return false;
+            if (!_values.TryGetValue(key, out var slot)) return false;
+            _values.Remove(key);
             if (TryParseIndex(key, out var index)) _indexKeys.Remove(index);
-            else _otherKeys.Remove(key);
+            else _otherKeys.Remove(slot);
             return true;
         }
 
@@ -62,8 +87,8 @@ namespace TowerMagnate.Engine
         {
             get
             {
-                foreach (var key in _indexKeys.Values) yield return key;
-                foreach (var key in _otherKeys) yield return key;
+                foreach (var slot in _indexKeys.Values) yield return slot.Key;
+                foreach (var slot in _otherKeys) yield return slot.Key;
             }
         }
 
@@ -71,7 +96,8 @@ namespace TowerMagnate.Engine
         {
             get
             {
-                foreach (var key in Keys) yield return _values[key];
+                foreach (var slot in _indexKeys.Values) yield return slot.Value;
+                foreach (var slot in _otherKeys) yield return slot.Value;
             }
         }
 
@@ -79,7 +105,8 @@ namespace TowerMagnate.Engine
         {
             get
             {
-                foreach (var key in Keys) yield return new KeyValuePair<string, T>(key, _values[key]);
+                foreach (var slot in _indexKeys.Values) yield return new KeyValuePair<string, T>(slot.Key, slot.Value);
+                foreach (var slot in _otherKeys) yield return new KeyValuePair<string, T>(slot.Key, slot.Value);
             }
         }
 
