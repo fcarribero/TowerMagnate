@@ -9,5 +9,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="TowerMagnate.Engine.Tests" />
+    <InternalsVisibleTo Include="TowerMagnate.Engine.Bench" />
   </ItemGroup>
 </Project>
