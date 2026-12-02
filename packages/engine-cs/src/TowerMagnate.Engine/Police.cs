@@ -32,7 +32,7 @@ namespace TowerMagnate.Engine
             Math.Floor(step % Clock.StepsPerDay / ShiftSteps) % Balance.SecurityShifts;
 
         /// <summary>Drops the roster of the state's pool and its watched cells: TS would start a step call or a command on fresh copies.</summary>
-        public static void ForgetCaches(TowerState state)
+        internal static void ForgetCaches(TowerState state)
         {
             Rosters.Remove(state.People);
             WatchedMemos.Remove(state);

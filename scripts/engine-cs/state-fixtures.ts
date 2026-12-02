@@ -37,6 +37,7 @@ import { igniteLevel } from '../../packages/engine/src/events/fire';
 import { openRandomBombThreat } from '../../packages/engine/src/events/bomb';
 import { hashState } from '../../packages/engine/src/hash';
 import { serializeState } from '../../packages/engine/src/serialization';
+import { starCheckHook } from '../../packages/engine/src/stars';
 import { namedTowerSystems, step } from '../../packages/engine/src/step';
 import { stepAcceptingStars } from '../../packages/engine/src/testing/accept-stars';
 import { eventShowcaseTower } from '../../packages/engine/src/testing/event-showcase-tower';
@@ -323,6 +324,43 @@ const newsModule = {
   NEWS_RULES: messagesModule.NEWS_RULES,
 };
 
+/**
+ * The hook names of the first scheduler of step.ts, in the order it lists them. The list lives
+ * inside step.ts, so this loads a second copy of step.ts and records each hook `createScheduler`
+ * files under its time of day, which it does in list order. The star check scheduler comes next
+ * in step.ts; its only hook ends the recording.
+ */
+async function towerHookNames(): Promise<string[]> {
+  const names: string[] = [];
+  const push = Array.prototype.push;
+  let done = false;
+  Array.prototype.push = function (this: unknown[], ...items: unknown[]): number {
+    const item = items[0] as { name?: unknown; schedule?: unknown; run?: unknown } | undefined;
+    const isHook =
+      items.length === 1 &&
+      typeof item === 'object' &&
+      item !== null &&
+      typeof item.name === 'string' &&
+      typeof item.run === 'function' &&
+      typeof item.schedule === 'object';
+    if (!done && isHook) {
+      if (item === (starCheckHook as unknown)) done = true;
+      else if ((new Error().stack ?? '').includes('createScheduler'))
+        names.push(item.name as string);
+    }
+    return push.apply(this, items);
+  } as typeof Array.prototype.push;
+  try {
+    // A query makes Node load step.ts again; a variable keeps tsc from resolving the path.
+    const secondCopy = '../../packages/engine/src/step.ts?tower-hook-names';
+    await import(secondCopy);
+  } finally {
+    Array.prototype.push = push;
+  }
+  if (!done || names.length === 0) throw new Error('Could not read the hook list of step.ts');
+  return names;
+}
+
 const catalog = {
   modules: {
     Balance: constantsOf(balanceModule),
@@ -346,6 +384,8 @@ const catalog = {
   },
   // The names of the engine's systems in run order, from step.ts.
   towerSystemNames: namedTowerSystems.map((named) => named.name),
+  // The hook names of the first scheduler of step.ts, in list order.
+  towerHookNames: await towerHookNames(),
   // The C# port writes these two as literals instead of calling Math.pow.
   doubleBits: {
     HeatNoiseDecayMinute: bitsOf(balanceModule.HEAT_NOISE_DECAY_MINUTE),
