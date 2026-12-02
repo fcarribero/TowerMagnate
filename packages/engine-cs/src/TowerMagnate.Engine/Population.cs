@@ -1,5 +1,10 @@
+using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Threading;
 using TowerMagnate.Engine.Shared;
+
+[assembly: InternalsVisibleTo("TowerMagnate.Engine.Tests")]
 
 namespace TowerMagnate.Engine
 {
@@ -54,9 +59,26 @@ namespace TowerMagnate.Engine
             return unit.Venue.PreviousDayCount;
         }
 
+        private static readonly AsyncLocal<Func<TowerState, PopulationBreakdown?>?> TestReplacement =
+            new AsyncLocal<Func<TowerState, PopulationBreakdown?>?>();
+
+        /// <summary>
+        /// For tests only, the C# stand-in for the vi.mock of population.ts in wedding.test.ts: while set,
+        /// PopulationOf returns what the function gives, or the real population when it gives null. It
+        /// holds for the calling test's async flow only, so tests that run in parallel do not see it.
+        /// </summary>
+        internal static void ReplaceForTests(Func<TowerState, PopulationBreakdown?>? replacement) =>
+            TestReplacement.Value = replacement;
+
         /// <summary>Population at the current step, computed from the tower's state (stars.md 3).</summary>
         public static PopulationBreakdown PopulationOf(TowerState state)
         {
+            var replacement = TestReplacement.Value;
+            if (replacement != null)
+            {
+                var replaced = replacement(state);
+                if (replaced != null) return replaced;
+            }
             var breakdown = new PopulationBreakdown();
             foreach (var unit in state.Units.Values)
             {

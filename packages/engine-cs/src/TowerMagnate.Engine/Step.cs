@@ -198,6 +198,8 @@ namespace TowerMagnate.Engine
             var known = graph ?? kept?.Graph;
             var context = new StepContext(state);
             StepCopy.Begin(state);
+            // TS starts every step call on fresh copies of the state and its people, so the police memos start empty.
+            Police.ForgetCaches(state);
             try
             {
                 var results = new List<CommandResult>(commands.Count);
@@ -273,11 +275,12 @@ namespace TowerMagnate.Engine
             var outcome = handler(draft, queued.Command);
             if (!outcome.Ok) return CommandResult.Rejected(id, currentStep, outcome.Error ?? ErrorCodes.InvalidCommand);
             Shafts.EnableNewlyBackedStops(before, draft.State);
-            // TODO(Task 14): outcome.Events.AddRange(Treasure.RollBasementTreasure(draft.State, before.Grid)).
+            outcome.Events.AddRange(Treasure.RollBasementTreasure(draft.State, before.Grid));
             outcome.Events.AddRange(News.BalanceNegativeNews(draft.State, before.Money));
             before.CopyFrom(draft.State);
             // TS goes on with the draft, a full copy that shares no units with the input state.
             StepCopy.Unshare(before);
+            Police.ForgetCaches(before);
             foreach (var engineEvent in outcome.Events)
             {
                 if (!(engineEvent is ICommandEvent commandEvent))
@@ -327,62 +330,70 @@ namespace TowerMagnate.Engine
 
         private static readonly HotelGuestSystems HotelGuestSystems = HotelGuests.CreateHotelGuests();
 
+        private static readonly CourierDemand CourierDemand = Couriers.CreateCouriers();
+
         private static ScheduledHook[] Hooks(params IReadOnlyList<ScheduledHook>[] groups) => groups.SelectMany(group => group).ToArray();
 
-        /// <summary>
-        /// The engine's systems in run order, each with the name the step benches print. Systems and
-        /// scheduler hooks not ported yet are left out; the comments name them where they go, for Task 15.
-        /// </summary>
+        /// <summary>The hooks of the first scheduler, in the order step.ts lists them.</summary>
+        public static readonly IReadOnlyList<ScheduledHook> TowerHooks = Hooks(
+            new[] { VenueStaff.VenueSwitchHook, Infestation.InfestationHook },
+            new[] { Money.LedgerWeekRollHook, Money.LedgerDayRollHook, NightReset },
+            new[] { Upkeep.WeeklyUpkeepHook, Loans.LoanInterestHook },
+            Venues.VenuePayoutHooks,
+            new[] { Films.FilmNewsHook, OfficeRoutineSystems.PlanHook, VenueStaffSystems.PlanHook, ResidentRoutineSystems.PlanHook },
+            new[] { HotelGuestSystems.PlanHook, HotelGuestSystems.NightHook },
+            ProspectDemand.RollHooks,
+            CourierDemand.Hooks,
+            new[] { Vip.VipBookingHook },
+            new[] { HotelGuestSystems.BookingHook, HotelGuestSystems.GiveUpHook },
+            new[] { CustomerSystems.PlanHook, CustomerSystems.NightHook },
+            new[] { Wedding.WeddingAttemptHook, Housekeeping.MaidArrivalHook, Police.PoliceRosterHook },
+            new[]
+            {
+                TripLedger.FadeStressCausesHook,
+                Construction.ConstructionEndHook,
+                MorningReport.MorningReportHook,
+                Reputation.ReputationHook,
+                Contracts.ContractsHook,
+                Awards.AwardsHook,
+                DataCenters.DataCenterHook,
+                Rooftop.RooftopHook,
+                Requests.RequestsHook,
+                Stories.StoryDailyHook,
+                Stories.StoryArrivalHook,
+            });
+
+        /// <summary>The engine's systems in run order, each with the name the step benches print.</summary>
         public static readonly IReadOnlyList<NamedSystem> NamedTowerSystems = new[]
         {
-            new NamedSystem("scheduler (plans, rolls, payouts)", Scheduler.CreateScheduler(Hooks(
-                new[] { VenueStaff.VenueSwitchHook, Infestation.InfestationHook },
-                new[] { Money.LedgerWeekRollHook, Money.LedgerDayRollHook, NightReset },
-                // weeklyUpkeepHook, loanInterestHook,
-                Venues.VenuePayoutHooks,
-                new[] { Films.FilmNewsHook, OfficeRoutineSystems.PlanHook, VenueStaffSystems.PlanHook, ResidentRoutineSystems.PlanHook },
-                new[] { HotelGuestSystems.PlanHook, HotelGuestSystems.NightHook },
-                ProspectDemand.RollHooks,
-                // ...couriers.hooks,
-                // vipBookingHook,
-                new[] { HotelGuestSystems.BookingHook, HotelGuestSystems.GiveUpHook },
-                new[] { CustomerSystems.PlanHook, CustomerSystems.NightHook },
-                // weddingAttemptHook,
-                new[] { Housekeeping.MaidArrivalHook },
-                // policeRosterHook,
-                new[]
-                {
-                    TripLedger.FadeStressCausesHook,
-                    Construction.ConstructionEndHook,
-                    // morningReportHook,
-                    Reputation.ReputationHook,
-                    // contractsHook, awardsHook, dataCenterHook, rooftopHook, requestsHook, storyDailyHook,
-                    // storyArrivalHook,
-                }))),
+            new NamedSystem("scheduler (plans, rolls, payouts)", Scheduler.CreateScheduler(TowerHooks)),
             new NamedSystem("leases", Leases.CreateLeaseSystem(UnitEvaluation.StoredGrade)),
             new NamedSystem("hotels", Hotel.CreateHotelSystem()),
             new NamedSystem("condos", Condos.CreateCondoSystem(UnitEvaluation.StoredGrade)),
             new NamedSystem("daily grades", UnitEvaluation.CreateDailyGradeSystem()),
             new NamedSystem("trek", Trek.CreateTrekSystem()),
             new NamedSystem("prospects", ProspectDemand.System),
-            // couriers,
+            new NamedSystem("couriers", CourierDemand.System),
             new NamedSystem("office routine", OfficeRoutineSystems.System),
             new NamedSystem("venue staff", VenueStaffSystems.System),
             new NamedSystem("resident routine", ResidentRoutineSystems.System),
             new NamedSystem("hotel guests", HotelGuestSystems.System),
             new NamedSystem("housekeeping", Housekeeping.CreateMaidSystem()),
-            // police,
+            new NamedSystem("police", Police.CreatePoliceSystem()),
             new NamedSystem("construction", Construction.CreateConstructionSystem()),
             new NamedSystem("cleaning", Cleaning.CreateCleaningSystem()),
-            // doctors,
+            new NamedSystem("doctors", Doctors.CreateDoctorSystem()),
             new NamedSystem("customers", CustomerSystems.System),
-            // weddings,
+            new NamedSystem("weddings", Wedding.WeddingSystem),
             new NamedSystem("elevators", Elevators.CreateElevatorSystem()),
             new NamedSystem("heat", Heat.HeatSystem),
             new NamedSystem("children", Trek.CreateChildSystem()),
-            // scheduler (star check), star promotion,
+            new NamedSystem("scheduler (star check)", Scheduler.CreateScheduler(new[] { Stars.StarCheckHook })),
+            new NamedSystem("star promotion", Stars.StarPromotionSystem),
             new NamedSystem("milestones", Milestones.MilestoneSystem),
-            // contracts, requests, events
+            new NamedSystem("contracts", Contracts.ContractSystem),
+            new NamedSystem("requests", Requests.RequestSystem),
+            new NamedSystem("events", Events.EventsPhase),
         };
 
         public static readonly IReadOnlyList<SimulationSystem> TowerSystems =

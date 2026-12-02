@@ -286,8 +286,17 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(2, context.Events.Count);
         }
 
-        [Fact(DisplayName = "charges each unit its own part of the weekly upkeep", Skip = "needs Task 14: upkeep.chargeWeeklyUpkeep")]
-        public void UnitUpkeep() { }
+        [Fact(DisplayName = "charges each unit its own part of the weekly upkeep")]
+        public void UnitUpkeep()
+        {
+            var tower = TowerWithUnit("fast-food");
+            tower.Units["u1"].Hours = new VenueHours { Open = 11, Close = 14 };
+            Upkeep.ChargeWeeklyUpkeep(tower);
+            // 3 open hours a day at $250 a week each.
+            var upkeep = tower.Units["u1"].Money!.CurrentWeek["upkeep"];
+            Assert.Equal(0, upkeep.Income);
+            Assert.Equal(-750, upkeep.Expense);
+        }
 
         [Fact(DisplayName = "moves this week to last week on Monday and drops a unit with nothing in either")]
         public void UnitRoll()

@@ -81,8 +81,19 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(kept + 4, tower.Notices.Last().Step);
         }
 
-        [Fact(DisplayName = "records the news of a decision that timed out", Skip = "needs Task 7 and 14: step, createTower and events.openFire")]
-        public void RecordsTimedOutDecision() { }
+        [Fact(DisplayName = "records the news of a decision that timed out")]
+        public void RecordsTimedOutDecision()
+        {
+            var tower = State.CreateTower(1);
+            Decisions.OpenFire(new StepContext(tower), 4);
+            var state = Step.Run(tower, new List<QueuedCommand>(), 400).State;
+            var notice = Assert.Single(state.Notices);
+            Assert.Equal("n360.0", notice.Id);
+            Assert.Equal(360, notice.Step);
+            Assert.Equal("news.decisionDefault", notice.Key);
+            Assert.Null(notice.UnitId);
+            Assert.Equal("{\"option\":\"burn\"}", TestJson.Canonical(notice.Params));
+        }
 
         [Fact(DisplayName = "copies the params of an event instead of sharing them")]
         public void CopiesParams()

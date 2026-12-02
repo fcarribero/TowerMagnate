@@ -2,10 +2,7 @@ using TowerMagnate.Engine.Shared;
 
 namespace TowerMagnate.Engine
 {
-    /// <summary>
-    /// Port of loans.ts. PARTIAL: the debt, the limit and the `takeLoan` and `repayLoan` command handlers,
-    /// which Task 11 registers; `loanInterest` and `loanInterestHook` come with Task 14.
-    /// </summary>
+    /// <summary>Port of loans.ts.</summary>
     public static class Loans
     {
         /// <summary>What the tower owes the bank now.</summary>
@@ -17,6 +14,9 @@ namespace TowerMagnate.Engine
             var index = state.Stars;
             return JsMath.IsInteger(index) && index >= 0 && index < Progress.LoanLimitByStars.Length ? Progress.LoanLimitByStars[(int)index] : 0;
         }
+
+        /// <summary>The interest the next Monday will charge on what is owed now.</summary>
+        public static double LoanInterest(double owed) => Progress.LoanInterestOf(owed);
 
         private static bool IsLoanAmount(double amount) =>
             JsMath.IsSafeInteger(amount) && amount > 0 && amount % Progress.LoanStep == 0;
@@ -55,5 +55,21 @@ namespace TowerMagnate.Engine
             Milestones.ProgressOf(state).Loan = owed - amount;
             return Structure.Accept(amount);
         }
+
+        /// <summary>Every Monday at 00:00 the bank charges the week's interest on what is owed.</summary>
+        public static readonly ScheduledHook LoanInterestHook = new ScheduledHook(
+            "loan-interest",
+            HookSchedule.EveryWeek(Calendar.Weekdays.Monday, 0, 0),
+            (context, _) =>
+            {
+                var state = context.State;
+                var interest = LoanInterest(LoanOwed(state));
+                if (interest <= 0) return;
+                Money.ChargeMoney(state, "events", interest);
+                context.Events.AddRange(News.EmitNews(state, "news.loanInterest", new NewsTarget
+                {
+                    Params = new NoticeParams { Amount = interest },
+                }));
+            });
     }
 }

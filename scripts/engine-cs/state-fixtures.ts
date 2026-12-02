@@ -10,11 +10,13 @@ import { fileURLToPath } from 'node:url';
 import * as balanceModule from '../../packages/shared/src/balance';
 import * as cadenceModule from '../../packages/shared/src/cadence';
 import * as flightModule from '../../packages/shared/src/flight';
+import * as ledgerModule from '../../packages/shared/src/ledger';
 import * as levelsModule from '../../packages/shared/src/levels';
 import * as messagesModule from '../../packages/shared/src/messages';
 import * as namesModule from '../../packages/shared/src/names';
 import * as peopleModule from '../../packages/shared/src/people';
 import * as peopleSchedulesModule from '../../packages/shared/src/people-schedules';
+import * as progressModule from '../../packages/shared/src/progress';
 import * as stairsSpacingModule from '../../packages/shared/src/stairs-spacing';
 import * as unitsModule from '../../packages/shared/src/units';
 import {
@@ -35,7 +37,7 @@ import { igniteLevel } from '../../packages/engine/src/events/fire';
 import { openRandomBombThreat } from '../../packages/engine/src/events/bomb';
 import { hashState } from '../../packages/engine/src/hash';
 import { serializeState } from '../../packages/engine/src/serialization';
-import { step } from '../../packages/engine/src/step';
+import { namedTowerSystems, step } from '../../packages/engine/src/step';
 import { stepAcceptingStars } from '../../packages/engine/src/testing/accept-stars';
 import { eventShowcaseTower } from '../../packages/engine/src/testing/event-showcase-tower';
 import { hundredFloorTower } from '../../packages/engine/src/testing/hundred-floor-tower';
@@ -337,7 +339,13 @@ const catalog = {
       NEWS_MIN_GAP_MINUTES: 'NewsMinGapMinutes',
       NEWS_RULES: 'Rules',
     }),
+    // MILESTONE_BONUS_PERCENT is MilestoneBonusPercents in C#, where MilestoneBonusPercent is the function.
+    Progress: constantsOf(progressModule, { MILESTONE_BONUS_PERCENT: 'MilestoneBonusPercents' }),
+    // The C# class is LedgerCategories, since the state already has a Ledger class.
+    Ledger: constantsOf(ledgerModule, { LEDGER_CATEGORIES: 'All' }),
   },
+  // The names of the engine's systems in run order, from step.ts.
+  towerSystemNames: namedTowerSystems.map((named) => named.name),
   // The C# port writes these two as literals instead of calling Math.pow.
   doubleBits: {
     HeatNoiseDecayMinute: bitsOf(balanceModule.HEAT_NOISE_DECAY_MINUTE),

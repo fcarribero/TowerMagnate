@@ -30,6 +30,8 @@ namespace TowerMagnate.Engine.Tests
             ["Flight"] = typeof(Flight),
             ["Units"] = typeof(Shared.Units),
             ["NewsRules"] = typeof(NewsRules),
+            ["Progress"] = typeof(Progress),
+            ["Ledger"] = typeof(LedgerCategories),
         };
 
         private static JObject Fixture()

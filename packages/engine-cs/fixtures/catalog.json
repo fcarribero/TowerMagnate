@@ -3134,8 +3134,280 @@
           "oncePerDay": false
         }
       }
+    },
+    "Progress": {
+      "AwardGrowthMinPeople": 100,
+      "AwardGrowthPercent": 10,
+      "AwardIds": [
+        "hotel",
+        "business",
+        "housing",
+        "growth",
+        "profit"
+      ],
+      "AwardPrizeByStars": [
+        0,
+        30000,
+        75000,
+        150000,
+        300000,
+        500000,
+        750000
+      ],
+      "AwardReputation": 3,
+      "AwardReputationNeeded": 70,
+      "ContractsActive": 3,
+      "ContractDays": 7,
+      "ContractKinds": [
+        "units",
+        "goodGrades",
+        "population",
+        "guests"
+      ],
+      "ContractReputation": 4,
+      "ContractRewardByStars": [
+        0,
+        60000,
+        150000,
+        300000,
+        600000,
+        1000000,
+        1500000
+      ],
+      "ContractUnitTypes": [
+        "office",
+        "condo",
+        "fast-food",
+        "single-room",
+        "double-room",
+        "suite",
+        "restaurant",
+        "retail-shop"
+      ],
+      "LoanInterestPercent": 2,
+      "LoanLimitByStars": [
+        0,
+        1000000,
+        2000000,
+        4000000,
+        8000000,
+        12000000,
+        16000000
+      ],
+      "LoanStep": 500000,
+      "MilestoneBonusPercents": [
+        5,
+        10,
+        15,
+        25
+      ],
+      "MilestoneGroups": [
+        "office",
+        "condo",
+        "hotel",
+        "food",
+        "shop"
+      ],
+      "MilestoneGroupTypes": {
+        "office": [
+          "office"
+        ],
+        "condo": [
+          "condo"
+        ],
+        "hotel": [
+          "single-room",
+          "double-room",
+          "suite"
+        ],
+        "food": [
+          "fast-food",
+          "restaurant"
+        ],
+        "shop": [
+          "retail-shop"
+        ]
+      },
+      "MilestoneThresholds": [
+        10,
+        25,
+        50,
+        100
+      ],
+      "ReputationDailyShare": 0.2,
+      "ReputationLevels": [
+        20,
+        40,
+        60,
+        80
+      ],
+      "ReputationMax": 100,
+      "ReputationSegments": [
+        "hotel",
+        "business",
+        "residential"
+      ],
+      "ReputationStart": 50,
+      "RequestsOpen": 2,
+      "RequestDays": 5,
+      "RequestReputation": 5,
+      "RequestRules": [
+        {
+          "wants": "garden",
+          "asker": "resident",
+          "segment": "residential",
+          "minStars": 1,
+          "when": {
+            "type": "condo",
+            "atLeast": 2
+          }
+        },
+        {
+          "wants": "fast-food",
+          "asker": "officeWorker",
+          "segment": "business",
+          "minStars": 1,
+          "when": {
+            "type": "office",
+            "atLeast": 3
+          }
+        },
+        {
+          "wants": "gym",
+          "asker": "resident",
+          "segment": "residential",
+          "minStars": 2,
+          "when": {
+            "type": "condo",
+            "atLeast": 4
+          }
+        },
+        {
+          "wants": "coworking",
+          "asker": "officeWorker",
+          "segment": "business",
+          "minStars": 2,
+          "when": {
+            "type": "office",
+            "atLeast": 6
+          }
+        },
+        {
+          "wants": "daycare",
+          "asker": "resident",
+          "segment": "residential",
+          "minStars": 3,
+          "when": {
+            "type": "condo",
+            "atLeast": 8
+          }
+        },
+        {
+          "wants": "restaurant",
+          "asker": "officeWorker",
+          "segment": "business",
+          "minStars": 3,
+          "when": {
+            "type": "office",
+            "atLeast": 10
+          }
+        },
+        {
+          "wants": "spa",
+          "asker": "hotelGuest",
+          "segment": "hotel",
+          "minStars": 3,
+          "when": {
+            "type": "suite",
+            "atLeast": 3
+          }
+        },
+        {
+          "wants": "medical-center",
+          "asker": "officeWorker",
+          "segment": "business",
+          "minStars": 3,
+          "when": {
+            "type": "office",
+            "atLeast": 10
+          }
+        }
+      ],
+      "StoryDays": 3,
+      "StoryInfluencerVisits": 35,
+      "StoryInspectorFineByStars": [
+        0,
+        25000,
+        50000,
+        100000,
+        200000,
+        300000,
+        400000
+      ],
+      "StoryInspectorGrantByStars": [
+        0,
+        50000,
+        100000,
+        200000,
+        400000,
+        600000,
+        800000
+      ],
+      "StoryInspectorMaxPoorPercent": 20,
+      "StoryKinds": [
+        "critic",
+        "inspector",
+        "influencer"
+      ],
+      "StoryReputationGain": 10,
+      "StoryReputationLoss": 6,
+      "StoryWeeklyChancePercent": 50
+    },
+    "Ledger": {
+      "All": [
+        "rent",
+        "hotel",
+        "condoSales",
+        "venues",
+        "events",
+        "construction",
+        "upkeep",
+        "condoBuybacks",
+        "films",
+        "parking"
+      ]
     }
   },
+  "towerSystemNames": [
+    "scheduler (plans, rolls, payouts)",
+    "leases",
+    "hotels",
+    "condos",
+    "daily grades",
+    "trek",
+    "prospects",
+    "couriers",
+    "office routine",
+    "venue staff",
+    "resident routine",
+    "hotel guests",
+    "housekeeping",
+    "police",
+    "construction",
+    "cleaning",
+    "doctors",
+    "customers",
+    "weddings",
+    "elevators",
+    "heat",
+    "children",
+    "scheduler (star check)",
+    "star promotion",
+    "milestones",
+    "contracts",
+    "requests",
+    "events"
+  ],
   "doubleBits": {
     "HeatNoiseDecayMinute": "3febdb8cdadbe120",
     "CarDirtDecayMinute": "3feff81e08b520a5"

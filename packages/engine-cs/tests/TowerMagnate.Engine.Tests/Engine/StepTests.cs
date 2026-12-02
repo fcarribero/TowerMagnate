@@ -301,13 +301,70 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(0, TestEngine.Step(tower, None, 50).State.Step);
         }
 
-        [Fact(DisplayName = "lists the ported tower systems by name, scheduler first")]
+        [Fact(DisplayName = "lists the tower systems by name, scheduler first")]
         public void NamedTowerSystems()
         {
             Assert.Equal(
-                new[] { "scheduler (plans, rolls, payouts)", "leases", "hotels", "condos", "daily grades", "trek", "prospects", "office routine", "venue staff", "resident routine", "hotel guests", "housekeeping", "construction", "cleaning", "customers", "elevators", "heat", "children", "milestones" },
+                new[]
+                {
+                    "scheduler (plans, rolls, payouts)", "leases", "hotels", "condos", "daily grades", "trek", "prospects",
+                    "couriers", "office routine", "venue staff", "resident routine", "hotel guests", "housekeeping", "police",
+                    "construction", "cleaning", "doctors", "customers", "weddings", "elevators", "heat", "children",
+                    "scheduler (star check)", "star promotion", "milestones", "contracts", "requests", "events",
+                },
                 Step.NamedTowerSystems.Select(named => named.Name));
             Assert.Equal(Step.NamedTowerSystems.Select(named => named.System), Step.TowerSystems);
+        }
+
+        // Supplementary: the names TS namedTowerSystems gives, written to fixtures/catalog.json by
+        // scripts/engine-cs/state-fixtures.ts, so a change to step.ts shows up here.
+        [Fact(DisplayName = "has every system of step.ts namedTowerSystems, in the same order")]
+        public void SystemNamesMatchTypeScript()
+        {
+            var text = System.IO.File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "fixtures", "catalog.json"));
+            var expected = Newtonsoft.Json.Linq.JObject.Parse(text)["towerSystemNames"]!.Select(name => (string)name!).ToList();
+            Assert.Equal(28, expected.Count);
+            Assert.Equal(expected, Step.NamedTowerSystems.Select(named => named.Name));
+        }
+
+        /// <summary>A hook name with its trailing hour, minute or unit type dropped, for the hook families.</summary>
+        private static string FamilyOf(string name)
+        {
+            foreach (var prefix in new[] { "venue-payout-", "prospect-rolls-", "prospect-lease-rolls-", "courier-block-" })
+            {
+                if (name.StartsWith(prefix, StringComparison.Ordinal)) return prefix + "*";
+            }
+            return name;
+        }
+
+        // Supplementary: the order of the hooks in the scheduler list of step.ts, with each family of
+        // generated hooks (one per hour, minute or venue type) as one entry.
+        [Fact(DisplayName = "schedules the hooks in the order of step.ts")]
+        public void HookOrderMatchesTypeScript()
+        {
+            var families = new List<string>();
+            foreach (var hook in Step.TowerHooks)
+            {
+                var family = FamilyOf(hook.Name);
+                if (families.Count == 0 || families[families.Count - 1] != family) families.Add(family);
+            }
+            Assert.Equal(
+                new[]
+                {
+                    "venue-switch", "infestation-check", "ledger-week-roll", "ledger-day-roll", "trip-night-reset",
+                    "weekly-upkeep", "loan-interest", "venue-payout-*", "cinema-film-news", "office-worker-plans",
+                    "venue-staff-plans", "resident-plans", "hotel-guest-plans", "hotel-guest-night", "prospect-rolls-*",
+                    "prospect-lease-rolls-*", "prospect-night-leave", "courier-block-*", "vip-booking",
+                    "hotel-booking-rolls", "hotel-party-give-up", "venue-customers", "customer-night-leave",
+                    "wedding-attempt", "maid-arrival", "police-roster", "stress-causes-fade", "construction-end",
+                    "morning-report", "reputation", "contracts", "awards", "data-centers", "rooftop", "requests",
+                    "story-daily", "story-arrival",
+                },
+                families);
+            Assert.Equal(
+                new[] { "courier-block-630", "courier-block-660" },
+                Step.TowerHooks.Select(hook => hook.Name).Where(name => name.StartsWith("courier-block-", StringComparison.Ordinal)).Take(2));
+            Assert.Equal("courier-block-1140", Step.TowerHooks.Select(hook => hook.Name).Last(name => name.StartsWith("courier-block-", StringComparison.Ordinal)));
         }
     }
 

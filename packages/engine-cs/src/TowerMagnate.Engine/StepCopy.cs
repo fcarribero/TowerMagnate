@@ -99,8 +99,8 @@ namespace TowerMagnate.Engine
         }
 
         /// <summary>
-        /// TS `writableUnits`: the units record is the call's own from now on. The ported callers today
-        /// are the `WritableUnit` calls; events/bomb.ts calls it directly when it deletes a unit (Task 14).
+        /// TS `writableUnits`: the units record is the call's own from now on. The `WritableUnit` calls
+        /// make it, and Bomb.DestroyUnit calls it directly when it deletes a unit (events/bomb.ts).
         /// </summary>
         public static void WritableUnits(TowerState state)
         {
