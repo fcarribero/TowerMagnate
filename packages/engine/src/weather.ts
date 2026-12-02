@@ -1,4 +1,5 @@
 import { dateOfStep, daysInMonth, weekdayOfDay, type Weekday } from './calendar';
+import { detCos } from '@tower-magnate/shared';
 import { STEPS_PER_DAY } from './clock';
 
 /*
@@ -139,13 +140,13 @@ function dayOfYear(dayNumber: number): number {
 function dayMean(dayNumber: number, seed: number): number {
   const phase = (2 * Math.PI * (dayOfYear(dayNumber) - WARMEST_DAY_OF_YEAR)) / 365;
   const offset = (unitHash(seed, dayNumber, 2) - 0.5) * DAY_OFFSET_SPAN_C;
-  return YEAR_MEAN_C + YEAR_SWING_C * Math.cos(phase) + offset;
+  return YEAR_MEAN_C + YEAR_SWING_C * detCos(phase) + offset;
 }
 
 /** Half the gap between the low and the high of a day: wider near the warmest day of the year. */
 function dayHalfRange(dayNumber: number): number {
   const phase = (2 * Math.PI * (dayOfYear(dayNumber) - WARMEST_DAY_OF_YEAR)) / 365;
-  return DAILY_HALF_RANGE_C + DAILY_HALF_RANGE_SWING_C * Math.cos(phase);
+  return DAILY_HALF_RANGE_C + DAILY_HALF_RANGE_SWING_C * detCos(phase);
 }
 
 /** The afternoon high of a day. */
@@ -187,7 +188,7 @@ export function temperatureAt(step: number, seed: number = WEATHER_SALT): number
 
 /** Eases from `from` to `to` along half a cosine, flat at both ends. */
 function blend(from: number, to: number, share: number): number {
-  return from + (to - from) * ((1 - Math.cos(Math.PI * share)) / 2);
+  return from + (to - from) * ((1 - detCos(Math.PI * share)) / 2);
 }
 
 export function weatherAt(step: number, seed: number = WEATHER_SALT): WeatherReading {

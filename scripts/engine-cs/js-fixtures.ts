@@ -1,9 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { detCos, detExp, detLog } from '../../packages/shared/src/det-math';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outPath = resolve(here, '../../packages/engine-cs/fixtures/js-numbers.json');
+
+const detPath = resolve(here, '../../packages/engine-cs/fixtures/det-math.json');
 
 const MASK = (1n << 64n) - 1n;
 
@@ -44,6 +47,10 @@ const inputs: number[] = [
   NaN,
   Infinity,
   -Infinity,
+  1e-6,
+  1.5e-6,
+  999999999999999900000,
+  123456789012345680000,
 ];
 
 const next = splitmix64(0x1234abcdn);
@@ -64,3 +71,33 @@ const entries = inputs.map((n) => ({
 mkdirSync(dirname(outPath), { recursive: true });
 writeFileSync(outPath, `${JSON.stringify(entries, null, 1)}\n`);
 console.log(`wrote ${entries.length} entries to ${outPath}`);
+
+const DET_COUNT = 2000;
+const detNext = splitmix64(0x5eed0002n);
+function unit(): number {
+  return Number(detNext() >> 11n) / 2 ** 53;
+}
+const detFixtures = {
+  cos: Array.from({ length: DET_COUNT }, () => {
+    const x = (unit() * 2 - 1) * 100;
+    return { x: bitsOf(x), y: bitsOf(detCos(x)) };
+  }),
+  log: Array.from({ length: DET_COUNT }, () => {
+    const x = 10 ** (unit() * 24 - 12);
+    return { x: bitsOf(x), y: bitsOf(detLog(x)) };
+  }),
+  exp: Array.from({ length: DET_COUNT }, () => {
+    const x = (unit() * 2 - 1) * 100;
+    return { x: bitsOf(x), y: bitsOf(detExp(x)) };
+  }),
+};
+for (const x of [0, -0, 1, -1, Math.PI, 1e-300, 709, -745]) {
+  detFixtures.cos.push({ x: bitsOf(x), y: bitsOf(detCos(x)) });
+  detFixtures.exp.push({ x: bitsOf(x), y: bitsOf(detExp(x)) });
+}
+for (const x of [1, 2, 0.5, Math.E, 1e-300, 1e300]) {
+  detFixtures.log.push({ x: bitsOf(x), y: bitsOf(detLog(x)) });
+}
+writeFileSync(detPath, `${JSON.stringify(detFixtures)}
+`);
+console.log(`wrote det-math fixtures to ${detPath}`);

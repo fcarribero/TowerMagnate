@@ -1,3 +1,4 @@
+import { detExp } from './det-math';
 import { STRESS_SCORE_MAX, STRESS_SCORE_SCALE_STEPS } from './balance';
 
 /**
@@ -7,5 +8,5 @@ import { STRESS_SCORE_MAX, STRESS_SCORE_SCALE_STEPS } from './balance';
  */
 export function stressScore(steps: number): number {
   if (steps <= 0) return 0;
-  return STRESS_SCORE_MAX * (1 - Math.exp(-steps / STRESS_SCORE_SCALE_STEPS));
+  return STRESS_SCORE_MAX * (1 - detExp(-steps / STRESS_SCORE_SCALE_STEPS));
 }

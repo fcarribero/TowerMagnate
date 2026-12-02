@@ -1,4 +1,5 @@
 import {
+  detLog,
   ENERGY_HOME_RESTORE,
   ENERGY_RESIDENT_EXIT_LOSS,
   ENERGY_UNIT,
@@ -25,7 +26,7 @@ const SEED_RANGE = 2 ** 32;
  */
 export function baseEnergy(nameSeed: number): number {
   const u = ((nameSeed >>> 0) + 0.5) / SEED_RANGE;
-  const level = Math.round(ENERGY_CENTRE + ENERGY_SPREAD * Math.log(u / (1 - u)));
+  const level = Math.round(ENERGY_CENTRE + ENERGY_SPREAD * detLog(u / (1 - u)));
   return Math.min(MAX_ENERGY_LEVEL, Math.max(MIN_ENERGY_LEVEL, level)) * ENERGY_UNIT;
 }
 
