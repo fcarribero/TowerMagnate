@@ -62,18 +62,38 @@ namespace TowerMagnate.Engine
 
         private static readonly double Resident = KindCode("resident");
 
+        /// <summary>What a person of each kind code does at rest: 1 works, 2 rests, 0 neither. Kind codes are small whole numbers.</summary>
+        private static readonly byte[] RestRule = RestRuleTable();
+
+        private static byte[] RestRuleTable()
+        {
+            var table = new byte[Shared.People.PersonKinds.Length];
+            for (var code = 0; code < table.Length; code++)
+            {
+                if (WorkerKinds.Contains(code)) table[code] = 1;
+                else if (RestingKinds.Contains(code)) table[code] = 2;
+            }
+            return table;
+        }
+
+        private static byte RestRuleOf(double kind)
+        {
+            if (kind >= 0 && kind < RestRule.Length && kind == Math.Floor(kind)) return RestRule[(int)kind];
+            return WorkerKinds.Contains(kind) ? (byte)1 : RestingKinds.Contains(kind) ? (byte)2 : (byte)0;
+        }
+
         /// <summary>
         /// One step of a person who is not on a trip, so inside a unit. Workers keep losing energy with
         /// the work; residents and guests get it back quickly, up to their own level.
         /// </summary>
         public static void RestEnergy(PersonPool pool, int slot)
         {
-            var kind = pool.Kind[slot];
-            if (WorkerKinds.Contains(kind))
+            var rule = RestRuleOf(pool.Kind[slot]);
+            if (rule == 1)
             {
                 DrainEnergy(pool, slot, Balance.EnergyWorkerIdleDrain);
             }
-            else if (RestingKinds.Contains(kind))
+            else if (rule == 2)
             {
                 var own = BaseEnergy(pool.NameSeed[slot]);
                 var energy = pool.Energy[slot];
