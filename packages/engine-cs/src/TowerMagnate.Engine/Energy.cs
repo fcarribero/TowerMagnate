@@ -41,7 +41,7 @@ namespace TowerMagnate.Engine
             pool.Energy[slot] = JsMath.Max(MinEnergy, pool.Energy[slot] - amount);
         }
 
-        private static double KindCode(string kind) => Array.IndexOf(People.PersonKinds, kind);
+        private static double KindCode(string kind) => Array.IndexOf(Shared.People.PersonKinds, kind);
 
         private static readonly HashSet<double> WorkerKinds = new HashSet<double>
         {

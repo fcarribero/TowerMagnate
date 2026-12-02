@@ -321,4 +321,27 @@ namespace TowerMagnate.Engine.Shared
         public string Id { get; set; } = "";
         public Command Command { get; set; } = new AcceptStarsCommand();
     }
+
+    /// <summary>
+    /// What became of one queued command (protocol `CommandResult`): accepted with its cost and refund,
+    /// or rejected with an error code. The fields of the other case are left out of the JSON.
+    /// </summary>
+    public sealed class CommandResult
+    {
+        public string Id { get; set; } = "";
+        public bool Ok { get; set; }
+        public double Step { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public double? Cost { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public double? Refund { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string? Error { get; set; }
+
+        public static CommandResult Accepted(string id, double step, double cost, double refund) =>
+            new CommandResult { Id = id, Ok = true, Step = step, Cost = cost, Refund = refund };
+
+        public static CommandResult Rejected(string id, double step, string error) =>
+            new CommandResult { Id = id, Ok = false, Step = step, Error = error };
+    }
 }

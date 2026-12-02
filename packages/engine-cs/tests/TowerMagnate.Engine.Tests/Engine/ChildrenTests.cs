@@ -90,7 +90,7 @@ namespace TowerMagnate.Engine.Tests
         [Fact(DisplayName = "stores the child kind after every older kind")]
         public void ChildKindOrder()
         {
-            var kinds = People.PersonKinds;
+            var kinds = Shared.People.PersonKinds;
             Assert.True(Array.IndexOf(kinds, "child") > Array.IndexOf(kinds, "builder"));
             Assert.Equal(Array.IndexOf(kinds, "courier") + 1, Array.IndexOf(kinds, "child"));
         }
@@ -128,7 +128,7 @@ namespace TowerMagnate.Engine.Tests
             for (var i = 0; i < people.Length; i++)
             {
                 pool.Id.Add(i + 1);
-                pool.Kind.Add(Array.IndexOf(People.PersonKinds, people[i].Kind));
+                pool.Kind.Add(Array.IndexOf(Shared.People.PersonKinds, people[i].Kind));
                 pool.HomeUnit.Add(people[i].Home);
             }
             return pool;

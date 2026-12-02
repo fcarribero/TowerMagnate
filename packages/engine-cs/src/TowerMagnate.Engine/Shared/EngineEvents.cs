@@ -31,10 +31,20 @@ namespace TowerMagnate.Engine.Shared
         public double Step { get; set; }
     }
 
-    public sealed class UnitRenamedEvent : EngineEvent
+    /// <summary>
+    /// An event type a command handler may report (TS `CommandEvent`): the step pipeline stamps it
+    /// with the step and the command's id.
+    /// </summary>
+    public interface ICommandEvent
+    {
+        string? CommandId { get; set; }
+    }
+
+    public sealed class UnitRenamedEvent : EngineEvent, ICommandEvent
     {
         public UnitRenamedEvent() : base("unitRenamed") { }
         public string CommandId { get; set; } = "";
+        string? ICommandEvent.CommandId { get => CommandId; set => CommandId = value ?? ""; }
         public string UnitId { get; set; } = "";
         public string? Name { get; set; }
     }
@@ -94,7 +104,7 @@ namespace TowerMagnate.Engine.Shared
     }
 
     /// <summary>Money that moved because of one unit: positive is income, negative is spent or lost.</summary>
-    public sealed class UnitMoneyEvent : EngineEvent
+    public sealed class UnitMoneyEvent : EngineEvent, ICommandEvent
     {
         public UnitMoneyEvent() : base("unitMoney") { }
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
@@ -149,7 +159,7 @@ namespace TowerMagnate.Engine.Shared
         public List<string> Options { get; set; } = new List<string>();
     }
 
-    public sealed class DecisionClosedEvent : EngineEvent
+    public sealed class DecisionClosedEvent : EngineEvent, ICommandEvent
     {
         public DecisionClosedEvent() : base("decisionClosed") { }
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
@@ -158,16 +168,17 @@ namespace TowerMagnate.Engine.Shared
         public string Choice { get; set; } = "";
     }
 
-    public sealed class TreasureFoundEvent : EngineEvent
+    public sealed class TreasureFoundEvent : EngineEvent, ICommandEvent
     {
         public TreasureFoundEvent() : base("treasureFound") { }
         public string CommandId { get; set; } = "";
+        string? ICommandEvent.CommandId { get => CommandId; set => CommandId = value ?? ""; }
         public double Level { get; set; }
         public double Amount { get; set; }
     }
 
     /// <summary>A news line: its text key, the unit it is about and its placeholder values.</summary>
-    public sealed class NewsEvent : EngineEvent
+    public sealed class NewsEvent : EngineEvent, ICommandEvent
     {
         public NewsEvent() : base("news") { }
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]

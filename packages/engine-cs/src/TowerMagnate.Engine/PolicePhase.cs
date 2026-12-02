@@ -40,7 +40,7 @@ namespace TowerMagnate.Engine
             "summoned",
         };
 
-        public static readonly double PoliceKind = Array.IndexOf(People.PersonKinds, "police");
+        public static readonly double PoliceKind = Array.IndexOf(Shared.People.PersonKinds, "police");
 
         private const double PhaseRange = 16;
 

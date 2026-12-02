@@ -9,7 +9,7 @@ namespace TowerMagnate.Engine.Tests
         [Fact(DisplayName = "is stored after every older kind, so stored codes stay valid")]
         public void ChildKindIsStoredLast()
         {
-            var kinds = People.PersonKinds;
+            var kinds = Shared.People.PersonKinds;
             // The cleaner and then the doctor came after the child; kinds are only ever added at the end.
             Assert.Equal(kinds.Length - 3, Array.IndexOf(kinds, "child"));
             Assert.Equal(kinds.Length - 2, Array.IndexOf(kinds, "cleaner"));
@@ -26,7 +26,7 @@ namespace TowerMagnate.Engine.Tests
         [Fact(DisplayName = "keeps police in the stored slot of the old guard kind")]
         public void PoliceKeepsGuardSlot()
         {
-            Assert.Equal(7, Array.IndexOf(People.PersonKinds, "police"));
+            Assert.Equal(7, Array.IndexOf(Shared.People.PersonKinds, "police"));
         }
 
         [Fact(DisplayName = "has household constants that give 1 to 3 people")]

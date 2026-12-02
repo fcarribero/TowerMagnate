@@ -50,9 +50,9 @@ namespace TowerMagnate.Engine
     public static class Children
     {
         /// <summary>Stored code of the child kind.</summary>
-        public static readonly double ChildKind = Array.IndexOf(People.PersonKinds, "child");
-        private static readonly double ResidentKind = Array.IndexOf(People.PersonKinds, "resident");
-        private static readonly double ProspectKind = Array.IndexOf(People.PersonKinds, "prospect");
+        public static readonly double ChildKind = Array.IndexOf(Shared.People.PersonKinds, "child");
+        private static readonly double ResidentKind = Array.IndexOf(Shared.People.PersonKinds, "resident");
+        private static readonly double ProspectKind = Array.IndexOf(Shared.People.PersonKinds, "prospect");
 
         private static uint Mix(double value)
         {

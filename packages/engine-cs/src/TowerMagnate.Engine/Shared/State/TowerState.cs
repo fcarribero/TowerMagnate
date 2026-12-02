@@ -142,5 +142,46 @@ namespace TowerMagnate.Engine.Shared
 
         /// <summary>A deep copy, made through the save format.</summary>
         public TowerState Clone() => Serialization.CloneState(this);
+
+        /// <summary>
+        /// Takes over every field of `other`, sharing its objects. The step uses it to keep the
+        /// state it was given when a command's draft is accepted.
+        /// </summary>
+        public void CopyFrom(TowerState other)
+        {
+            SchemaVersion = other.SchemaVersion;
+            Step = other.Step;
+            Rng = other.Rng;
+            NextId = other.NextId;
+            Money = other.Money;
+            Stars = other.Stars;
+            Units = other.Units;
+            Sites = other.Sites;
+            Transports = other.Transports;
+            Shafts = other.Shafts;
+            Grid = other.Grid;
+            People = other.People;
+            TripLedger = other.TripLedger;
+            Heat = other.Heat;
+            Lobbies = other.Lobbies;
+            UnitLedger = other.UnitLedger;
+            Ledger = other.Ledger;
+            ActiveEvents = other.ActiveEvents;
+            ClosedDecisions = other.ClosedDecisions;
+            Notices = other.Notices;
+            NewsSent = other.NewsSent;
+            TreasureLevels = other.TreasureLevels;
+            StarsPending = other.StarsPending;
+            VipApproved = other.VipApproved;
+            VipVisit = other.VipVisit;
+            VipDryDays = other.VipDryDays;
+            LastMedicalFailureStep = other.LastMedicalFailureStep;
+            LastParkingFailureStep = other.LastParkingFailureStep;
+            MedicalDay = other.MedicalDay;
+            Parking = other.Parking;
+            Wedding = other.Wedding;
+            LastWeddingDay = other.LastWeddingDay;
+            Progress = other.Progress;
+        }
     }
 }

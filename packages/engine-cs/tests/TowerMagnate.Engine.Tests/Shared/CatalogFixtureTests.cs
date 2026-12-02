@@ -21,7 +21,7 @@ namespace TowerMagnate.Engine.Tests
         private static readonly Dictionary<string, Type> Modules = new Dictionary<string, Type>
         {
             ["Balance"] = typeof(Balance),
-            ["People"] = typeof(People),
+            ["People"] = typeof(Shared.People),
             ["PeopleSchedules"] = typeof(PeopleSchedules),
             ["Levels"] = typeof(Levels),
             ["Names"] = typeof(Names),

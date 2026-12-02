@@ -20,9 +20,10 @@ namespace TowerMagnate.Engine.Tests
             Assert.True(counts[10] > 0);
         }
 
-        [Fact(DisplayName = "keeps createPersonPool empty of energy", Skip = "needs Task 8: people.createPersonPool")]
+        [Fact(DisplayName = "keeps createPersonPool empty of energy")]
         public void KeepsPoolEmptyOfEnergy()
         {
+            Assert.Empty(People.CreatePersonPool().Energy);
         }
 
         // The TS tests build a tower and call addPerson (Task 8 and 15). Here the one slot the energy
@@ -32,7 +33,7 @@ namespace TowerMagnate.Engine.Tests
             var pool = new PersonPool();
             const double nameSeed = 123456789;
             pool.Id.Add(1);
-            pool.Kind.Add(Array.IndexOf(People.PersonKinds, kind));
+            pool.Kind.Add(Array.IndexOf(Shared.People.PersonKinds, kind));
             pool.NameSeed.Add(nameSeed);
             pool.Energy.Add(Energy.StartingEnergy(kind, nameSeed));
             return (pool, 0);

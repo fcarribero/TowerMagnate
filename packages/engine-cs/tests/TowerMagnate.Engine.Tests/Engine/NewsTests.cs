@@ -9,8 +9,12 @@ namespace TowerMagnate.Engine.Tests
     {
         private const double Gap = 360;
 
-        // The TS test uses { ...createTower(7), step } (Task 7); only newsSent and step matter here.
-        private static TowerState TowerAt(double step) => new TowerState { Step = step };
+        private static TowerState TowerAt(double step)
+        {
+            var tower = State.CreateTower(7);
+            tower.Step = step;
+            return tower;
+        }
 
         private static Dictionary<string, double> Sent(TowerState state) =>
             state.NewsSent.Entries.ToDictionary(entry => entry.Key, entry => entry.Value);
@@ -103,14 +107,66 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(100 + Clock.StepsPerDay, sent["news.santa|tower"]);
         }
 
-        [Fact(DisplayName = "sends one balance notice for two drains 10 steps apart and another 360 steps later", Skip = "needs Task 7: createEngine, createTower and money.chargeMoney")]
-        public void OneBalanceNotice() { }
+        private const double Charge = 30_000;
 
-        [Fact(DisplayName = "rate-limits the same after a save and restore", Skip = "needs Task 7: createEngine, createTower and money.chargeMoney")]
-        public void RateLimitsAfterRestore() { }
+        /// <summary>Charges $30,000 every 10 steps and reports when the balance goes below $0, then refills it.</summary>
+        private static readonly Engine DrainingEngine = Step.CreateEngine(new EngineRules(
+            new Dictionary<string, CommandHandler>(),
+            new SimulationSystem[]
+            {
+                context =>
+                {
+                    var state = context.State;
+                    if (state.Step % 10 != 0) return;
+                    var before = state.Money;
+                    Money.ChargeMoney(state, "events", Charge);
+                    if (before >= 0 && state.Money < 0) context.Events.AddRange(News.EmitNews(state, "news.balanceNegative"));
+                    if (state.Money < 0) state.Money = 0;
+                },
+            }));
 
-        [Fact(DisplayName = "gives the same state hash after 1,000 steps from a restored snapshot", Skip = "needs Task 7: createEngine, createTower and money.chargeMoney")]
-        public void SameHashAfterRestore() { }
+        private static TowerState DrainingTower()
+        {
+            var tower = State.CreateTower(11);
+            tower.Money = Charge - 1;
+            return tower;
+        }
+
+        private static int BalanceNews(TowerState state) => state.Notices.Count(notice => notice.Key == "news.balanceNegative");
+
+        private static readonly QueuedCommand[] NoCommands = new QueuedCommand[0];
+
+        [Fact(DisplayName = "sends one balance notice for two drains 10 steps apart and another 360 steps later")]
+        public void OneBalanceNotice()
+        {
+            var first = DrainingEngine.Step(DrainingTower(), NoCommands, 20);
+            Assert.Equal(1, BalanceNews(first.State));
+            var later = DrainingEngine.Step(first.State, NoCommands, (int)Gap);
+            Assert.Equal(2, BalanceNews(later.State));
+        }
+
+        [Fact(DisplayName = "rate-limits the same after a save and restore")]
+        public void RateLimitsAfterRestore()
+        {
+            var first = DrainingEngine.Step(DrainingTower(), NoCommands, 15);
+            var restored = Serialization.DeserializeState(Serialization.SerializeState(first.State));
+            var live = DrainingEngine.Step(first.State, NoCommands, 5 + (int)Gap);
+            var reloaded = DrainingEngine.Step(restored, NoCommands, 5 + (int)Gap);
+            Assert.Equal(2, BalanceNews(reloaded.State));
+            Assert.Equal(Hash.HashState(live.State), Hash.HashState(reloaded.State));
+        }
+
+        [Fact(DisplayName = "gives the same state hash after 1,000 steps from a restored snapshot")]
+        public void SameHashAfterRestore()
+        {
+            var start = DrainingEngine.Step(DrainingTower(), NoCommands, 25);
+            var restored = Serialization.DeserializeState(Serialization.SerializeState(start.State));
+            // The step changes start.State in place, so the news memory is compared before it runs.
+            Assert.Equal(Sent(start.State), Sent(restored));
+            var live = DrainingEngine.Step(start.State, NoCommands, 1_000);
+            var reloaded = DrainingEngine.Step(restored, NoCommands, 1_000);
+            Assert.Equal(Hash.HashState(live.State), Hash.HashState(reloaded.State));
+        }
 
         // Supplementary: balanceNegativeNews has no TS test of its own.
         [Fact(DisplayName = "reports a negative balance only when a change took it below zero")]
