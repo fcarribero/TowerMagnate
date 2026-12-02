@@ -1,3 +1,4 @@
+using System.Linq;
 using TowerMagnate.Engine.Shared;
 using Xunit;
 
@@ -5,7 +6,7 @@ namespace TowerMagnate.Engine.Tests
 {
     public class SecurityUpgradesTests
     {
-        private const string NeedsEngine = "needs Task 7 and 15: step, buildTower, police, people, fire guards and unit-evaluation";
+        private const string NeedsEngine = "needs Task 9 to 15: police, fire guards, cameras and the shaft builder (Task 15)";
 
         [Fact(DisplayName = "each office brings its own 21 officers, so two offices put twice as many on duty", Skip = NeedsEngine)]
         public void EachOfficeBringsOfficers() { }
@@ -19,8 +20,32 @@ namespace TowerMagnate.Engine.Tests
         [Fact(DisplayName = "a fire system works on every fire front a minute, on top of the guards", Skip = NeedsEngine)]
         public void FireSystem() { }
 
-        [Fact(DisplayName = "access control takes stress off condos and suites only, never below 0", Skip = NeedsEngine)]
-        public void AccessControl() { }
+        [Fact(DisplayName = "access control takes stress off condos and suites only, never below 0")]
+        public void AccessControl()
+        {
+            var plan = TowerBuilder.PlainTowerPlan(4, 0, 199);
+            plan.Units.Add(new PlannedUnit { Type = "security", Level = 2, X = 100 });
+            plan.Units.Add(new PlannedUnit { Type = "fast-food", Level = 3, X = 40 });
+            plan.Units.Add(new PlannedUnit { Type = "retail-shop", Level = 3, X = 70 });
+            plan.Units.Add(new PlannedUnit { Type = "condo", Level = 4, X = 20 });
+            plan.Flights.Add(new PlannedFlight { Type = "stairs", X = 10, Level = 1 });
+            plan.Flights.Add(new PlannedFlight { Type = "stairs", X = 20, Level = 2 });
+            plan.Flights.Add(new PlannedFlight { Type = "stairs", X = 30, Level = 3 });
+            var built = TowerBuilder.BuildTower(plan);
+            var state = built.State;
+            People.AddPeopleForUnit(state, built.UnitIds[0]);
+            state.Money = 1_000_000_000;
+            var condo = state.Units.Values.First(unit => unit.Type == "condo");
+            var fastFood = state.Units.Values.First(unit => unit.Type == "fast-food");
+
+            Assert.Equal(100, UnitEvaluation.GuardedBase(state, condo, 100));
+            var upgrades = new JsRecord<double>();
+            upgrades.Set("accessControl", 2);
+            state.Units[built.UnitIds[0]].Upgrades = upgrades;
+            Assert.Equal(100 - 2 * Balance.SecurityAccessControlScore, UnitEvaluation.GuardedBase(state, condo, 100));
+            Assert.Equal(0, UnitEvaluation.GuardedBase(state, condo, 10));
+            Assert.Equal(100, UnitEvaluation.GuardedBase(state, fastFood, 100));
+        }
 
         // Supplementary: bestSecurityUpgrade reads only the units of the state.
         [Fact(DisplayName = "gives the best level of an upgrade among the security offices, 0 with none")]

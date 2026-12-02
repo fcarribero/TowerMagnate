@@ -56,13 +56,32 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(1, State.CreateTower(1).People.NextId);
         }
 
-        [Fact(DisplayName = "copies the tower, people included, without sharing anything", Skip = "needs Task 8: people.addPerson")]
-        public void CloneSharesNothing() { }
+        [Fact(DisplayName = "copies the tower, people included, without sharing anything")]
+        public void CloneSharesNothing()
+        {
+            var tower = State.CreateTower(4);
+            People.AddPerson(tower, new NewPerson { Kind = "maid", HomeUnit = 3, Level = 5, Column = 20 });
+            tower.People.Followed.Add(1);
+            var copy = State.CloneState(tower);
+            TestJson.AssertEqual(tower, copy);
 
-        [Fact(DisplayName = "stays plain JSON-safe data with people in it", Skip = "needs Task 8: people.addPerson")]
-        public void CloneWithPeopleIsJsonSafe() { }
+            copy.People.Stress[0] = 9;
+            copy.People.Followed.Clear();
+            copy.Grid.MainLobbyHeight = 2;
+            Assert.Equal(0, tower.People.Stress[0]);
+            Assert.Equal(new[] { 1.0 }, tower.People.Followed);
+            Assert.Null(tower.Grid.MainLobbyHeight);
+        }
 
-        // Supplementary: the same check as the skipped clone test, on the parts that need no person.
+        [Fact(DisplayName = "stays plain JSON-safe data with people in it")]
+        public void CloneWithPeopleIsJsonSafe()
+        {
+            var tower = State.CreateTower(4);
+            People.AddPerson(tower, new NewPerson { Kind = "guard", HomeUnit = 1, Level = -2, Column = 3 });
+            TestJson.AssertEqual(tower, Serialization.DeserializeState(Serialization.SerializeState(State.CloneState(tower))));
+        }
+
+        // Supplementary: the same check as the clone test above, on the parts that need no person.
         [Fact(DisplayName = "copies the tower without sharing the grid or the followed list")]
         public void CloneSharesNoGrid()
         {

@@ -95,7 +95,7 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(Array.IndexOf(kinds, "courier") + 1, Array.IndexOf(kinds, "child"));
         }
 
-        private const string NeedsEngine = "needs Task 7 and 15: createEngine/step, buildTower and the trek, elevator and people systems";
+        private const string NeedsEngine = "needs Task 9, 10 and 13: the trek, elevator and lease systems, prospect demand and the shaft builder (Task 15)";
 
         [Fact(DisplayName = "queue right behind the guardian, board the same car and get off at the same floor", Skip = NeedsEngine)]
         public void QueueBehindGuardian() { }
@@ -115,8 +115,19 @@ namespace TowerMagnate.Engine.Tests
         [Fact(DisplayName = "sleeps and goes out with the guardian", Skip = NeedsEngine)]
         public void SleepsWithGuardian() { }
 
-        [Fact(DisplayName = "creates a lived-in condo with the rolled people, adults first", Skip = NeedsEngine)]
-        public void CreatesCondo() { }
+        [Fact(DisplayName = "creates a lived-in condo with the rolled people, adults first")]
+        public void CreatesCondo()
+        {
+            var plan = TowerBuilder.PlainTowerPlan(3, 0, 99);
+            plan.Units.Add(new PlannedUnit { Type = "condo", X = 20, Level = 2 });
+            var built = TowerBuilder.BuildTower(plan);
+            var created = People.AddCondoHousehold(built.State, built.UnitIds[0]);
+            var counts = People.CountPeopleByKind(built.State.People);
+            double CountOf(string kind) => counts.TryGetValue(kind, out var count) ? count : 0;
+            Assert.Equal(CountOf("resident") + CountOf("child"), created.Count);
+            Assert.True(CountOf("resident") >= 1);
+            Assert.True(created.Count <= 3);
+        }
 
         [Fact(DisplayName = "walks a household with a child in together and keeps the child with its guardian", Skip = NeedsEngine)]
         public void WalksHouseholdIn() { }

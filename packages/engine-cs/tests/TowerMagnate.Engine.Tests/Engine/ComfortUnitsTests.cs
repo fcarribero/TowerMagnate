@@ -12,26 +12,11 @@ namespace TowerMagnate.Engine.Tests
         private static void CloseTo(double expected, double actual) =>
             Assert.True(Math.Abs(expected - actual) < 0.005, "expected " + expected + " got " + actual);
 
-        // Stand-ins for heat.ts (emptyHeat, addWithFade with no fade, valueAt), which is Task 8.
-        private static void AddRow(JsRecord<List<double>> rows, double level, double from, double to, double amount)
-        {
-            var key = JsNumber.ToJsString(level);
-            if (!rows.TryGetValue(key, out var row))
-            {
-                row = Enumerable.Repeat(0.0, (int)(Levels.LastColumn + 1)).ToList();
-                rows.Set(key, row);
-            }
-            for (var column = (int)from; column <= to; column++) row[column] += amount;
-        }
-
-        private static double ValueAt(JsRecord<List<double>> rows, double level, double column) =>
-            rows.TryGetValue(JsNumber.ToJsString(level), out var row) && column < row.Count ? row[(int)column] : 0;
-
         private static TowerState TowerWith(params (string Id, string Type, double Level, double X)[] units)
         {
-            var heat = new HeatMaps();
-            AddRow(heat.Noise, 3, 0, 200, 10);
-            AddRow(heat.Dirt, 3, 0, 200, 2);
+            var heat = Heat.EmptyHeat();
+            Heat.AddWithFade(heat.Noise, 3, 0, 200, 10, 0);
+            Heat.AddWithFade(heat.Dirt, 3, 0, 200, 2, 0);
             var state = new TowerState { Step = 6, NextId = 100, Heat = heat };
             foreach (var unit in units) state.Units.Set(unit.Id, Units.NewUnit(unit.Id, unit.Type, unit.X, unit.Level));
             return state;
@@ -41,7 +26,10 @@ namespace TowerMagnate.Engine.Tests
         public void HalvesStress()
         {
             var tower = TowerWith(("u1", "garden", 3, 50));
-            // The TS test also reads cellStressPerMinute (Task 8: lobbies); only the calm factor is checked here.
+            var plain = TowerWith();
+            var full = Lobbies.CellStressPerMinute(plain, 3, 55);
+            Assert.True(full > 0);
+            CloseTo(full * 0.5, Lobbies.CellStressPerMinute(tower, 3, 55));
             Assert.Equal(0.5, ComfortUnits.CalmAt(tower, 3, 55));
             // garden is 12 wide: columns 50 to 61; its calm reaches 8 more columns on each side
             var cells = Balance.ComfortAura["garden"].Cells;
@@ -52,6 +40,7 @@ namespace TowerMagnate.Engine.Tests
             // other levels do not feel it
             Assert.Equal(1, ComfortUnits.CalmAt(tower, 4, 55));
             Assert.Equal(1, ComfortUnits.CalmAt(tower, 3, 150));
+            Assert.Equal(full, Lobbies.CellStressPerMinute(tower, 3, 150));
         }
 
         [Fact(DisplayName = "take the lower factor where two of them overlap")]
@@ -67,12 +56,12 @@ namespace TowerMagnate.Engine.Tests
             var tower = TowerWith(("u1", "library", 3, 50));
             var noise = tower.Heat!.Noise;
             ComfortUnits.AbsorbNoise(tower, noise);
-            CloseTo(10 * Balance.LibraryNoiseKeep, ValueAt(noise, 3, 55));
-            Assert.True(ValueAt(noise, 3, 66) > 10 * Balance.LibraryNoiseKeep);
-            Assert.True(ValueAt(noise, 3, 66) < 10);
-            Assert.Equal(10, ValueAt(noise, 3, 150));
+            CloseTo(10 * Balance.LibraryNoiseKeep, Heat.ValueAt(noise, 3, 55));
+            Assert.True(Heat.ValueAt(noise, 3, 66) > 10 * Balance.LibraryNoiseKeep);
+            Assert.True(Heat.ValueAt(noise, 3, 66) < 10);
+            Assert.Equal(10, Heat.ValueAt(noise, 3, 150));
             // dirt is not touched
-            Assert.Equal(2, ValueAt(tower.Heat!.Dirt, 3, 55));
+            Assert.Equal(2, Heat.ValueAt(tower.Heat!.Dirt, 3, 55));
         }
 
         [Fact(DisplayName = "does nothing in a tower with none of them")]
@@ -84,7 +73,7 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(0, cells.NoiseKeep.Count);
             var noise = tower.Heat!.Noise;
             ComfortUnits.AbsorbNoise(tower, noise);
-            Assert.Equal(10, ValueAt(noise, 3, 55));
+            Assert.Equal(10, Heat.ValueAt(noise, 3, 55));
         }
     }
 }

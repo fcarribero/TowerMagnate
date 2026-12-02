@@ -155,11 +155,34 @@ namespace TowerMagnate.Engine.Tests
             Assert.True(ElevatorQueues.JoinQueue(shaft, 1, "up", Person(41), 20, 0));
         }
 
-        [Fact(DisplayName = "keeps queue order when the people of a demolished home are removed", Skip = "needs Task 8: people.addPerson and removePeopleOfUnit")]
-        public void KeepsOrderOnDemolish() { }
+        private static List<string> PlacePeople(TowerState state, params double[] homeUnits) =>
+            homeUnits
+                .Select(homeUnit => People.PersonEntityId(People.AddPerson(state, new NewPerson { Kind = "officeWorker", HomeUnit = homeUnit, Level = 1, Column = 10 })))
+                .ToList();
 
-        [Fact(DisplayName = "removes a single person from the queue", Skip = "needs Task 8: people.addPerson and removePerson")]
-        public void RemovesSinglePerson() { }
+        [Fact(DisplayName = "keeps queue order when the people of a demolished home are removed")]
+        public void KeepsOrderOnDemolish()
+        {
+            var (shaft, state) = ShaftTower("standard");
+            var ids = PlacePeople(state, 1, 1, 2, 2);
+            foreach (var id in ids) ElevatorQueues.JoinQueue(shaft, 1, "up", id, 20, 0);
+
+            People.RemovePeopleOfUnit(state, "u1");
+
+            Assert.Equal(new[] { ids[2], ids[3] }, ElevatorQueues.BoardFromQueue(shaft, 0, 1, "up", 0));
+        }
+
+        [Fact(DisplayName = "removes a single person from the queue")]
+        public void RemovesSinglePerson()
+        {
+            var (shaft, state) = ShaftTower("standard");
+            var ids = PlacePeople(state, 0, 0, 0);
+            foreach (var id in ids) ElevatorQueues.JoinQueue(shaft, 1, "down", id, 20, 0);
+
+            People.RemovePerson(state, 2);
+
+            Assert.Equal(2, ElevatorQueues.QueueLength(shaft, 1, "down"));
+        }
 
         // Supplementary: the riders and trips of a car follow the people who leave (leaveQueues).
         [Fact(DisplayName = "takes leaving people out of the cars as well, riders and trips together")]
