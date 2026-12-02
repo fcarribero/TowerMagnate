@@ -194,6 +194,21 @@ describe('closing time', () => {
     expect(days).toEqual([1, 2, 3, 4]);
   });
 
+  it('posts the garbage notice the same way whether the day is one step call or many', () => {
+    const { state } = venueTower('restaurant');
+    const start = structuredClone(state);
+    start.step = DAY * STEPS_PER_DAY - 1;
+    const noticeSteps = (end: TowerState) =>
+      end.notices
+        .filter((notice) => notice.key === 'news.garbageNoCleaning')
+        .map((notice) => notice.step);
+    const whole = step(structuredClone(start), [], 1 + STEPS_PER_DAY).state;
+    const byMinute = runDay(start, 24, () => undefined);
+    expect(byMinute.step).toBe(whole.step);
+    expect(noticeSteps(whole)).toHaveLength(1);
+    expect(noticeSteps(whole)).toEqual(noticeSteps(byMinute));
+  });
+
   it('posts no garbage notice when the tower has a cleaning room', () => {
     const { state, unitIds } = buildTower({
       ...plainTowerPlan(3, 0, 80),

@@ -51,7 +51,6 @@ namespace TowerMagnate.Engine
         /// <summary>Hotel spec 7.3: the room stays infested until demolished; a stay in it ends at once.</summary>
         private static void Infest(StepContext context, Unit room)
         {
-            StepCopy.WritableUnit(context.State, room);
             var hotel = room.Hotel!;
             if (hotel.State == "occupied")
             {
@@ -85,7 +84,6 @@ namespace TowerMagnate.Engine
 
         private static bool CountDirtyChecks(StepContext context, Unit room)
         {
-            StepCopy.WritableUnit(context.State, room);
             room.Hotel!.DirtyChecks += 1;
             if (room.Hotel.DirtyChecks < PeopleSchedules.InfestationDirtyChecks) return false;
             Infest(context, room);

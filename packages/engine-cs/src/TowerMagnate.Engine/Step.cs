@@ -197,7 +197,6 @@ namespace TowerMagnate.Engine
             var kept = graph != null ? null : GraphKeptFor(state);
             var known = graph ?? kept?.Graph;
             var context = new StepContext(state);
-            StepCopy.Begin(state);
             // TS starts every step call on fresh copies of the state and its people, so the police memos start empty.
             Police.ForgetCaches(state);
             try
@@ -224,13 +223,10 @@ namespace TowerMagnate.Engine
                 var inputs = GraphInputsAfter(context.State, inputsBefore);
                 _graphsByState.AddOrUpdate(context.State, new KeptGraph(currentGraph, inputs));
                 Notices.RecordNotices(context.State, context.Events);
-                StepCopy.End(context.State);
                 return new StepResult(context.State, results, context.Events, currentGraph);
             }
             finally
             {
-                // A step call that throws leaves no sharing behind for the next call on this state.
-                StepCopy.Abandon(state);
                 Trek.EndOfCall(context);
             }
         }
@@ -279,8 +275,6 @@ namespace TowerMagnate.Engine
             outcome.Events.AddRange(Treasure.RollBasementTreasure(draft.State, before.Grid));
             outcome.Events.AddRange(News.BalanceNegativeNews(draft.State, before.Money));
             before.CopyFrom(draft.State);
-            // TS goes on with the draft, a full copy that shares no units with the input state.
-            StepCopy.Unshare(before);
             Police.ForgetCaches(before);
             foreach (var engineEvent in outcome.Events)
             {

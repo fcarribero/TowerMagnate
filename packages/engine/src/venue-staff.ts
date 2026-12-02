@@ -376,15 +376,15 @@ function startClosing(worker: Worker): void {
     return;
   }
   const today = Math.floor(state.step / STEPS_PER_DAY);
-  let current: Unit = unit;
+  // The first worker to close today makes the pile; only that close posts the notice.
   if (unit.venue && unit.venue.garbageDay !== today) {
-    current = writableUnit(state, unit);
+    const current = writableUnit(state, unit);
     const venue = current.venue as VenueDay;
     venue.garbage = VENUE_STAFF[unit.type].bags;
     venue.garbageDay = today;
-  }
-  if (current !== unit && garbageOf(current) > 0 && !hasCleaningRoom(state)) {
-    worker.context.events.push(...emitNews(state, 'news.garbageNoCleaning'));
+    if (garbageOf(current) > 0 && !hasCleaningRoom(state)) {
+      worker.context.events.push(...emitNews(state, 'news.garbageNoCleaning'));
+    }
   }
   if (walkToExit(worker, 'leaving')) return;
   worker.routine.phase = 'working';

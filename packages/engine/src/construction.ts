@@ -87,7 +87,8 @@ export function completeSite(state: TowerState, id: UnitId): void {
   });
   startAtAppraisal(state, built);
   if (site.price !== undefined) built.price = site.price;
-  state.units[id] = built;
+  // A new units record, so the memos kept by units record see the new unit at once.
+  state.units = { ...state.units, [id]: built };
   if (site.type === 'security') addPeopleForUnit(state, id);
   addCrew(state, id);
 }

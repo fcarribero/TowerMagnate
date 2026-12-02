@@ -17,6 +17,7 @@ namespace TowerMagnate.Engine
             "resizeShaft",
             "demolish",
             "configureShaft",
+            "setShaftEnabled",
         };
 
         public static bool IsLayoutCommand(string commandType) => Array.IndexOf(LayoutCommands, commandType) >= 0;

@@ -123,6 +123,27 @@ namespace TowerMagnate.Engine.Tests
             Assert.NotSame(firstGraph, Step.Run(first.State, Array.Empty<QueuedCommand>(), 1).Graph);
         }
 
+        [Fact(DisplayName = "rebuilds the graph when a shaft is switched off or back on")]
+        public void RebuildsOnShaftSwitch()
+        {
+            var first = BuiltShaftStep();
+            Assert.NotNull(first.Graph.NodeAtCell(1, 42));
+            var shaftId = first.State.Shafts.Keys.First();
+            QueuedCommand SwitchTo(bool enabled) => new QueuedCommand
+            {
+                Id = "enabled-" + (enabled ? "true" : "false"),
+                Command = new SetShaftEnabledCommand { ShaftId = shaftId, Enabled = enabled },
+            };
+            var firstGraph = first.Graph;
+            var off = Step.Run(first.State, new[] { SwitchTo(false) }, 1);
+            Assert.NotSame(firstGraph, off.Graph);
+            Assert.Null(off.Graph.NodeAtCell(1, 42));
+            var offGraph = off.Graph;
+            var on = Step.Run(off.State, new[] { SwitchTo(true) }, 1);
+            Assert.NotSame(offGraph, on.Graph);
+            Assert.NotNull(on.Graph.NodeAtCell(1, 42));
+        }
+
         [Fact(DisplayName = "keeps the graph when the command is rejected")]
         public void KeepsGraphWhenRejected()
         {

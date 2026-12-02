@@ -102,7 +102,6 @@ namespace TowerMagnate.Engine
                 context.Events.AddRange(News.EmitNews(state, "news.vipNoSuite", new NewsTarget { EventId = visit.Id }));
                 return;
             }
-            StepCopy.WritableUnit(state, free);
             var suite = free;
             if (suite.Hotel == null) return;
             visit.UnitId = suite.Id;

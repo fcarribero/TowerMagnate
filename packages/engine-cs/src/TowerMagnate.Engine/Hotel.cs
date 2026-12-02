@@ -117,7 +117,6 @@ namespace TowerMagnate.Engine
             var step = context.State.Step;
             if (!IsCheckInTime(step)) return CheckInResult.Refused("outsideCheckInHours");
             if (room.Hotel!.State != "clean") return CheckInResult.Refused("roomNotClean");
-            StepCopy.WritableUnit(context.State, room);
             var hotel = room.Hotel;
             var stayNights = nights ?? DrawStayNights(context.State.Rng);
             hotel.StayRate = room.Price;
@@ -142,7 +141,6 @@ namespace TowerMagnate.Engine
             {
                 throw new InvalidOperationException("Unit " + roomId + " is not a dirty hotel room");
             }
-            StepCopy.WritableUnit(context.State, room);
             room.Hotel.DirtyChecks = 0;
             room.Hotel.RollDue = true;
             SetRoomState(context, room, "clean");
@@ -198,7 +196,6 @@ namespace TowerMagnate.Engine
         {
             foreach (var room in StayersEndingAt(context.State.Step, context.State.Units))
             {
-                StepCopy.WritableUnit(context.State, room);
                 CheckOut(context, room);
             }
         };

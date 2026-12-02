@@ -134,23 +134,22 @@ namespace TowerMagnate.Engine
         private static bool IsCrewStartTime(double step) => step % Calendar.StepsPerMinute == 0 && ShiftAt(step).Into < LastStartStep;
 
         /// <summary>
-        /// TS keeps the list by units record (a WeakMap); the record's identity is
-        /// `StepCopy.UnitsRecordToken`, so a list TS would still reuse is reused here too.
+        /// The list by units record. A step that adds or removes a unit puts a new record in the state
+        /// (Construction, Bomb), and so does a command.
         /// </summary>
-        private static readonly ConditionalWeakTable<object, List<Unit>> RoomsMemo = new ConditionalWeakTable<object, List<Unit>>();
+        private static readonly ConditionalWeakTable<JsRecord<Unit>, List<Unit>> RoomsMemo = new ConditionalWeakTable<JsRecord<Unit>, List<Unit>>();
 
         /// <summary>The cleaning rooms of the tower, by unit number; kept while the units record is the same.</summary>
         private static List<Unit> RoomsOf(TowerState state)
         {
-            var token = StepCopy.UnitsRecordToken(state);
-            if (RoomsMemo.TryGetValue(token, out var kept)) return kept;
+            if (RoomsMemo.TryGetValue(state.Units, out var kept)) return kept;
             var rooms = new List<Unit>();
             foreach (var unit in state.Units.Values)
             {
                 if (unit.Type == "cleaning-room") rooms.Add(unit);
             }
             JsArray.StableSort(rooms, (a, b) => Units.UnitNumber(a.Id).CompareTo(Units.UnitNumber(b.Id)));
-            RoomsMemo.AddOrUpdate(token, rooms);
+            RoomsMemo.AddOrUpdate(state.Units, rooms);
             return rooms;
         }
 
@@ -482,7 +481,6 @@ namespace TowerMagnate.Engine
                 Idle(cleaner);
                 return;
             }
-            StepCopy.WritableUnit(state, unit);
             unit.Venue!.Garbage -= bags;
         }
 

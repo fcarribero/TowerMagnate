@@ -65,6 +65,22 @@ describe('transport graph in step', () => {
     expect(step(first.state, [], 1).graph).not.toBe(first.graph);
   });
 
+  it('rebuilds the graph when a shaft is switched off or back on', () => {
+    const first = step(fullSiteTower(), [buildStandardShaft], 1);
+    expect(first.graph.nodeAtCell(1, 42)).not.toBeNull();
+    const shaftId = Object.keys(first.state.shafts)[0] as string;
+    const switchTo = (enabled: boolean): QueuedCommand => ({
+      id: `enabled-${enabled}`,
+      command: { type: 'setShaftEnabled', shaftId, enabled },
+    });
+    const off = step(first.state, [switchTo(false)], 1);
+    expect(off.graph).not.toBe(first.graph);
+    expect(off.graph.nodeAtCell(1, 42)).toBeNull();
+    const on = step(off.state, [switchTo(true)], 1);
+    expect(on.graph).not.toBe(off.graph);
+    expect(on.graph.nodeAtCell(1, 42)).not.toBeNull();
+  });
+
   it('keeps the graph when the command is rejected', () => {
     const first = step(fullSiteTower(), [], 1);
     const result = step(first.state, [badShaft], 1, first.graph);

@@ -40,7 +40,7 @@ import { releaseParkingSpace } from '../parking';
 import { parseUnitNumber, removePeopleOfUnit } from '../people';
 import { nextInt } from '../rng';
 import type { StepContext } from '../step';
-import { writableGrid, writableUnits } from '../step-copy';
+import { writableGrid } from '../step-copy';
 import { startBombSearch } from './bomb-search';
 import { endDisaster, hasActiveDisaster, openBombThreat } from './decisions';
 import { emitNews } from '../news';
@@ -166,7 +166,10 @@ export function destroyUnit(state: TowerState, unit: Unit): CellRange[] {
     addOccupant(grid, level, unit.x, x1, { kind: 'ruins' });
     ruined.push({ level, x0: unit.x, x1 });
   }
-  Reflect.deleteProperty(writableUnits(state), unit.id);
+  // A new units record, so the memos kept by units record drop the unit at once.
+  const units = { ...state.units };
+  Reflect.deleteProperty(units, unit.id);
+  state.units = units;
   clearUnitLedger(state, unit.id);
   releaseParkingSpace(state, unitNumber(unit));
   return ruined;

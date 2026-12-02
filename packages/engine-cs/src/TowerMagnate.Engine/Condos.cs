@@ -19,7 +19,6 @@ namespace TowerMagnate.Engine
                 throw new InvalidOperationException("Unit " + unitId + " is not a condo");
             }
             if (unit.Sale != null) throw new InvalidOperationException("Condo " + unitId + " already has owners");
-            StepCopy.WritableUnit(context.State, unit);
             var step = context.State.Step;
             var price = unit.Price;
             UnitEvaluation.ClearUnitLedger(context.State, unitId);
@@ -75,7 +74,6 @@ namespace TowerMagnate.Engine
             {
                 foreach (var unit in CondosDueAt(context))
                 {
-                    StepCopy.WritableUnit(context.State, unit);
                     EvaluateOwners(context, unit, evaluator);
                 }
             };

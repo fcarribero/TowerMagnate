@@ -19,9 +19,6 @@ export interface ComfortCells {
 }
 
 const COLUMNS = LAST_COLUMN + 1;
-const STEPS_PER_MINUTE = 6;
-/** A unit removed in a record that was already copied is caught within this many game minutes. */
-const REFRESH_MINUTES = 10;
 const NONE: ComfortCells = { calm: new Map(), noiseKeep: new Map() };
 
 function rowOf(rows: Map<number, Float32Array>, level: number): Float32Array {
@@ -71,30 +68,19 @@ export function buildComfortCells(state: TowerState): ComfortCells {
   return cells ?? NONE;
 }
 
-const memo = new WeakMap<
-  TowerState['units'],
-  { nextId: number; minute: number; cells: ComfortCells }
->();
+const memo = new WeakMap<TowerState['units'], { nextId: number; cells: ComfortCells }>();
 
 /**
- * The comfort cells of the tower. They are worked out again for a new units record, when a unit was
- * added, and every few game minutes, which catches a unit demolished in a record already copied.
+ * The comfort cells of the tower, worked out again for a new units record or a new unit. A step
+ * that adds or removes a unit puts a new units record in the state (construction, events/bomb).
  */
 export function comfortCellsOf(state: TowerState): ComfortCells {
   // A bare state made for a test may have no units at all.
   if (!state.units) return NONE;
-  const minute = Math.floor(state.step / STEPS_PER_MINUTE);
   const kept = memo.get(state.units);
-  if (
-    kept &&
-    kept.nextId === state.nextId &&
-    minute >= kept.minute &&
-    minute - kept.minute < REFRESH_MINUTES
-  ) {
-    return kept.cells;
-  }
+  if (kept && kept.nextId === state.nextId) return kept.cells;
   const cells = buildComfortCells(state);
-  memo.set(state.units, { nextId: state.nextId, minute, cells });
+  memo.set(state.units, { nextId: state.nextId, cells });
   return cells;
 }
 

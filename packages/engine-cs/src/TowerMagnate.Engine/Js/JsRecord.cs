@@ -72,11 +72,6 @@ namespace TowerMagnate.Engine
 
         public int Count => _values.Count;
 
-        /// <summary>
-        /// Told the key before each Set or Remove changes the record, while the key may still hold its old
-        /// value. StepCopy uses it to know what a units record held when a step call began.
-        /// </summary>
-        internal Action<string>? BeforeChange { get; set; }
 
         public T this[string key]
         {
@@ -99,7 +94,6 @@ namespace TowerMagnate.Engine
 
         public void Set(string key, T value)
         {
-            BeforeChange?.Invoke(key);
             if (_values.TryGetValue(key, out var existing))
             {
                 existing.Value = value;
@@ -113,7 +107,6 @@ namespace TowerMagnate.Engine
 
         public bool Remove(string key)
         {
-            BeforeChange?.Invoke(key);
             if (!_values.TryGetValue(key, out var slot)) return false;
             _values.Remove(key);
             if (TryParseIndex(key, out var index)) _indexKeys!.Remove(index);
@@ -125,9 +118,12 @@ namespace TowerMagnate.Engine
         {
             get
             {
-                if (_indexKeys != null)
-                {
-                    foreach (var slot in _indexKeys.Values) yield return slot.Key;
+                if (_indexKeys != null)
+
+                {
+
+                    foreach (var slot in _indexKeys.Values) yield return slot.Key;
+
                 }
                 foreach (var slot in _otherKeys) yield return slot.Key;
             }
@@ -137,9 +133,12 @@ namespace TowerMagnate.Engine
         {
             get
             {
-                if (_indexKeys != null)
-                {
-                    foreach (var slot in _indexKeys.Values) yield return slot.Value;
+                if (_indexKeys != null)
+
+                {
+
+                    foreach (var slot in _indexKeys.Values) yield return slot.Value;
+
                 }
                 foreach (var slot in _otherKeys) yield return slot.Value;
             }
@@ -149,9 +148,12 @@ namespace TowerMagnate.Engine
         {
             get
             {
-                if (_indexKeys != null)
-                {
-                    foreach (var slot in _indexKeys.Values) yield return new KeyValuePair<string, T>(slot.Key, slot.Value);
+                if (_indexKeys != null)
+
+                {
+
+                    foreach (var slot in _indexKeys.Values) yield return new KeyValuePair<string, T>(slot.Key, slot.Value);
+
                 }
                 foreach (var slot in _otherKeys) yield return new KeyValuePair<string, T>(slot.Key, slot.Value);
             }

@@ -89,8 +89,10 @@ namespace TowerMagnate.Engine
             Units.WithLook(built);
             Appraisal.StartAtAppraisal(state, built);
             if (site.Price != null) built.Price = site.Price.Value;
-            state.Units.Set(id, built);
-            StepCopy.AddedUnit(state, id, built);
+            // A new units record, so the memos kept by units record see the new unit at once.
+            var units = state.Units.Copy(unit => unit);
+            units.Set(id, built);
+            state.Units = units;
             if (site.Type == "security") People.AddPeopleForUnit(state, id);
             VenueStaff.AddCrew(state, id);
         }

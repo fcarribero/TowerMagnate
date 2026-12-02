@@ -199,10 +199,8 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(new double[] { 1, 2, 3, 4 }, days);
         }
 
-        // TS posts the garbage notice only when the closing write is the one that makes the step copy
-        // copy the unit (step-copy.ts writableUnit): the first write to the unit in a step call whose
-        // input state an earlier step call returned. These tests run only the crew, so nothing else
-        // writes the venue.
+        // The garbage notice comes with each day's first pile, however the days are cut into step
+        // calls. These tests run only the crew, so nothing else writes the venue.
 
         private static Engine CrewOnly()
         {
@@ -226,14 +224,14 @@ namespace TowerMagnate.Engine.Tests
             return engine.Step(state, Array.Empty<QueuedCommand>(), 1).State;
         }
 
-        [Fact(DisplayName = "posts the garbage notice for the first pile of a step call only, as the TS step copy does")]
-        public void GarbageNoticeOncePerStepCall()
+        [Fact(DisplayName = "posts the garbage notice for each day's pile in a step call of two days")]
+        public void GarbageNoticeEachDayOfOneStepCall()
         {
             var engine = CrewOnly();
             var state = SteppedAtDayStart(engine);
             var run = engine.Step(state, Array.Empty<QueuedCommand>(), (int)(2 * Clock.StepsPerDay));
             Assert.Equal(StaffOf("restaurant").Bags, GarbageOf(run.State, VenueTower("restaurant").Id));
-            Assert.Equal(new double[] { Day }, GarbageNoticeDays(run.Events));
+            Assert.Equal(new double[] { Day, Day + 1 }, GarbageNoticeDays(run.Events));
         }
 
         [Fact(DisplayName = "posts the garbage notice for each pile made in its own step call")]
@@ -249,18 +247,18 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(new double[] { Day, Day + 1 }, days);
         }
 
-        [Fact(DisplayName = "posts no garbage notice in a step call on a state no step call returned")]
-        public void NoGarbageNoticeOnFreshState()
+        [Fact(DisplayName = "posts the garbage notice in a step call on a loaded state")]
+        public void GarbageNoticeOnLoadedState()
         {
             var engine = CrewOnly();
-            var fresh = SteppedAtDayStart(engine).Clone();
-            var run = engine.Step(fresh, Array.Empty<QueuedCommand>(), (int)Clock.StepsPerDay);
+            var loaded = Serialization.FromGzip(Serialization.ToGzip(SteppedAtDayStart(engine)));
+            var run = engine.Step(loaded, Array.Empty<QueuedCommand>(), (int)Clock.StepsPerDay);
             Assert.Equal(StaffOf("restaurant").Bags, GarbageOf(run.State, VenueTower("restaurant").Id));
-            Assert.Empty(GarbageNoticeDays(run.Events));
+            Assert.Equal(new double[] { Day }, GarbageNoticeDays(run.Events));
         }
 
-        [Fact(DisplayName = "posts no garbage notice in a step call where an accepted command came first")]
-        public void NoGarbageNoticeAfterCommand()
+        [Fact(DisplayName = "posts the garbage notice in a step call where an accepted command came first")]
+        public void GarbageNoticeAfterCommand()
         {
             var crew = VenueStaff.CreateVenueStaff();
             var engine = Step.CreateEngine(new EngineRules(
@@ -273,14 +271,12 @@ namespace TowerMagnate.Engine.Tests
             var run = engine.Step(state, new[] { rename }, (int)Clock.StepsPerDay);
             Assert.True(run.Results[0].Ok);
             Assert.Equal(StaffOf("restaurant").Bags, GarbageOf(run.State, id));
-            Assert.Empty(GarbageNoticeDays(run.Events));
+            Assert.Equal(new double[] { Day }, GarbageNoticeDays(run.Events));
         }
 
         [Fact(DisplayName = "posts the garbage notice for a venue finished earlier in the same step call")]
         public void GarbageNoticeForVenueFinishedInCall()
         {
-            // TS sets the finished unit straight into the units record; while the call has not copied
-            // the record yet, the unit is shared too, so the closing pile is the write that copies it.
             var plan = TowerBuilder.PlainTowerPlan(3, 0, 80);
             plan.Units.Add(new PlannedUnit { Type = "restaurant", X = 40, Level = 1 });
             var built = TowerBuilder.BuildTower(plan);
@@ -303,6 +299,21 @@ namespace TowerMagnate.Engine.Tests
             var run = engine.Step(state, Array.Empty<QueuedCommand>(), (int)Clock.StepsPerDay);
             Assert.Equal(StaffOf("restaurant").Bags, GarbageOf(run.State, id));
             Assert.Equal(new double[] { Day }, GarbageNoticeDays(run.Events));
+        }
+
+        [Fact(DisplayName = "posts the garbage notice the same way whether the day is one step call or many")]
+        public void GarbageNoticeWhateverTheCalls()
+        {
+            var (state, _) = VenueTower("restaurant");
+            var start = state.Clone();
+            start.Step = Day * Clock.StepsPerDay - 1;
+            static List<double> NoticeSteps(TowerState end) =>
+                end.Notices.Where(notice => notice.Key == "news.garbageNoCleaning").Select(notice => notice.Step).ToList();
+            var whole = Step.Run(start.Clone(), Array.Empty<QueuedCommand>(), (int)(1 + Clock.StepsPerDay)).State;
+            var byMinute = RunDay(start, 24, Nothing);
+            Assert.Equal(whole.Step, byMinute.Step);
+            Assert.Single(NoticeSteps(whole));
+            Assert.Equal(NoticeSteps(whole), NoticeSteps(byMinute));
         }
 
         [Fact(DisplayName = "posts no garbage notice when the tower has a cleaning room")]

@@ -142,9 +142,10 @@ namespace TowerMagnate.Engine
                 Grid.AddOccupant(grid, level, unit.X, x1, new RuinsOccupant());
                 ruined.Add(new CellRange { Level = level, X0 = unit.X, X1 = x1 });
             }
-            // TS deletes the unit from writableUnits(state), which copies a shared units record.
-            StepCopy.WritableUnits(state);
-            state.Units.Remove(unit.Id);
+            // A new units record, so the memos kept by units record drop the unit at once.
+            var units = state.Units.Copy(kept => kept);
+            units.Remove(unit.Id);
+            state.Units = units;
             UnitEvaluation.ClearUnitLedger(state, unit.Id);
             Parking.ReleaseParkingSpace(state, UnitNumber(unit));
             return ruined;

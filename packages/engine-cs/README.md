@@ -73,7 +73,7 @@ Rules for code in the library:
 
 ## Step model
 
-The state is mutated in place by the systems. Each player command runs on a clone (a draft) of the state and is copied back only if it succeeds. `StepCopy` reproduces the copy identity of the TypeScript `writableUnit` where game rules depend on it.
+The state is mutated in place by the systems. Each player command runs on a clone (a draft) of the state and is copied back only if it succeeds. No rule depends on the TypeScript copy-on-write identity (`writableUnit`), so the C# step has no counterpart of `step-copy.ts`. A step that adds or removes a unit puts a new units record in the state, so the memos kept by units record start again.
 
 ## Known differences from the TypeScript engine
 

@@ -77,7 +77,6 @@ namespace TowerMagnate.Engine
         public static void RecordShopVisit(TowerState state, Unit unit)
         {
             if (unit.Type != "retail-shop" || unit.Lease == null) return;
-            StepCopy.WritableUnit(state, unit);
             unit.Lease.WeekVisits += 1;
         }
 
@@ -94,7 +93,6 @@ namespace TowerMagnate.Engine
             }
             if (unit.Lease != null) throw new InvalidOperationException("Unit " + unitId + " already has a tenant");
             UnitEvaluation.ClearUnitLedger(context.State, unitId);
-            StepCopy.WritableUnit(context.State, unit);
             StartTerm(context, unit, signed: true);
         }
 
@@ -141,7 +139,6 @@ namespace TowerMagnate.Engine
             {
                 foreach (var unit in LeasesDueAt(context.State, context.State.Step))
                 {
-                    StepCopy.WritableUnit(context.State, unit);
                     SettleDueLease(context, unit, evaluator);
                 }
             };

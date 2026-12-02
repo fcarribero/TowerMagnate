@@ -91,13 +91,11 @@ namespace TowerMagnate.Engine
         private static void ClearRollDue(TowerState state, Unit room)
         {
             if (!room.Hotel!.RollDue) return;
-            StepCopy.WritableUnit(state, room);
             room.Hotel.RollDue = false;
         }
 
         private static void RollForBooking(TowerState state, Unit room, bool atNoon)
         {
-            StepCopy.WritableUnit(state, room);
             room.Hotel!.RollDue = false;
             if (!Hotel.RollBooking(state.Rng, room, Reputation.ReputationDemandFactor(state, room.Type))) return;
             room.Hotel.ArrivalStep = DrawArrivalStep(state, atNoon);
@@ -216,7 +214,6 @@ namespace TowerMagnate.Engine
 
         private static void RemoveParty(TowerState state, Unit room)
         {
-            StepCopy.WritableUnit(state, room);
             room.Hotel!.ArrivalStep = null;
             foreach (var personId in HotelGuestTrip.GuestsOfRoom(state.People, Units.UnitNumber(room.Id)))
             {

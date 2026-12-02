@@ -10,6 +10,7 @@ const LAYOUT_COMMANDS: ReadonlySet<string> = new Set([
   'resizeShaft',
   'demolish',
   'configureShaft',
+  'setShaftEnabled',
 ]);
 
 export function isLayoutCommand(commandType: string): boolean {

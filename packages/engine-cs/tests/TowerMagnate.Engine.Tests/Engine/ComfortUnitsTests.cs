@@ -75,5 +75,25 @@ namespace TowerMagnate.Engine.Tests
             ComfortUnits.AbsorbNoise(tower, noise);
             Assert.Equal(10, Heat.ValueAt(noise, 3, 55));
         }
+
+        [Fact(DisplayName = "count a finished garden and drop a destroyed one at once, within one step call")]
+        public void FinishedAndDestroyedAtOnce()
+        {
+            var start = TowerBuilder.BuildTower(TowerBuilder.PlainTowerPlan(3, 0, 80)).State;
+            start.Money = 99_999_999;
+            start.Stars = 6;
+            var placed = Step.Run(
+                start,
+                new[] { new QueuedCommand { Id = "g", Command = new BuildUnitCommand { UnitType = "garden", X = 20, Level = 2 } } },
+                0);
+            Assert.True(placed.Results[0].Ok);
+            var state = placed.State;
+            var id = state.Sites.Keys.First();
+            Assert.Equal(1, ComfortUnits.CalmAt(state, 2, 25));
+            Construction.CompleteSite(state, id);
+            CloseTo(0.5, ComfortUnits.CalmAt(state, 2, 25));
+            Bomb.DestroyUnit(state, state.Units[id]);
+            Assert.Equal(1, ComfortUnits.CalmAt(state, 2, 25));
+        }
     }
 }

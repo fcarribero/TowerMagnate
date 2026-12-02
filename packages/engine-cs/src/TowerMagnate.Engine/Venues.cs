@@ -107,7 +107,6 @@ namespace TowerMagnate.Engine
             var stepOfDay = state.Step % Clock.StepsPerDay;
             if (counted.Venue == null || !CountsVisitsNow(counted, stepOfDay)) return false;
             if (IsBetweenCinemaShows(counted, stepOfDay)) return false;
-            StepCopy.WritableUnit(state, counted);
             var unit = counted;
             var venue = unit.Venue;
             if (IsVenue(unit)) AddPayoutVisit(unit, stepOfDay);
@@ -250,7 +249,6 @@ namespace TowerMagnate.Engine
                 foreach (var unit in context.State.Units.Values.ToList())
                 {
                     if (unit.Type != type || !IsVenue(unit)) continue;
-                    StepCopy.WritableUnit(context.State, unit);
                     PayOut(context, unit);
                 }
             });

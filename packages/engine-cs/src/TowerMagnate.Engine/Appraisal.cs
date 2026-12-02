@@ -139,7 +139,6 @@ namespace TowerMagnate.Engine
             {
                 var appraisal = ComputeAppraisal(state, unit, factors);
                 if (appraisal == unit.Appraisal) continue;
-                StepCopy.WritableUnit(state, unit);
                 unit.Appraisal = appraisal;
             }
         }

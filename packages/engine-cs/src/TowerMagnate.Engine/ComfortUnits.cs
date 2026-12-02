@@ -55,10 +55,6 @@ namespace TowerMagnate.Engine
     public static class ComfortUnits
     {
         private static readonly int Columns = (int)Levels.LastColumn + 1;
-        private const double StepsPerMinuteValue = 6;
-
-        /// <summary>A unit removed in a record that was already copied is caught within this many game minutes.</summary>
-        private const double RefreshMinutes = 10;
 
         private static readonly ComfortCells None = new ComfortCells(new LevelRows(), new LevelRows());
 
@@ -114,39 +110,29 @@ namespace TowerMagnate.Engine
 
         private sealed class Memo
         {
-            public Memo(double nextId, double minute, ComfortCells cells)
+            public Memo(double nextId, ComfortCells cells)
             {
                 NextId = nextId;
-                Minute = minute;
                 Cells = cells;
             }
 
             public double NextId { get; }
-            public double Minute { get; }
             public ComfortCells Cells { get; }
         }
 
         private static readonly ConditionalWeakTable<JsRecord<Unit>, Memo> Cache = new ConditionalWeakTable<JsRecord<Unit>, Memo>();
 
         /// <summary>
-        /// The comfort cells of the tower. They are worked out again for a new units record, when a unit was
-        /// added, and every few game minutes, which catches a unit demolished in a record already copied.
+        /// The comfort cells of the tower, worked out again for a new units record or a new unit. A step
+        /// that adds or removes a unit puts a new units record in the state (Construction, Bomb).
         /// </summary>
         public static ComfortCells ComfortCellsOf(TowerState state)
         {
             // A bare state made for a test may have no units at all.
             if (state.Units == null) return None;
-            var minute = Math.Floor(state.Step / StepsPerMinuteValue);
-            if (Cache.TryGetValue(state.Units, out var kept) &&
-                kept.NextId == state.NextId &&
-                minute >= kept.Minute &&
-                minute - kept.Minute < RefreshMinutes)
-            {
-                return kept.Cells;
-            }
+            if (Cache.TryGetValue(state.Units, out var kept) && kept.NextId == state.NextId) return kept.Cells;
             var cells = BuildComfortCells(state);
-            Cache.Remove(state.Units);
-            Cache.Add(state.Units, new Memo(state.NextId, minute, cells));
+            Cache.AddOrUpdate(state.Units, new Memo(state.NextId, cells));
             return cells;
         }
 
