@@ -27,13 +27,13 @@ namespace TowerMagnate.Engine.Tests
             }
         }
 
-        [Fact(DisplayName = "has the nine trace cases")]
+        [Fact(DisplayName = "has the ten trace cases")]
         public void HasEveryCase()
         {
             Assert.Equal(
                 new[]
                 {
-                    "economy-two-weeks", "event-showcase", "hotel-housekeeping-two-weeks", "hundred-floor",
+                    "command-tour", "economy-two-weeks", "event-showcase", "hotel-housekeeping-two-weeks", "hundred-floor",
                     "long-run", "progression-bot", "ten-floor-office", "trip-replan", "vertical-slice",
                 },
                 Cases().Select(row => (string)row[0]));

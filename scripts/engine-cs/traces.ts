@@ -3,15 +3,16 @@
  * `packages/engine-cs/fixtures/traces/<case>.json`.
  * Run with `pnpm engine-cs:traces`. With `--dump <case> <day>` it also writes the canonical JSON
  * of that case's state at the end of that day (0-based) to `fixtures/traces/dumps/` (gitignored),
- * for finding the field that differs.
+ * for finding the field that differs. With `--only <case>` it writes that case alone.
  *
  * Trace file:
  *   case          the case name
  *   seed          the seed of the starting tower
  *   engine        "full" (the tower engine), "no-events" (the tower systems without `eventsPhase`),
  *                 "vertical-slice" (the full engine with the slice's 09:00 bomb roll: a threat on
- *                 day 13 only, see `createVerticalSliceEngine`) or "economy" (`createEconomyEngine`
- *                 with this trace's `actions`: scheduler hooks, leases, hotel and condo systems)
+ *                 day 13 only, see `createVerticalSliceEngine`), "economy" (`createEconomyEngine`
+ *                 with this trace's `actions`: scheduler hooks, leases, hotel and condo systems) or
+ *                 "forced-events" (the tower engine plus a last system that runs `forcedEvents`)
  *   dayCount      the number of days played
  *   initialState  the serialized state at day 0 (`serializeState`, `schemaVersion` set to 1)
  *   commands      every command queued, in order: { step, id, command }. `step` is `state.step`
@@ -23,6 +24,17 @@
  *                 day)` (packages/engine/src/events/vip.ts): if `state.vipVisit` is null it sets a
  *                 pending VIP visit for `day` with the current stars and a fresh id, else nothing.
  *   actions       only for the "economy" engine: its scripted actions, { step, action }
+ *   forcedEvents  only for the "forced-events" engine: { step, event }. A system that runs after all
+ *                 the tower systems, on every step, runs each entry whose `step` equals `state.step`
+ *                 as that system sees it, in list order:
+ *                   { kind: 'fire' }                  -> `openRandomFire(context)` (events/fire.ts)
+ *                   { kind: 'bomb', x, level }        -> unless `hasActiveDisaster(state)`:
+ *                       `openBombThreat(context, bombRansom(state.stars), { x, level })`, then the
+ *                       events of `emitNews(state, 'news.bombThreat', { eventId: threat.id })`
+ *                   { kind: 'wedding' }               -> `startWeddingNow(state)` (wedding.ts)
+ *                   { kind: 'infestation', unitId }   -> `infestDirtyRoomNow(context, room)`
+ *                       (infestation.ts), room = state.units[unitId]
+ *                   { kind: 'sellCondo', unitId }     -> `sellCondo(context, unitId)` (condos.ts)
  *   days          one entry per day: { day, step, commandCount, hash, events }
  *                 `hash` is `hashState` after the day; `step` is the step reached;
  *                 `commandCount` is how many entries of `commands` were queued up to the end of that
@@ -64,21 +76,29 @@ import type {
   UnitId,
   UnitType,
 } from '../../packages/shared/src';
-import { priceOfLevel, type PriceLevel } from '../../packages/shared/src';
+import { PERSON_KINDS, bombRansom, priceOfLevel, type PriceLevel } from '../../packages/shared/src';
 import { STEPS_PER_HOUR, STEPS_PER_MINUTE } from '../../packages/engine/src/calendar';
 import { STEPS_PER_DAY } from '../../packages/engine/src/clock';
 import { towerCommandHandlers } from '../../packages/engine/src/commands';
 import { idleCar } from '../../packages/engine/src/commands/shafts';
-import { eventsPhase } from '../../packages/engine/src/events';
+import { sellCondo } from '../../packages/engine/src/condos';
+import { eventsPhase, openRandomFire } from '../../packages/engine/src/events';
+import { hasActiveDisaster, openBombThreat } from '../../packages/engine/src/events/decisions';
 import { openVipVisit } from '../../packages/engine/src/events/vip';
+import { infestDirtyRoomNow } from '../../packages/engine/src/infestation';
+import { emitNews } from '../../packages/engine/src/news';
+import { startWeddingNow } from '../../packages/engine/src/wedding';
+import type { RoomUnit } from '../../packages/engine/src/hotel';
 import { hashState } from '../../packages/engine/src/hash';
 import { addPeopleForUnit } from '../../packages/engine/src/people';
+import { addCrew } from '../../packages/engine/src/venue-staff';
 import { isOnTrek } from '../../packages/engine/src/trek';
 import { serializeState } from '../../packages/engine/src/serialization';
 import {
   createEngine,
   step as fullStep,
   towerSystems,
+  type SimulationSystem,
   type StepResult,
 } from '../../packages/engine/src/step';
 import { stepAcceptingStars } from '../../packages/engine/src/testing/accept-stars';
@@ -118,7 +138,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const outDir = resolve(here, '../../packages/engine-cs/fixtures/traces');
 const dumpDir = resolve(outDir, 'dumps');
 
-type EngineVariant = 'full' | 'no-events' | 'vertical-slice' | 'economy';
+type EngineVariant = 'full' | 'no-events' | 'vertical-slice' | 'economy' | 'forced-events';
 type StepFunction = (
   state: TowerState,
   commands: readonly QueuedCommand[],
@@ -134,6 +154,16 @@ type PreAction = { kind: 'openVipVisit'; day: number };
 interface TimedPreAction {
   step: number;
   action: PreAction;
+}
+type ForcedEvent =
+  | { kind: 'fire' }
+  | { kind: 'bomb'; x: number; level: Level }
+  | { kind: 'wedding' }
+  | { kind: 'infestation'; unitId: UnitId }
+  | { kind: 'sellCondo'; unitId: UnitId };
+interface TimedForcedEvent {
+  step: number;
+  event: ForcedEvent;
 }
 interface TraceDay {
   day: number;
@@ -151,6 +181,7 @@ interface Trace {
   commands: TraceCommand[];
   preActions: TimedPreAction[];
   actions?: TimedEconomyAction[];
+  forcedEvents?: TimedForcedEvent[];
   days: TraceDay[];
 }
 
@@ -159,9 +190,52 @@ const noEventsEngine = createEngine({
   systems: towerSystems.filter((system) => system !== eventsPhase),
 });
 
+function runForcedEvent(context: Parameters<SimulationSystem>[0], event: ForcedEvent): void {
+  const { state } = context;
+  switch (event.kind) {
+    case 'fire':
+      openRandomFire(context);
+      return;
+    case 'bomb': {
+      if (hasActiveDisaster(state)) return;
+      const threat = openBombThreat(context, bombRansom(state.stars), {
+        x: event.x,
+        level: event.level,
+      });
+      if (threat) {
+        context.events.push(...emitNews(state, 'news.bombThreat', { eventId: threat.id }));
+      }
+      return;
+    }
+    case 'wedding':
+      startWeddingNow(state);
+      return;
+    case 'infestation':
+      infestDirtyRoomNow(context, state.units[event.unitId] as RoomUnit);
+      return;
+    case 'sellCondo':
+      sellCondo(context, event.unitId);
+      return;
+  }
+}
+
+/** The tower engine with a last system that runs the forced events of the step just reached. */
+function createForcedEventsEngine(forced: readonly TimedForcedEvent[]) {
+  const forcedSystem: SimulationSystem = (context) => {
+    for (const entry of forced) {
+      if (entry.step === context.state.step) runForcedEvent(context, entry.event);
+    }
+  };
+  return createEngine({
+    commandHandlers: towerCommandHandlers,
+    systems: [...towerSystems, forcedSystem],
+  });
+}
+
 function stepFunctionOf(
   variant: EngineVariant,
   actions: readonly TimedEconomyAction[],
+  forced: readonly TimedForcedEvent[] = [],
 ): StepFunction {
   switch (variant) {
     case 'full':
@@ -172,6 +246,8 @@ function stepFunctionOf(
       return createVerticalSliceEngine().step;
     case 'economy':
       return createEconomyEngine(actions).step;
+    case 'forced-events':
+      return createForcedEventsEngine(forced).step;
   }
 }
 
@@ -202,10 +278,11 @@ class Session {
   };
 
   /** Runs `steps` steps, accepting every new rating message at once. */
-  advance(commands: readonly QueuedCommand[], steps: number): void {
+  advance(commands: readonly QueuedCommand[], steps: number): StepResult {
     const outcome = stepAcceptingStars(this.recordingStep, this.state, commands, steps);
     this.state = outcome.state;
     this.events.push(...outcome.events);
+    return outcome;
   }
 
   /** Runs `steps` steps with plain `step` calls, as a caller that never accepts a rating. */
@@ -228,6 +305,7 @@ interface CaseDefinition {
   engine: EngineVariant;
   days: number;
   actions?: readonly TimedEconomyAction[];
+  forcedEvents?: readonly TimedForcedEvent[];
   build(): TowerState;
   /** Plays day `day`: queue its commands and run its 8,640 steps. */
   playDay(session: Session, day: number, state0: unknown): void;
@@ -649,6 +727,334 @@ const progressionBotCase: CaseDefinition = {
   },
 };
 
+// command-tour: a mid-size tower that gets every command the other cases never queue, and a fire,
+// a bomb, a wedding, an infestation and a condo sale forced at set steps.
+const TOUR_DAYS = 8;
+const TOUR_UNIT_NAMES = [
+  'restaurant',
+  'fastFood',
+  'office',
+  'office2',
+  'officeEast',
+  'officeEast2',
+  'cinema',
+  'condo',
+  'condoEast',
+  'dirtyRoom',
+  'single2',
+  'single3',
+  'double',
+  'garden',
+  'lounge',
+  'housekeeping',
+  'library',
+  'quietOffice',
+  'quietOffice2',
+  'office5',
+  'office5b',
+  'office5East',
+  'office6',
+  'office6b',
+  'office6East',
+  'office6East2',
+  'cathedral',
+] as const;
+type TourUnits = Record<(typeof TOUR_UNIT_NAMES)[number], UnitId>;
+
+/**
+ * Two venues with crews and no cleaning room, offices, a cinema with an old film, condos, hotel
+ * rooms (one dirty), comfort units near offices on level 9, and a cathedral. Two shafts and stairs.
+ */
+function commandTourTower(): { tower: TowerState; units: TourUnits; shafts: [string, string] } {
+  const unit = (type: UnitType, level: Level, x: number): PlannedUnit => ({ type, level, x });
+  const { state, unitIds, shaftIds } = buildTower({
+    seed: 21,
+    ...plainTowerPlan(10, 0, 199),
+    units: [
+      unit('restaurant', 1, 0),
+      unit('fast-food', 1, 120),
+      unit('office', 2, 0),
+      unit('office', 2, 9),
+      unit('office', 2, 120),
+      unit('office', 2, 129),
+      unit('cinema', 2, 150),
+      unit('condo', 3, 0),
+      unit('condo', 3, 120),
+      unit('single-room', 4, 0),
+      unit('single-room', 4, 4),
+      unit('single-room', 4, 8),
+      unit('double-room', 4, 12),
+      unit('garden', 9, 40),
+      unit('lounge', 4, 70),
+      unit('housekeeping', 4, 120),
+      unit('library', 9, 55),
+      unit('office', 9, 70),
+      unit('office', 9, 79),
+      unit('office', 5, 0),
+      unit('office', 5, 9),
+      unit('office', 5, 120),
+      unit('office', 6, 0),
+      unit('office', 6, 9),
+      unit('office', 6, 120),
+      unit('office', 6, 129),
+      unit('cathedral', 7, 150),
+    ],
+    shafts: [
+      { type: 'standard', x: 100, bottom: 1, top: 10, cars: 2 },
+      { type: 'standard', x: 140, bottom: 1, top: 6 },
+    ],
+    flights: Array.from({ length: 9 }, (_, index) => ({
+      type: 'stairs' as const,
+      x: index % 2 === 0 ? 186 : 192,
+      level: index + 1,
+    })),
+  });
+  const units = {} as TourUnits;
+  for (const [index, name] of TOUR_UNIT_NAMES.entries()) {
+    const id = unitIds[index];
+    if (id === undefined) throw new Error(`No unit placed for ${name}`);
+    units[name] = id;
+  }
+  for (const id of unitIds) {
+    const placed = state.units[id];
+    if (placed?.type === 'office') addPeopleForUnit(state, id);
+    if (placed?.type === 'restaurant' || placed?.type === 'fast-food') {
+      addCrew(state, id, { planToday: true });
+    }
+  }
+  const cinema = state.units[units.cinema];
+  // A film 56 days old: the daily film news asks for a new one at once.
+  if (cinema) cinema.placedAtStep = -56 * STEPS_PER_DAY;
+  const room = state.units[units.dirtyRoom];
+  if (room?.hotel) room.hotel.state = 'dirty';
+  // Off the market, so it is still unsold when the forced sale comes.
+  const condo = state.units[units.condo];
+  if (condo) condo.listed = false;
+  state.stars = 5;
+  state.money = 80_000_000;
+  const [shaftA, shaftB] = shaftIds;
+  if (!shaftA || !shaftB) throw new Error('The tour has two shafts');
+  return { tower: state, units, shafts: [shaftA, shaftB] };
+}
+
+const tour = commandTourTower();
+const TOUR_BOMB = { x: 45, level: 9 } as const;
+
+const TOUR_FORCED: readonly TimedForcedEvent[] = [
+  { step: at(1, 9), event: { kind: 'bomb', x: TOUR_BOMB.x, level: TOUR_BOMB.level } },
+  { step: at(1, 10), event: { kind: 'sellCondo', unitId: tour.units.condo } },
+  { step: at(2, 0, 30), event: { kind: 'wedding' } },
+  { step: at(2, 10), event: { kind: 'fire' } },
+  { step: at(3, 3), event: { kind: 'infestation', unitId: tour.units.dirtyRoom } },
+];
+
+interface TourStop {
+  step: number;
+  commands(state: TowerState): Command[];
+}
+
+const OFFICE_WORKER = PERSON_KINDS.indexOf('officeWorker');
+
+function firstOfficeWorker(state: TowerState): string {
+  const slot = state.people.kind.indexOf(OFFICE_WORKER);
+  if (slot < 0) throw new Error('command-tour: no office worker');
+  return `p${state.people.id[slot]}`;
+}
+
+function openEventId(state: TowerState, kind: 'bomb' | 'fire'): string {
+  const event = state.activeEvents.find((candidate) => candidate.kind === kind);
+  if (!event) throw new Error(`command-tour: no open ${kind} event`);
+  return event.id;
+}
+
+function siteAt(state: TowerState, level: Level, x: number): UnitId {
+  const site = Object.values(state.sites).find((entry) => entry.level === level && entry.x === x);
+  if (!site) throw new Error(`command-tour: no site at level ${level}, column ${x}`);
+  return site.id;
+}
+
+function securityOffice(state: TowerState): UnitId {
+  const office = Object.values(state.units).find((entry) => entry.type === 'security');
+  if (!office) throw new Error('command-tour: the security office is not built');
+  return office.id;
+}
+
+const [TOUR_SHAFT_A, TOUR_SHAFT_B] = tour.shafts;
+const tourUnits = tour.units;
+
+function shaftOf(state: TowerState, id: string): TowerState['shafts'][string] {
+  const shaft = state.shafts[id];
+  if (!shaft) throw new Error(`command-tour: no shaft ${id}`);
+  return shaft;
+}
+
+const TOUR_STOPS: readonly TourStop[] = [
+  {
+    step: at(0, 7),
+    commands: () => [
+      { type: 'takeLoan', amount: 500_000 },
+      { type: 'renameUnit', unitId: tourUnits.office, name: 'North office' },
+      { type: 'setVenueHours', unitId: tourUnits.fastFood, open: 9, close: 20 },
+    ],
+  },
+  {
+    step: at(0, 8, 30),
+    commands: (state) => [
+      { type: 'renamePerson', personId: firstOfficeWorker(state), name: 'Ana' },
+      { type: 'followPerson', personId: firstOfficeWorker(state) },
+    ],
+  },
+  { step: at(0, 10), commands: () => [{ type: 'addCar', shaftId: TOUR_SHAFT_B, homeLevel: 1 }] },
+  {
+    step: at(0, 10, 30),
+    commands: (state) => [
+      {
+        type: 'configureShaft',
+        shaftId: TOUR_SHAFT_B,
+        stops: [1, 2, 4, 5, 6],
+        carHomes: [1, 1],
+        schedule: structuredClone(shaftOf(state, TOUR_SHAFT_B).schedule),
+      },
+    ],
+  },
+  {
+    step: at(0, 12),
+    commands: () => [{ type: 'resizeShaft', shaftId: TOUR_SHAFT_B, bottom: 1, top: 8 }],
+  },
+  {
+    step: at(0, 14),
+    commands: () => [
+      { type: 'buildUnit', unitType: 'security', x: 120, level: 8 },
+      { type: 'buildUnit', unitType: 'garden', x: 0, level: 8 },
+    ],
+  },
+  {
+    step: at(0, 14, 10),
+    commands: (state) => [{ type: 'setSitePriority', unitId: siteAt(state, 8, 0), priority: true }],
+  },
+  {
+    step: at(0, 16),
+    commands: () => [{ type: 'setShaftEnabled', shaftId: TOUR_SHAFT_A, enabled: false }],
+  },
+  {
+    step: at(1, 8),
+    commands: () => [
+      { type: 'setShaftEnabled', shaftId: TOUR_SHAFT_A, enabled: true },
+      { type: 'changeFilm', unitId: tourUnits.cinema },
+    ],
+  },
+  {
+    step: at(1, 9, 10),
+    commands: (state) => [
+      { type: 'answerEvent', eventId: openEventId(state, 'bomb'), choice: 'refuse' },
+    ],
+  },
+  {
+    step: at(1, 11),
+    commands: (state) => {
+      const condo = state.units[tourUnits.condo];
+      if (!condo) throw new Error('command-tour: the condo is gone');
+      return [{ type: 'buyBackCondo', unitId: tourUnits.condo, price: condo.appraisal }];
+    },
+  },
+  {
+    step: at(1, 15),
+    commands: () => [
+      { type: 'demolish', target: { kind: 'ruins', level: TOUR_BOMB.level, x: TOUR_BOMB.x } },
+    ],
+  },
+  {
+    step: at(2, 10, 10),
+    commands: (state) => [
+      { type: 'answerEvent', eventId: openEventId(state, 'fire'), choice: 'helicopter' },
+    ],
+  },
+  {
+    step: at(3, 9),
+    commands: (state) => [
+      { type: 'buyUpgrade', unitId: securityOffice(state), upgradeId: 'guards' },
+      { type: 'buyUpgrade', unitId: securityOffice(state), upgradeId: 'cameras' },
+    ],
+  },
+  {
+    step: at(3, 10),
+    commands: () => [
+      { type: 'repayLoan', amount: 100_000 },
+      { type: 'setVenueEnabled', unitId: tourUnits.fastFood, enabled: false },
+    ],
+  },
+  { step: at(4, 3), commands: () => [{ type: 'removeCar', shaftId: TOUR_SHAFT_B, carIndex: 1 }] },
+  {
+    step: at(4, 9),
+    commands: (state) => [
+      { type: 'setVenueEnabled', unitId: tourUnits.fastFood, enabled: true },
+      { type: 'unfollowPerson', personId: firstOfficeWorker(state) },
+    ],
+  },
+];
+
+/** Plays one day of the tour, stopping at each stop to queue its commands; a rejected one throws. */
+function playTourDay(session: Session, day: number): void {
+  const end = (day + 1) * STEPS_PER_DAY;
+  while (session.state.step < end) {
+    const now = session.state.step;
+    const queued: QueuedCommand[] = TOUR_STOPS.filter((stop) => stop.step === now)
+      .flatMap((stop) => stop.commands(session.state))
+      .map((command, index) => ({ id: `tour-${now}-${index}`, command }));
+    const next = TOUR_STOPS.map((stop) => stop.step)
+      .filter((step) => step > now && step < end)
+      .reduce((first, step) => Math.min(first, step), end);
+    const outcome = session.advance(queued, next - now);
+    outcome.results.forEach((result, index) => {
+      if (!result.ok) {
+        const type = (queued[index] as QueuedCommand).command.type;
+        throw new Error(`command-tour: ${type} at step ${now} was rejected: ${result.error}`);
+      }
+    });
+  }
+}
+
+const TOUR_EXPECTED_NEWS = [
+  'news.garbageNoCleaning',
+  'news.cinemaChangeFilm',
+  'news.bombThreat',
+  'news.bombExploded',
+  'news.fire',
+  'news.cockroaches',
+  'news.loanInterest',
+] as const;
+
+const commandTour: CaseDefinition = {
+  name: 'command-tour',
+  seed: 21,
+  engine: 'forced-events',
+  days: TOUR_DAYS,
+  forcedEvents: TOUR_FORCED,
+  build: () => commandTourTower().tower,
+  playDay: (session, day) => playTourDay(session, day),
+  // Guards against a tour that stopped covering what it is for.
+  verifyRun(session) {
+    const events = session.allEvents;
+    const news = new Set(events.flatMap((e) => (e.type === 'news' ? [e.key] : [])));
+    for (const key of TOUR_EXPECTED_NEWS) expectEqual(`news ${key} posted`, news.has(key), true);
+    expectEqual(
+      'a disaster',
+      events.some((e) => e.type === 'disaster'),
+      true,
+    );
+    expectEqual(
+      'a wedding completed or failed',
+      events.some(
+        (e) =>
+          e.type === 'weddingCompleted' || (e.type === 'news' && e.key === 'news.weddingFailed'),
+      ),
+      true,
+    );
+    const police = PERSON_KINDS.indexOf('police');
+    expectEqual('police in the tower', session.state.people.kind.includes(police), true);
+  },
+};
+
 const CASES: readonly CaseDefinition[] = [
   tenFloorOffice,
   verticalSlice,
@@ -659,6 +1065,7 @@ const CASES: readonly CaseDefinition[] = [
   hundredFloor,
   eventShowcase,
   progressionBotCase,
+  commandTour,
 ];
 
 function canonicalJson(value: unknown): string {
@@ -684,9 +1091,10 @@ function record(definition: CaseDefinition, dump: DumpRequest | null): Trace {
   initial.schemaVersion = 1;
   const initialText = serializeState(initial);
   const actions = [...(definition.actions ?? [])];
+  const forcedEvents = [...(definition.forcedEvents ?? [])];
   const session = new Session(
     JSON.parse(initialText) as TowerState,
-    stepFunctionOf(definition.engine, actions),
+    stepFunctionOf(definition.engine, actions, forcedEvents),
   );
   if (hashState(session.state) !== hashState(initial)) {
     throw new Error(`${definition.name}: the saved initial state hashes differently`);
@@ -726,13 +1134,14 @@ function record(definition: CaseDefinition, dump: DumpRequest | null): Trace {
     commands: session.commands,
     preActions: session.preActions,
     ...(definition.engine === 'economy' ? { actions } : {}),
+    ...(definition.engine === 'forced-events' ? { forcedEvents } : {}),
     days,
   };
 }
 
 /** Replays a trace from its own file contents, the way the C# side does, and returns bad days. */
 function replay(trace: Trace): string[] {
-  const engineStep = stepFunctionOf(trace.engine, trace.actions ?? []);
+  const engineStep = stepFunctionOf(trace.engine, trace.actions ?? [], trace.forcedEvents ?? []);
   let state = trace.initialState as TowerState;
   const bad: string[] = [];
   let preIndex = 0;
@@ -768,6 +1177,11 @@ function replay(trace: Trace): string[] {
 }
 
 const args = process.argv.slice(2);
+const onlyIndex = args.indexOf('--only');
+const only = onlyIndex >= 0 ? (args[onlyIndex + 1] as string) : null;
+if (only !== null && !CASES.some((c) => c.name === only)) {
+  throw new Error('Use --only <case>, with a case from the list');
+}
 const dumpIndex = args.indexOf('--dump');
 const dump: DumpRequest | null =
   dumpIndex >= 0 ? { name: args[dumpIndex + 1] as string, day: Number(args[dumpIndex + 2]) } : null;
@@ -778,6 +1192,7 @@ if (dump && (!CASES.some((c) => c.name === dump.name) || !Number.isInteger(dump.
 mkdirSync(outDir, { recursive: true });
 if (dump) rmSync(dumpDir, { recursive: true, force: true });
 for (const definition of CASES) {
+  if (only !== null && definition.name !== only) continue;
   const started = Date.now();
   const trace = record(definition, dump);
   // Replay from the text that is written, so a field lost in the JSON round trip shows up.

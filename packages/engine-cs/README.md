@@ -30,7 +30,7 @@ The fixtures are generated from the TypeScript engine, never edited by hand.
 | `pnpm exec tsx scripts/engine-cs/state-fixtures.ts` | `states/` and `catalog.json` |
 | `pnpm engine-cs:traces` | `traces/` |
 
-The traces are the oracle. For each of 8 scenarios and the progression bot, a trace file holds the starting state, every command queued, and for each day an FNV hash of the canonical JSON of the state plus the events of that day. The C# tests replay the commands and compare every daily hash and every event list. `pnpm engine-cs:traces -- --dump <case> <day>` also writes the canonical state of one day, to find which field differs.
+The traces are the oracle. For each of 9 scenarios and the progression bot, a trace file holds the starting state, every command queued, and for each day an FNV hash of the canonical JSON of the state plus the events of that day. The C# tests replay the commands and compare every daily hash and every event list. `pnpm engine-cs:traces -- --dump <case> <day>` also writes the canonical state of one day, to find which field differs, and `-- --only <case>` writes one case alone. The `command-tour` case queues every command the other cases never queue and forces a fire, a bomb, a wedding, an infestation and a condo sale; `HistoryIndependenceTests` also replays it one step per call and with a save and load every day.
 
 A TypeScript bug fix that changes rules must be mirrored in C#, and the traces must be regenerated in the same change.
 

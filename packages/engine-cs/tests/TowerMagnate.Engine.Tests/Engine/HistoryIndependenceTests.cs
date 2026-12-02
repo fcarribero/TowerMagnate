@@ -97,7 +97,7 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(expected.Count, actual.Count);
             for (var day = 0; day < expected.Count; day++)
             {
-                Assert.True(expected[day].Events == actual[day].Events, what + ": the events of day " + day + " differ\n  one call per day: " + expected[day].Events + "\n  " + what + ": " + actual[day].Events);
+                Assert.True(expected[day].Events == actual[day].Events, what + ": the events of day " + day + " differ\n  expected: " + expected[day].Events + "\n  actual:   " + actual[day].Events);
                 Assert.True(expected[day].Hash == actual[day].Hash, what + ": the hash of day " + day + " differs");
             }
         }
@@ -182,6 +182,30 @@ namespace TowerMagnate.Engine.Tests
             AssertSameDays(perDay, Play(GardenBombEngine, start, commands, Days, ChunkMode.StepPerCall), "one step per call");
             AssertSameDays(perDay, Play(GardenBombEngine, start, commands, Days, ChunkMode.SaveLoadDaily), "save and load every day");
             AssertSameDays(perDay, Play(GardenBombEngine, start, commands, Days, ChunkMode.SaveLoadHourly), "save and load every hour");
+        }
+
+        public static IEnumerable<object[]> TraceModes()
+        {
+            foreach (var mode in new[] { ChunkMode.CallPerDay, ChunkMode.StepPerCall, ChunkMode.SaveLoadDaily })
+            {
+                yield return new object[] { "command-tour", mode };
+            }
+        }
+
+        /// <summary>The TypeScript trace of command-tour, played with the step calls cut another way.</summary>
+        [Theory(DisplayName = "matches the command-tour trace however the step calls are cut")]
+        [MemberData(nameof(TraceModes))]
+        internal void TraceWhateverTheCalls(string caseName, ChunkMode mode)
+        {
+            var trace = TraceFile.Load(caseName);
+            Assert.Empty(trace.PreActions);
+            var commands = trace.Commands
+                .Select(command => new TimedCommand(command.Step, new QueuedCommand { Id = command.Id, Command = command.Command }))
+                .ToList();
+            var start = Serialization.DeserializeState(trace.InitialStateText);
+            var days = Play(() => TraceRunner.StepFunctionOf(trace.Engine, trace.Actions, trace.ForcedEvents), start, commands, trace.DayCount, mode);
+            var expected = trace.Days.Select(day => new DayOutcome(day.Hash, CanonicalJson.Write(day.Events))).ToList();
+            AssertSameDays(expected, days, mode.ToString());
         }
     }
 }

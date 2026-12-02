@@ -39,6 +39,25 @@ namespace TowerMagnate.Engine.Tests
         public double Day { get; }
     }
 
+    /// <summary>An event the "forced-events" engine starts at a set step: fire, bomb, wedding, infestation or sellCondo.</summary>
+    internal sealed class TraceForcedEvent
+    {
+        public TraceForcedEvent(double step, string kind, string? unitId, double x, double level)
+        {
+            Step = step;
+            Kind = kind;
+            UnitId = unitId;
+            X = x;
+            Level = level;
+        }
+
+        public double Step { get; }
+        public string Kind { get; }
+        public string? UnitId { get; }
+        public double X { get; }
+        public double Level { get; }
+    }
+
     internal sealed class TraceDay
     {
         public TraceDay(int day, double step, int commandCount, string hash, JArray events)
@@ -67,6 +86,7 @@ namespace TowerMagnate.Engine.Tests
         public List<TraceCommand> Commands { get; } = new List<TraceCommand>();
         public List<TracePreAction> PreActions { get; } = new List<TracePreAction>();
         public List<TimedEconomyAction> Actions { get; } = new List<TimedEconomyAction>();
+        public List<TraceForcedEvent> ForcedEvents { get; } = new List<TraceForcedEvent>();
         public List<TraceDay> Days { get; } = new List<TraceDay>();
 
         public static string Directory => Path.Combine(AppContext.BaseDirectory, "fixtures", "traces");
@@ -113,6 +133,19 @@ namespace TowerMagnate.Engine.Tests
                         new EconomyAction((string)action["kind"]!, (string)action["unitId"]!, (double?)action["count"] ?? 0)));
                 }
             }
+            if (root["forcedEvents"] is JArray forced)
+            {
+                foreach (var entry in forced)
+                {
+                    var forcedEvent = entry["event"]!;
+                    trace.ForcedEvents.Add(new TraceForcedEvent(
+                        (double)entry["step"]!,
+                        (string)forcedEvent["kind"]!,
+                        (string?)forcedEvent["unitId"],
+                        (double?)forcedEvent["x"] ?? 0,
+                        (double?)forcedEvent["level"] ?? 0));
+                }
+            }
             foreach (var entry in (JArray)root["days"]!)
             {
                 trace.Days.Add(new TraceDay(
@@ -140,7 +173,54 @@ namespace TowerMagnate.Engine.Tests
     internal static class TraceRunner
     {
 
-        public static StepFunction StepFunctionOf(string engine, IReadOnlyList<TimedEconomyAction> actions)
+        /// <summary>Runs one forced event, as `runForcedEvent` in scripts/engine-cs/traces.ts.</summary>
+        private static void RunForcedEvent(StepContext context, TraceForcedEvent forced)
+        {
+            var state = context.State;
+            switch (forced.Kind)
+            {
+                case "fire":
+                    TowerMagnate.Engine.Fire.OpenRandomFire(context);
+                    return;
+                case "bomb":
+                    {
+                        if (Decisions.HasActiveDisaster(state)) return;
+                        var threat = Decisions.OpenBombThreat(context, Balance.BombRansom(state.Stars), new BombCell { X = forced.X, Level = forced.Level });
+                        if (threat != null) context.Events.AddRange(News.EmitNews(state, "news.bombThreat", new NewsTarget { EventId = threat.Id }));
+                        return;
+                    }
+                case "wedding":
+                    Wedding.StartWeddingNow(state);
+                    return;
+                case "infestation":
+                    Infestation.InfestDirtyRoomNow(context, state.Units[forced.UnitId!]);
+                    return;
+                case "sellCondo":
+                    Condos.SellCondo(context, forced.UnitId!);
+                    return;
+                default:
+                    throw new InvalidOperationException("Unknown forced event " + forced.Kind);
+            }
+        }
+
+        /// <summary>The tower engine with a last system that runs the forced events of the step just reached.</summary>
+        private static Engine CreateForcedEventsEngine(IReadOnlyList<TraceForcedEvent> forced)
+        {
+            SimulationSystem forcedSystem = context =>
+            {
+                foreach (var entry in forced)
+                {
+                    if (entry.Step == context.State.Step) RunForcedEvent(context, entry);
+                }
+            };
+            var systems = new List<SimulationSystem>(Step.TowerSystems) { forcedSystem };
+            return Step.CreateEngine(new EngineRules(Commands.TowerCommandHandlers, systems));
+        }
+
+        public static StepFunction StepFunctionOf(string engine, IReadOnlyList<TimedEconomyAction> actions) =>
+            StepFunctionOf(engine, actions, Array.Empty<TraceForcedEvent>());
+
+        public static StepFunction StepFunctionOf(string engine, IReadOnlyList<TimedEconomyAction> actions, IReadOnlyList<TraceForcedEvent> forced)
         {
             switch (engine)
             {
@@ -163,6 +243,11 @@ namespace TowerMagnate.Engine.Tests
                         var economy = EconomyScenario.CreateEconomyEngine(actions);
                         return (state, commands, steps) => economy.Step(state, commands, steps);
                     }
+                case "forced-events":
+                    {
+                        var forcedEngine = CreateForcedEventsEngine(forced);
+                        return (state, commands, steps) => forcedEngine.Step(state, commands, steps);
+                    }
                 default:
                     throw new InvalidOperationException("Unknown engine variant " + engine);
             }
@@ -174,7 +259,7 @@ namespace TowerMagnate.Engine.Tests
         /// <summary>As Run; `onDay` sees the state at the end of every day, for dumps.</summary>
         public static TraceResult Run(TraceFile trace, Action<int, TowerState>? onDay)
         {
-            var engineStep = StepFunctionOf(trace.Engine, trace.Actions);
+            var engineStep = StepFunctionOf(trace.Engine, trace.Actions, trace.ForcedEvents);
             var state = Serialization.DeserializeState(trace.InitialStateText);
             var preIndex = 0;
             var consumed = 0;
