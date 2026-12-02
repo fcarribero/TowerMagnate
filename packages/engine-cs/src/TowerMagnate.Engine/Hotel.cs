@@ -174,10 +174,14 @@ namespace TowerMagnate.Engine
             HotelGuestTrip.ReleaseStayGuests(context, Units.UnitNumber(room.Id));
         }
 
-        private static readonly List<Unit> NoRooms = new List<Unit>();
+        /// <summary>Shared by every tower; read-only, so no caller can add to it.</summary>
+        private static readonly IReadOnlyList<Unit> NoRooms = Array.Empty<Unit>();
 
-        /// <summary>Runs every step, so it walks the units without building a list unless a stay ends.</summary>
-        private static List<Unit> StayersEndingAt(double step, JsRecord<Unit> units)
+        /// <summary>
+        /// Runs every step, so it walks the units without building a list unless a stay ends. The
+        /// caller indexes it rather than use foreach, which would box an enumerator on every call.
+        /// </summary>
+        private static IReadOnlyList<Unit> StayersEndingAt(double step, JsRecord<Unit> units)
         {
             List<Unit>? rooms = null;
             foreach (var unit in units.Values)
@@ -194,8 +198,10 @@ namespace TowerMagnate.Engine
         /// <summary>Ends each stay at its check-out time and leaves the room dirty, in order of unit id.</summary>
         public static SimulationSystem CreateHotelSystem() => context =>
         {
-            foreach (var room in StayersEndingAt(context.State.Step, context.State.Units))
+            var ending = StayersEndingAt(context.State.Step, context.State.Units);
+            for (var index = 0; index < ending.Count; index++)
             {
+                var room = ending[index];
                 CheckOut(context, room);
             }
         };

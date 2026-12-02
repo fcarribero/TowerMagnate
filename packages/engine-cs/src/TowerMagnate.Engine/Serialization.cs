@@ -159,7 +159,10 @@ namespace TowerMagnate.Engine
             }
         }
 
-        /// <summary>Writes a double as JSON.stringify does: `3`, not `3.0`; NaN and infinities as null.</summary>
+        /// <summary>
+        /// Writes a double as JSON.stringify does: `3`, not `3.0`; NaN and infinities as null. A null in
+        /// a double field then fails to load (TS would load it as null); SerializationTests pins this.
+        /// </summary>
         private sealed class JsDoubleConverter : JsonConverter
         {
             public override bool CanRead => false;

@@ -27,11 +27,12 @@ namespace TowerMagnate.Engine
         }
 
         /// <summary>
-        /// True only on .NET 5 or later (CoreCLR), where "R" is the shortest round-trip text and parsing is
-        /// shortest and parsing is exact, except next to powers of two (see ToJsString); ExactTextMatchesNativeShortest checks the rest. Mono, IL2CPP and
-        /// .NET Framework are not trusted: Mono tries 15 digits then 17, prints subnormals wrongly and
-        /// throws on some parses. Anything else gets the integer path (ExactText), which needs no runtime
-        /// formatting. A probe set cannot vouch for an unknown runtime, so the runtime name decides.
+        /// True only on .NET 5 or later (CoreCLR). There "R" gives the shortest text that reads back and
+        /// double.Parse is exact, except next to powers of two (see ToJsString);
+        /// ExactTextMatchesNativeShortest checks the rest. Mono, IL2CPP and .NET Framework are not
+        /// trusted: Mono tries 15 digits then 17 and prints subnormals wrongly. They get the integer path
+        /// (ExactText), which needs no runtime formatting. A probe set cannot vouch for an unknown
+        /// runtime, so the runtime name decides.
         /// </summary>
         private static readonly bool NativeShortest = NativeIsShortest();
 

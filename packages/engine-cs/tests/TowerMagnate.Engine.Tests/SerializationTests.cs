@@ -109,6 +109,23 @@ namespace TowerMagnate.Engine.Tests
             Assert.DoesNotContain(".0,", text);
         }
 
+        /// <summary>
+        /// JSON.stringify also writes NaN and infinities as null, so the TS engine saves the same text.
+        /// TS would then load that null into the rules as money; this engine refuses the save instead,
+        /// because a null cannot go into a double field.
+        /// </summary>
+        [Fact(DisplayName = "writes NaN money as null and refuses to load it back")]
+        public void NaNMoneyIsWrittenAsNullAndRefused()
+        {
+            var state = Serialization.DeserializeState(StateFixtures.Text("state-hundred-floor"));
+            state.Money = double.NaN;
+            var text = Serialization.SerializeState(state);
+            Assert.Contains("\"money\":null,", text);
+            Assert.Throws<SaveFormatException>(() => Serialization.DeserializeState(text));
+            state.Money = double.PositiveInfinity;
+            Assert.Contains("\"money\":null,", Serialization.SerializeState(state));
+        }
+
         [Fact(DisplayName = "tells a missing stayRate from a null one")]
         public void StayRateMissingNullOrNumber()
         {

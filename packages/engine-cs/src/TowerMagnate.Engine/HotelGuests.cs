@@ -34,10 +34,14 @@ namespace TowerMagnate.Engine
 
         private static bool IsRoom(Unit? unit) => unit != null && unit.Hotel != null && Balance.HotelPartySize.ContainsKey(unit.Type);
 
-        private static readonly List<Unit> NoRooms = new List<Unit>();
+        /// <summary>Shared by every tower; read-only, so no caller can add to it.</summary>
+        private static readonly IReadOnlyList<Unit> NoRooms = Array.Empty<Unit>();
 
-        /// <summary>Runs on most steps, so it walks the units without building a list unless a room matches.</summary>
-        private static List<Unit> RoomsById(TowerState state, Func<Unit, bool>? keep = null)
+        /// <summary>
+        /// Runs on most steps, so it walks the units without building a list unless a room matches.
+        /// Callers index it rather than use foreach, which would box an enumerator on every call.
+        /// </summary>
+        private static IReadOnlyList<Unit> RoomsById(TowerState state, Func<Unit, bool>? keep = null)
         {
             List<Unit>? rooms = null;
             foreach (var unit in state.Units.Values)
@@ -104,8 +108,10 @@ namespace TowerMagnate.Engine
         /// <summary>People spec 8.1: at 12:00 every room that can take a booking rolls once, in unit id order.</summary>
         private static void RollNoonBookings(StepContext context)
         {
-            foreach (var room in RoomsById(context.State))
+            var rooms = RoomsById(context.State);
+            for (var index = 0; index < rooms.Count; index++)
             {
+                var room = rooms[index];
                 if (CanTakeBooking(room)) RollForBooking(context.State, room, true);
                 else ClearRollDue(context.State, room);
             }
@@ -119,8 +125,10 @@ namespace TowerMagnate.Engine
         {
             var minute = MinuteOfDay(state.Step);
             if (minute < PeopleSchedules.HotelBookingRollMinute || minute >= PeopleSchedules.HotelLateRollBeforeMinute) return;
-            foreach (var room in RoomsById(state, room => room.Hotel!.RollDue))
+            var due = RoomsById(state, room => room.Hotel!.RollDue);
+            for (var index = 0; index < due.Count; index++)
             {
+                var room = due[index];
                 if (CanTakeBooking(room)) RollForBooking(state, room, false);
                 else ClearRollDue(state, room);
             }
@@ -202,8 +210,9 @@ namespace TowerMagnate.Engine
             var state = context.State;
             if (state.Step % Calendar.StepsPerMinute != 0) return;
             var arriving = RoomsById(state, room => room.Hotel!.ArrivalStep == state.Step);
-            foreach (var room in arriving)
+            for (var index = 0; index < arriving.Count; index++)
             {
+                var room = arriving[index];
                 if (!CanTakeArrival(room)) continue;
                 if (Vip.IsVipBooking(state, room.Id)) SendVip(context, room);
                 else SendParty(context, room);
@@ -225,8 +234,9 @@ namespace TowerMagnate.Engine
         private static void GiveUpLateParties(StepContext context)
         {
             var booked = RoomsById(context.State, room => room.Hotel!.ArrivalStep != null);
-            foreach (var room in booked)
+            for (var index = 0; index < booked.Count; index++)
             {
+                var room = booked[index];
                 if (room.Hotel!.StayEndStep == null) RemoveParty(context.State, room);
             }
         }
