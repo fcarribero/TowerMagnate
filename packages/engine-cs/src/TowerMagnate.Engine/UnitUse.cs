@@ -5,13 +5,27 @@ using TowerMagnate.Engine.Shared;
 namespace TowerMagnate.Engine
 {
     /// <summary>
-    /// Port of unit-use.ts, as far as heat needs it. The two checks that read the routines of other
-    /// people (`isOutsideTower`, `isAsleep`) and the opening hours of a venue (`isVenueOpenNow`) belong
-    /// to modules of Tasks 10, 12 and 13; where one of them is needed this throws, so the gap shows up
-    /// as a failure and not as a wrong number. Task 10 completes this file.
+    /// Port of unit-use.ts. The opening hours of a venue (`customers.isVenueOpenNow`) belong to Task 12;
+    /// until then `IsUnitInUse` throws for a venue, so the gap shows up as a failure and not as a wrong
+    /// number.
     /// </summary>
     public static class UnitUse
     {
+        /// <summary>Kinds of people who sleep: their routines can say so.</summary>
+        private static readonly double[] SleeperKinds =
+        {
+            Array.IndexOf(Shared.People.PersonKinds, "resident"),
+            Array.IndexOf(Shared.People.PersonKinds, "child"),
+            Array.IndexOf(Shared.People.PersonKinds, "hotelGuest"),
+            Array.IndexOf(Shared.People.PersonKinds, "vip"),
+        };
+
+        private static bool IsSleeperKind(double kind) => Array.IndexOf(SleeperKinds, kind) >= 0;
+
+        /// <summary>A person standing still adds a little noise to their cell each minute, unless asleep.</summary>
+        public static bool MakesStandNoise(PersonPool pool, int slot) =>
+            !IsSleeperKind(pool.Kind[slot]) || !OutsideTower.IsAsleep(pool, slot);
+
         /// <summary>Sold condos and occupied hotel rooms by unit number: the homes that can be in use.</summary>
         private static Dictionary<double, Unit> LivedInHomes(TowerState state)
         {
@@ -26,9 +40,6 @@ namespace TowerMagnate.Engine
 
         private static bool IsInside(Unit unit, double level, double column) =>
             level == unit.Level && column >= unit.X && column < unit.X + Balance.UnitCatalog[unit.Type].Width;
-
-        // The TS `isOnTrek` (trek.ts, Task 10): the trek phase is not idle (idle is 0).
-        private static bool IsOnTrek(PersonPool pool, int slot) => pool.Trek[slot] != 0;
 
         /// <summary>
         /// Unit numbers of the homes with at least one of their own people awake inside them, standing
@@ -45,8 +56,8 @@ namespace TowerMagnate.Engine
                 var home = pool.HomeUnit[slot];
                 if (!lived.TryGetValue(home, out var unit) || inUse.Contains(home)) continue;
                 if (!IsInside(unit, pool.Level[slot], pool.Column[slot])) continue;
-                if (IsOnTrek(pool, slot)) continue;
-                throw new NotImplementedException("unit-use needs outside-tower isOutsideTower and isAsleep (Task 10)");
+                if (Trek.IsOnTrek(pool, slot) || OutsideTower.IsOutsideTower(pool, slot) || OutsideTower.IsAsleep(pool, slot)) continue;
+                inUse.Add(home);
             }
             return inUse;
         }

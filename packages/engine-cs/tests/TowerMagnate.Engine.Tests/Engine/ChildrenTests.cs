@@ -95,25 +95,178 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(Array.IndexOf(kinds, "courier") + 1, Array.IndexOf(kinds, "child"));
         }
 
-        private const string NeedsEngine = "needs Task 9, 10 and 13: the trek, elevator and lease systems, prospect demand and the shaft builder (Task 15)";
+        private static readonly Engine FamilyEngine = Step.CreateEngine(new EngineRules(
+            new Dictionary<string, CommandHandler>(),
+            new SimulationSystem[] { Trek.CreateTrekSystem(), Elevators.CreateElevatorSystem(), Trek.CreateChildSystem() }));
 
-        [Fact(DisplayName = "queue right behind the guardian, board the same car and get off at the same floor", Skip = NeedsEngine)]
-        public void QueueBehindGuardian() { }
+        private const double ShaftColumn = 62;
+        private const double Home = 7;
 
-        [Fact(DisplayName = "never starts a trek or schedules anything of its own", Skip = NeedsEngine)]
-        public void NeverStartsTrek() { }
+        private static TowerState BuildFamilyTower()
+        {
+            var plan = TowerBuilder.PlainTowerPlan(6, 0, 99);
+            plan.Shafts.Add(new PlannedShaft { Type = "standard", X = 60, Bottom = 1, Top = 6 });
+            return TowerBuilder.BuildTower(plan).State;
+        }
 
-        [Fact(DisplayName = "stays home when the second adult goes out and the designated guardian stays", Skip = NeedsEngine)]
-        public void StaysHome() { }
+        private static double AddHome(TowerState state, string kind, double level = 1) =>
+            People.AddPerson(state, new NewPerson { Kind = kind, HomeUnit = Home, Level = level, Column = ShaftColumn, NameSeed = 1 });
 
-        [Fact(DisplayName = "boards only when the car has room for the guardian and the child together", Skip = NeedsEngine)]
-        public void BoardsWithRoom() { }
+        private static (int Slot, double Level, double Column, string Phase, double DueStep) ViewOf(TowerState state, double id)
+        {
+            var slot = People.SlotOfPerson(state.People, id);
+            return (slot, state.People.Level[slot], state.People.Column[slot], Trek.TrekPhaseAt(state.People, slot), state.People.DueStep[slot]);
+        }
 
-        [Fact(DisplayName = "is removed with the household and when the last adult is gone", Skip = NeedsEngine)]
-        public void RemovedWithHousehold() { }
+        private static void Send(TowerState state, double id, TrekPlace to) =>
+            Trek.StartTrek(TrekTestKit.ContextOf(state), People.SlotOfPerson(state.People, id), to);
 
-        [Fact(DisplayName = "sleeps and goes out with the guardian", Skip = NeedsEngine)]
-        public void SleepsWithGuardian() { }
+        private static ElevatorCar? CarOf(TowerState state) => state.Shafts.Values.First().Cars.FirstOrDefault();
+
+        private static TowerState StepOnce(TowerState state) => TrekTestKit.StepCopy(FamilyEngine, state, 1);
+
+        [Fact(DisplayName = "queue right behind the guardian, board the same car and get off at the same floor")]
+        public void QueueBehindGuardian()
+        {
+            var state = BuildFamilyTower();
+            var child = AddHome(state, "child");
+            var adult = AddHome(state, "resident");
+            Send(state, adult, new TrekPlace(4, 30));
+            Assert.Equal("queued", ViewOf(state, adult).Phase);
+            Assert.Equal("queued", ViewOf(state, child).Phase);
+            var queue = state.Shafts.Values.First().Queues.Values.FirstOrDefault()?.Up ?? new List<QueueEntry>();
+            Assert.Equal(new[] { "p" + adult, "p" + child }, queue.Select(entry => entry.Person));
+            Assert.Equal(ViewOf(state, adult).Column + 1, ViewOf(state, child).Column);
+
+            var apartSteps = 0;
+            var longestApart = 0;
+            var together = 0;
+            for (var count = 0; count < 600; count++)
+            {
+                state = StepOnce(state);
+                var riders = CarOf(state)?.Riders ?? new List<string>();
+                var adultIn = riders.Contains("p" + adult);
+                var childIn = riders.Contains("p" + child);
+                if (adultIn && childIn) together += 1;
+                apartSteps = adultIn != childIn ? apartSteps + 1 : 0;
+                longestApart = Math.Max(longestApart, apartSteps);
+                if (ViewOf(state, adult).Phase == "idle" && ViewOf(state, child).Phase == "idle") break;
+            }
+            Assert.True(together > 0);
+            Assert.True(longestApart <= 1);
+            foreach (var id in new[] { adult, child })
+            {
+                var view = ViewOf(state, id);
+                Assert.Equal(4, view.Level);
+                Assert.Equal(30, view.Column);
+                Assert.Equal("idle", view.Phase);
+            }
+            Assert.Empty(CarOf(state)!.Riders);
+        }
+
+        [Fact(DisplayName = "never starts a trek or schedules anything of its own")]
+        public void NeverStartsTrek()
+        {
+            var state = BuildFamilyTower();
+            var child = AddHome(state, "child", 3);
+            var adult = AddHome(state, "resident", 3);
+            for (var count = 0; count < 50; count++) state = StepOnce(state);
+            var view = ViewOf(state, child);
+            Assert.Equal("idle", view.Phase);
+            Assert.Equal(People.NothingDue, view.DueStep);
+            Assert.Equal(3, view.Level);
+            Send(state, adult, new TrekPlace(5, 70));
+            for (var count = 0; count < 30; count++)
+            {
+                state = StepOnce(state);
+                Assert.Equal(People.NothingDue, ViewOf(state, child).DueStep);
+            }
+        }
+
+        [Fact(DisplayName = "stays home when the second adult goes out and the designated guardian stays")]
+        public void StaysHome()
+        {
+            var state = BuildFamilyTower();
+            var guardian = AddHome(state, "resident", 2);
+            var other = AddHome(state, "resident", 2);
+            var child = AddHome(state, "child", 2);
+            Assert.Equal(People.SlotOfPerson(state.People, guardian), Children.GuardianSlotOf(state.People, People.SlotOfPerson(state.People, child)));
+            Send(state, other, new TrekPlace(5, 70));
+            Assert.NotEqual("idle", ViewOf(state, other).Phase);
+            for (var count = 0; count < 12; count++)
+            {
+                state = StepOnce(state);
+                var view = ViewOf(state, child);
+                Assert.Equal(2, view.Level);
+                Assert.Equal(ShaftColumn, view.Column);
+                Assert.Equal("idle", view.Phase);
+            }
+        }
+
+        [Fact(DisplayName = "boards only when the car has room for the guardian and the child together")]
+        public void BoardsWithRoom()
+        {
+            var state = BuildFamilyTower();
+            var child = AddHome(state, "child");
+            var adult = AddHome(state, "resident");
+            var theCar = CarOf(state) ?? throw new InvalidOperationException("no car");
+            for (var index = 0; index < 20; index++)
+            {
+                theCar.Riders.Add("p" + (9000 + index));
+                theCar.Trips.Add(new RiderTrip { Destination = 6, BoardedStep = 0, WaitSteps = 0 });
+            }
+            Send(state, adult, new TrekPlace(4, 30));
+            var apartSteps = 0;
+            var longestApart = 0;
+            for (var count = 0; count < 400; count++)
+            {
+                state = StepOnce(state);
+                var riders = CarOf(state)?.Riders ?? new List<string>();
+                var adultIn = riders.Contains("p" + adult);
+                var childIn = riders.Contains("p" + child);
+                apartSteps = adultIn != childIn ? apartSteps + 1 : 0;
+                longestApart = Math.Max(longestApart, apartSteps);
+            }
+            Assert.True(longestApart <= 1);
+            foreach (var id in new[] { adult, child })
+            {
+                var view = ViewOf(state, id);
+                Assert.Equal(4, view.Level);
+                Assert.Equal("idle", view.Phase);
+            }
+        }
+
+        [Fact(DisplayName = "is removed with the household and when the last adult is gone")]
+        public void RemovedWithHousehold()
+        {
+            var state = BuildFamilyTower();
+            var child = AddHome(state, "child");
+            var adult = AddHome(state, "resident");
+            var gone = People.RemovePeopleOfUnit(state, "u" + Home);
+            Assert.Contains("p" + child, gone);
+            Assert.Empty(People.ListPeople(state.People));
+
+            var other = BuildFamilyTower();
+            var orphan = AddHome(other, "child");
+            var parent = AddHome(other, "resident");
+            People.RemovePerson(other, parent);
+            var after = StepOnce(other);
+            Assert.Equal(-1, People.SlotOfPerson(after.People, orphan));
+            Assert.True(adult > 0);
+        }
+
+        [Fact(DisplayName = "sleeps and goes out with the guardian")]
+        public void SleepsWithGuardian()
+        {
+            var state = BuildFamilyTower();
+            var adult = AddHome(state, "resident");
+            var child = AddHome(state, "child");
+            var adultSlot = People.SlotOfPerson(state.People, adult);
+            var childSlot = People.SlotOfPerson(state.People, child);
+            state.People.Trip[adultSlot] = 0;
+            Assert.Equal(OutsideTower.IsAsleep(state.People, adultSlot), OutsideTower.IsAsleep(state.People, childSlot));
+            Assert.Equal(OutsideTower.IsOutsideTower(state.People, adultSlot), OutsideTower.IsOutsideTower(state.People, childSlot));
+        }
 
         [Fact(DisplayName = "creates a lived-in condo with the rolled people, adults first")]
         public void CreatesCondo()
@@ -129,7 +282,7 @@ namespace TowerMagnate.Engine.Tests
             Assert.True(created.Count <= 3);
         }
 
-        [Fact(DisplayName = "walks a household with a child in together and keeps the child with its guardian", Skip = NeedsEngine)]
+        [Fact(DisplayName = "walks a household with a child in together and keeps the child with its guardian", Skip = "needs Task 13: prospect demand and the lease system")]
         public void WalksHouseholdIn() { }
 
         // Supplementary: the index functions read only the pool, so they can be checked here directly.

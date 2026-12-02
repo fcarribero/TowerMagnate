@@ -295,6 +295,11 @@ namespace TowerMagnate.Engine
     {
         public static Engine CreateEngine(EngineRules rules) => new Engine(rules);
 
+        /// <summary>At 03:00 everyone still on a trip ends it, with one more failed attempt.</summary>
+        private static readonly ScheduledHook NightReset = TripLedger.CreateNightReset(
+            (context, slot) => Trek.CancelTrek(context, slot, nightReset: true),
+            (pool, slot) => Trek.IsOnTrek(pool, slot));
+
         /// <summary>
         /// The engine's systems in run order, each with the name the step benches print. Systems and
         /// scheduler hooks not ported yet are left out; the comments name them where they go, for Task 15.
@@ -306,7 +311,8 @@ namespace TowerMagnate.Engine
                 // venueSwitchHook, infestationHook,
                 Money.LedgerWeekRollHook,
                 Money.LedgerDayRollHook,
-                // nightReset, weeklyUpkeepHook, loanInterestHook, ...venuePayoutHooks, filmNewsHook,
+                NightReset,
+                // weeklyUpkeepHook, loanInterestHook, ...venuePayoutHooks, filmNewsHook,
                 // officeRoutine.planHook, venueStaff.planHook, residentRoutine.planHook,
                 // hotelGuests.planHook, hotelGuests.nightHook, ...prospects.rollHooks, ...couriers.hooks,
                 // vipBookingHook, hotelGuests.bookingHook, hotelGuests.giveUpHook, customers.planHook,
@@ -319,10 +325,13 @@ namespace TowerMagnate.Engine
             })),
             // leases, hotels, condos,
             new NamedSystem("daily grades", UnitEvaluation.CreateDailyGradeSystem()),
-            // trek, prospects, couriers, office routine, venue staff, resident routine, hotel guests,
-            // housekeeping, police, construction, cleaning, doctors, customers, weddings, elevators,
+            new NamedSystem("trek", Trek.CreateTrekSystem()),
+            // prospects, couriers, office routine, venue staff, resident routine, hotel guests,
+            // housekeeping, police, construction, cleaning, doctors, customers, weddings,
+            new NamedSystem("elevators", Elevators.CreateElevatorSystem()),
             new NamedSystem("heat", Heat.HeatSystem),
-            // children, scheduler (star check), star promotion,
+            new NamedSystem("children", Trek.CreateChildSystem()),
+            // scheduler (star check), star promotion,
             new NamedSystem("milestones", Milestones.MilestoneSystem),
             // contracts, requests, events
         };
