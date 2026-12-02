@@ -16,9 +16,9 @@ A port of the TypeScript engine (`packages/engine`) and the shared data and rule
 |---|---|
 | `dotnet build packages/engine-cs` | Builds the library, the tests and the bench. |
 | `dotnet test packages/engine-cs --filter "Category!=Slow"` | The fast suite, about 21 s. |
-| `dotnet test packages/engine-cs` or `pnpm engine-cs:test` | The full suite, about 3 min. |
+| `dotnet test packages/engine-cs` or `pnpm engine-cs:test` | The full suite, about 2 to 3 min. |
 
-Tests marked `Category=Slow` are the long runs: the two-week economy and hotel scenarios, the ten-floor office tower, the long-run determinism test, the progression bot, and a few engine tests that step a tower for days (Trek, Upkeep, Step, people snapshots and similar).
+Tests marked `Category=Slow` are mainly the trace replays, the scenario tests and the progression bot, plus some engine tests that step a tower for days.
 
 ## Fixtures and traces
 
@@ -58,7 +58,7 @@ The TypeScript engine relies on JavaScript behavior that .NET does not share. Th
 - `JsRecord<T>`: a string-keyed map that iterates in JavaScript property order (integer-like keys ascending first, then the rest in insertion order).
 - `JsMath`: `Round` (halves go up, `Math.round(-2.5)` is `-2`), `Sign`, `Min`, `Max`, `Imul`, `ToInt32`, `ToUint32`.
 - `JsArray.StableSort`: JavaScript sort is stable and `List<T>.Sort` is not. `SortStrings` sorts by ordinal code unit.
-- `JsNumber.ToJsString`: the text of `String(n)`. On CoreCLR it uses the "R" format and checks that the text round-trips. On Mono, IL2CPP or any unknown runtime it uses an exact shortest-digits path built on `BigInteger`, which costs about 15 us per fractional double.
+- `JsNumber.ToJsString`: the text of `String(n)`. On CoreCLR it uses the "R" format and checks that the text round-trips, and falls back to the exact path when it does not (this happens next to some powers of two). On Mono, IL2CPP or any unknown runtime it uses an exact shortest-digits path built on `BigInteger`, which costs about 15 us per fractional double.
 - `CanonicalJson`: sorted keys and JavaScript number text, the same as `canonicalJson` in `hash.ts`. The state hash is computed over it.
 - `DetMath`: `cos`, `log` and `exp`, bit-identical to `packages/shared/src/det-math.ts`.
 
