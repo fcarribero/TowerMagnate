@@ -71,6 +71,9 @@ namespace TowerMagnate.Engine.Tests
             "state-vertical-slice",
             "state-hundred-floor",
             "state-event-showcase",
+            "state-every-unit",
+            "state-bomb-search",
+            "state-vip-wedding",
         };
 
         public static IEnumerable<object[]> Names()

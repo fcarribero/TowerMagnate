@@ -29,17 +29,18 @@ namespace TowerMagnate.Engine
 
         private static readonly IContractResolver Resolver = new StateContractResolver();
 
+        /// <summary>
+        /// Settings for reading and writing any state, command or event type: camelCase names, JS
+        /// number text, no date parsing, unknown fields refused, required fields checked. Shared; do
+        /// not change it.
+        /// </summary>
+        public static readonly JsonSerializerSettings Settings = CreateSettings(true);
+
         /// <summary>Writes numbers as JS does; used for text.</summary>
-        private static readonly JsonSerializer TextSerializer = JsonSerializer.Create(CreateSettings(true));
+        private static readonly JsonSerializer TextSerializer = JsonSerializer.Create(Settings);
 
         /// <summary>Keeps numbers as doubles in a JToken tree; used for hashing and cloning.</summary>
         internal static readonly JsonSerializer TreeSerializer = JsonSerializer.Create(CreateSettings(false));
-
-        /// <summary>
-        /// Settings for reading and writing any state, command or event type: camelCase names, JS
-        /// number text, no date parsing, unknown fields refused, required fields checked.
-        /// </summary>
-        public static JsonSerializerSettings Settings => CreateSettings(true);
 
         public static string SerializeState(TowerState state)
         {

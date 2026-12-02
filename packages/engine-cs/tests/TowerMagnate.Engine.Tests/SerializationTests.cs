@@ -1,4 +1,8 @@
+using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using TowerMagnate.Engine.Shared;
@@ -146,6 +150,78 @@ namespace TowerMagnate.Engine.Tests
             var parsedEvents = JsonConvert.DeserializeObject<List<EngineEvent>>(events, Serialization.Settings)!;
             Assert.IsType<NewsEvent>(parsedEvents[2]);
             Assert.Equal(Canonical(events), Canonical(JsonConvert.SerializeObject(parsedEvents, Serialization.Settings)));
+        }
+
+        private const string RngPattern = @"""rng"":\{[^}]*\}";
+
+        [Theory(DisplayName = "keeps the RNG words as 32-bit integers written as plain digits")]
+        [MemberData(nameof(Fixtures))]
+        public void KeepsRngWordsAsIntegers(string name)
+        {
+            var text = StateFixtures.Text(name);
+            var rngText = Regex.Match(text, RngPattern).Value;
+            var state = Serialization.DeserializeState(text);
+            Assert.Equal(rngText, Regex.Match(Serialization.SerializeState(state), RngPattern).Value);
+            Assert.Matches(@"^""rng"":\{""a"":\d+,""b"":\d+,""c"":\d+,""d"":\d+\}$", rngText);
+        }
+
+        [Fact(DisplayName = "writes an RNG word above 2^31 as JavaScript does")]
+        public void WritesLargeRngWords()
+        {
+            var state = Serialization.DeserializeState(StateFixtures.Text("state-hundred-floor"));
+            state.Rng.A = 4294967295u;
+            state.Rng.B = 2147483648u;
+            state.Rng.C = 0u;
+            Assert.Contains("\"rng\":{\"a\":4294967295,\"b\":2147483648,\"c\":0,", Serialization.SerializeState(state));
+            Assert.Equal(4294967295u, Serialization.DeserializeState(Serialization.SerializeState(state)).Rng.A);
+        }
+
+        [Theory(DisplayName = "writes every record with the key order of the fixture")]
+        [MemberData(nameof(Fixtures))]
+        public void KeepsRecordKeyOrder(string name)
+        {
+            var text = StateFixtures.Text(name);
+            var state = Serialization.DeserializeState(text);
+            var saved = ParseObject(Serialization.SerializeState(state));
+            var records = 0;
+            CompareRecordOrder(state, ParseObject(text), saved, "$", ref records);
+            Assert.True(records > 10, $"Only {records} records were compared");
+        }
+
+        /// <summary>
+        /// Walks the loaded state with the fixture and the saved JSON beside it. At every JsRecord,
+        /// the fixture's keys, the record's keys and the saved keys must be in the same order.
+        /// </summary>
+        private static void CompareRecordOrder(object? value, JToken? fixture, JToken? saved, string path, ref int records)
+        {
+            if (value == null || fixture == null || saved == null) return;
+            var type = value.GetType();
+            if (type.IsPrimitive || value is string) return;
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(JsRecord<>))
+            {
+                records++;
+                var keys = ((IEnumerable<string>)type.GetProperty("Keys")!.GetValue(value)!).ToList();
+                var fixtureKeys = ((JObject)fixture).Properties().Select(p => p.Name).ToList();
+                var savedKeys = ((JObject)saved).Properties().Select(p => p.Name).ToList();
+                Assert.True(fixtureKeys.SequenceEqual(keys), $"{path}: record keys {string.Join(",", keys)} != fixture {string.Join(",", fixtureKeys)}");
+                Assert.True(fixtureKeys.SequenceEqual(savedKeys), $"{path}: saved keys {string.Join(",", savedKeys)} != fixture {string.Join(",", fixtureKeys)}");
+                var indexer = type.GetProperty("Item")!;
+                foreach (var key in keys)
+                    CompareRecordOrder(indexer.GetValue(value, new object[] { key }), fixture[key], saved[key], path + "." + key, ref records);
+                return;
+            }
+            if (value is IList list)
+            {
+                for (var i = 0; i < list.Count; i++)
+                    CompareRecordOrder(list[i], fixture[i], saved[i], $"{path}[{i}]", ref records);
+                return;
+            }
+            foreach (var property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (property.GetIndexParameters().Length > 0 || property.GetCustomAttribute<JsonIgnoreAttribute>() != null) continue;
+                var jsonName = char.ToLowerInvariant(property.Name[0]) + property.Name.Substring(1);
+                CompareRecordOrder(property.GetValue(value), fixture[jsonName], saved[jsonName], path + "." + jsonName, ref records);
+            }
         }
     }
 }

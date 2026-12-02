@@ -3,12 +3,13 @@ using Newtonsoft.Json;
 
 namespace TowerMagnate.Engine.Shared
 {
+    /// <summary>The four 32-bit words of the generator; rng.ts keeps each one with `>>> 0`.</summary>
     public class RngState
     {
-        public double A { get; set; }
-        public double B { get; set; }
-        public double C { get; set; }
-        public double D { get; set; }
+        public uint A { get; set; }
+        public uint B { get; set; }
+        public uint C { get; set; }
+        public uint D { get; set; }
     }
 
     /// <summary>
