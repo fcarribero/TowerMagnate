@@ -26,11 +26,49 @@ namespace TowerMagnate.Engine
             public T Value;
         }
 
-        private readonly Dictionary<string, Slot> _values = new Dictionary<string, Slot>(StringComparer.Ordinal);
-        /// <summary>Entries with integer-like keys, in ascending numeric order.</summary>
-        private readonly SortedDictionary<uint, Slot> _indexKeys = new SortedDictionary<uint, Slot>();
+        private readonly Dictionary<string, Slot> _values;
+        /// <summary>Entries with integer-like keys, in ascending numeric order. Made on the first such key.</summary>
+        private SortedDictionary<uint, Slot>? _indexKeys;
         /// <summary>Entries with the other keys, in insertion order.</summary>
-        private readonly List<Slot> _otherKeys = new List<Slot>();
+        private readonly List<Slot> _otherKeys;
+
+        public JsRecord()
+        {
+            _values = new Dictionary<string, Slot>(StringComparer.Ordinal);
+            _otherKeys = new List<Slot>();
+        }
+
+        private JsRecord(int values, int otherKeys)
+        {
+            _values = new Dictionary<string, Slot>(values, StringComparer.Ordinal);
+            _otherKeys = new List<Slot>(otherKeys);
+        }
+
+        /// <summary>
+        /// A new record with the same keys in the same order, each value passed through copy. Same as
+        /// setting each entry in turn on an empty record, without parsing the keys again.
+        /// </summary>
+        internal JsRecord<T> Copy(Func<T, T> copy)
+        {
+            var record = new JsRecord<T>(_values.Count, _otherKeys.Count);
+            if (_indexKeys != null && _indexKeys.Count > 0)
+            {
+                record._indexKeys = new SortedDictionary<uint, Slot>();
+                foreach (var pair in _indexKeys)
+                {
+                    var slot = new Slot(pair.Value.Key, copy(pair.Value.Value));
+                    record._values.Add(slot.Key, slot);
+                    record._indexKeys.Add(pair.Key, slot);
+                }
+            }
+            foreach (var other in _otherKeys)
+            {
+                var slot = new Slot(other.Key, copy(other.Value));
+                record._values.Add(slot.Key, slot);
+                record._otherKeys.Add(slot);
+            }
+            return record;
+        }
 
         public int Count => _values.Count;
 
@@ -69,7 +107,7 @@ namespace TowerMagnate.Engine
             }
             var slot = new Slot(key, value);
             _values[key] = slot;
-            if (TryParseIndex(key, out var index)) _indexKeys.Add(index, slot);
+            if (TryParseIndex(key, out var index)) (_indexKeys ??= new SortedDictionary<uint, Slot>()).Add(index, slot);
             else _otherKeys.Add(slot);
         }
 
@@ -78,7 +116,7 @@ namespace TowerMagnate.Engine
             BeforeChange?.Invoke(key);
             if (!_values.TryGetValue(key, out var slot)) return false;
             _values.Remove(key);
-            if (TryParseIndex(key, out var index)) _indexKeys.Remove(index);
+            if (TryParseIndex(key, out var index)) _indexKeys!.Remove(index);
             else _otherKeys.Remove(slot);
             return true;
         }
@@ -87,7 +125,10 @@ namespace TowerMagnate.Engine
         {
             get
             {
-                foreach (var slot in _indexKeys.Values) yield return slot.Key;
+                if (_indexKeys != null)
+                {
+                    foreach (var slot in _indexKeys.Values) yield return slot.Key;
+                }
                 foreach (var slot in _otherKeys) yield return slot.Key;
             }
         }
@@ -96,7 +137,10 @@ namespace TowerMagnate.Engine
         {
             get
             {
-                foreach (var slot in _indexKeys.Values) yield return slot.Value;
+                if (_indexKeys != null)
+                {
+                    foreach (var slot in _indexKeys.Values) yield return slot.Value;
+                }
                 foreach (var slot in _otherKeys) yield return slot.Value;
             }
         }
@@ -105,7 +149,10 @@ namespace TowerMagnate.Engine
         {
             get
             {
-                foreach (var slot in _indexKeys.Values) yield return new KeyValuePair<string, T>(slot.Key, slot.Value);
+                if (_indexKeys != null)
+                {
+                    foreach (var slot in _indexKeys.Values) yield return new KeyValuePair<string, T>(slot.Key, slot.Value);
+                }
                 foreach (var slot in _otherKeys) yield return new KeyValuePair<string, T>(slot.Key, slot.Value);
             }
         }

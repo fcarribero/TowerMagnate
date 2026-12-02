@@ -218,6 +218,7 @@ namespace TowerMagnate.Engine.Bench
             public int Gen2;
             public int Promotions;
             public double CommandMs;
+            public double CloneMs;
             public int PeakMoving;
             public double[][] PerSystem = Array.Empty<double[]>();
         }
@@ -269,6 +270,13 @@ namespace TowerMagnate.Engine.Bench
                 engine.Step(state, accept, 0);
                 commandTimes.Add(Program.Ms(Stopwatch.GetTimestamp() - started));
             }
+            var cloneTimes = new List<double>();
+            for (var copy = 0; copy < 9; copy++)
+            {
+                var started = Stopwatch.GetTimestamp();
+                state.Clone();
+                cloneTimes.Add(Program.Ms(Stopwatch.GetTimestamp() - started));
+            }
             var sorted = times.OrderBy(time => time).ToArray();
             return new DayResult
             {
@@ -283,6 +291,7 @@ namespace TowerMagnate.Engine.Bench
                 Gen2 = GC.CollectionCount(2) - gen2,
                 Promotions = promotions,
                 CommandMs = Program.Median(commandTimes),
+                CloneMs = Program.Median(cloneTimes),
                 PeakMoving = peakMoving,
                 PerSystem = perSystem,
             };
@@ -312,6 +321,7 @@ namespace TowerMagnate.Engine.Bench
             Console.WriteLine($"Share of one core at speed 5: {share:P1} by the median, {averageShare:P1} by the average (budget 50%)");
             Console.WriteLine($"Allocated per step: {bytes:F0} bytes");
             Console.WriteLine($"One command (acceptStars, no steps), with the state copy every command makes: {Program.Median(results.Select(result => result.CommandMs)):F1} ms (information)");
+            Console.WriteLine($"The state copy alone, median of 9: {Program.Median(results.Select(result => result.CloneMs)):F1} ms (information)");
             Console.WriteLine("Per system, median over runs of average / p99 / max ms per step, and bytes allocated per step in the last run:");
             for (var index = 0; index < Step.NamedTowerSystems.Count; index++)
             {

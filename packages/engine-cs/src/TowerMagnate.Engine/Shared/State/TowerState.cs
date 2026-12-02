@@ -140,8 +140,8 @@ namespace TowerMagnate.Engine.Shared
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public ProgressState? Progress { get; set; }
 
-        /// <summary>A deep copy, made through the save format.</summary>
-        public TowerState Clone() => Serialization.CloneState(this);
+        /// <summary>A deep copy, written out type by type (StateClone); equal to a trip through the save format.</summary>
+        public TowerState Clone() => StateClone.Clone(this);
 
         /// <summary>
         /// Takes over every field of `other`, sharing its objects. The step uses it to keep the
