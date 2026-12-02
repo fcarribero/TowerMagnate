@@ -43,7 +43,47 @@ describe('initial schema', () => {
       sessions: ['token', 'user_id', 'created_at'],
       towers: ['id', 'user_id', 'seed', 'created_at', 'play_token'],
       tower_snapshots: ['tower_id', 'step', 'state', 'saved_at', 'state_gz'],
+      towers_v2: ['user_id', 'seed', 'play_token', 'created_at'],
+      tower_saves_v2: ['id', 'user_id', 'schema_version', 'save_gz', 'saved_at'],
     });
+  });
+
+  it('stores v2 saves without Postgres compression', async () => {
+    const result = await pool.query<{ data_type: string; storage: string }>(
+      `select format_type(atttypid, atttypmod) as data_type, attstorage as storage
+       from pg_attribute where attrelid = 'tower_saves_v2'::regclass and attname = 'save_gz'`,
+    );
+    expect(result.rows[0]).toEqual({ data_type: 'bytea', storage: 'e' });
+  });
+
+  it('deletes the v2 tower and its saves with their user', async () => {
+    const userId = await insertUser(pool, 'elsa');
+    await pool.query('insert into towers_v2 (user_id, seed) values ($1, 7)', [userId]);
+    await pool.query(
+      'insert into tower_saves_v2 (user_id, schema_version, save_gz) values ($1, 1, $2)',
+      [userId, Buffer.from([0x1f, 0x8b])],
+    );
+
+    await pool.query('delete from users where id = $1', [userId]);
+
+    expect(await countRows(pool, 'towers_v2')).toBe(0);
+    expect(await countRows(pool, 'tower_saves_v2')).toBe(0);
+  });
+
+  it('refuses a v2 seed outside [0, 2^32) and a schema version below 1', async () => {
+    const userId = await insertUser(pool, 'fabio');
+    for (const seed of [-1, 4294967296]) {
+      await expect(
+        pool.query('insert into towers_v2 (user_id, seed) values ($1, $2)', [userId, seed]),
+      ).rejects.toThrow(/towers_v2_seed_check/);
+    }
+    await pool.query('insert into towers_v2 (user_id, seed) values ($1, 4294967295)', [userId]);
+    await expect(
+      pool.query(
+        'insert into tower_saves_v2 (user_id, schema_version, save_gz) values ($1, 0, $2)',
+        [userId, Buffer.from([0x1f, 0x8b])],
+      ),
+    ).rejects.toThrow(/tower_saves_v2_schema_version_check/);
   });
 
   it('stores snapshot state as lz4-compressed json', async () => {
