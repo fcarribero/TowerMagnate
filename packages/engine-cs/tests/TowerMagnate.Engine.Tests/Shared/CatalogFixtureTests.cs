@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -71,6 +72,44 @@ namespace TowerMagnate.Engine.Tests
                 Assert.True(
                     Canonical(entry.Value) == CanonicalOf(actual[entry.Name]),
                     $"{module}.{entry.Name} differs from TypeScript");
+                CheckRecordOrder($"{module}.{entry.Name}", entry.Value, actual[entry.Name]);
+            }
+        }
+
+        // CanonicalJson sorts keys, so the key order of every JsRecord is checked here: it must equal
+        // the property order of the TS object (JSON.stringify keeps insertion order).
+        private static void CheckRecordOrder(string path, JToken token, object? value)
+        {
+            if (value == null) return;
+            var type = value.GetType();
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(JsRecord<>))
+            {
+                var obj = Assert.IsType<JObject>(token);
+                var entries = ((IEnumerable)type.GetProperty("Entries")!.GetValue(value)!).Cast<object>().ToList();
+                var keys = entries.Select(e => (string)e.GetType().GetProperty("Key")!.GetValue(e)!).ToList();
+                Assert.True(
+                    keys.SequenceEqual(obj.Properties().Select(p => p.Name)),
+                    $"{path}: key order differs from TypeScript: [{string.Join(", ", keys)}]");
+                foreach (var e in entries)
+                {
+                    var key = (string)e.GetType().GetProperty("Key")!.GetValue(e)!;
+                    CheckRecordOrder(path + "." + key, obj[key]!, e.GetType().GetProperty("Value")!.GetValue(e));
+                }
+            }
+            else if (value is string) { }
+            else if (value is IEnumerable items && token is JArray array)
+            {
+                var index = 0;
+                foreach (var item in items) CheckRecordOrder(path + "[" + index + "]", array[index++], item);
+            }
+            else if (token is JObject jobj && !type.IsPrimitive)
+            {
+                foreach (var prop in jobj.Properties())
+                {
+                    var member = type.GetProperties().FirstOrDefault(m =>
+                        string.Equals(m.Name, prop.Name, System.StringComparison.OrdinalIgnoreCase));
+                    if (member != null) CheckRecordOrder(path + "." + prop.Name, prop.Value, member.GetValue(value));
+                }
             }
         }
 
