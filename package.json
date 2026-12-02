@@ -25,6 +25,7 @@
     "art:build": "pnpm --filter @tower-magnate/art build",
     "stack": "tsx scripts/stack.ts",
     "engine-cs:test": "dotnet test packages/engine-cs",
+    "engine-cs:traces": "tsx scripts/engine-cs/traces.ts",
     "e2e": "playwright test -c e2e",
     "ui:sweep": "tsx e2e/ui-sweep/run.ts",
     "bench:transport": "tsx scripts/bench-transport.ts",
