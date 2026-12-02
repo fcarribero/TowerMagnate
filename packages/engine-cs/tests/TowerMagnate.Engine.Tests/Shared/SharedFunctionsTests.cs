@@ -34,16 +34,16 @@ namespace TowerMagnate.Engine.Tests
         [Fact(DisplayName = "price bounds, appraisal bounds and price bands match TS")]
         public void PricingMatchesTs()
         {
-            Assert.Equal((4000.0, 25000.0), Pricing.PriceBounds("office"));
-            Assert.Equal((70000.0, 437500.0), Pricing.PriceBounds("condo"));
-            Assert.Equal((3600.0, 9600.0), Pricing.AppraisalBounds("suite"));
-            Assert.Equal((1.0, 0.0), Pricing.PriceBounds("floor"));
+            Assert.Equal((4000.0, 25000.0), Shared.Pricing.PriceBounds("office"));
+            Assert.Equal((70000.0, 437500.0), Shared.Pricing.PriceBounds("condo"));
+            Assert.Equal((3600.0, 9600.0), Shared.Pricing.AppraisalBounds("suite"));
+            Assert.Equal((1.0, 0.0), Shared.Pricing.PriceBounds("floor"));
             Assert.Equal(new[] { "low", "normal", "normal", "high" }, new[]
             {
-                Pricing.PriceBand(94, 100),
-                Pricing.PriceBand(95, 100),
-                Pricing.PriceBand(105, 100),
-                Pricing.PriceBand(106, 100),
+                Shared.Pricing.PriceBand(94, 100),
+                Shared.Pricing.PriceBand(95, 100),
+                Shared.Pricing.PriceBand(105, 100),
+                Shared.Pricing.PriceBand(106, 100),
             });
         }
 

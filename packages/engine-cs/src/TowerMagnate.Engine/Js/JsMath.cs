@@ -43,6 +43,28 @@ namespace TowerMagnate.Engine
             return result;
         }
 
+        /// <summary>Math.max for two values, without the params array (same NaN and -0 rules).</summary>
+        public static double Max(double a, double b)
+        {
+            if (double.IsNaN(a) || double.IsNaN(b)) return double.NaN;
+            if (a == 0 && b == 0) return double.IsNegative(a) ? b : a;
+            return a > b ? a : b;
+        }
+
+        /// <summary>Math.min for two values, without the params array (same NaN and -0 rules).</summary>
+        public static double Min(double a, double b)
+        {
+            if (double.IsNaN(a) || double.IsNaN(b)) return double.NaN;
+            if (a == 0 && b == 0) return double.IsNegative(a) ? a : b;
+            return a < b ? a : b;
+        }
+
+        /// <summary>Number.isInteger.</summary>
+        public static bool IsInteger(double x) => !double.IsNaN(x) && !double.IsInfinity(x) && Math.Floor(x) == x;
+
+        /// <summary>Number.isSafeInteger.</summary>
+        public static bool IsSafeInteger(double x) => IsInteger(x) && Math.Abs(x) <= 9007199254740991.0;
+
         public static int Imul(int a, int b) => unchecked(a * b);
 
         public static uint ToUint32(double x)

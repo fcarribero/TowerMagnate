@@ -72,9 +72,9 @@ namespace TowerMagnate.Engine.Tests
         [Fact(DisplayName = "has the 25 GDD units, the obrador, the cleaning room, the garden, the lounge, the library, the gym, the daycare, the spa, the coworking, the data center and the four rooftop units, keyed by their own type")]
         public void CatalogHasEveryUnit()
         {
-            Assert.Equal(39, Units.UnitTypes.Length);
-            Assert.Equal(Sorted(Units.UnitTypes), Sorted(Balance.UnitCatalog.Keys));
-            foreach (var type in Units.UnitTypes)
+            Assert.Equal(39, Shared.Units.UnitTypes.Length);
+            Assert.Equal(Sorted(Shared.Units.UnitTypes), Sorted(Balance.UnitCatalog.Keys));
+            foreach (var type in Shared.Units.UnitTypes)
             {
                 Assert.Equal(type, Balance.UnitCatalog[type].Type);
             }
@@ -191,7 +191,7 @@ namespace TowerMagnate.Engine.Tests
         public void AssignsLimitGroups()
         {
             string[] MembersOf(string group) =>
-                Sorted(Units.UnitTypes.Where(type => Balance.UnitCatalog[type].LimitGroup == group));
+                Sorted(Shared.Units.UnitTypes.Where(type => Balance.UnitCatalog[type].LimitGroup == group));
 
             Assert.Equal(new[] { "express-elevator", "service-elevator", "standard-elevator" }, MembersOf("elevator-shafts"));
             Assert.Equal(new[] { "escalator", "stairs" }, MembersOf("stairs-and-escalators"));
@@ -363,7 +363,7 @@ namespace TowerMagnate.Engine.Tests
         [Fact(DisplayName = "has a line for every unit type")]
         public void UpkeepHasEveryType()
         {
-            Assert.Equal(Sorted(Units.UnitTypes), Sorted(Balance.WeeklyUpkeep.Keys));
+            Assert.Equal(Sorted(Shared.Units.UnitTypes), Sorted(Balance.WeeklyUpkeep.Keys));
         }
 
         [Fact(DisplayName = "keeps star bands sorted and starting at 1 star")]

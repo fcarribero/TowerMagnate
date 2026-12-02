@@ -8,9 +8,9 @@ namespace TowerMagnate.Engine.Tests
         [Fact(DisplayName = "map to the elevator units of the catalog")]
         public void ShaftTypesMapToElevatorUnits()
         {
-            foreach (var shaftType in Units.ShaftTypes)
+            foreach (var shaftType in Shared.Units.ShaftTypes)
             {
-                var type = Units.ShaftUnitTypes[shaftType];
+                var type = Shared.Units.ShaftUnitTypes[shaftType];
                 Assert.Equal("shaft", Balance.UnitCatalog[type].Height.Kind);
             }
         }

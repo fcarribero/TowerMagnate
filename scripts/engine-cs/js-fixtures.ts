@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRng, nextUint32 } from '../../packages/engine/src/rng';
 import { detCos, detExp, detLog } from '../../packages/shared/src/det-math';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -101,3 +102,10 @@ for (const x of [1, 2, 0.5, Math.E, 1e-300, 1e300]) {
 writeFileSync(detPath, `${JSON.stringify(detFixtures)}
 `);
 console.log(`wrote det-math fixtures to ${detPath}`);
+
+const rngPath = resolve(here, '../../packages/engine-cs/fixtures/rng-draws.json');
+const rngState = createRng(12345);
+const rngDraws = Array.from({ length: 1000 }, () => nextUint32(rngState));
+writeFileSync(rngPath, `${JSON.stringify({ seed: 12345, draws: rngDraws })}
+`);
+console.log(`wrote ${rngDraws.length} rng draws to ${rngPath}`);

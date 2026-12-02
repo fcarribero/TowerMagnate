@@ -28,7 +28,7 @@ namespace TowerMagnate.Engine.Tests
             ["Cadence"] = typeof(Cadence),
             ["StairsSpacing"] = typeof(StairsSpacing),
             ["Flight"] = typeof(Flight),
-            ["Units"] = typeof(Units),
+            ["Units"] = typeof(Shared.Units),
             ["NewsRules"] = typeof(NewsRules),
         };
 
