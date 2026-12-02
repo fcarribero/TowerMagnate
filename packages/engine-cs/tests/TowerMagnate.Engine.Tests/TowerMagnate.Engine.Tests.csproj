@@ -14,6 +14,8 @@
     <ProjectReference Include="..\..\src\TowerMagnate.Engine\TowerMagnate.Engine.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\fixtures\**\*.json" Link="fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\fixtures\*.json;..\..\fixtures\states\*.json" Link="fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The traces keep their folder; dumps (gitignored) are not copied. -->
+    <None Include="..\..\fixtures\traces\*.json" Link="fixtures\traces\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
