@@ -4,6 +4,7 @@ import { authRoutes } from './auth/routes';
 import { createPool, pingDatabase } from './database';
 import { checkHealth } from './health';
 import { towerRoutes } from './towers/routes';
+import { v2TowerRoutes } from './towers-v2/routes';
 import { registerAuthRateLimit, registerOriginCheck, registerSecurityHeaders } from './security';
 import { registerWebStatics } from './webStatics';
 
@@ -43,6 +44,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     developerUsernames,
   });
   app.register(towerRoutes, { pool });
+  app.register(v2TowerRoutes, { pool });
 
   for (const path of ['/health', '/api/health']) {
     app.get(path, async (_request, reply) => {
