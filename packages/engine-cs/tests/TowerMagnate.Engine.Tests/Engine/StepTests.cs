@@ -367,6 +367,7 @@ namespace TowerMagnate.Engine.Tests
     public class RunDaysTimingTests
     {
         [Trait("Category", "Timing")]
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "runs an empty-tower day in under 50 ms")]
         public void RunsAnEmptyDayQuickly()
         {

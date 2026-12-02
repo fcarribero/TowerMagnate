@@ -290,7 +290,8 @@ namespace TowerMagnate.Engine
                 _buffers = _spareBuffers ?? new PassBuffers();
                 _spareBuffers = null;
                 if (_buffers.Done.Length < people) _buffers.Done = new byte[people];
-                Done = _buffers.Done;
+                _done = _buffers.Done;
+                _people = people;
             }
 
             /// <summary>Lane and lobby tables, emptied after each pass and reused by the next one.</summary>
@@ -355,8 +356,21 @@ namespace TowerMagnate.Engine
                 Array.Clear(_buffers.Done, 0, _buffers.Done.Length);
                 _spareBuffers = _buffers;
             }
-            /// <summary>Slots already moved in this pass, so that a walker is never moved twice in one step.</summary>
-            public byte[] Done { get; }
+            /// <summary>Slots already moved in this pass, so that a walker is never moved twice in one step.
+            /// The array is kept from earlier passes and may be longer than this tower's roster, so a slot
+            /// past the roster throws here as a roster-sized array would.</summary>
+            private readonly byte[] _done;
+            private readonly int _people;
+
+            public bool IsDone(int slot) => _done[CheckSlot(slot)] != 0;
+
+            public void MarkDone(int slot) => _done[CheckSlot(slot)] = 1;
+
+            private int CheckSlot(int slot)
+            {
+                if ((uint)slot >= (uint)_people) throw new IndexOutOfRangeException("Slot " + slot + " is past the " + _people + " people of this pass.");
+                return slot;
+            }
             /// <summary>Noise, bags and calm along the floors, as they stand at this step.</summary>
             public IAmbient Ambient { get; }
             public Dictionary<double, StressCheckpoint> Checkpoints = null!;
@@ -546,26 +560,29 @@ namespace TowerMagnate.Engine
             return value;
         }
 
-        /// <summary>Ids built once per number: a trek pass looks up the same few shafts thousands of times.</summary>
-        private static readonly Dictionary<double, string> ShaftKeys = new Dictionary<double, string>();
-        private static readonly Dictionary<double, string> TransportKeys = new Dictionary<double, string>();
+        /// <summary>Ids built once per number: a trek pass looks up the same few shafts thousands of times.
+        /// One table per thread, since towers may step on several threads at once.</summary>
+        [ThreadStatic] private static Dictionary<double, string>? _shaftKeys;
+        [ThreadStatic] private static Dictionary<double, string>? _transportKeys;
 
         private static string ShaftKey(double via)
         {
-            if (!ShaftKeys.TryGetValue(via, out var key))
+            var keys = _shaftKeys ??= new Dictionary<double, string>();
+            if (!keys.TryGetValue(via, out var key))
             {
                 key = "s" + JsNumber.ToJsString(via);
-                ShaftKeys[via] = key;
+                keys[via] = key;
             }
             return key;
         }
 
         private static string TransportKey(double via)
         {
-            if (!TransportKeys.TryGetValue(via, out var key))
+            var keys = _transportKeys ??= new Dictionary<double, string>();
+            if (!keys.TryGetValue(via, out var key))
             {
                 key = "t" + JsNumber.ToJsString(via);
-                TransportKeys[via] = key;
+                keys[via] = key;
             }
             return key;
         }
@@ -1217,7 +1234,7 @@ namespace TowerMagnate.Engine
             var level = pool.Level[slot];
             var nextKey = PlaceKey(level, column + direction) * 2 + (direction < 0 ? 1 : 0);
             var hasAhead = pass.Lane.TryGetValue(nextKey, out var ahead);
-            if (hasAhead && ahead != slot && ahead > slot && pass.Done[ahead] == 0)
+            if (hasAhead && ahead != slot && ahead > slot && !pass.IsDone(ahead))
             {
                 pass.Advance(ahead);
                 hasAhead = pass.Lane.TryGetValue(nextKey, out ahead);
@@ -1486,7 +1503,7 @@ namespace TowerMagnate.Engine
             var context = pass.Context;
             var pool = context.State.People;
             var now = pass.Now;
-            pass.Done[slot] = 1;
+            pass.MarkDone(slot);
             if (pool.Kind[slot] == Children.ChildKind) return;
             var phase = pool.Trek[slot];
             if (phase == Idle)
@@ -1542,7 +1559,7 @@ namespace TowerMagnate.Engine
                 for (var slot = 0; slot < pool.Id.Count; slot++) SyncLane(pass, slot);
                 for (var slot = 0; slot < pool.Id.Count; slot++)
                 {
-                    if (pass.Done[slot] == 0) Advance(pass, slot);
+                    if (!pass.IsDone(slot)) Advance(pass, slot);
                 }
                 TrekPasses.Remove(context);
                 pass.Release();

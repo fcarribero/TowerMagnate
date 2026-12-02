@@ -198,6 +198,7 @@ namespace TowerMagnate.Engine.Tests
     public class TrekRideTimingTests
     {
         [Trait("Category", "Timing")]
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "steps 100 boarding workers within 1 ms on average and 5 ms at p99")]
         public void BoardingTiming()
         {

@@ -216,6 +216,7 @@ namespace TowerMagnate.Engine.Tests.Scenarios
     }
 
     /// <summary>Port of scenarios/economy-two-weeks.test.ts, "scenario: economy over two game weeks".</summary>
+    [Trait("Category", "Slow")]
     public class EconomyTwoWeeksTests : IClassFixture<EconomyTwoWeeksFixture>
     {
         private readonly EconomyRun _run;

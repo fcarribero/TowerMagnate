@@ -121,6 +121,7 @@ namespace TowerMagnate.Engine.Tests
     public class TransportGraphTimingTests
     {
         [Trait("Category", "Timing")]
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "rebuilds the 100-floor tower in under 50 ms (median of 3)")]
         public void RebuildTime()
         {
