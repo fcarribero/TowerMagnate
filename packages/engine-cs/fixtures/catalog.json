@@ -1,0 +1,3143 @@
+{
+  "modules": {
+    "Balance": {
+      "AmbientStayMaxSteps": 720,
+      "AmbientWalkCellStress": 1,
+      "AmbientWalkColumnsPerStress": 3,
+      "AppraisalAmenityPercentCap": 12,
+      "AppraisalAmenityPercentEach": 1,
+      "AppraisalAmenityTypes": [
+        "retail-shop",
+        "fast-food",
+        "restaurant",
+        "cinema",
+        "party-hall",
+        "medical-center"
+      ],
+      "AppraisalRangePercent": {
+        "min": 60,
+        "max": 160
+      },
+      "AppraisalStarPercent": 4,
+      "BagDirtMinute": 1.5,
+      "BombBlastColumnsLeft": 20,
+      "BombBlastColumnsRight": 19,
+      "BombBlastLevelsAbove": 3,
+      "BombBlastLevelsBelow": 2,
+      "BombDailyOdds": 60,
+      "BombExplodeHour": 13,
+      "BombMinStars": 2,
+      "BombRollHour": 9,
+      "CallPatienceSteps": 30,
+      "CalmBelow": 0.1,
+      "CalmOneIn": 5,
+      "CarDirtDecayMinute": 0.9990377588337834,
+      "CarDirtHalfLifeHours": 12,
+      "CarDirtRider": 0.1,
+      "CarFloorsPerStep": {
+        "standard": 1,
+        "service": 1,
+        "express": 3
+      },
+      "CarNoiseRider": 0.3,
+      "CarNoiseWorker": 0.2,
+      "CinemaChangeFilmFromAgeDays": 56,
+      "CinemaChangeFilmRepeatDays": 7,
+      "CinemaMovieChangeCost": 300000,
+      "CinemaShowCaps": [
+        {
+          "fromAgeDays": 0,
+          "cap": 120
+        },
+        {
+          "fromAgeDays": 14,
+          "cap": 100
+        },
+        {
+          "fromAgeDays": 28,
+          "cap": 85
+        },
+        {
+          "fromAgeDays": 42,
+          "cap": 65
+        },
+        {
+          "fromAgeDays": 56,
+          "cap": 35
+        }
+      ],
+      "CinemaShowHours": [
+        14,
+        19
+      ],
+      "CinemaShowLengthHours": 2,
+      "ClosedDecisionsKept": 20,
+      "ComfortAura": {
+        "garden": {
+          "calm": 0.5,
+          "cells": 8
+        },
+        "lounge": {
+          "calm": 0.5,
+          "cells": 6
+        },
+        "library": {
+          "calm": 0.5,
+          "cells": 6
+        },
+        "terrace": {
+          "calm": 0.5,
+          "cells": 8
+        }
+      },
+      "CondoEvaluationWeeks": 4,
+      "CondoHouseholdSizes": [
+        20,
+        40,
+        40
+      ],
+      "CondoPairChildChance": 0.3,
+      "CondoPopulation": 3,
+      "CondoSalePrice": {
+        "high": 230000,
+        "normal": 175000,
+        "low": 115000,
+        "minimum": 45000
+      },
+      "CondoTrioChildren": 1,
+      "ConstructionNoise": 8,
+      "ConstructionNoiseAdjacent": 5,
+      "CourierBlockMinutes": 30,
+      "CourierChancePerBlock": 0.4,
+      "CourierDwellSteps": 3,
+      "CourierGiveUpBlocks": 3,
+      "CourierHoursJitterMinutes": 30,
+      "CourierMarginMinutes": 120,
+      "CourierOfficeCloseMinute": 1020,
+      "CourierOfficeOpenMinute": 540,
+      "DailyIncomeBrackets": {
+        "fast-food": [
+          {
+            "minCustomers": 0,
+            "amount": -3000
+          },
+          {
+            "minCustomers": 25,
+            "amount": 2000
+          },
+          {
+            "minCustomers": 35,
+            "amount": 3000
+          },
+          {
+            "minCustomers": 50,
+            "amount": 5000
+          }
+        ],
+        "restaurant": [
+          {
+            "minCustomers": 0,
+            "amount": -6000
+          },
+          {
+            "minCustomers": 25,
+            "amount": 4000
+          },
+          {
+            "minCustomers": 35,
+            "amount": 6000
+          },
+          {
+            "minCustomers": 50,
+            "amount": 10000
+          }
+        ],
+        "cinema": [
+          {
+            "minCustomers": 0,
+            "amount": 0
+          },
+          {
+            "minCustomers": 40,
+            "amount": 2000
+          },
+          {
+            "minCustomers": 80,
+            "amount": 10000
+          },
+          {
+            "minCustomers": 100,
+            "amount": 15000
+          }
+        ],
+        "party-hall": [
+          {
+            "minCustomers": 0,
+            "amount": 0
+          },
+          {
+            "minCustomers": 25,
+            "amount": 5000
+          },
+          {
+            "minCustomers": 40,
+            "amount": 10000
+          }
+        ]
+      },
+      "DataCenterDailyIncome": 25000,
+      "DecisionDeadlineSteps": 360,
+      "DefaultDwellSeconds": 30,
+      "DefaultElevatorMode": "normal",
+      "DefaultPriceLevel": "normal",
+      "DefaultResponseDistance": 5,
+      "DemolitionIndemnityWeeks": 1,
+      "DirtStressPerLevel": 0.15,
+      "DirtTolerance": 1,
+      "DoorCloseSteps": 1,
+      "DoorOpenSteps": 1,
+      "DwellSecondsOptions": [
+        0,
+        10,
+        20,
+        30,
+        40,
+        50,
+        60
+      ],
+      "ElevatorBandStarts": [
+        0,
+        2520,
+        3600,
+        4320,
+        5040,
+        6120
+      ],
+      "ElevatorQueueCapacity": 40,
+      "EnergyHomeRestore": 8,
+      "EnergyResidentExitLoss": 2,
+      "EnergyStairsDrain": 50,
+      "EnergyUnit": 1000,
+      "EnergyWaitDrain": 60,
+      "EnergyWalkDrain": 10,
+      "EnergyWorkerIdleDrain": 1,
+      "EscalatorFlightSteps": 6,
+      "EvalNoiseScore": 1,
+      "FairPriceNoParkingPercent": -10,
+      "FairPriceStressPercent": {
+        "best": 30,
+        "neutralAt": 3,
+        "worst": -50
+      },
+      "FireClimbSteps": 180,
+      "FireDailyOdds": 84,
+      "FireFrontContainment": 10,
+      "FireLowestLevel": 2,
+      "FireMaxSteps": 1440,
+      "FireMinFloorColumns": 32,
+      "FireMinStars": 3,
+      "FireRollHour": 15,
+      "FireSpreadSteps": 6,
+      "FullQueueMaxSwitchesPerTrip": 2,
+      "FullQueueRecheckSteps": 6,
+      "FullQueueRouteCost": 1000,
+      "FullQueueStayRechecks": 3,
+      "FullQueueSwitchMargin": 500,
+      "GradeFairFrom": 0.8,
+      "GradeFairFromFourStars": 0.7,
+      "GradeGoodFrom": 1,
+      "HeatBagDirtCells": 5,
+      "HeatDecayEveryMinutes": 5,
+      "HeatNoiseCells": 15,
+      "HeatNoiseDecay": 0.5,
+      "HeatNoiseDecayMinute": 0.8705505632961241,
+      "HelicopterCost": 500000,
+      "HelipadDailyReputation": 1,
+      "HotelBookingChance": {
+        "good": 90,
+        "fair": 70,
+        "poor": 40,
+        "ungraded": 80
+      },
+      "HotelCheckInHours": {
+        "from": 12,
+        "until": 23
+      },
+      "HotelCheckOutEarliestHour": 7,
+      "HotelCheckOutHour": 10,
+      "HotelNightlyPrice": {
+        "single-room": {
+          "high": 3000,
+          "normal": 2000,
+          "low": 1500,
+          "minimum": 500
+        },
+        "double-room": {
+          "high": 4500,
+          "normal": 3000,
+          "low": 2000,
+          "minimum": 800
+        },
+        "suite": {
+          "high": 9000,
+          "normal": 6000,
+          "low": 4000,
+          "minimum": 1500
+        }
+      },
+      "HotelPartySize": {
+        "single-room": 1,
+        "double-room": 2,
+        "suite": 2
+      },
+      "HotelStayNights": {
+        "min": 1,
+        "max": 1
+      },
+      "HotelStayNightWeights": [
+        100
+      ],
+      "LeaseProspectRollMinutes": 15,
+      "LeaseRentHour": 7,
+      "LeaseWindowHours": {
+        "from": 7,
+        "until": 9
+      },
+      "LibraryNoiseKeep": 0.7,
+      "LobbyLightingDirtCut": 0.2,
+      "LobbyMusicNoiseCut": 0.2,
+      "LobbyPlantsStressCut": 0.15,
+      "LobbyUpgradeBasePrice": 200000,
+      "MaxEnergyLevel": 10,
+      "MaxEscalatorFloorsPerTrip": 7,
+      "MaxRidesPerTrip": 3,
+      "MaxStairFloorsPerTrip": 4,
+      "MedicalCenterDailyVisits": 100,
+      "MedicalVisitChance": 0.1,
+      "MedicalVisitMinutes": 60,
+      "MinEnergyLevel": 1,
+      "MoneyCap": 99999999,
+      "NeighborPull": 0.15,
+      "NeutralEnergy": 6,
+      "NoiseRules": {
+        "single-room": {
+          "radius": 20,
+          "sources": [
+            "fast-food",
+            "restaurant",
+            "retail-shop",
+            "cinema",
+            "party-hall",
+            "office"
+          ]
+        },
+        "double-room": {
+          "radius": 20,
+          "sources": [
+            "fast-food",
+            "restaurant",
+            "retail-shop",
+            "cinema",
+            "party-hall",
+            "office"
+          ]
+        },
+        "suite": {
+          "radius": 20,
+          "sources": [
+            "fast-food",
+            "restaurant",
+            "retail-shop",
+            "cinema",
+            "party-hall",
+            "office"
+          ]
+        },
+        "condo": {
+          "radius": 30,
+          "sources": [
+            "fast-food",
+            "restaurant",
+            "retail-shop",
+            "cinema",
+            "party-hall",
+            "office",
+            "single-room",
+            "double-room",
+            "suite"
+          ]
+        }
+      },
+      "NoiseStressPerLevel": 0.03,
+      "NoticesKept": 50,
+      "OfficePopulation": 6,
+      "OfficeWorkerVehicleChance": 0.1,
+      "OpenHourWeeklyUpkeep": {
+        "retail-shop": 150,
+        "fast-food": 250,
+        "restaurant": 400
+      },
+      "ParkingHourlyPrice": 90,
+      "ParkingPriceMax": 270,
+      "PersonDirtCell": 0.005,
+      "PersonNoiseCell": 0.02,
+      "PersonNoiseStandMinute": 0.05,
+      "PoliceStepsPerColumn": 2,
+      "PriceBandMarginPercent": 5,
+      "PriceBoundsPercent": {
+        "min": 40,
+        "max": 250
+      },
+      "RecyclingPeoplePerCenter": 2500,
+      "ResponseDistanceMax": 99,
+      "ResponseDistanceMin": 1,
+      "RouteEscalatorLegCost": 0,
+      "RouteFloorCost": 8,
+      "RouteMaidStairFactor": 20,
+      "RouteQueuePersonCost": 40,
+      "RouteRideCost": 500,
+      "RouteStairEnergyStep": 20,
+      "RouteStairFloorCost": 100,
+      "RouteStairFloorMinCost": 10,
+      "RouteStairLegCost": 0,
+      "RouteStopPassedCost": 30,
+      "RouteTransferCost": 2500,
+      "RouteWalkColumnCost": 2,
+      "RouteWorkerServiceRideFactor": 0.25,
+      "SantaTime": {
+        "month": 12,
+        "day": 24,
+        "hour": 22,
+        "minute": 0
+      },
+      "SearchColumnsPerMinute": 4,
+      "SearchStepsPerMinute": 6,
+      "SecurityAccessControlScore": 30,
+      "SecurityArrivalLeadMinutes": 120,
+      "SecurityCameraColumns": 5,
+      "SecurityFireSystemProgress": 1,
+      "SecurityGuardsPerLevel": 1,
+      "SecurityOfficeSpots": 3,
+      "SecurityPatrolStopMinutes": {
+        "min": 3,
+        "max": 10
+      },
+      "SecurityPatrolWeights": {
+        "floor": 0,
+        "lobby": 0,
+        "stairs": 0,
+        "escalator": 0,
+        "standard-elevator": 0,
+        "service-elevator": 0,
+        "express-elevator": 0,
+        "condo": 0,
+        "housekeeping": 0,
+        "security": 0,
+        "obrador": 0,
+        "cleaning-room": 0,
+        "garden": 0,
+        "lounge": 0,
+        "library": 0,
+        "gym": 1,
+        "daycare": 0,
+        "spa": 1,
+        "coworking": 1,
+        "data-center": 0,
+        "terrace": 1,
+        "viewpoint": 2,
+        "rooftop-pool": 1,
+        "helipad": 0,
+        "recycling-center": 0,
+        "office": 1,
+        "single-room": 1,
+        "double-room": 1,
+        "suite": 1,
+        "medical-center": 2,
+        "cathedral": 2,
+        "parking-ramp": 2,
+        "parking-space": 2,
+        "party-hall": 4,
+        "subway-station": 4,
+        "fast-food": 6,
+        "restaurant": 6,
+        "retail-shop": 6,
+        "cinema": 6
+      },
+      "SecurityReliefGraceMinutes": 120,
+      "SecurityShifts": 3,
+      "SecurityShiftHours": 8,
+      "SecuritySpots": 7,
+      "SecurityWatchedStress": 0.5,
+      "ShopEarlyLeaveMinVisits": 70,
+      "StairFlightSteps": 12,
+      "StartingMoney": 2000000,
+      "StarPopulationThresholds": {
+        "1": 300,
+        "2": 1000,
+        "3": 5000,
+        "4": 10000,
+        "5": 15000
+      },
+      "StressCauseDailyKeep": 0.82,
+      "StressEscalatorFloor": 6,
+      "StressLongTrip": [
+        {
+          "from": 25,
+          "extra": 60
+        },
+        {
+          "from": 15,
+          "extra": 30
+        }
+      ],
+      "StressNoParking": 180,
+      "StressNoRoute": 360,
+      "StressQueueFull": 12,
+      "StressRideStopPassed": 5,
+      "StressScoreMax": 10,
+      "StressScorePinkFrom": 4,
+      "StressScoreRedFrom": 7,
+      "StressScoreScaleSteps": 180,
+      "StressStairFloor": 30,
+      "StressTallLobbyCut": {
+        "1": 0,
+        "2": 18,
+        "3": 36
+      },
+      "StressTripCap": 540,
+      "StressWindowSteps": 60480,
+      "SuitesForFourStars": 2,
+      "Synergies": [
+        {
+          "source": "gym",
+          "targets": [
+            "condo"
+          ],
+          "levels": 2,
+          "cells": 30,
+          "fairPricePercent": 10
+        },
+        {
+          "source": "daycare",
+          "targets": [
+            "condo"
+          ],
+          "levels": 3,
+          "cells": 40,
+          "fairPricePercent": 8
+        },
+        {
+          "source": "spa",
+          "targets": [
+            "suite",
+            "double-room"
+          ],
+          "levels": 2,
+          "cells": 30,
+          "fairPricePercent": 10
+        },
+        {
+          "source": "coworking",
+          "targets": [
+            "office"
+          ],
+          "levels": 1,
+          "cells": 20,
+          "fairPricePercent": 6
+        },
+        {
+          "source": "terrace",
+          "targets": [
+            "condo",
+            "suite"
+          ],
+          "levels": 2,
+          "cells": 20,
+          "fairPricePercent": 5
+        },
+        {
+          "source": "rooftop-pool",
+          "targets": [
+            "suite",
+            "double-room",
+            "condo"
+          ],
+          "levels": 3,
+          "cells": 40,
+          "fairPricePercent": 10
+        }
+      ],
+      "TowerLayout": {
+        "floorsAboveGround": 100,
+        "mainLobbyFloor": 1,
+        "usableBasements": 9,
+        "subwayTunnelBasement": 10,
+        "siteWidthCells": 375,
+        "skyLobbyFloors": [
+          15,
+          30,
+          45,
+          60,
+          75,
+          90
+        ]
+      },
+      "TowerLimits": {
+        "elevator-shafts": 24,
+        "stairs-and-escalators": 64,
+        "medical": 10,
+        "entertainment": 16,
+        "commercial": 512,
+        "parking": 512,
+        "subway": 1,
+        "cathedral": 1
+      },
+      "TowerScoreDefault": 3,
+      "UnitCatalog": {
+        "floor": {
+          "type": "floor",
+          "name": "Piso",
+          "category": "structure",
+          "width": 1,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-cell",
+            "amount": 500
+          },
+          "capacity": null,
+          "unlockStars": 1,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": null
+        },
+        "lobby": {
+          "type": "lobby",
+          "name": "Lobby",
+          "category": "structure",
+          "width": 1,
+          "height": {
+            "kind": "choice",
+            "floors": [
+              1,
+              2,
+              3
+            ]
+          },
+          "cost": {
+            "kind": "per-cell",
+            "amount": 5000
+          },
+          "capacity": null,
+          "unlockStars": 1,
+          "placement": {
+            "zone": "lobby-floors"
+          },
+          "limitGroup": null
+        },
+        "stairs": {
+          "type": "stairs",
+          "name": "Escalera",
+          "category": "transport",
+          "width": 4,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 5000
+          },
+          "capacity": null,
+          "unlockStars": 1,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": "stairs-and-escalators"
+        },
+        "escalator": {
+          "type": "escalator",
+          "name": "Escalera mecánica",
+          "category": "transport",
+          "width": 8,
+          "height": {
+            "kind": "fixed",
+            "floors": 2
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 20000
+          },
+          "capacity": null,
+          "unlockStars": 1,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": "stairs-and-escalators"
+        },
+        "standard-elevator": {
+          "type": "standard-elevator",
+          "name": "Ascensor estándar",
+          "category": "transport",
+          "width": 4,
+          "height": {
+            "kind": "shaft",
+            "maxFloorsServed": 30
+          },
+          "cost": {
+            "kind": "shaft",
+            "shaftAmount": 200000,
+            "perCarAmount": 80000
+          },
+          "capacity": {
+            "role": "passengers-per-car",
+            "people": 21
+          },
+          "unlockStars": 1,
+          "placement": {
+            "zone": "any",
+            "elevatorStops": "any-floor",
+            "maxCarsPerShaft": 8,
+            "mustBeSeparatedFromOtherShafts": true
+          },
+          "limitGroup": "elevator-shafts"
+        },
+        "office": {
+          "type": "office",
+          "name": "Oficina",
+          "category": "offices-and-housing",
+          "width": 9,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 40000
+          },
+          "capacity": {
+            "role": "office-workers",
+            "people": 6
+          },
+          "unlockStars": 1,
+          "placement": {
+            "zone": "above-ground"
+          },
+          "limitGroup": null
+        },
+        "condo": {
+          "type": "condo",
+          "name": "Departamento",
+          "category": "offices-and-housing",
+          "width": 16,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 80000
+          },
+          "capacity": {
+            "role": "residents",
+            "people": 3
+          },
+          "unlockStars": 1,
+          "placement": {
+            "zone": "above-ground"
+          },
+          "limitGroup": null
+        },
+        "fast-food": {
+          "type": "fast-food",
+          "name": "Comida rápida",
+          "category": "commerce-and-entertainment",
+          "width": 16,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 100000
+          },
+          "capacity": {
+            "role": "customers",
+            "people": null
+          },
+          "unlockStars": 1,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": "commercial"
+        },
+        "single-room": {
+          "type": "single-room",
+          "name": "Habitación simple",
+          "category": "hotel",
+          "width": 4,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 20000
+          },
+          "capacity": {
+            "role": "hotel-guests",
+            "people": 1
+          },
+          "unlockStars": 2,
+          "placement": {
+            "zone": "above-ground"
+          },
+          "limitGroup": null
+        },
+        "double-room": {
+          "type": "double-room",
+          "name": "Habitación doble",
+          "category": "hotel",
+          "width": 6,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 50000
+          },
+          "capacity": {
+            "role": "hotel-guests",
+            "people": 2
+          },
+          "unlockStars": 2,
+          "placement": {
+            "zone": "above-ground"
+          },
+          "limitGroup": null
+        },
+        "suite": {
+          "type": "suite",
+          "name": "Suite",
+          "category": "hotel",
+          "width": 10,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 150000
+          },
+          "capacity": {
+            "role": "hotel-guests",
+            "people": 2
+          },
+          "unlockStars": 2,
+          "placement": {
+            "zone": "above-ground"
+          },
+          "limitGroup": null
+        },
+        "housekeeping": {
+          "type": "housekeeping",
+          "name": "Limpieza",
+          "category": "hotel",
+          "width": 15,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 50000
+          },
+          "capacity": {
+            "role": "maids",
+            "people": 6
+          },
+          "unlockStars": 2,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": null
+        },
+        "security": {
+          "type": "security",
+          "name": "Seguridad",
+          "category": "services",
+          "width": 16,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 100000
+          },
+          "capacity": {
+            "role": "guards",
+            "people": 21
+          },
+          "unlockStars": 2,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": null
+        },
+        "service-elevator": {
+          "type": "service-elevator",
+          "name": "Ascensor de servicio",
+          "category": "transport",
+          "width": 4,
+          "height": {
+            "kind": "shaft",
+            "maxFloorsServed": 30
+          },
+          "cost": {
+            "kind": "shaft",
+            "shaftAmount": 100000,
+            "perCarAmount": 50000
+          },
+          "capacity": {
+            "role": "passengers-per-car",
+            "people": 21
+          },
+          "unlockStars": 2,
+          "placement": {
+            "zone": "any",
+            "elevatorStops": "any-floor",
+            "maxCarsPerShaft": 8,
+            "mustBeSeparatedFromOtherShafts": true,
+            "staffOnly": true
+          },
+          "limitGroup": "elevator-shafts"
+        },
+        "restaurant": {
+          "type": "restaurant",
+          "name": "Restaurante",
+          "category": "commerce-and-entertainment",
+          "width": 24,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 200000
+          },
+          "capacity": {
+            "role": "customers",
+            "people": null
+          },
+          "unlockStars": 3,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": "commercial"
+        },
+        "retail-shop": {
+          "type": "retail-shop",
+          "name": "Local comercial",
+          "category": "commerce-and-entertainment",
+          "width": 12,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 100000
+          },
+          "capacity": {
+            "role": "customers",
+            "people": null
+          },
+          "unlockStars": 3,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": "commercial"
+        },
+        "cinema": {
+          "type": "cinema",
+          "name": "Cine",
+          "category": "commerce-and-entertainment",
+          "width": 31,
+          "height": {
+            "kind": "fixed",
+            "floors": 2
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 500000
+          },
+          "capacity": {
+            "role": "audience",
+            "people": 120
+          },
+          "unlockStars": 3,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": "entertainment"
+        },
+        "party-hall": {
+          "type": "party-hall",
+          "name": "Salón de fiestas",
+          "category": "commerce-and-entertainment",
+          "width": 24,
+          "height": {
+            "kind": "fixed",
+            "floors": 2
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 100000
+          },
+          "capacity": {
+            "role": "party-guests",
+            "people": 50
+          },
+          "unlockStars": 3,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": "entertainment"
+        },
+        "express-elevator": {
+          "type": "express-elevator",
+          "name": "Ascensor expreso",
+          "category": "transport",
+          "width": 6,
+          "height": {
+            "kind": "shaft",
+            "maxFloorsServed": null
+          },
+          "cost": {
+            "kind": "shaft",
+            "shaftAmount": 600000,
+            "perCarAmount": 250000
+          },
+          "capacity": {
+            "role": "passengers-per-car",
+            "people": 42
+          },
+          "unlockStars": 3,
+          "placement": {
+            "zone": "any",
+            "elevatorStops": "basements-main-and-sky-lobbies",
+            "maxCarsPerShaft": 8,
+            "mustBeSeparatedFromOtherShafts": true
+          },
+          "limitGroup": "elevator-shafts"
+        },
+        "medical-center": {
+          "type": "medical-center",
+          "name": "Centro médico",
+          "category": "services",
+          "width": 26,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 500000
+          },
+          "capacity": null,
+          "unlockStars": 3,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": "medical"
+        },
+        "parking-ramp": {
+          "type": "parking-ramp",
+          "name": "Rampa de estacionamiento",
+          "category": "services",
+          "width": 16,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 50000
+          },
+          "capacity": null,
+          "unlockStars": 3,
+          "placement": {
+            "zone": "basement"
+          },
+          "limitGroup": null
+        },
+        "parking-space": {
+          "type": "parking-space",
+          "name": "Cochera",
+          "category": "services",
+          "width": 4,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 3000
+          },
+          "capacity": null,
+          "unlockStars": 3,
+          "placement": {
+            "zone": "basement"
+          },
+          "limitGroup": "parking"
+        },
+        "recycling-center": {
+          "type": "recycling-center",
+          "name": "Centro de reciclaje",
+          "category": "services",
+          "width": 25,
+          "height": {
+            "kind": "fixed",
+            "floors": 2
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 500000
+          },
+          "capacity": null,
+          "unlockStars": 3,
+          "placement": {
+            "zone": "basement",
+            "mustTouchExistingSameUnit": true
+          },
+          "limitGroup": null
+        },
+        "subway-station": {
+          "type": "subway-station",
+          "name": "Estación de subte",
+          "category": "services",
+          "width": 30,
+          "height": {
+            "kind": "fixed",
+            "floors": 3
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 3000000
+          },
+          "capacity": null,
+          "unlockStars": 4,
+          "placement": {
+            "zone": "lowest-basement"
+          },
+          "limitGroup": "subway"
+        },
+        "cathedral": {
+          "type": "cathedral",
+          "name": "Catedral",
+          "category": "services",
+          "width": 28,
+          "height": {
+            "kind": "fixed",
+            "floors": 4
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 35000000
+          },
+          "capacity": {
+            "role": "wedding-guests",
+            "people": 40
+          },
+          "unlockStars": 5,
+          "placement": {
+            "zone": "above-top-floor"
+          },
+          "limitGroup": "cathedral"
+        },
+        "obrador": {
+          "type": "obrador",
+          "name": "Obrador",
+          "category": "services",
+          "width": 15,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 80000
+          },
+          "capacity": {
+            "role": "builders",
+            "people": 5
+          },
+          "unlockStars": 1,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": null
+        },
+        "cleaning-room": {
+          "type": "cleaning-room",
+          "name": "Cuarto de limpieza",
+          "category": "services",
+          "width": 15,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 60000
+          },
+          "capacity": {
+            "role": "cleaners",
+            "people": 3
+          },
+          "unlockStars": 2,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": null
+        },
+        "garden": {
+          "type": "garden",
+          "name": "Jardín",
+          "category": "services",
+          "width": 12,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 60000
+          },
+          "capacity": null,
+          "unlockStars": 1,
+          "placement": {
+            "zone": "above-ground"
+          },
+          "limitGroup": null
+        },
+        "lounge": {
+          "type": "lounge",
+          "name": "Sala de estar",
+          "category": "services",
+          "width": 10,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 80000
+          },
+          "capacity": null,
+          "unlockStars": 2,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": null
+        },
+        "library": {
+          "type": "library",
+          "name": "Biblioteca",
+          "category": "services",
+          "width": 15,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 150000
+          },
+          "capacity": null,
+          "unlockStars": 3,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": null
+        },
+        "gym": {
+          "type": "gym",
+          "name": "Gimnasio",
+          "category": "services",
+          "width": 15,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 150000
+          },
+          "capacity": null,
+          "unlockStars": 2,
+          "placement": {
+            "zone": "above-ground"
+          },
+          "limitGroup": null
+        },
+        "daycare": {
+          "type": "daycare",
+          "name": "Guardería",
+          "category": "services",
+          "width": 16,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 200000
+          },
+          "capacity": null,
+          "unlockStars": 3,
+          "placement": {
+            "zone": "above-ground"
+          },
+          "limitGroup": null
+        },
+        "spa": {
+          "type": "spa",
+          "name": "Spa",
+          "category": "services",
+          "width": 10,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 300000
+          },
+          "capacity": null,
+          "unlockStars": 3,
+          "placement": {
+            "zone": "above-ground"
+          },
+          "limitGroup": null
+        },
+        "coworking": {
+          "type": "coworking",
+          "name": "Coworking",
+          "category": "services",
+          "width": 12,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 120000
+          },
+          "capacity": null,
+          "unlockStars": 2,
+          "placement": {
+            "zone": "any"
+          },
+          "limitGroup": null
+        },
+        "data-center": {
+          "type": "data-center",
+          "name": "Centro de datos",
+          "category": "services",
+          "width": 26,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 800000
+          },
+          "capacity": null,
+          "unlockStars": 4,
+          "placement": {
+            "zone": "basement"
+          },
+          "limitGroup": null
+        },
+        "terrace": {
+          "type": "terrace",
+          "name": "Terraza",
+          "category": "services",
+          "width": 12,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 80000
+          },
+          "capacity": null,
+          "unlockStars": 2,
+          "placement": {
+            "zone": "rooftop"
+          },
+          "limitGroup": null
+        },
+        "viewpoint": {
+          "type": "viewpoint",
+          "name": "Mirador",
+          "category": "services",
+          "width": 10,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 250000
+          },
+          "capacity": null,
+          "unlockStars": 3,
+          "placement": {
+            "zone": "rooftop"
+          },
+          "limitGroup": null
+        },
+        "rooftop-pool": {
+          "type": "rooftop-pool",
+          "name": "Pileta",
+          "category": "services",
+          "width": 16,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 400000
+          },
+          "capacity": null,
+          "unlockStars": 3,
+          "placement": {
+            "zone": "rooftop"
+          },
+          "limitGroup": null
+        },
+        "helipad": {
+          "type": "helipad",
+          "name": "Helipuerto",
+          "category": "services",
+          "width": 16,
+          "height": {
+            "kind": "fixed",
+            "floors": 1
+          },
+          "cost": {
+            "kind": "per-unit",
+            "amount": 1200000
+          },
+          "capacity": null,
+          "unlockStars": 4,
+          "placement": {
+            "zone": "rooftop"
+          },
+          "limitGroup": null
+        }
+      },
+      "UnitNoise": {
+        "fast-food": 2,
+        "restaurant": 1.5,
+        "retail-shop": 1,
+        "cinema": 3,
+        "party-hall": 4,
+        "office": 0.5,
+        "condo": 0.08,
+        "single-room": 0.05,
+        "double-room": 0.08,
+        "suite": 0.1
+      },
+      "UpgradeCatalog": {
+        "security": [
+          {
+            "id": "cameras",
+            "maxLevel": 3
+          },
+          {
+            "id": "guards",
+            "maxLevel": 3
+          },
+          {
+            "id": "fireSystem",
+            "maxLevel": 3
+          },
+          {
+            "id": "accessControl",
+            "maxLevel": 2
+          }
+        ],
+        "obrador": [
+          {
+            "id": "tools",
+            "maxLevel": 3
+          },
+          {
+            "id": "storage",
+            "maxLevel": 3
+          },
+          {
+            "id": "quietEquipment",
+            "maxLevel": 3
+          }
+        ],
+        "cleaning-room": [
+          {
+            "id": "collectionSpeed",
+            "maxLevel": 3
+          },
+          {
+            "id": "staff",
+            "maxLevel": 3
+          },
+          {
+            "id": "materials",
+            "maxLevel": 3
+          },
+          {
+            "id": "tools",
+            "maxLevel": 3
+          }
+        ],
+        "lobby": [
+          {
+            "id": "plants",
+            "maxLevel": 3
+          },
+          {
+            "id": "music",
+            "maxLevel": 3
+          },
+          {
+            "id": "lighting",
+            "maxLevel": 3
+          }
+        ]
+      },
+      "UpgradePriceShare": 0.25,
+      "VehicleChance": 0.05,
+      "VenueFactorPerPoint": 0.04,
+      "VenuePayoutHours": {
+        "fast-food": {
+          "opens": 8,
+          "pays": 20
+        },
+        "restaurant": {
+          "opens": 17,
+          "pays": 23
+        },
+        "party-hall": {
+          "opens": 13,
+          "pays": 17
+        },
+        "cinema": {
+          "opens": 14,
+          "pays": 21
+        }
+      },
+      "ViewpointMaxDaily": 20000,
+      "ViewpointPerPerson": 2,
+      "VipBasePercent": 8,
+      "VipGuaranteeDay": 21,
+      "VipMaxStressSteps": 90,
+      "VipNights": 1,
+      "VipStars": 3,
+      "VipStepPercent": 4,
+      "WalkColumnsPerStep": 1,
+      "WeddingGuestVehicleChance": 0.5,
+      "WeeklyRent": {
+        "office": {
+          "high": 15000,
+          "normal": 10000,
+          "low": 5000,
+          "minimum": 2000
+        },
+        "retail-shop": {
+          "high": 20000,
+          "normal": 15000,
+          "low": 10000,
+          "minimum": 4000
+        }
+      },
+      "WeeklyUpkeep": {
+        "floor": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 0
+            }
+          ]
+        },
+        "lobby": {
+          "basis": "per-column",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 0
+            },
+            {
+              "minStars": 3,
+              "amount": 300
+            },
+            {
+              "minStars": 4,
+              "amount": 1000
+            }
+          ]
+        },
+        "stairs": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 0
+            }
+          ]
+        },
+        "escalator": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 15000
+            }
+          ]
+        },
+        "standard-elevator": {
+          "basis": "per-car",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 10000
+            }
+          ]
+        },
+        "office": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 0
+            }
+          ]
+        },
+        "condo": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 0
+            }
+          ]
+        },
+        "fast-food": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 0
+            }
+          ]
+        },
+        "single-room": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 2000
+            }
+          ]
+        },
+        "double-room": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 3000
+            }
+          ]
+        },
+        "suite": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 10000
+            }
+          ]
+        },
+        "housekeeping": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 10000
+            }
+          ]
+        },
+        "security": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 20000
+            }
+          ]
+        },
+        "service-elevator": {
+          "basis": "per-car",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 10000
+            }
+          ]
+        },
+        "restaurant": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 0
+            }
+          ]
+        },
+        "retail-shop": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 0
+            }
+          ]
+        },
+        "cinema": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 0
+            }
+          ]
+        },
+        "party-hall": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 20000
+            }
+          ]
+        },
+        "express-elevator": {
+          "basis": "per-car",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 30000
+            }
+          ]
+        },
+        "medical-center": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 0
+            }
+          ]
+        },
+        "parking-ramp": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 10000
+            }
+          ]
+        },
+        "parking-space": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 0
+            }
+          ]
+        },
+        "recycling-center": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 50000
+            }
+          ]
+        },
+        "subway-station": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 250000
+            }
+          ]
+        },
+        "cathedral": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 200000
+            }
+          ]
+        },
+        "obrador": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 10000
+            }
+          ]
+        },
+        "cleaning-room": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 10000
+            }
+          ]
+        },
+        "garden": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 5000
+            }
+          ]
+        },
+        "lounge": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 5000
+            }
+          ]
+        },
+        "library": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 10000
+            }
+          ]
+        },
+        "gym": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 10000
+            }
+          ]
+        },
+        "daycare": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 15000
+            }
+          ]
+        },
+        "spa": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 20000
+            }
+          ]
+        },
+        "coworking": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 8000
+            }
+          ]
+        },
+        "data-center": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 60000
+            }
+          ]
+        },
+        "terrace": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 5000
+            }
+          ]
+        },
+        "viewpoint": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 10000
+            }
+          ]
+        },
+        "rooftop-pool": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 25000
+            }
+          ]
+        },
+        "helipad": {
+          "basis": "per-unit",
+          "amountByStars": [
+            {
+              "minStars": 1,
+              "amount": 40000
+            }
+          ]
+        }
+      }
+    },
+    "People": {
+      "PersonKinds": [
+        "officeWorker",
+        "resident",
+        "hotelGuest",
+        "customer",
+        "audience",
+        "partyGuest",
+        "maid",
+        "police",
+        "vip",
+        "weddingGuest",
+        "prospect",
+        "builder",
+        "staff",
+        "courier",
+        "child",
+        "cleaner",
+        "doctor"
+      ],
+      "StressCauses": [
+        "wait",
+        "ride",
+        "stairs",
+        "queue",
+        "noRoute",
+        "walk",
+        "noise",
+        "dirt",
+        "calm",
+        "parking",
+        "parkingPrice"
+      ],
+      "StressCauseFields": {
+        "wait": "causeWait",
+        "ride": "causeRide",
+        "stairs": "causeStairs",
+        "queue": "causeQueue",
+        "noRoute": "causeNoRoute",
+        "walk": "causeWalk",
+        "noise": "causeNoise",
+        "dirt": "causeDirt",
+        "calm": "causeCalm",
+        "parking": "causeParking",
+        "parkingPrice": "causeParkingPrice"
+      }
+    },
+    "PeopleSchedules": {
+      "BuilderChangeMinutes": 5,
+      "BuilderCrewSize": 5,
+      "BuilderLastStartMinutes": 60,
+      "BuilderQuietShare": 0.2,
+      "BuilderToolsBonus": 0.2,
+      "BuilderWorkEndMinute": 1020,
+      "BuilderWorkStartMinute": 480,
+      "ChangeClothesSteps": 2,
+      "CinemaAudienceArrival": [
+        {
+          "from": -60,
+          "to": -30,
+          "weight": 40
+        },
+        {
+          "from": -30,
+          "to": 0,
+          "weight": 60
+        }
+      ],
+      "CinemaLateEntryMinutes": 15,
+      "CleanerChangeMinutes": 5,
+      "CleanerColumnWeight": 0.005,
+      "CleanerCrewSize": 3,
+      "CleanerDirtMinute": 1,
+      "CleanerIdleMinutes": 10,
+      "CleanerLastStartMinutes": 60,
+      "CleanerLevelWeight": 0.1,
+      "CleanerMinDirt": 0.5,
+      "CleanerShiftMinutes": 480,
+      "CleanerShiftStartMinute": 360,
+      "CleanerSpeedShare": 0.25,
+      "CleanerSpotMinutes": 30,
+      "CleanerStaffBonus": 2,
+      "CleaningMinutes": 30,
+      "CleaningStartBeforeMinute": 1020,
+      "CleaningStartFromMinute": 360,
+      "CustomerArrival": {
+        "fast-food": [
+          {
+            "from": 480,
+            "to": 660,
+            "weight": 20
+          },
+          {
+            "from": 660,
+            "to": 840,
+            "weight": 50
+          },
+          {
+            "from": 840,
+            "to": 1020,
+            "weight": 15
+          },
+          {
+            "from": 1020,
+            "to": 1170,
+            "weight": 15
+          }
+        ],
+        "restaurant": [
+          {
+            "from": 1020,
+            "to": 1140,
+            "weight": 35
+          },
+          {
+            "from": 1140,
+            "to": 1260,
+            "weight": 50
+          },
+          {
+            "from": 1260,
+            "to": 1350,
+            "weight": 15
+          }
+        ],
+        "retail-shop": [
+          {
+            "from": 600,
+            "to": 720,
+            "weight": 20
+          },
+          {
+            "from": 720,
+            "to": 900,
+            "weight": 30
+          },
+          {
+            "from": 900,
+            "to": 1170,
+            "weight": 50
+          }
+        ]
+      },
+      "CustomerLastEntryMinutes": 15,
+      "CustomerStayMinutes": {
+        "fast-food": 30,
+        "restaurant": 60,
+        "retail-shop": 45
+      },
+      "DefaultFastFoodHours": {
+        "open": 8,
+        "close": 20
+      },
+      "DoctorsPerShift": 4,
+      "DoctorArrivalLeadMinutes": 60,
+      "DoctorChangeMinutes": 5,
+      "DoctorDayShiftHour": 8,
+      "DoctorReliefGraceMinutes": 120,
+      "DoctorShifts": 2,
+      "DoctorShiftHours": 12,
+      "FastFoodCapacity": 40,
+      "FastFoodClosingMarginMinutes": 5,
+      "FastFoodHours": {
+        "open": 480,
+        "close": 1200
+      },
+      "FastFoodLunchMinutes": 30,
+      "GarbagePilePosition": 0.75,
+      "HotelBed": [
+        {
+          "from": 1320,
+          "to": 1440,
+          "weight": 100
+        }
+      ],
+      "HotelBedAfterArrivalMinutes": 30,
+      "HotelBookingRollMinute": 720,
+      "HotelCheckInOutingChance": 0.4,
+      "HotelCheckInOutingDelayMinutes": 30,
+      "HotelCheckOutLeaveBeforeMinutes": 10,
+      "HotelDayOutChance": 1,
+      "HotelDayOutLeave": [
+        {
+          "from": 450,
+          "to": 600,
+          "weight": 100
+        }
+      ],
+      "HotelDayOutReturn": [
+        {
+          "from": 780,
+          "to": 1200,
+          "weight": 100
+        }
+      ],
+      "HotelEveningOuting": [
+        {
+          "from": 1140,
+          "to": 1290,
+          "weight": 100
+        }
+      ],
+      "HotelEveningOutingChance": 0.4,
+      "HotelFirstArrivalMinute": 780,
+      "HotelGiveUpMinute": 1380,
+      "HotelLastArrivalMinute": 1320,
+      "HotelLateArrivalDelayMinutes": 30,
+      "HotelLateRollBeforeMinute": 1260,
+      "HotelNoonArrival": [
+        {
+          "from": 780,
+          "to": 1020,
+          "weight": 25
+        },
+        {
+          "from": 1020,
+          "to": 1260,
+          "weight": 55
+        },
+        {
+          "from": 1260,
+          "to": 1320,
+          "weight": 20
+        }
+      ],
+      "HotelOutingEndMinute": 1290,
+      "HotelOutingVenues": [
+        {
+          "type": "restaurant",
+          "weight": 50
+        },
+        {
+          "type": "fast-food",
+          "weight": 25
+        },
+        {
+          "type": "retail-shop",
+          "weight": 25
+        }
+      ],
+      "HotelWake": [
+        {
+          "from": 300,
+          "to": 390,
+          "weight": 100
+        }
+      ],
+      "InfestationCheckMinute": 0,
+      "InfestationDirtyChecks": 4,
+      "MaidAppearMinute": 360,
+      "MaidLeaveMinute": 1020,
+      "MaidRetryMinutes": 5,
+      "NightPivotMinute": 240,
+      "OfficeWorkerArrival": [
+        {
+          "from": 450,
+          "to": 480,
+          "weight": 20
+        },
+        {
+          "from": 480,
+          "to": 540,
+          "weight": 60
+        },
+        {
+          "from": 540,
+          "to": 570,
+          "weight": 20
+        }
+      ],
+      "OfficeWorkerLeave": [
+        {
+          "from": 1020,
+          "to": 1050,
+          "weight": 40
+        },
+        {
+          "from": 1050,
+          "to": 1080,
+          "weight": 30
+        },
+        {
+          "from": 1080,
+          "to": 1110,
+          "weight": 20
+        },
+        {
+          "from": 1110,
+          "to": 1140,
+          "weight": 10
+        }
+      ],
+      "OfficeWorkerLunchChance": 0.8,
+      "OfficeWorkerLunchDeparture": [
+        {
+          "from": 720,
+          "to": 750,
+          "weight": 50
+        },
+        {
+          "from": 750,
+          "to": 780,
+          "weight": 35
+        },
+        {
+          "from": 780,
+          "to": 810,
+          "weight": 15
+        }
+      ],
+      "OutsideCustomerBase": {
+        "fast-food": {
+          "weekday": 20,
+          "weekend": 30
+        },
+        "restaurant": {
+          "weekday": 20,
+          "weekend": 30
+        },
+        "retail-shop": {
+          "weekday": 20,
+          "weekend": 25
+        }
+      },
+      "PartyGuestArrival": [
+        {
+          "from": 720,
+          "to": 750,
+          "weight": 30
+        },
+        {
+          "from": 750,
+          "to": 780,
+          "weight": 50
+        },
+        {
+          "from": 780,
+          "to": 810,
+          "weight": 20
+        }
+      ],
+      "PartyHallEntryCloses": 900,
+      "ProspectChance": {
+        "high": 0.1,
+        "normal": 0.2,
+        "low": 0.3,
+        "minimum": 0.4
+      },
+      "ProspectRollHours": {
+        "first": 8,
+        "last": 18
+      },
+      "ResidentBed": [
+        {
+          "from": 1320,
+          "to": 1470,
+          "weight": 100
+        }
+      ],
+      "ResidentLeave": [
+        {
+          "from": 390,
+          "to": 450,
+          "weight": 30
+        },
+        {
+          "from": 450,
+          "to": 510,
+          "weight": 50
+        },
+        {
+          "from": 510,
+          "to": 540,
+          "weight": 20
+        }
+      ],
+      "ResidentRetailTripChance": 0.6,
+      "ResidentReturn": [
+        {
+          "from": 1020,
+          "to": 1080,
+          "weight": 30
+        },
+        {
+          "from": 1080,
+          "to": 1140,
+          "weight": 35
+        },
+        {
+          "from": 1140,
+          "to": 1200,
+          "weight": 25
+        },
+        {
+          "from": 1200,
+          "to": 1260,
+          "weight": 10
+        }
+      ],
+      "ResidentSaturdayWorkdayChance": 0.3,
+      "ResidentWake": [
+        {
+          "from": 330,
+          "to": 450,
+          "weight": 100
+        }
+      ],
+      "ResidentWeekdayDinner": [
+        {
+          "from": 1170,
+          "to": 1260,
+          "weight": 100
+        }
+      ],
+      "ResidentWeekdayDinnerChance": 0.15,
+      "ResidentWeekdayShopping": [
+        {
+          "from": 600,
+          "to": 780,
+          "weight": 40
+        },
+        {
+          "from": 780,
+          "to": 1020,
+          "weight": 60
+        }
+      ],
+      "ResidentWeekdayShoppingChance": 0.6,
+      "ResidentWeekendAfternoon": [
+        {
+          "from": 840,
+          "to": 960,
+          "weight": 50
+        },
+        {
+          "from": 960,
+          "to": 1080,
+          "weight": 50
+        }
+      ],
+      "ResidentWeekendAfternoonChance": 0.6,
+      "ResidentWeekendBed": [
+        {
+          "from": 1320,
+          "to": 1590,
+          "weight": 100
+        }
+      ],
+      "ResidentWeekendDinner": [
+        {
+          "from": 1140,
+          "to": 1260,
+          "weight": 100
+        }
+      ],
+      "ResidentWeekendDinnerChance": 0.25,
+      "ResidentWeekendMorning": [
+        {
+          "from": 600,
+          "to": 660,
+          "weight": 40
+        },
+        {
+          "from": 660,
+          "to": 720,
+          "weight": 60
+        }
+      ],
+      "ResidentWeekendMorningChance": 0.6,
+      "ResidentWeekendWake": [
+        {
+          "from": 330,
+          "to": 570,
+          "weight": 100
+        }
+      ],
+      "ResidentWorkdayChance": 0.7,
+      "RetailPriceAttraction": {
+        "high": 0.5,
+        "normal": 1,
+        "low": 1.5,
+        "minimum": 2
+      },
+      "RetailPriceCustomerFactor": {
+        "high": 0.7,
+        "normal": 1,
+        "low": 1.2,
+        "minimum": 1.4
+      },
+      "RouteRetrySteps": 720,
+      "StaffEarlyArrival": {
+        "from": 30,
+        "to": 60
+      },
+      "SubwayEntranceChance": 0.25,
+      "SubwayVisitorFactor": 1.2,
+      "VenueCandidatesDrawn": 3,
+      "VenueCapacity": {
+        "fast-food": 40,
+        "restaurant": 40,
+        "retail-shop": 25
+      },
+      "VenueHours": {
+        "fast-food": {
+          "open": 480,
+          "close": 1200
+        },
+        "restaurant": {
+          "open": 1020,
+          "close": 1380
+        },
+        "retail-shop": {
+          "open": 600,
+          "close": 1200
+        }
+      },
+      "VenueStaff": {
+        "retail-shop": {
+          "crew": 3,
+          "bags": 0,
+          "open": 600,
+          "close": 1200
+        },
+        "fast-food": {
+          "crew": 4,
+          "bags": 3,
+          "open": 480,
+          "close": 1200
+        },
+        "restaurant": {
+          "crew": 6,
+          "bags": 5,
+          "open": 1020,
+          "close": 1380
+        },
+        "cinema": {
+          "crew": 5,
+          "bags": 10,
+          "open": 840,
+          "close": 1260
+        },
+        "party-hall": {
+          "crew": 4,
+          "bags": 4,
+          "open": 780,
+          "close": 1020
+        }
+      },
+      "VenueVisitMinutes": {
+        "fast-food": 45,
+        "restaurant": 60,
+        "retail-shop": 45
+      },
+      "VipArrival": [
+        {
+          "from": 1020,
+          "to": 1140,
+          "weight": 50
+        },
+        {
+          "from": 1140,
+          "to": 1260,
+          "weight": 50
+        }
+      ],
+      "VipLeave": [
+        {
+          "from": 480,
+          "to": 540,
+          "weight": 50
+        },
+        {
+          "from": 540,
+          "to": 600,
+          "weight": 50
+        }
+      ],
+      "WakeDelayMinutes": {
+        "min": 20,
+        "max": 40
+      },
+      "WeddingDeadlineMinute": 750,
+      "WeddingGuests": 40,
+      "WeddingGuestsLeaveMinute": 900,
+      "WeddingGuestArrival": [
+        {
+          "from": 480,
+          "to": 540,
+          "weight": 40
+        },
+        {
+          "from": 540,
+          "to": 600,
+          "weight": 40
+        },
+        {
+          "from": 600,
+          "to": 630,
+          "weight": 20
+        }
+      ]
+    },
+    "Levels": {
+      "CathedralBottomLevel": 101,
+      "FirstColumn": 0,
+      "HighestLevel": 104,
+      "LastColumn": 374,
+      "LevelCount": 114,
+      "LowestBuildableLevel": -9,
+      "LowestLevel": -10,
+      "TopFloorLevel": 100
+    },
+    "Names": {
+      "MaxNameLength": 24
+    },
+    "Cadence": {
+      "BaseDeltaIntervalMs": 200,
+      "FastestDeltaIntervalMs": 50
+    },
+    "StairsSpacing": {
+      "MinStairsGap": 8
+    },
+    "Flight": {
+      "MaxFlightCode": 2047,
+      "MaxFlightSteps": 31
+    },
+    "Units": {
+      "PriceLevels": [
+        "high",
+        "normal",
+        "low",
+        "minimum"
+      ],
+      "ShaftTypes": [
+        "standard",
+        "service",
+        "express"
+      ],
+      "ShaftUnitTypes": {
+        "standard": "standard-elevator",
+        "service": "service-elevator",
+        "express": "express-elevator"
+      },
+      "UnitTypes": [
+        "floor",
+        "lobby",
+        "stairs",
+        "escalator",
+        "standard-elevator",
+        "office",
+        "condo",
+        "fast-food",
+        "single-room",
+        "double-room",
+        "suite",
+        "housekeeping",
+        "security",
+        "service-elevator",
+        "restaurant",
+        "retail-shop",
+        "cinema",
+        "party-hall",
+        "express-elevator",
+        "medical-center",
+        "parking-ramp",
+        "parking-space",
+        "recycling-center",
+        "subway-station",
+        "cathedral",
+        "obrador",
+        "cleaning-room",
+        "garden",
+        "lounge",
+        "library",
+        "gym",
+        "daycare",
+        "spa",
+        "coworking",
+        "data-center",
+        "terrace",
+        "viewpoint",
+        "rooftop-pool",
+        "helipad"
+      ]
+    },
+    "NewsRules": {
+      "NewsIds": [
+        "news.shopLeftNoCustomers",
+        "news.officeLeft",
+        "news.shopLeftEvaluation",
+        "news.condoBuyback",
+        "news.cinemaChangeFilm",
+        "news.cinemaLowAudience",
+        "news.fastFoodLoss",
+        "news.restaurantLoss",
+        "news.partyHallEmpty",
+        "news.upkeepNegative",
+        "news.balanceNegative",
+        "news.medicalDemanded",
+        "news.medicalFull",
+        "news.parkingOffice",
+        "news.parkingCondo",
+        "news.parkingSuite",
+        "news.parkingVisitors",
+        "news.parkingExpensive",
+        "news.garbageNoCleaning",
+        "news.cockroaches",
+        "news.starsUp",
+        "news.starBlockedSecurity",
+        "news.starBlockedVip",
+        "news.starBlockedSuites",
+        "news.starBlockedRecycling",
+        "news.starBlockedMedical",
+        "news.starBlockedParking",
+        "news.starBlockedSubway",
+        "news.towerRank",
+        "news.weddingFailed",
+        "news.bombThreat",
+        "news.bombPaid",
+        "news.bombSearch",
+        "news.bombFound",
+        "news.bombExploded",
+        "news.fire",
+        "news.fireHelicopter",
+        "news.fireOut",
+        "news.vipArrives",
+        "news.vipNoSuite",
+        "news.vipApproved",
+        "news.vipRejected",
+        "news.treasure",
+        "news.santa",
+        "news.decisionDefault",
+        "news.morningReport",
+        "news.reportPoorUnits",
+        "news.reportVacant",
+        "news.reportLoss",
+        "news.milestoneOffice",
+        "news.milestoneCondo",
+        "news.milestoneHotel",
+        "news.milestoneFood",
+        "news.milestoneShop",
+        "news.contractNew",
+        "news.contractDone",
+        "news.contractFailed",
+        "news.awardsWon",
+        "news.awardsNone",
+        "news.loanInterest",
+        "news.requestNew",
+        "news.requestDone",
+        "news.storyCriticArrives",
+        "news.storyInspectorArrives",
+        "news.storyInfluencerArrives",
+        "news.storyGoingWell",
+        "news.storyGoingBadly",
+        "news.storyCriticGood",
+        "news.storyCriticBad",
+        "news.storyInspectorGood",
+        "news.storyInspectorBad",
+        "news.storyInfluencerGood",
+        "news.storyInfluencerBad"
+      ],
+      "NewsMinGapMinutes": 60,
+      "Rules": {
+        "news.shopLeftNoCustomers": {
+          "alert": false,
+          "scope": "unit",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.officeLeft": {
+          "alert": false,
+          "scope": "unit",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.shopLeftEvaluation": {
+          "alert": false,
+          "scope": "unit",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.condoBuyback": {
+          "alert": false,
+          "scope": "unit",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.cinemaChangeFilm": {
+          "alert": false,
+          "scope": "unit",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.cinemaLowAudience": {
+          "alert": false,
+          "scope": "unit",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.fastFoodLoss": {
+          "alert": false,
+          "scope": "unit",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.restaurantLoss": {
+          "alert": false,
+          "scope": "unit",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.partyHallEmpty": {
+          "alert": false,
+          "scope": "unit",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.upkeepNegative": {
+          "alert": true,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.balanceNegative": {
+          "alert": true,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.medicalDemanded": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": true
+        },
+        "news.medicalFull": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": true
+        },
+        "news.parkingOffice": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": true
+        },
+        "news.garbageNoCleaning": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": true
+        },
+        "news.parkingCondo": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": true
+        },
+        "news.parkingSuite": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": true
+        },
+        "news.parkingVisitors": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": true
+        },
+        "news.parkingExpensive": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": true
+        },
+        "news.cockroaches": {
+          "alert": true,
+          "scope": "level",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.starsUp": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.starBlockedSecurity": {
+          "alert": true,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.starBlockedVip": {
+          "alert": true,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.starBlockedSuites": {
+          "alert": true,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.starBlockedRecycling": {
+          "alert": true,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.starBlockedMedical": {
+          "alert": true,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.starBlockedParking": {
+          "alert": true,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.starBlockedSubway": {
+          "alert": true,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.towerRank": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.weddingFailed": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.bombThreat": {
+          "alert": true,
+          "scope": "event",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.bombPaid": {
+          "alert": false,
+          "scope": "event",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.bombSearch": {
+          "alert": false,
+          "scope": "event",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.bombFound": {
+          "alert": false,
+          "scope": "event",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.bombExploded": {
+          "alert": true,
+          "scope": "event",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.fire": {
+          "alert": true,
+          "scope": "event",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.fireHelicopter": {
+          "alert": false,
+          "scope": "event",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.fireOut": {
+          "alert": false,
+          "scope": "event",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.vipArrives": {
+          "alert": false,
+          "scope": "event",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.vipNoSuite": {
+          "alert": false,
+          "scope": "event",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.vipApproved": {
+          "alert": false,
+          "scope": "event",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.vipRejected": {
+          "alert": false,
+          "scope": "event",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.treasure": {
+          "alert": false,
+          "scope": "level",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.santa": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.decisionDefault": {
+          "alert": false,
+          "scope": "event",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.morningReport": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": true
+        },
+        "news.reportPoorUnits": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": true
+        },
+        "news.reportVacant": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": true
+        },
+        "news.reportLoss": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": true
+        },
+        "news.milestoneOffice": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.milestoneCondo": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.milestoneHotel": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.milestoneFood": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.milestoneShop": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.contractNew": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.contractDone": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.contractFailed": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.awardsWon": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.awardsNone": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.loanInterest": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.requestNew": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.requestDone": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.storyCriticArrives": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.storyInspectorArrives": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.storyInfluencerArrives": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.storyGoingWell": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.storyGoingBadly": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.storyCriticGood": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.storyCriticBad": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.storyInspectorGood": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.storyInspectorBad": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.storyInfluencerGood": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        },
+        "news.storyInfluencerBad": {
+          "alert": false,
+          "scope": "tower",
+          "minGapMinutes": 60,
+          "oncePerDay": false
+        }
+      }
+    }
+  },
+  "doubleBits": {
+    "HeatNoiseDecayMinute": "3febdb8cdadbe120",
+    "CarDirtDecayMinute": "3feff81e08b520a5"
+  }
+}

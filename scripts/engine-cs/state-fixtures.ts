@@ -1,11 +1,22 @@
 /**
  * Writes the saved states the C# engine must load and save unchanged. Each state is the text of
  * `serializeState` with `schemaVersion` set to 1, and `state-hashes.json` holds its `hashState`.
+ * It also writes `catalog.json`: every data constant of the shared modules the C# port copies.
  * Run with `pnpm exec tsx scripts/engine-cs/state-fixtures.ts`.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as balanceModule from '../../packages/shared/src/balance';
+import * as cadenceModule from '../../packages/shared/src/cadence';
+import * as flightModule from '../../packages/shared/src/flight';
+import * as levelsModule from '../../packages/shared/src/levels';
+import * as messagesModule from '../../packages/shared/src/messages';
+import * as namesModule from '../../packages/shared/src/names';
+import * as peopleModule from '../../packages/shared/src/people';
+import * as peopleSchedulesModule from '../../packages/shared/src/people-schedules';
+import * as stairsSpacingModule from '../../packages/shared/src/stairs-spacing';
+import * as unitsModule from '../../packages/shared/src/units';
 import {
   UNIT_CATALOG,
   UNIT_TYPES,
@@ -275,3 +286,63 @@ for (const [name, build] of Object.entries(fixtures)) {
   console.log(`${name}: ${text.length} chars, hash ${hash}`);
 }
 writeFileSync(resolve(outDir, 'state-hashes.json'), `${JSON.stringify(hashes, null, 2)}\n`);
+
+/** `STARTING_MONEY` becomes `StartingMoney`, the name of the C# member. */
+function pascalCase(name: string): string {
+  return name
+    .split('_')
+    .map((part) => part.charAt(0) + part.slice(1).toLowerCase())
+    .join('');
+}
+
+/** The upper-case data exports of a module under their C# names; functions are not data. */
+function constantsOf(
+  module: Record<string, unknown>,
+  names: Record<string, string> = {},
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(module)) {
+    if (!/^[A-Z][A-Z0-9_]*$/.test(name) || typeof value === 'function') continue;
+    out[names[name] ?? pascalCase(name)] = value;
+  }
+  return out;
+}
+
+function bitsOf(value: number): string {
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, value);
+  return view.getBigUint64(0).toString(16).padStart(16, '0');
+}
+
+/** The news rules live in messages.ts with the dialog texts, which the C# port leaves out. */
+const newsModule = {
+  NEWS_IDS: messagesModule.NEWS_IDS,
+  NEWS_MIN_GAP_MINUTES: messagesModule.NEWS_MIN_GAP_MINUTES,
+  NEWS_RULES: messagesModule.NEWS_RULES,
+};
+
+const catalog = {
+  modules: {
+    Balance: constantsOf(balanceModule),
+    People: constantsOf(peopleModule),
+    PeopleSchedules: constantsOf(peopleSchedulesModule),
+    Levels: constantsOf(levelsModule),
+    Names: constantsOf(namesModule),
+    Cadence: constantsOf(cadenceModule),
+    StairsSpacing: constantsOf(stairsSpacingModule),
+    Flight: constantsOf(flightModule),
+    Units: constantsOf(unitsModule),
+    NewsRules: constantsOf(newsModule, {
+      NEWS_IDS: 'NewsIds',
+      NEWS_MIN_GAP_MINUTES: 'NewsMinGapMinutes',
+      NEWS_RULES: 'Rules',
+    }),
+  },
+  // The C# port writes these two as literals instead of calling Math.pow.
+  doubleBits: {
+    HeatNoiseDecayMinute: bitsOf(balanceModule.HEAT_NOISE_DECAY_MINUTE),
+    CarDirtDecayMinute: bitsOf(balanceModule.CAR_DIRT_DECAY_MINUTE),
+  },
+};
+writeFileSync(resolve(outDir, '../catalog.json'), `${JSON.stringify(catalog, null, 2)}\n`);
+console.log('catalog.json written');
