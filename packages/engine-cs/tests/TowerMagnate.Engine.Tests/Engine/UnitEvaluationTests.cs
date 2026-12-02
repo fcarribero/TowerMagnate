@@ -10,7 +10,6 @@ namespace TowerMagnate.Engine.Tests
     {
         private const double EvaluationStep = 10 * Clock.StepsPerDay;
         private const double Week = 7 * Clock.StepsPerDay;
-        private const string NeedsLeasesAndCondos = "needs Task 13: leases (createLeaseSystem, moveInTenant) and condos (createCondoSystem, sellCondo)";
 
         private static (TowerState State, List<Unit> Units) TowerWith(params PlannedUnit[] placements)
         {
@@ -350,13 +349,56 @@ namespace TowerMagnate.Engine.Tests
 
         // grades at lease end, condo evaluation and stay end
 
-        [Fact(DisplayName = "grades an office at its weekly end with B = 0 when it has no trips", Skip = NeedsLeasesAndCondos)]
-        public void GradesOfficeAtWeeklyEnd() { }
+        [Fact(DisplayName = "grades an office at its weekly end with B = 0 when it has no trips")]
+        public void GradesOfficeAtWeeklyEnd()
+        {
+            var (state, units) = TowerWith(Placed("office", 3, 40));
+            var office = units[0];
+            var termEnd = Week;
+            office.Lease = new Lease { AnchorStep = 0, NextDueStep = termEnd, WeekVisits = 0, Rent = 10_000 };
+            state.Step = termEnd - 1;
+            var engine = Step.CreateEngine(new EngineRules(new Dictionary<string, CommandHandler>(), new[] { Leases.CreateLeaseSystem() }));
+            var after = engine.Step(state, Array.Empty<QueuedCommand>(), 1).State;
+            Assert.Equal("good", after.Units[office.Id].Evaluation);
+        }
 
-        [Fact(DisplayName = "clears the ledger when a new tenant moves in and the grade when the tenant leaves", Skip = NeedsLeasesAndCondos)]
-        public void ClearsLedgerOnMoveIn() { }
+        [Fact(DisplayName = "clears the ledger when a new tenant moves in and the grade when the tenant leaves")]
+        public void ClearsLedgerOnMoveIn()
+        {
+            var (state, units) = TowerWith(Placed("office", 3, 40));
+            var office = units[0];
+            FileTrips(state, office, 2, 200);
+            Leases.MoveInTenant(new StepContext(state), office.Id);
+            Assert.False(state.UnitLedger.ContainsKey(office.Id));
 
-        [Fact(DisplayName = "grades a condo at its evaluation step and clears the ledger on a sale", Skip = NeedsLeasesAndCondos)]
-        public void GradesCondoAtEvaluation() { }
+            office.Evaluation = "good";
+            var termEnd = office.Lease!.AnchorStep + Week;
+            UnitEvaluation.FileUnitTrip(state, office, termEnd - 10, 2_000);
+            office.Lease.NextDueStep = termEnd;
+            state.Step = termEnd - 1;
+            var engine = Step.CreateEngine(new EngineRules(
+                new Dictionary<string, CommandHandler>(),
+                new[] { Leases.CreateLeaseSystem((_, unit) => unit.Evaluation) }));
+            var after = engine.Step(state, Array.Empty<QueuedCommand>(), 1).State;
+            Assert.Null(after.Units[office.Id].Lease);
+            Assert.Null(after.Units[office.Id].Evaluation);
+        }
+
+        [Fact(DisplayName = "grades a condo at its evaluation step and clears the ledger on a sale")]
+        public void GradesCondoAtEvaluation()
+        {
+            var (state, units) = TowerWith(Placed("condo", 5, 40));
+            var condo = units[0];
+            FileTrips(state, condo, 2, 2_000);
+            Condos.SellCondo(new StepContext(state), condo.Id);
+            Assert.False(state.UnitLedger.ContainsKey(condo.Id));
+
+            var evaluationStep = condo.Sale!.NextEvaluationStep;
+            UnitEvaluation.FileUnitTrip(state, condo, evaluationStep - 10, 100);
+            state.Step = evaluationStep - 1;
+            var engine = Step.CreateEngine(new EngineRules(new Dictionary<string, CommandHandler>(), new[] { Condos.CreateCondoSystem() }));
+            var after = engine.Step(state, Array.Empty<QueuedCommand>(), 1).State;
+            Assert.Equal("fair", after.Units[condo.Id].Evaluation);
+        }
     }
 }

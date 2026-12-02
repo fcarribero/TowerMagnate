@@ -5,7 +5,7 @@ namespace TowerMagnate.Engine
 {
     /// <summary>
     /// Port of doctors.ts. PARTIAL: only the task decoding and the uniform check that `Outfit` calls
-    /// (Task 11); the doctor system comes with Task 13.
+    /// (Task 11); the doctor system comes with Task 14.
     /// </summary>
     public static class Doctors
     {

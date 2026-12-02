@@ -282,8 +282,47 @@ namespace TowerMagnate.Engine.Tests
             Assert.True(created.Count <= 3);
         }
 
-        [Fact(DisplayName = "walks a household with a child in together and keeps the child with its guardian", Skip = "needs Task 13: prospect demand and the lease system")]
-        public void WalksHouseholdIn() { }
+        [Fact(DisplayName = "walks a household with a child in together and keeps the child with its guardian")]
+        public void WalksHouseholdIn()
+        {
+            var demand = Prospects.CreateProspectDemand();
+            var walkEngine = Step.CreateEngine(new EngineRules(
+                Commands.TowerCommandHandlers,
+                new[]
+                {
+                    Scheduler.CreateScheduler(demand.RollHooks),
+                    Leases.CreateLeaseSystem(),
+                    Trek.CreateTrekSystem(),
+                    demand.System,
+                    Elevators.CreateElevatorSystem(),
+                    Trek.CreateChildSystem(),
+                }));
+            double CountOf(TowerState state, string kind) =>
+                People.CountPeopleByKind(state.People).TryGetValue(kind, out var count) ? count : 0;
+            TowerState? found = null;
+            for (var seed = 1; found == null && seed < 400; seed++)
+            {
+                var plan = TowerBuilder.PlainTowerPlan(3, 0, 99);
+                plan.Seed = seed;
+                plan.Units.Add(new PlannedUnit { Type = "condo", X = 60, Level = 2 });
+                var built = TowerBuilder.BuildTower(plan);
+                RoutingTowers.AddFlight(built.State, "stairs", 20, 1);
+                // TS also sets a `priceLevel` field the unit no longer has; it changes nothing, so it is left out.
+                built.State.Step = seed * Clock.StepsPerDay;
+                var afterRoll = walkEngine.Step(built.State, Array.Empty<QueuedCommand>(), (int)(8 * Calendar.StepsPerHour)).State;
+                if (CountOf(afterRoll, "child") > 0) found = afterRoll;
+            }
+            if (found == null) throw new InvalidOperationException("No seed made a household with a child");
+            Assert.True(CountOf(found, "prospect") >= 1);
+            var settled = walkEngine.Step(found, Array.Empty<QueuedCommand>(), (int)Clock.StepsPerDay).State;
+            var people = People.ListPeople(settled.People);
+            var child = people.FirstOrDefault(person => person.Kind == "child");
+            var guardian = people.FirstOrDefault(person => person.Kind == "resident");
+            Assert.NotNull(child);
+            Assert.NotNull(guardian);
+            Assert.Equal(guardian!.HomeUnit, child!.HomeUnit);
+            Assert.True(people.Count <= 3);
+        }
 
         // Supplementary: the index functions read only the pool, so they can be checked here directly.
         private static PersonPool PoolOf(params (string Kind, double Home)[] people)

@@ -114,9 +114,31 @@ namespace TowerMagnate.Engine.Tests
             Assert.Empty(StepOf(tower, SetPrice(unitId, 15_000)).Events);
         }
 
-        [Fact(DisplayName = "charges the new price at the next weekly renewal", Skip = "needs Task 13: the lease system (leases.ts), for moveInTenant and the weekly renewal")]
+        [Fact(DisplayName = "charges the new price at the next weekly renewal")]
         public void ChargesNewPriceAtRenewal()
         {
+            var (tower, unitId) = TowerWith("office");
+            var engine = Step.CreateEngine(new EngineRules(
+                new Dictionary<string, CommandHandler> { ["setPrice"] = Commands.TowerCommandHandlers["setPrice"] },
+                new SimulationSystem[]
+                {
+                    context =>
+                    {
+                        if (context.State.Step == 100) Leases.MoveInTenant(context, unitId);
+                    },
+                    Leases.CreateLeaseSystem(),
+                }));
+            var moved = engine.Step(tower, Array.Empty<QueuedCommand>(), 101).State;
+            var raised = engine.Step(moved, new[] { SetPrice(unitId, 15_000) }, 1).State;
+            var due = raised.Units[unitId].Lease?.NextDueStep ?? 0;
+            var beforePayment = engine.Step(raised, Array.Empty<QueuedCommand>(), (int)(due - raised.Step - 1)).State;
+            // The C# step changes its input in place, so the values before the payment are kept first.
+            var rentBefore = beforePayment.Units[unitId].Lease?.Rent;
+            var moneyBefore = beforePayment.Money;
+            var afterPayment = engine.Step(beforePayment, Array.Empty<QueuedCommand>(), 1).State;
+            Assert.Equal(10_000, rentBefore);
+            Assert.Equal(15_000, afterPayment.Money - moneyBefore);
+            Assert.Equal(15_000, afterPayment.Units[unitId].Lease?.Rent);
         }
 
         // on a construction site

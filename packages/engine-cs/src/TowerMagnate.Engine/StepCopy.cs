@@ -43,11 +43,32 @@ namespace TowerMagnate.Engine
 
         private static readonly object Marker = new object();
 
+        /// <summary>
+        /// One token per TS units record. The C# units record of a state is one object for the whole
+        /// call, while TS replaces it whenever it copies the record; the token changes at those points,
+        /// so a memo kept by TS units record identity can be kept by this token instead.
+        /// </summary>
+        private static readonly ConditionalWeakTable<JsRecord<Unit>, object> RecordTokens = new ConditionalWeakTable<JsRecord<Unit>, object>();
+
+        /// <summary>
+        /// Stands for the identity of the TS units record of `state`: the same object while TS would
+        /// keep the same record, a new one once TS would have copied it.
+        /// </summary>
+        public static object UnitsRecordToken(TowerState state) => RecordTokens.GetValue(state.Units, _ => new object());
+
+        /// <summary>TS put a new units record in `state`.</summary>
+        private static void NewUnitsRecord(TowerState state) => RecordTokens.AddOrUpdate(state.Units, new object());
+
         /// <summary>TS `stepCopy`: starts a step call on `state`.</summary>
         public static void Begin(TowerState state)
         {
             SharedOf.Remove(state);
-            if (!Stepped.TryGetValue(state, out _)) return;
+            if (!Stepped.TryGetValue(state, out _))
+            {
+                // TS copies the units of a state no step call returned.
+                NewUnitsRecord(state);
+                return;
+            }
             var units = new Dictionary<string, Unit>();
             foreach (var entry in state.Units.Entries) units[entry.Key] = entry.Value;
             SharedOf.Add(state, new SharedUnits(units));
@@ -83,7 +104,14 @@ namespace TowerMagnate.Engine
         /// </summary>
         public static void WritableUnits(TowerState state)
         {
-            if (SharedOf.TryGetValue(state, out var shared)) shared.RecordShared = false;
+            if (SharedOf.TryGetValue(state, out var shared)) CopyRecord(state, shared);
+        }
+
+        private static void CopyRecord(TowerState state, SharedUnits shared)
+        {
+            if (!shared.RecordShared) return;
+            shared.RecordShared = false;
+            NewUnitsRecord(state);
         }
 
         /// <summary>
@@ -93,7 +121,7 @@ namespace TowerMagnate.Engine
         public static bool WritableUnit(TowerState state, Unit unit)
         {
             if (!SharedOf.TryGetValue(state, out var shared)) return false;
-            shared.RecordShared = false;
+            CopyRecord(state, shared);
             if (!state.Units.TryGetValue(unit.Id, out var current)) throw new InvalidOperationException("Unit " + unit.Id + " is not in the tower");
             if (!shared.Units.TryGetValue(unit.Id, out var start) || !ReferenceEquals(start, current)) return false;
             shared.Units.Remove(unit.Id);

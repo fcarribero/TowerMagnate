@@ -102,8 +102,28 @@ namespace TowerMagnate.Engine.Tests
             AssertBreakdown(12, 0, 0, 0, 12, Population.PopulationOf(state));
         }
 
-        [Fact(DisplayName = "changes at the exact step of move-in", Skip = "needs Task 13: leases.moveInTenant and createLeaseSystem")]
-        public void ChangesAtMoveIn() { }
+        // TS steps the same untouched state more than once; the C# step changes its input in place, so
+        // each run below steps a copy.
+        private static TowerState RunCopy(Engine engine, TowerState state, double steps) =>
+            engine.Step(state.Clone(), Array.Empty<QueuedCommand>(), (int)steps).State;
+
+        [Fact(DisplayName = "changes at the exact step of move-in")]
+        public void ChangesAtMoveIn()
+        {
+            var (state, ids) = TowerWithUnits("office");
+            var engine = Step.CreateEngine(new EngineRules(
+                new Dictionary<string, CommandHandler>(),
+                new SimulationSystem[]
+                {
+                    context =>
+                    {
+                        if (context.State.Step == 5) Leases.MoveInTenant(context, ids[0]);
+                    },
+                    Leases.CreateLeaseSystem(),
+                }));
+            Assert.Equal(0, Population.PopulationOf(RunCopy(engine, state, 4)).Total);
+            Assert.Equal(6, Population.PopulationOf(RunCopy(engine, state, 5)).Total);
+        }
 
         [Fact(DisplayName = "drops an office when its unit is demolished")]
         public void DropsDemolishedOffice()
@@ -114,11 +134,41 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(6, Population.PopulationOf(state).Total);
         }
 
-        [Fact(DisplayName = "counts 3 for a sold condo from the sale step and nothing for one for sale", Skip = "needs Task 13: condos.sellCondo and createCondoSystem")]
-        public void CountsSoldCondo() { }
+        private const double SaleStep = 1_000;
+        private const double EvaluationStep = SaleStep + 4 * StepsPerWeek;
 
-        [Fact(DisplayName = "drops the condo at the exact step of the buyback", Skip = "needs Task 13: condos.sellCondo and createCondoSystem")]
-        public void DropsCondoAtBuyback() { }
+        private static (TowerState State, Engine Engine) CondoRun()
+        {
+            var (state, ids) = TowerWithUnits("condo", "condo");
+            var condoId = ids[0];
+            var engine = Step.CreateEngine(new EngineRules(
+                new Dictionary<string, CommandHandler>(),
+                new SimulationSystem[]
+                {
+                    context =>
+                    {
+                        if (context.State.Step == SaleStep) Condos.SellCondo(context, condoId);
+                    },
+                    Condos.CreateCondoSystem((_, _) => "poor"),
+                }));
+            return (state, engine);
+        }
+
+        [Fact(DisplayName = "counts 3 for a sold condo from the sale step and nothing for one for sale")]
+        public void CountsSoldCondo()
+        {
+            var (state, engine) = CondoRun();
+            Assert.Equal(0, Population.PopulationOf(RunCopy(engine, state, SaleStep - 1)).Condos);
+            Assert.Equal(3, Population.PopulationOf(RunCopy(engine, state, SaleStep)).Condos);
+        }
+
+        [Fact(DisplayName = "drops the condo at the exact step of the buyback")]
+        public void DropsCondoAtBuyback()
+        {
+            var (state, engine) = CondoRun();
+            Assert.Equal(3, Population.PopulationOf(RunCopy(engine, state, EvaluationStep - 1)).Condos);
+            Assert.Equal(0, Population.PopulationOf(RunCopy(engine, state, EvaluationStep)).Condos);
+        }
 
         [Fact(DisplayName = "counts the party size of each room type: single 1, double 2, suite 2")]
         public void CountsPartySize()
@@ -137,8 +187,42 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(0, Population.PopulationOf(state).Hotel);
         }
 
-        [Fact(DisplayName = "counts a double from its check-in step until its drawn check-out time on the check-out day", Skip = "needs Task 13: hotel.checkIn, createHotelSystem and drawStayNights")]
-        public void CountsDoubleFromCheckIn() { }
+        private static double SeedDrawingOneNight()
+        {
+            for (var seed = 0; seed < 1_000; seed++)
+            {
+                if (Hotel.DrawStayNights(Rng.CreateRng(seed)) == 1) return seed;
+            }
+            throw new InvalidOperationException("No seed draws a 1-night stay first");
+        }
+
+        [Fact(DisplayName = "counts a double from its check-in step until its drawn check-out time on the check-out day")]
+        public void CountsDoubleFromCheckIn()
+        {
+            var (state, ids) = TowerWithUnits("double-room");
+            var roomId = ids[0];
+            var checkInStep = At(Wednesday, 15);
+            state.Rng = Rng.CreateRng(SeedDrawingOneNight());
+            var engine = Step.CreateEngine(new EngineRules(
+                new Dictionary<string, CommandHandler>(),
+                new SimulationSystem[]
+                {
+                    context =>
+                    {
+                        if (context.State.Step == checkInStep) Hotel.CheckIn(context, roomId);
+                    },
+                    Hotel.CreateHotelSystem(),
+                }));
+            double HotelAt(double step) => Population.PopulationOf(RunCopy(engine, state, step)).Hotel;
+
+            Assert.Equal(0, HotelAt(checkInStep - 1));
+            Assert.Equal(2, HotelAt(checkInStep));
+            var checkOut = RunCopy(engine, state, checkInStep - state.Step).Units[roomId].Hotel!.StayEndStep!.Value;
+            Assert.True(checkOut >= At(Thursday, 7));
+            Assert.True(checkOut <= At(Thursday, 10));
+            Assert.Equal(2, HotelAt(checkOut - 1));
+            Assert.Equal(0, HotelAt(checkOut));
+        }
 
         [Fact(DisplayName = "counts the previous-day count of fast foods, restaurants and retail shops only")]
         public void CountsPreviousDayCount()

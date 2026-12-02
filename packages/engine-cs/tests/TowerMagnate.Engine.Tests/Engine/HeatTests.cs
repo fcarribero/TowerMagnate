@@ -170,8 +170,21 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(0, Heat.ValueAt(noise, 3, 42));
         }
 
-        [Fact(DisplayName = "adds no dirt for a bag being carried", Skip = "needs Task 13: cleaning.encodeCleanerTask")]
-        public void NoDirtForCarriedBag() { }
+        [Fact(DisplayName = "adds no dirt for a bag being carried")]
+        public void NoDirtForCarriedBag()
+        {
+            var state = new TowerState { Step = 6 };
+            Grid.SetStructure(state.Grid, 2, 0, 60, "floor");
+            state.People.Id.Add(1);
+            state.People.Level.Add(2);
+            state.People.Column.Add(30);
+            state.People.Trip.Add(Cleaning.EncodeCleanerTask(new CleanerTask("carrying", 2, 0)));
+            state.People.HomeUnit.Add(0);
+            state.People.Kind.Add(Array.IndexOf(Shared.People.PersonKinds, "cleaner"));
+            Assert.True(VenueStaff.IsCarryingBag(state.People, 0));
+            Heat.HeatSystem(new StepContext(state));
+            Assert.Equal(0, Heat.ValueAt(state.Heat?.Dirt ?? new JsRecord<List<double>>(), 2, 30));
+        }
 
         [Fact(DisplayName = "keeps dirt as it is and holds no heat where there is no floor")]
         public void KeepsDirtAsItIs()

@@ -341,7 +341,7 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(25, CustomersIn(tower));
         }
 
-        [Fact(DisplayName = "count toward the shop's week, so a street shop they visit stays past its first week", Skip = "Task 13: the weekly lease check belongs to the leases system")]
+        [Fact(DisplayName = "count toward the shop's week, so a street shop they visit stays past its first week")]
         public void CountTowardShopWeek()
         {
             var (state, id) = StreetVenue("retail-shop");

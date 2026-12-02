@@ -323,6 +323,10 @@ namespace TowerMagnate.Engine
 
         private static readonly CustomerSystems CustomerSystems = Customers.CreateCustomers();
 
+        private static readonly ProspectDemand ProspectDemand = Prospects.CreateProspectDemand();
+
+        private static readonly HotelGuestSystems HotelGuestSystems = HotelGuests.CreateHotelGuests();
+
         private static ScheduledHook[] Hooks(params IReadOnlyList<ScheduledHook>[] groups) => groups.SelectMany(group => group).ToArray();
 
         /// <summary>
@@ -332,16 +336,20 @@ namespace TowerMagnate.Engine
         public static readonly IReadOnlyList<NamedSystem> NamedTowerSystems = new[]
         {
             new NamedSystem("scheduler (plans, rolls, payouts)", Scheduler.CreateScheduler(Hooks(
-                new[] { VenueStaff.VenueSwitchHook },
-                // infestationHook,
+                new[] { VenueStaff.VenueSwitchHook, Infestation.InfestationHook },
                 new[] { Money.LedgerWeekRollHook, Money.LedgerDayRollHook, NightReset },
                 // weeklyUpkeepHook, loanInterestHook,
                 Venues.VenuePayoutHooks,
                 new[] { Films.FilmNewsHook, OfficeRoutineSystems.PlanHook, VenueStaffSystems.PlanHook, ResidentRoutineSystems.PlanHook },
-                // hotelGuests.planHook, hotelGuests.nightHook, ...prospects.rollHooks, ...couriers.hooks,
-                // vipBookingHook, hotelGuests.bookingHook, hotelGuests.giveUpHook,
+                new[] { HotelGuestSystems.PlanHook, HotelGuestSystems.NightHook },
+                ProspectDemand.RollHooks,
+                // ...couriers.hooks,
+                // vipBookingHook,
+                new[] { HotelGuestSystems.BookingHook, HotelGuestSystems.GiveUpHook },
                 new[] { CustomerSystems.PlanHook, CustomerSystems.NightHook },
-                // weddingAttemptHook, maidArrivalHook, policeRosterHook,
+                // weddingAttemptHook,
+                new[] { Housekeeping.MaidArrivalHook },
+                // policeRosterHook,
                 new[]
                 {
                     TripLedger.FadeStressCausesHook,
@@ -351,16 +359,22 @@ namespace TowerMagnate.Engine
                     // contractsHook, awardsHook, dataCenterHook, rooftopHook, requestsHook, storyDailyHook,
                     // storyArrivalHook,
                 }))),
-            // leases, hotels, condos,
+            new NamedSystem("leases", Leases.CreateLeaseSystem(UnitEvaluation.StoredGrade)),
+            new NamedSystem("hotels", Hotel.CreateHotelSystem()),
+            new NamedSystem("condos", Condos.CreateCondoSystem(UnitEvaluation.StoredGrade)),
             new NamedSystem("daily grades", UnitEvaluation.CreateDailyGradeSystem()),
             new NamedSystem("trek", Trek.CreateTrekSystem()),
-            // prospects, couriers,
+            new NamedSystem("prospects", ProspectDemand.System),
+            // couriers,
             new NamedSystem("office routine", OfficeRoutineSystems.System),
             new NamedSystem("venue staff", VenueStaffSystems.System),
             new NamedSystem("resident routine", ResidentRoutineSystems.System),
-            // hotel guests, housekeeping, police,
+            new NamedSystem("hotel guests", HotelGuestSystems.System),
+            new NamedSystem("housekeeping", Housekeeping.CreateMaidSystem()),
+            // police,
             new NamedSystem("construction", Construction.CreateConstructionSystem()),
-            // cleaning, doctors,
+            new NamedSystem("cleaning", Cleaning.CreateCleaningSystem()),
+            // doctors,
             new NamedSystem("customers", CustomerSystems.System),
             // weddings,
             new NamedSystem("elevators", Elevators.CreateElevatorSystem()),
