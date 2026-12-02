@@ -199,6 +199,83 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(new double[] { 1, 2, 3, 4 }, days);
         }
 
+        // TS posts the garbage notice only when the closing write is the one that makes the step copy
+        // copy the unit (step-copy.ts writableUnit): the first write to the unit in a step call whose
+        // input state an earlier step call returned. These tests run only the crew, so nothing else
+        // writes the venue.
+
+        private static Engine CrewOnly()
+        {
+            var crew = VenueStaff.CreateVenueStaff();
+            return Step.CreateEngine(new EngineRules(
+                new Dictionary<string, CommandHandler>(),
+                new[] { Scheduler.CreateScheduler(new[] { crew.PlanHook }), Trek.CreateTrekSystem(), crew.System }));
+        }
+
+        private static List<double> GarbageNoticeDays(IEnumerable<EngineEvent> events) =>
+            events.OfType<NewsEvent>()
+                .Where(news => news.Key == "news.garbageNoCleaning")
+                .Select(news => Math.Floor(news.Step / Clock.StepsPerDay))
+                .ToList();
+
+        /// <summary>A restaurant crew at 00:00 of Day, on a state that a step call returned.</summary>
+        private static TowerState SteppedAtDayStart(Engine engine)
+        {
+            var (state, _) = VenueTower("restaurant");
+            state.Step = Day * Clock.StepsPerDay - 1;
+            return engine.Step(state, Array.Empty<QueuedCommand>(), 1).State;
+        }
+
+        [Fact(DisplayName = "posts the garbage notice for the first pile of a step call only, as the TS step copy does")]
+        public void GarbageNoticeOncePerStepCall()
+        {
+            var engine = CrewOnly();
+            var state = SteppedAtDayStart(engine);
+            var run = engine.Step(state, Array.Empty<QueuedCommand>(), (int)(2 * Clock.StepsPerDay));
+            Assert.Equal(StaffOf("restaurant").Bags, GarbageOf(run.State, VenueTower("restaurant").Id));
+            Assert.Equal(new double[] { Day }, GarbageNoticeDays(run.Events));
+        }
+
+        [Fact(DisplayName = "posts the garbage notice for each pile made in its own step call")]
+        public void GarbageNoticeOncePerCallAcrossCalls()
+        {
+            var engine = CrewOnly();
+            var state = SteppedAtDayStart(engine);
+            var days = new List<double>();
+            for (var day = 0; day < 2; day++)
+            {
+                days.AddRange(GarbageNoticeDays(engine.Step(state, Array.Empty<QueuedCommand>(), (int)Clock.StepsPerDay).Events));
+            }
+            Assert.Equal(new double[] { Day, Day + 1 }, days);
+        }
+
+        [Fact(DisplayName = "posts no garbage notice in a step call on a state no step call returned")]
+        public void NoGarbageNoticeOnFreshState()
+        {
+            var engine = CrewOnly();
+            var fresh = SteppedAtDayStart(engine).Clone();
+            var run = engine.Step(fresh, Array.Empty<QueuedCommand>(), (int)Clock.StepsPerDay);
+            Assert.Equal(StaffOf("restaurant").Bags, GarbageOf(run.State, VenueTower("restaurant").Id));
+            Assert.Empty(GarbageNoticeDays(run.Events));
+        }
+
+        [Fact(DisplayName = "posts no garbage notice in a step call where an accepted command came first")]
+        public void NoGarbageNoticeAfterCommand()
+        {
+            var crew = VenueStaff.CreateVenueStaff();
+            var engine = Step.CreateEngine(new EngineRules(
+                Commands.TowerCommandHandlers,
+                new[] { Scheduler.CreateScheduler(new[] { crew.PlanHook }), Trek.CreateTrekSystem(), crew.System }));
+            var (start, id) = VenueTower("restaurant");
+            start.Step = Day * Clock.StepsPerDay - 1;
+            var state = engine.Step(start, Array.Empty<QueuedCommand>(), 1).State;
+            var rename = new QueuedCommand { Id = "c1", Command = new RenameUnitCommand { UnitId = id, Name = "Diner" } };
+            var run = engine.Step(state, new[] { rename }, (int)Clock.StepsPerDay);
+            Assert.True(run.Results[0].Ok);
+            Assert.Equal(StaffOf("restaurant").Bags, GarbageOf(run.State, id));
+            Assert.Empty(GarbageNoticeDays(run.Events));
+        }
+
         [Fact(DisplayName = "posts no garbage notice when the tower has a cleaning room")]
         public void NoNoticeWithCleaningRoom()
         {

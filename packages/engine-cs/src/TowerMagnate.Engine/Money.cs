@@ -87,6 +87,7 @@ namespace TowerMagnate.Engine
         {
             if (amount == 0) return;
             if (!state.Units.TryGetValue(unitId, out var unit) || unit == null) return;
+            StepCopy.WritableUnit(state, unit);
             var ledger = unit.Money ?? new UnitLedger();
             var totals = ledger.CurrentWeek.TryGetValue(category, out var found) && found != null
                 ? found
@@ -124,6 +125,7 @@ namespace TowerMagnate.Engine
             foreach (var unit in state.Units.Values)
             {
                 if (unit.Money == null) continue;
+                StepCopy.WritableUnit(state, unit);
                 unit.Money = RolledUnitLedger(unit.Money);
             }
         }

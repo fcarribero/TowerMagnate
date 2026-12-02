@@ -38,10 +38,9 @@ namespace TowerMagnate.Engine
     /// closing, leave the day's pile of bags and walk out.
     /// </summary>
     /// <remarks>
-    /// TS `writableUnit` copies a unit the first time a step call writes it; the C# step changes units
-    /// in place. `StartClosing` posts the garbage notice when this closing made the day's pile, which is
-    /// what the TS check `current !== unit` stands for when the unit had not been written earlier in the
-    /// step call.
+    /// TS `writableUnit` copies a unit the first time a step call writes it, and `StartClosing` posts
+    /// the garbage notice only when its write made that copy. `StepCopy.WritableUnit` answers the same
+    /// question for the in-place C# step, so the notice comes exactly when TS posts it.
     /// </remarks>
     public static class VenueStaff
     {
@@ -414,14 +413,15 @@ namespace TowerMagnate.Engine
                 return;
             }
             var today = Math.Floor(state.Step / Clock.StepsPerDay);
-            var madePile = false;
+            // TS `current !== unit`: true only when this write is the one that made TS copy the unit.
+            var copiedNow = false;
             if (unit.Venue != null && unit.Venue.GarbageDay != today)
             {
+                copiedNow = StepCopy.WritableUnit(state, unit);
                 unit.Venue.Garbage = PeopleSchedules.VenueStaff[unit.Type].Bags;
                 unit.Venue.GarbageDay = today;
-                madePile = true;
             }
-            if (madePile && GarbageOf(unit) > 0 && !HasCleaningRoom(state))
+            if (copiedNow && GarbageOf(unit) > 0 && !HasCleaningRoom(state))
             {
                 worker.Context.Events.AddRange(News.EmitNews(state, "news.garbageNoCleaning"));
             }
@@ -506,6 +506,7 @@ namespace TowerMagnate.Engine
                 }
                 foreach (var unit in changed)
                 {
+                    StepCopy.WritableUnit(state, unit);
                     unit.ActiveToday = unit.Enabled;
                     if (unit.ActiveToday)
                     {

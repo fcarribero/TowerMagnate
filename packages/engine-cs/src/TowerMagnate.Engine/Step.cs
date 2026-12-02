@@ -197,6 +197,7 @@ namespace TowerMagnate.Engine
             var kept = graph != null ? null : GraphKeptFor(state);
             var known = graph ?? kept?.Graph;
             var context = new StepContext(state);
+            StepCopy.Begin(state);
             var results = new List<CommandResult>(commands.Count);
             var changesGraph = false;
             for (var index = 0; index < commands.Count; index++)
@@ -219,6 +220,7 @@ namespace TowerMagnate.Engine
             var inputs = GraphInputsAfter(context.State, inputsBefore);
             _graphsByState.AddOrUpdate(context.State, new KeptGraph(currentGraph, inputs));
             Notices.RecordNotices(context.State, context.Events);
+            StepCopy.End(context.State);
             return new StepResult(context.State, results, context.Events, currentGraph);
         }
 
@@ -266,6 +268,8 @@ namespace TowerMagnate.Engine
             // TODO(Task 14): outcome.Events.AddRange(Treasure.RollBasementTreasure(draft.State, before.Grid)).
             outcome.Events.AddRange(News.BalanceNegativeNews(draft.State, before.Money));
             before.CopyFrom(draft.State);
+            // TS goes on with the draft, a full copy that shares no units with the input state.
+            StepCopy.Unshare(before);
             foreach (var engineEvent in outcome.Events)
             {
                 if (!(engineEvent is ICommandEvent commandEvent))

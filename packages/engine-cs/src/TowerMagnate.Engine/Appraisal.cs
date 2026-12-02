@@ -138,7 +138,9 @@ namespace TowerMagnate.Engine
             foreach (var unit in UnitsInOrder(state))
             {
                 var appraisal = ComputeAppraisal(state, unit, factors);
-                if (appraisal != unit.Appraisal) unit.Appraisal = appraisal;
+                if (appraisal == unit.Appraisal) continue;
+                StepCopy.WritableUnit(state, unit);
+                unit.Appraisal = appraisal;
             }
         }
     }

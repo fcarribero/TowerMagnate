@@ -249,6 +249,7 @@ namespace TowerMagnate.Engine
             state.Parking.Spaces.Set(key, Units.UnitNumber(space.Id));
             state.Parking.ParkedAt.Set(key, state.Step);
             // Each car that parks is another vehicle.
+            StepCopy.WritableUnit(state, space);
             Units.ReseedLook(space, state.Step);
             return SpacePlace(space);
         }

@@ -140,6 +140,7 @@ namespace TowerMagnate.Engine
             var subway = HasSubwayStation(state);
             foreach (var unit in VenuesById(state))
             {
+                StepCopy.WritableUnit(state, unit);
                 var venue = unit.Venue!;
                 var averageStress = Venues.RollVenueDay(venue);
                 venue.Customers = new List<double>();
@@ -232,6 +233,7 @@ namespace TowerMagnate.Engine
             var station = OutsideEntrances.SubwayStation(state);
             foreach (var unit in due)
             {
+                StepCopy.WritableUnit(state, unit);
                 var customers = unit.Venue!.Customers;
                 while (customers.Count > 0 && customers[0] <= state.Step)
                 {

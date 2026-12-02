@@ -90,6 +90,7 @@ namespace TowerMagnate.Engine
         {
             var isNoisy = noisy ?? Noise.IsNoisy(state, unit);
             var shared = factors ?? Appraisal.AppraisalFactorsOf(state);
+            StepCopy.WritableUnit(state, unit);
             var own = shared.WithNoisy(isNoisy ? new HashSet<string> { unit.Id } : new HashSet<string>());
             unit.Appraisal = Appraisal.ComputeAppraisal(state, unit, own);
             // The unit's own value comes from the fair price just stored, so grading does not redo it.
@@ -119,7 +120,11 @@ namespace TowerMagnate.Engine
             if (!IsEvaluatedUnit(unit) || IsHotelRoom(unit)) return;
             if (!HasOccupants(unit))
             {
-                if (unit.Evaluation != null) unit.Evaluation = null;
+                if (unit.Evaluation != null)
+                {
+                    StepCopy.WritableUnit(state, unit);
+                    unit.Evaluation = null;
+                }
                 return;
             }
             // With no trips in the window the unit keeps its grade, but an occupied unit that has none yet
