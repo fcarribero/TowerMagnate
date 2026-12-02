@@ -287,16 +287,70 @@ namespace TowerMagnate.Engine
                 Planner = planner;
                 Done = new byte[people];
                 Ambient = ambient;
+                // The lane tables hold up to one entry per walker; their storage is kept from the last pass.
+                _buffers = _spareBuffers ?? new PassBuffers();
+                _spareBuffers = null;
             }
+
+            /// <summary>Lane and lobby tables, emptied after each pass and reused by the next one.</summary>
+            private sealed class PassBuffers
+            {
+                public readonly Dictionary<double, double?> LobbyHeights = new Dictionary<double, double?>();
+                public readonly Dictionary<double, int> Lane = new Dictionary<double, int>();
+                public double[] LaneOfKey = new double[0];
+                public bool[] HasLane = new bool[0];
+            }
+
+            /// <summary>Per thread: hosts and tests may step different towers on different threads.</summary>
+            [ThreadStatic]
+            private static PassBuffers? _spareBuffers;
+            private readonly PassBuffers _buffers;
 
             public StepContext Context { get; }
             public TripPlanner Planner { get; }
             /// <summary>Lobby height by `PlaceKey`; the grid does not change during a trek pass.</summary>
-            public Dictionary<double, double?> LobbyHeights { get; } = new Dictionary<double, double?>();
+            public Dictionary<double, double?> LobbyHeights => _buffers.LobbyHeights;
             public RecheckPlans Plans { get; } = new RecheckPlans();
-            /// <summary>The walker in each lane cell (see `LaneKey`), and the cell each walker is registered in.</summary>
-            public Dictionary<double, int> Lane { get; } = new Dictionary<double, int>();
-            public Dictionary<int, double> LaneOf { get; } = new Dictionary<int, double>();
+            /// <summary>The walker in each lane cell (see `LaneKey`).</summary>
+            public Dictionary<double, int> Lane => _buffers.Lane;
+
+            /// <summary>The lane cell a walker is registered in, by slot.</summary>
+            public bool TryGetLaneOf(int slot, out double key)
+            {
+                if (slot < _buffers.HasLane.Length && _buffers.HasLane[slot])
+                {
+                    key = _buffers.LaneOfKey[slot];
+                    return true;
+                }
+                key = 0;
+                return false;
+            }
+
+            public void SetLaneOf(int slot, double key)
+            {
+                if (slot >= _buffers.HasLane.Length)
+                {
+                    var size = Math.Max(slot + 1, _buffers.HasLane.Length * 2);
+                    Array.Resize(ref _buffers.HasLane, size);
+                    Array.Resize(ref _buffers.LaneOfKey, size);
+                }
+                _buffers.HasLane[slot] = true;
+                _buffers.LaneOfKey[slot] = key;
+            }
+
+            public void RemoveLaneOf(int slot)
+            {
+                if (slot < _buffers.HasLane.Length) _buffers.HasLane[slot] = false;
+            }
+
+            /// <summary>Empties the tables and keeps them for the next pass.</summary>
+            public void Release()
+            {
+                _buffers.LobbyHeights.Clear();
+                _buffers.Lane.Clear();
+                Array.Clear(_buffers.HasLane, 0, _buffers.HasLane.Length);
+                _spareBuffers = _buffers;
+            }
             /// <summary>Slots already moved in this pass, so that a walker is never moved twice in one step.</summary>
             public byte[] Done { get; }
             /// <summary>Noise, bags and calm along the floors, as they stand at this step.</summary>
@@ -1122,17 +1176,17 @@ namespace TowerMagnate.Engine
         private static void SyncLane(TrekPass pass, int slot)
         {
             var next = LaneKey(pass.Context, slot);
-            double? old = pass.LaneOf.TryGetValue(slot, out var registered) ? registered : (double?)null;
+            double? old = pass.TryGetLaneOf(slot, out var registered) ? registered : (double?)null;
             if (next == old) return;
             if (old != null)
             {
                 if (pass.Lane.TryGetValue(old.Value, out var holder) && holder == slot) pass.Lane.Remove(old.Value);
-                pass.LaneOf.Remove(slot);
+                pass.RemoveLaneOf(slot);
             }
             if (next != null)
             {
                 if (!pass.Lane.ContainsKey(next.Value)) pass.Lane[next.Value] = slot;
-                pass.LaneOf[slot] = next.Value;
+                pass.SetLaneOf(slot, next.Value);
             }
         }
 
@@ -1466,6 +1520,7 @@ namespace TowerMagnate.Engine
                     if (pass.Done[slot] == 0) Advance(pass, slot);
                 }
                 TrekPasses.Remove(context);
+                pass.Release();
             };
         }
 

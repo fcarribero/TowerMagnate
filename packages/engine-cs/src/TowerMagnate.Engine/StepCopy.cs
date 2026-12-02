@@ -23,10 +23,53 @@ namespace TowerMagnate.Engine
     {
         private sealed class SharedUnits
         {
-            public SharedUnits(Dictionary<string, Unit> units) => Units = units;
+            /// <summary>The units record the call started with; it may change during the call.</summary>
+            private readonly JsRecord<Unit> _record;
+            private readonly Action<string> _hook;
+            /// <summary>What `_record` held at the start for each key changed since, null when it held nothing.</summary>
+            private Dictionary<string, Unit?>? _startValues;
+            /// <summary>Entries set after the start: a unit added to the shared record, or null once a unit is copied.</summary>
+            private Dictionary<string, Unit?>? _overrides;
 
-            /// <summary>The unit objects the call started with, by id; an entry leaves once its unit is copied.</summary>
-            public Dictionary<string, Unit> Units { get; }
+            /// <summary>
+            /// The unit objects the call started with are read from the record itself, and the record tells
+            /// the first change of each key, so the call does not copy every unit when it begins.
+            /// </summary>
+            public SharedUnits(JsRecord<Unit> record)
+            {
+                _record = record;
+                _hook = RememberStart;
+                record.BeforeChange = _hook;
+            }
+
+            private void RememberStart(string key)
+            {
+                _startValues ??= new Dictionary<string, Unit?>(StringComparer.Ordinal);
+                if (_startValues.ContainsKey(key)) return;
+                _startValues[key] = _record.TryGetValue(key, out var unit) ? unit : null;
+            }
+
+            /// <summary>The unit object the call started with for this id; false once it is copied or when there was none.</summary>
+            public bool TryGetStart(string id, out Unit? unit)
+            {
+                if (_overrides != null && _overrides.TryGetValue(id, out unit)) return unit != null;
+                if (_startValues != null && _startValues.TryGetValue(id, out unit)) return unit != null;
+                var found = _record.TryGetValue(id, out var current);
+                unit = found ? current : null;
+                return found;
+            }
+
+            public void SetStart(string id, Unit? unit)
+            {
+                _overrides ??= new Dictionary<string, Unit?>(StringComparer.Ordinal);
+                _overrides[id] = unit;
+            }
+
+            /// <summary>Stops listening to the record once the sharing ends.</summary>
+            public void Detach()
+            {
+                if (ReferenceEquals(_record.BeforeChange, _hook)) _record.BeforeChange = null;
+            }
 
             /// <summary>
             /// True while the units record itself is still the input state's record. TS copies the record
@@ -62,29 +105,34 @@ namespace TowerMagnate.Engine
         /// <summary>TS `stepCopy`: starts a step call on `state`.</summary>
         public static void Begin(TowerState state)
         {
-            SharedOf.Remove(state);
+            StopSharing(state);
             if (!Stepped.TryGetValue(state, out _))
             {
                 // TS copies the units of a state no step call returned.
                 NewUnitsRecord(state);
                 return;
             }
-            var units = new Dictionary<string, Unit>();
-            foreach (var entry in state.Units.Entries) units[entry.Key] = entry.Value;
-            SharedOf.Add(state, new SharedUnits(units));
+            SharedOf.Add(state, new SharedUnits(state.Units));
+        }
+
+        private static void StopSharing(TowerState state)
+        {
+            if (!SharedOf.TryGetValue(state, out var shared)) return;
+            shared.Detach();
+            SharedOf.Remove(state);
         }
 
         /// <summary>A successful command: TS goes on with a full copy of the state, which shares nothing.</summary>
-        public static void Unshare(TowerState state) => SharedOf.Remove(state);
+        public static void Unshare(TowerState state) => StopSharing(state);
 
         /// <summary>Drops the sharing of a step call that ended, normally or by an exception.</summary>
-        public static void Abandon(TowerState state) => SharedOf.Remove(state);
+        public static void Abandon(TowerState state) => StopSharing(state);
 
         /// <summary>TS `endStepCopy`: the call returns `state`, and a later call may share its units.</summary>
         public static void End(TowerState state)
         {
-            SharedOf.Remove(state);
-            Stepped.AddOrUpdate(state, Marker);
+            StopSharing(state);
+            if (!Stepped.TryGetValue(state, out _)) Stepped.Add(state, Marker);
         }
 
         /// <summary>
@@ -95,7 +143,7 @@ namespace TowerMagnate.Engine
         public static void AddedUnit(TowerState state, string id, Unit unit)
         {
             if (!SharedOf.TryGetValue(state, out var shared) || !shared.RecordShared) return;
-            shared.Units[id] = unit;
+            shared.SetStart(id, unit);
         }
 
         /// <summary>
@@ -123,8 +171,8 @@ namespace TowerMagnate.Engine
             if (!SharedOf.TryGetValue(state, out var shared)) return false;
             CopyRecord(state, shared);
             if (!state.Units.TryGetValue(unit.Id, out var current)) throw new InvalidOperationException("Unit " + unit.Id + " is not in the tower");
-            if (!shared.Units.TryGetValue(unit.Id, out var start) || !ReferenceEquals(start, current)) return false;
-            shared.Units.Remove(unit.Id);
+            if (!shared.TryGetStart(unit.Id, out var start) || !ReferenceEquals(start, current)) return false;
+            shared.SetStart(unit.Id, null);
             return true;
         }
     }

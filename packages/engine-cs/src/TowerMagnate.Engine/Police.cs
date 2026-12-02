@@ -34,6 +34,8 @@ namespace TowerMagnate.Engine
         /// <summary>Drops the roster of the state's pool and its watched cells: TS would start a step call or a command on fresh copies.</summary>
         internal static void ForgetCaches(TowerState state)
         {
+            // Nothing holds a roster between calls and commands, so its arrays are reused by the next build.
+            if (Rosters.TryGetValue(state.People, out var old)) _spareRoster = old;
             Rosters.Remove(state.People);
             WatchedMemos.Remove(state);
         }
@@ -45,34 +47,52 @@ namespace TowerMagnate.Engine
         /// </summary>
         private sealed class Roster
         {
-            public Roster(int length, double nextId)
+            /// <summary>Starts the roster over for a pool of `length` people, keeping arrays that are long enough.</summary>
+            public void Reset(int length, double nextId)
             {
                 Length = length;
                 NextId = nextId;
-                Shift = new byte[length];
-                Spot = new byte[length];
-                Relief = new int[length];
+                if (Shift.Length < length)
+                {
+                    Shift = new byte[length];
+                    Spot = new byte[length];
+                    Relief = new int[length];
+                }
+                else
+                {
+                    Array.Clear(Shift, 0, length);
+                    Array.Clear(Spot, 0, length);
+                }
                 for (var slot = 0; slot < length; slot++) Relief[slot] = -1;
+                OfficeOrder.Clear();
+                Offices.Clear();
+                PoliceCount = 0;
             }
 
-            public int Length { get; }
-            public double NextId { get; }
+            public int Length { get; private set; }
+            public double NextId { get; private set; }
             /// <summary>Office numbers in the order the TS map first saw them, for iteration.</summary>
             public List<double> OfficeOrder { get; } = new List<double>();
             public Dictionary<double, List<int>> Offices { get; } = new Dictionary<double, List<int>>();
-            public byte[] Shift { get; }
-            public byte[] Spot { get; }
+            public byte[] Shift { get; private set; } = new byte[0];
+            public byte[] Spot { get; private set; } = new byte[0];
             /// <summary>The slot of the officer who takes over this officer's spot, or -1.</summary>
-            public int[] Relief { get; }
+            public int[] Relief { get; private set; } = new int[0];
             public double PoliceCount { get; set; }
         }
 
         private static readonly ConditionalWeakTable<PersonPool, Roster> Rosters = new ConditionalWeakTable<PersonPool, Roster>();
 
+        /// <summary>The roster of the last call, given back by `ForgetCaches` for the next build to fill.</summary>
+        [ThreadStatic]
+        private static Roster? _spareRoster;
+
         private static Roster BuildRoster(PersonPool pool)
         {
             var length = pool.Id.Count;
-            var roster = new Roster(length, pool.NextId);
+            var roster = _spareRoster ?? new Roster();
+            _spareRoster = null;
+            roster.Reset(length, pool.NextId);
             for (var slot = 0; slot < length; slot++)
             {
                 if (!PolicePhase.IsPolice(pool, slot)) continue;

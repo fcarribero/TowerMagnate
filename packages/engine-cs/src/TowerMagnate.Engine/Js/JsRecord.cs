@@ -20,6 +20,12 @@ namespace TowerMagnate.Engine
 
         public int Count => _values.Count;
 
+        /// <summary>
+        /// Told the key before each Set or Remove changes the record, while the key may still hold its old
+        /// value. StepCopy uses it to know what a units record held when a step call began.
+        /// </summary>
+        internal Action<string>? BeforeChange { get; set; }
+
         public T this[string key]
         {
             get => _values[key];
@@ -32,6 +38,7 @@ namespace TowerMagnate.Engine
 
         public void Set(string key, T value)
         {
+            BeforeChange?.Invoke(key);
             if (_values.ContainsKey(key))
             {
                 _values[key] = value;
@@ -44,6 +51,7 @@ namespace TowerMagnate.Engine
 
         public bool Remove(string key)
         {
+            BeforeChange?.Invoke(key);
             if (!_values.Remove(key)) return false;
             if (TryParseIndex(key, out var index)) _indexKeys.Remove(index);
             else _otherKeys.Remove(key);
