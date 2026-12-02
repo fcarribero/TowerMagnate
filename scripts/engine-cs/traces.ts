@@ -19,13 +19,27 @@
  *                 commands that `stepAcceptingStars` queues when the clock holds at a promotion
  *   preActions    changes made to the state between step calls, outside the engine: { step, action }.
  *                 Applied when `state.step` equals `step`, before that step's commands, once each.
- *                 Only action kind: { kind: 'openVipVisit', day }
+ *                 Only action kind: { kind: 'openVipVisit', day }, which calls `openVipVisit(state,
+ *                 day)` (packages/engine/src/events/vip.ts): if `state.vipVisit` is null it sets a
+ *                 pending VIP visit for `day` with the current stars and a fresh id, else nothing.
  *   actions       only for the "economy" engine: its scripted actions, { step, action }
  *   days          one entry per day: { day, step, commandCount, hash, events }
  *                 `hash` is `hashState` after the day; `step` is the step reached;
  *                 `commandCount` is how many entries of `commands` were queued up to the end of that
  *                 day (day i queues commands[days[i-1].commandCount .. days[i].commandCount));
  *                 `events` are the engine events of the day, in order.
+ *
+ * Economy engine (source to mirror: packages/engine/src/testing/economy-scenario.ts,
+ * `createEconomyEngine`). The systems run in this order on every step, after the step counter has
+ * been incremented: the scheduler with the hooks [ledgerWeekRollHook, weeklyUpkeepHook,
+ * ...venuePayoutHooks, scriptedHousekeeping]; the lease system; the hotel system; the condo
+ * system; then the scripted-actions system. `scriptedHousekeeping` is a hook only this variant has:
+ * at 11:00 every day it sets every unit with `hotel.state === 'dirty'` to 'clean'. The scripted
+ * actions system runs each action whose `step` equals `state.step` as that system sees it (the
+ * step just reached): moveIn -> `moveInTenant(context, unitId)`, sellCondo ->
+ * `sellCondo(context, unitId)`, checkIn -> `checkIn(context, unitId)`, visits ->
+ * `recordVenueVisit(state, unitId)` called `count` times. Actions at one step run in list order.
+ * The command handlers are the tower's. Days are played with plain step calls (no rating accepts).
  *
  * Replaying: for each day, take its commands. While commands remain or the step is below the end
  * of the day, queue the commands that have `step` equal to the current step (apply the
@@ -59,6 +73,7 @@ import { eventsPhase } from '../../packages/engine/src/events';
 import { openVipVisit } from '../../packages/engine/src/events/vip';
 import { hashState } from '../../packages/engine/src/hash';
 import { addPeopleForUnit } from '../../packages/engine/src/people';
+import { isOnTrek } from '../../packages/engine/src/trek';
 import { serializeState } from '../../packages/engine/src/serialization';
 import {
   createEngine,
@@ -170,6 +185,8 @@ class Session {
   readonly commands: TraceCommand[] = [];
   readonly preActions: TimedPreAction[] = [];
   events: EngineEvent[] = [];
+  /** Every event of the run so far, for the drift guards. */
+  allEvents: EngineEvent[] = [];
   private readonly engineStep: StepFunction;
 
   constructor(state: TowerState, engineStep: StepFunction) {
@@ -214,6 +231,17 @@ interface CaseDefinition {
   build(): TowerState;
   /** Plays day `day`: queue its commands and run its 8,640 steps. */
   playDay(session: Session, day: number, state0: unknown): void;
+  /** Guards a copied setup against drift: throws when a value the scenario test pins changed. */
+  verifyDay?(state: TowerState, day: number): void;
+  verifyRun?(session: Session): void;
+}
+
+function expectEqual(what: string, actual: unknown, expected: unknown): void {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(
+      `Drift from the scenario test: ${what} is ${JSON.stringify(actual)}, the test has ${JSON.stringify(expected)}`,
+    );
+  }
 }
 
 const plainDay: CaseDefinition['playDay'] = (session) => session.advance([], STEPS_PER_DAY);
@@ -390,8 +418,15 @@ function economyCommands(units: EconomyUnits): DayCommand[] {
 }
 
 const economyUnits = economyTower().units;
+/** End-of-day balances of EXPECTED_DAYS in scenarios/economy-two-weeks.test.ts. */
+const ECONOMY_BALANCES = [
+  2_046_000, 2_242_000, 2_282_900, 2_298_900, 2_312_767, 2_333_767, 2_276_667, 2_316_400, 2_339_800,
+  2_375_300, 2_624_967, 2_653_967, 2_670_767, 2_629_867,
+];
 const economyTwoWeeks: CaseDefinition = {
   name: 'economy-two-weeks',
+  verifyDay: (state, day) =>
+    expectEqual(`economy balance on day ${day}`, state.money, ECONOMY_BALANCES[day]),
   seed: 1,
   engine: 'economy',
   days: 14,
@@ -466,6 +501,20 @@ function playWithAnswers(session: Session, dayEnd: number, vipDays: ReadonlySet<
 
 const hotelHousekeeping: CaseDefinition = {
   name: 'hotel-housekeeping-two-weeks',
+  // The test pins more than 20 check-outs, a VIP arrival, and hotel population above 0 at 23:00.
+  verifyRun(session) {
+    const events = session.allEvents;
+    expectEqual(
+      'hotel check-outs over 20',
+      events.filter((e) => e.type === 'hotelCheckOut').length > 20,
+      true,
+    );
+    expectEqual(
+      'a VIP arrives',
+      events.some((e) => e.type === 'news' && e.key === 'news.vipArrives'),
+      true,
+    );
+  },
   seed: 8,
   engine: 'full',
   days: 14,
@@ -479,6 +528,19 @@ const hotelHousekeeping: CaseDefinition = {
 const MORNING_RUSH_STEPS = 8.5 * 360;
 const tripReplan: CaseDefinition = {
   name: 'trip-replan',
+  // The test pins that the demolish succeeds, trips finish, and nobody is still on a trek at the end.
+  verifyRun(session) {
+    const events = session.allEvents;
+    expectEqual(
+      'trips finished',
+      events.some((e) => e.type === 'tripFinished'),
+      true,
+    );
+    const pool = session.state.people;
+    let moving = 0;
+    for (let slot = 0; slot < pool.id.length; slot++) if (isOnTrek(pool, slot)) moving += 1;
+    expectEqual('people still on a trek at the end', moving, 0);
+  },
   seed: 1,
   engine: 'full',
   days: 2,
@@ -560,6 +622,8 @@ interface BotInternals {
   commandCount: number;
   state: TowerState;
 }
+// Drives private members of ProgressionBot (decide, countFailures, commandCount, state): a
+// refactor of the bot breaks this case, and the check against runProgression will show it.
 let progressionBot: ProgressionBot | null = null;
 const progressionBotCase: CaseDefinition = {
   name: 'progression-bot',
@@ -629,8 +693,10 @@ function record(definition: CaseDefinition, dump: DumpRequest | null): Trace {
   }
   const days: TraceDay[] = [];
   for (let day = 0; day < definition.days; day++) {
+    session.allEvents.push(...session.events);
     session.events = [];
     definition.playDay(session, day, initial);
+    definition.verifyDay?.(session.state, day);
     if (session.state.step !== (day + 1) * STEPS_PER_DAY) {
       throw new Error(`${definition.name}: day ${day} ended at step ${session.state.step}`);
     }
@@ -649,6 +715,8 @@ function record(definition: CaseDefinition, dump: DumpRequest | null): Trace {
       );
     }
   }
+  session.allEvents.push(...session.events);
+  definition.verifyRun?.(session);
   return {
     case: definition.name,
     seed: definition.seed,
