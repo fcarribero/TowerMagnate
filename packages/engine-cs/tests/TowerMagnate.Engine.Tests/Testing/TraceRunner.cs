@@ -7,7 +7,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using TowerMagnate.Engine.Shared;
 
-namespace TowerMagnate.Engine.Tests.Testing
+namespace TowerMagnate.Engine.Tests
 {
     /// <summary>A command of a trace, with the step at which it was queued.</summary>
     internal sealed class TraceCommand

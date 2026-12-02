@@ -37,14 +37,7 @@ namespace TowerMagnate.Engine.Tests
     internal static class CommandTestKit
     {
         /// <summary>A copy of the tower where every construction site is finished, for tests that need the units.</summary>
-        public static TowerState FinishSites(TowerState tower)
-        {
-            var ids = tower.Sites.Keys.ToList();
-            if (ids.Count == 0) return tower;
-            var copy = tower.Clone();
-            foreach (var id in ids) Construction.CompleteSite(copy, id);
-            return copy;
-        }
+        public static TowerState FinishSites(TowerState tower) => SiteFinisher.FinishSites(tower);
 
         /// <summary>Lobby across the whole site, floors 2 to 101 and basements S1 to S9 under it.</summary>
         public static TowerState FullSiteTower(params PlannedShaft[] shafts) => RoutingTowers.FullSiteTower(shafts);

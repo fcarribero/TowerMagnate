@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using TowerMagnate.Engine.Shared;
 
-namespace TowerMagnate.Engine.Tests.Testing
+namespace TowerMagnate.Engine.Tests
 {
     internal sealed class SliceDay
     {

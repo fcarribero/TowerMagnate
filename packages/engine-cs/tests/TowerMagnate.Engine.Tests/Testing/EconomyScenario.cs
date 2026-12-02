@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TowerMagnate.Engine.Shared;
 
-namespace TowerMagnate.Engine.Tests.Testing
+namespace TowerMagnate.Engine.Tests
 {
     /// <summary>What tenant demand, buyers, guests and customers would do, played without people.</summary>
     internal sealed class EconomyAction

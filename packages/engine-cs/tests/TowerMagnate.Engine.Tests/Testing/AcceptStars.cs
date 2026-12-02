@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using TowerMagnate.Engine.Shared;
 
-namespace TowerMagnate.Engine.Tests.Testing
+namespace TowerMagnate.Engine.Tests
 {
     internal delegate StepResult StepFunction(TowerState state, IReadOnlyList<QueuedCommand> commands, int steps);
 

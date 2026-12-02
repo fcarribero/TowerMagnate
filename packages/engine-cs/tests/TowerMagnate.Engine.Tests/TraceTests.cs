@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using TowerMagnate.Engine.Tests.Testing;
 using Xunit;
 
 namespace TowerMagnate.Engine.Tests

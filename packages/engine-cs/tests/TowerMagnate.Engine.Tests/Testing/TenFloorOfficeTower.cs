@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace TowerMagnate.Engine.Tests.Testing
+namespace TowerMagnate.Engine.Tests
 {
     /// <summary>Port of testing/ten-floor-office-tower.ts.</summary>
     internal static class TenFloorOfficeTower
