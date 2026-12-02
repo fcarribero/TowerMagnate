@@ -27,41 +27,21 @@ namespace TowerMagnate.Engine
         }
 
         /// <summary>
-        /// .NET Core 3.0+ makes "R" the shortest round-trip text, but Mono (Unity) tries 15 digits and then
-        /// jumps to 17, so a value that needs 16 comes out with a 17th digit that JS does not print.
-        /// When the text has 16 or more digits, look for a shorter one that still parses back to `d`.
-        /// </summary>
-        /// <summary>
-        /// True when this runtime prints the shortest round-trip text for "R" and parses it back correctly,
-        /// as .NET Core 3.0+ does. Mono (Unity) does not: it tries 15 digits and then 17, prints subnormals
-        /// wrongly, and throws on some parses. Without it, ToJsString builds the digits itself.
+        /// True only on .NET 5 or later (CoreCLR), where "R" is the shortest round-trip text and parsing is
+        /// shortest and parsing is exact, except next to powers of two (see ToJsString); ExactTextMatchesNativeShortest checks the rest. Mono, IL2CPP and
+        /// .NET Framework are not trusted: Mono tries 15 digits then 17, prints subnormals wrongly and
+        /// throws on some parses. Anything else gets the integer path (ExactText), which needs no runtime
+        /// formatting. A probe set cannot vouch for an unknown runtime, so the runtime name decides.
         /// </summary>
         private static readonly bool NativeShortest = NativeIsShortest();
 
         private static bool NativeIsShortest()
         {
-            long[] probes =
-            {
-                0x3e30e89416d1bdccL, 0x3f4bb13b0de0814fL, 0x415bbd946dbf7ea2L, 0x0000000000000001L,
-                0x444b1ae4d6e2ef4fL, 0x7fefffffffffffffL, 0x3fd3333333333334L, 0x000fffffffffffffL,
-            };
-            // Mono's "R" is only right for the values it was tried on, so no probe set can clear it.
-            if (Type.GetType("Mono.Runtime") != null) return false;
-            try
-            {
-                foreach (var bits in probes)
-                {
-                    var d = BitConverter.Int64BitsToDouble(bits);
-                    var text = d.ToString("R", CultureInfo.InvariantCulture);
-                    if (double.Parse(text, CultureInfo.InvariantCulture) != d) return false;
-                    if (Normalize(text) != Normalize(ExactText(d))) return false;
-                }
-                return true;
-            }
-            catch (Exception)
-            {
-                return false;
-            }
+            var framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription;
+            return framework.StartsWith(".NET ", StringComparison.Ordinal)
+                && !framework.StartsWith(".NET Framework", StringComparison.Ordinal)
+                && !framework.StartsWith(".NET Native", StringComparison.Ordinal)
+                && !framework.StartsWith(".NET Core", StringComparison.Ordinal);
         }
 
         /// <summary>Digits and exponent of a number text with trailing zeros removed, so two spellings compare equal.</summary>
@@ -110,32 +90,34 @@ namespace TowerMagnate.Engine
             while (CompareToPowerOfTen(scaled, scale, e10 + 1) >= 0) e10++;
             for (var precision = 1; precision <= 17; precision++)
             {
-                var low = BigInteger.Pow(10, precision - 1);
-                var high = low * 10;
-                int k;
-                BigInteger digits, a, b;
-                // Rounding up to 10^precision (9.99 to 1.00) moves the digits to the next decade for this precision only.
-                var decade = e10;
-                while (true)
+                // The value is in decade e10, so its floor at this precision has `precision` digits; the ceiling is one more.
+                var k = e10 - precision + 1;
+                var a = k < 0 ? BigInteger.Pow(10, -k) : BigInteger.One;
+                var b = k >= 0 ? BigInteger.Pow(10, k) : BigInteger.One;
+                var floor = scaled * a / (scale * b);
+                var bestDigits = BigInteger.Zero;
+                var bestDistance = BigInteger.Zero;
+                for (var pass = 0; pass < 2; pass++)
                 {
-                    k = decade - precision + 1;
-                    a = k < 0 ? BigInteger.Pow(10, -k) : BigInteger.One;
-                    b = k >= 0 ? BigInteger.Pow(10, k) : BigInteger.One;
-                    digits = (2 * scaled * a + scale * b) / (2 * scale * b);
-                    if (digits >= high) decade++;
-                    else if (digits < low) decade--;
-                    else break;
+                    var digits = pass == 0 ? floor : floor + 1;
+                    // The candidate is digits * b / a and the value is scaled / scale; their difference over
+                    // a * scale is compared with the half-gap on that side (up or down over scale).
+                    var difference = digits * b * scale - scaled * a;
+                    var reach = (difference.Sign >= 0 ? up : down) * a;
+                    var distance = BigInteger.Abs(difference);
+                    var fits = evenMantissa ? distance <= reach : distance < reach;
+                    if (!fits) continue;
+                    // Closest wins; a tie goes to the even last digit (ECMAScript Number::toString, step 5).
+                    if (bestDigits.IsZero || distance < bestDistance || (distance == bestDistance && digits.IsEven))
+                    {
+                        bestDigits = digits;
+                        bestDistance = distance;
+                    }
                 }
-                // The candidate is digits * b / a and the value is scaled / scale; their difference over a * scale
-                // is compared with the half-gap (up or down over scale), so a * scale cancels.
-                var difference = digits * b * scale - scaled * a;
-                var reach = (difference.Sign >= 0 ? up : down) * a;
-                var distance = BigInteger.Abs(difference);
-                var fits = evenMantissa ? distance <= reach : distance < reach;
-                if (fits || precision == 17)
-                    return (d < 0 ? "-" : "") + digits.ToString(CultureInfo.InvariantCulture) + "E" + k.ToString(CultureInfo.InvariantCulture);
+                if (!bestDigits.IsZero)
+                    return (d < 0 ? "-" : "") + bestDigits.ToString(CultureInfo.InvariantCulture) + "E" + k.ToString(CultureInfo.InvariantCulture);
             }
-            throw new InvalidOperationException("unreachable");
+            throw new InvalidOperationException("no shortest digits within 17 places");
         }
 
         /// <summary>Same text as JavaScript String(n) (ECMAScript Number::toString).</summary>
@@ -151,6 +133,9 @@ namespace TowerMagnate.Engine
             if (NativeShortest)
             {
                 text = d.ToString("R", CultureInfo.InvariantCulture);
+                // .NET's "R" can print a text that reads back as the neighbour below a power of two (2^-25 gives
+                // 2.980232238769531E-08, JS prints 2.9802322387695312e-8); the integer path covers those.
+                if (double.Parse(text, CultureInfo.InvariantCulture) != d) text = ExactText(d);
             }
             else
             {

@@ -36,4 +36,11 @@ if (Test-Path $log) {
     Select-String -Path $log -Pattern 'runtime:|detmath|jsnumbers|trace ok|MISMATCH|expected |actual |TraceCheck|error CS' | ForEach-Object { $_.Line }
 }
 Write-Host "Unity exit code: $($proc.ExitCode)"
-exit $proc.ExitCode
+$code = $proc.ExitCode
+foreach ($needed in @('detmath ok', 'jsnumbers ok', 'trace ok: ten-floor-office', 'trace ok: vertical-slice')) {
+    if (-not ((Test-Path $log) -and (Select-String -Path $log -SimpleMatch -Quiet $needed))) {
+        Write-Host "Missing from the Unity log: $needed"
+        $code = 1
+    }
+}
+exit $code

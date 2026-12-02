@@ -48,6 +48,66 @@ namespace TowerMagnate.Engine.Tests.Js
             Assert.Empty(failures);
         }
 
+        private static void CheckAgainstNative(List<string> failures, double x)
+        {
+            if (double.IsNaN(x) || double.IsInfinity(x) || x == 0) return;
+            var native = x.ToString("R", CultureInfo.InvariantCulture);
+            var exact = JsNumber.ExactText(x);
+            if (JsNumber.Normalize(JsNumber.ToJsString(x)) != JsNumber.Normalize(exact))
+                failures.Add($"{BitConverter.DoubleToInt64Bits(x):x16}: ToJsString {JsNumber.ToJsString(x)} vs exact {exact}");
+            // .NET "R" is wrong only where it does not read back (the lower gap at a power of two is half the upper one).
+            if (double.Parse(native, CultureInfo.InvariantCulture) == x && JsNumber.Normalize(native) != JsNumber.Normalize(exact))
+                failures.Add($"{BitConverter.DoubleToInt64Bits(x):x16}: exact {exact} vs R {native}");
+        }
+
+        [Fact(DisplayName = "ExactText matches the shortest round-trip text of .NET for boundaries, powers of ten, subnormals and random values")]
+        public void ExactTextMatchesNativeShortest()
+        {
+            var failures = new List<string>();
+            // Every 2^k boundary and its neighbours, normal and subnormal (bit patterns 2^0 .. 2^62 and the exponent steps).
+            for (var exponent = 0; exponent <= 0x7FE; exponent++)
+            {
+                var boundary = (long)exponent << 52;
+                foreach (var delta in new long[] { -1, 0, 1 })
+                {
+                    var bits = boundary + delta;
+                    if (bits <= 0) continue;
+                    CheckAgainstNative(failures, BitConverter.Int64BitsToDouble(bits));
+                    CheckAgainstNative(failures, -BitConverter.Int64BitsToDouble(bits));
+                }
+            }
+            for (var bit = 0; bit < 52; bit++)
+            {
+                foreach (var delta in new long[] { -1, 0, 1 })
+                {
+                    var bits = (1L << bit) + delta;
+                    if (bits > 0) CheckAgainstNative(failures, BitConverter.Int64BitsToDouble(bits));
+                }
+            }
+            // The cases a review found: ties and the narrow lower gap.
+            foreach (var x in new[] { 571315968208445.25, 21410395026136.312, 78325835738282.12, BitConverter.Int64BitsToDouble(0x0060000000000000L) })
+                CheckAgainstNative(failures, x);
+            Assert.Equal("2.9802322387695312e-8", JsNumber.ToJsString(Math.Pow(2, -25)));
+            Assert.Equal("7.120236347223045e-307", JsNumber.ToJsString(BitConverter.Int64BitsToDouble(0x0060000000000000L)));
+            for (var power = -323; power <= 308; power++)
+                CheckAgainstNative(failures, double.Parse("1e" + power, CultureInfo.InvariantCulture));
+            var random = new Random(20261202);
+            var buffer = new byte[8];
+            for (var i = 0; i < 4000; i++)
+            {
+                random.NextBytes(buffer);
+                CheckAgainstNative(failures, BitConverter.ToDouble(buffer, 0));
+            }
+            for (var i = 0; i < 4000; i++)
+            {
+                // Fractions with few binary digits are the ones that produce ties.
+                var whole = random.Next(0, 1 << 30) * 1024.0 + random.Next(0, 1024);
+                CheckAgainstNative(failures, whole / (1 << random.Next(1, 12)));
+                CheckAgainstNative(failures, random.NextDouble() * Math.Pow(10, random.Next(-20, 20)));
+            }
+            Assert.True(failures.Count == 0, string.Join(" | ", failures.GetRange(0, Math.Min(10, failures.Count))));
+        }
+
         [Fact(DisplayName = "Round matches Math.round for every fixture")]
         public void RoundMatchesFixtures()
         {
