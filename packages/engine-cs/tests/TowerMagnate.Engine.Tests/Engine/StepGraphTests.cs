@@ -32,7 +32,18 @@ namespace TowerMagnate.Engine.Tests
     /// <summary>Port of step-graph.test.ts.</summary>
     public class StepGraphTests
     {
-        private const string NeedsBuildShaft = "needs Task 11: the buildShaft command handler";
+        private static QueuedCommand BuildStandardShaft() => new QueuedCommand
+        {
+            Id = "c1",
+            Command = new BuildShaftCommand { ShaftType = "standard", X = 40, Bottom = 1, Top = 10 },
+        };
+
+        private static StepResult BuiltShaftStep()
+        {
+            var first = Step.Run(RoutingTowers.FullSiteTower(), new[] { BuildStandardShaft() }, 1);
+            Assert.True(first.Results[0].Ok);
+            return first;
+        }
 
         private static QueuedCommand BadShaft() => new QueuedCommand
         {
@@ -40,9 +51,14 @@ namespace TowerMagnate.Engine.Tests
             Command = new BuildShaftCommand { ShaftType = "standard", X = 40, Bottom = 1, Top = 500 },
         };
 
-        [Fact(DisplayName = "rebuilds the graph when a build command succeeds", Skip = NeedsBuildShaft)]
+        [Fact(DisplayName = "rebuilds the graph when a build command succeeds")]
         public void RebuildsOnBuild()
         {
+            var first = Step.Run(RoutingTowers.FullSiteTower(), Array.Empty<QueuedCommand>(), 1);
+            var firstGraph = first.Graph;
+            var built = Step.Run(first.State, new[] { BuildStandardShaft() }, 1, firstGraph);
+            Assert.NotSame(firstGraph, built.Graph);
+            Assert.NotNull(built.Graph.NodeAtCell(1, 42));
         }
 
         [Fact(DisplayName = "keeps the same graph through steps that change nothing")]
@@ -69,42 +85,59 @@ namespace TowerMagnate.Engine.Tests
             Assert.NotSame(firstGraph, Step.Run(first.State.Clone(), Array.Empty<QueuedCommand>(), 1).Graph);
         }
 
-        [Fact(DisplayName = "builds a new graph for a returned state whose shafts were changed in place", Skip = NeedsBuildShaft)]
+        [Fact(DisplayName = "builds a new graph for a returned state whose shafts were changed in place")]
         public void NewGraphAfterShaftsChanged()
         {
+            var first = BuiltShaftStep();
+            var firstGraph = first.Graph;
+            foreach (var id in first.State.Shafts.Keys.ToList()) first.State.Shafts.Remove(id);
+            var next = Step.Run(first.State, Array.Empty<QueuedCommand>(), 1);
+            Assert.NotSame(firstGraph, next.Graph);
+            Assert.Null(next.Graph.NodeAtCell(1, 42));
         }
 
-        [Fact(DisplayName = "builds a new graph for a returned state whose rows were changed in place", Skip = NeedsBuildShaft)]
+        [Fact(DisplayName = "builds a new graph for a returned state whose rows were changed in place")]
         public void NewGraphAfterRowsChanged()
         {
+            var first = BuiltShaftStep();
+            var firstGraph = first.Graph;
+            first.State.Grid.Levels["1"].Occupants = new List<OccupantSpan>();
+            Assert.NotSame(firstGraph, Step.Run(first.State, Array.Empty<QueuedCommand>(), 1).Graph);
         }
 
-        [Fact(DisplayName = "keeps the graph of a returned state whose shaft stops are listed the same way", Skip = NeedsBuildShaft)]
+        [Fact(DisplayName = "keeps the graph of a returned state whose shaft stops are listed the same way")]
         public void KeepsGraphWhenStopsRelisted()
         {
+            var first = BuiltShaftStep();
+            var firstGraph = first.Graph;
+            foreach (var shaft in first.State.Shafts.Values) shaft.Stops = new List<double>(shaft.Stops);
+            Assert.Same(firstGraph, Step.Run(first.State, Array.Empty<QueuedCommand>(), 1).Graph);
         }
 
-        [Fact(DisplayName = "builds a new graph for a returned state whose shaft lost a stop", Skip = NeedsBuildShaft)]
+        [Fact(DisplayName = "builds a new graph for a returned state whose shaft lost a stop")]
         public void NewGraphWhenStopLost()
         {
+            var first = BuiltShaftStep();
+            var firstGraph = first.Graph;
+            foreach (var shaft in first.State.Shafts.Values) shaft.Stops = shaft.Stops.Skip(1).ToList();
+            Assert.NotSame(firstGraph, Step.Run(first.State, Array.Empty<QueuedCommand>(), 1).Graph);
         }
 
-        // Until Task 11 the tower engine has no buildShaft handler, so this command is rejected as
-        // INVALID_COMMAND rather than for its range; the assertions are the TS ones.
         [Fact(DisplayName = "keeps the graph when the command is rejected")]
         public void KeepsGraphWhenRejected()
         {
             var first = Step.Run(RoutingTowers.FullSiteTower(), Array.Empty<QueuedCommand>(), 1);
             var result = Step.Run(first.State, new[] { BadShaft() }, 1, first.Graph);
             Assert.False(result.Results[0].Ok);
+            Assert.Equal("OUT_OF_BOUNDS", result.Results[0].Error);
             Assert.Same(first.Graph, result.Graph);
         }
     }
 
     /// <summary>
     /// C#-only: the graph the in-place step keeps and rebuilds is the graph TS would have. The handlers
-    /// here stand in for the tower's buildShaft, demolish, configureShaft and setPrice handlers (Task 11);
-    /// the TS step-graph and transport-graph-updates tests that need the real ones are skipped above.
+    /// here stand in for the tower's buildShaft, demolish, configureShaft and setPrice handlers, so these
+    /// tests pin the invalidation rules without the rules of the real commands.
     /// </summary>
     public class StepGraphInvalidationTests
     {

@@ -5,8 +5,9 @@ using System.Linq;
 namespace TowerMagnate.Engine.Shared
 {
     /// <summary>
-    /// Port of the milestone and reputation parts of progress.ts, and createProgress. The contract,
-    /// award, loan, request and story constants come with their modules (Task 14).
+    /// Port of the milestone and reputation parts of progress.ts, and createProgress, plus the loan
+    /// limits and step that the loan commands read (Task 11). The contract, award, request and story
+    /// constants come with their modules (Task 14).
     /// </summary>
     public static class Progress
     {
@@ -42,6 +43,12 @@ namespace TowerMagnate.Engine.Shared
 
         /// <summary>The tier a family with `count` units has reached: how many thresholds it meets.</summary>
         public static double MilestoneTierFor(double count) => MilestoneThresholds.Count(threshold => count >= threshold);
+
+        /// <summary>Loans go up and down in steps of this many dollars.</summary>
+        public const double LoanStep = 500000;
+
+        /// <summary>The most the tower may owe, by its rating (index 1 to 6).</summary>
+        public static readonly double[] LoanLimitByStars = { 0, 1000000, 2000000, 4000000, 8000000, 12000000, 16000000 };
 
         /// <summary>The three markets the tower has a reputation in.</summary>
         public static readonly string[] ReputationSegments = { "hotel", "business", "residential" };

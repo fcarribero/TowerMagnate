@@ -487,9 +487,37 @@ namespace TowerMagnate.Engine.Tests
 
         // stop changes and bands in motion
 
-        [Fact(DisplayName = "lets a rider off at the nearest enabled stop when theirs is disabled (elevators 13.5)", Skip = "needs Task 11: the configureShaft command handler")]
+        [Fact(DisplayName = "lets a rider off at the nearest enabled stop when theirs is disabled (elevators 13.5)")]
         public void NearestEnabledStop()
         {
+            var tower = MakeShaftTower("standard", 30);
+            var shaft = ShaftOf(tower);
+            shaft.Stops = new List<double> { 8, 11, 12, 13 };
+            var car = CarOf(tower);
+            car.HomeLevel = 8;
+            car.Level = 8;
+            car.Direction = "up";
+            car.Phase = "moving";
+            LoadRiders(car, 12);
+            var rider = car.Riders[0];
+
+            var disable = new ConfigureShaftCommand
+            {
+                ShaftId = tower.ShaftId,
+                Stops = new List<double> { 8, 11, 13 },
+                CarHomes = new List<double> { 8 },
+                Schedule = shaft.Schedule,
+            };
+            var first = Step.Run(tower.State, new[] { new QueuedCommand { Id = "c1", Command = disable } }, 1);
+            tower.State = first.State;
+            var events = new List<EngineEvent>(first.Events);
+            events.AddRange(Run(tower, 10));
+
+            var finished = Rides(events);
+            var ride = Assert.Single(finished);
+            Assert.Equal(rider, ride.Person);
+            Assert.Equal(13, ride.Level);
+            Assert.Empty(CarOf(tower).Riders);
         }
 
         [Fact(DisplayName = "keeps the dwell of the band a stop opened in (elevators 13.6)")]

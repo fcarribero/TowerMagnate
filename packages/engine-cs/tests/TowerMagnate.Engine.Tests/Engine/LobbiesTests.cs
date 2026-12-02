@@ -10,6 +10,9 @@ namespace TowerMagnate.Engine.Tests
     /// <summary>Port of lobbies.test.ts.</summary>
     public class LobbiesTests
     {
+        private static QueuedCommand Buy(string unitId, string upgradeId, string id = "c1") =>
+            new QueuedCommand { Id = id, Command = new BuyUpgradeCommand { UnitId = unitId, UpgradeId = upgradeId } };
+
         private static TowerState Tower()
         {
             var state = TowerBuilder.BuildTower(TowerBuilder.PlainTowerPlan(3, 0, 40)).State;
@@ -80,9 +83,25 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(1, Lobbies.LobbyUpgradesOf(state, second)["lighting"]);
         }
 
-        [Fact(DisplayName = "sells a level of a lobby upgrade at its cells price and raises it by one", Skip = "needs Task 11: the buyUpgrade command handler")]
+        [Fact(DisplayName = "sells a level of a lobby upgrade at its cells price and raises it by one")]
         public void SellsUpgradeLevel()
         {
+            var state = Tower();
+            var moneyBefore = state.Money;
+            var main = Lobbies.LobbiesOf(state.Grid).FirstOrDefault() ?? throw new InvalidOperationException("main lobby expected");
+            var cells = main.X1 - main.X0 + 1;
+            var price = Balance.LobbyUpgradePrice(cells, 0);
+            var result = Step.Run(state, new[] { Buy(main.Id, "plants") }, 0);
+            Assert.True(result.Results[0].Ok);
+            Assert.Equal(price, result.Results[0].Cost);
+            Assert.Equal(moneyBefore - price, result.State.Money);
+            Assert.Equal(new Dictionary<string, double> { ["plants"] = 1 }, Levels(Lobbies.LobbyUpgradesOf(result.State, main)));
+            var unknown = Step.Run(result.State, new[] { Buy("l1x9999", "plants") }, 0);
+            Assert.False(unknown.Results[0].Ok);
+            Assert.Equal("UNKNOWN_ENTITY", unknown.Results[0].Error);
+            var wrong = Step.Run(result.State, new[] { Buy(main.Id, "cameras") }, 0);
+            Assert.False(wrong.Results[0].Ok);
+            Assert.Equal("INVALID_COMMAND", wrong.Results[0].Error);
         }
 
         [Fact(DisplayName = "prices from the lobby cells, never below the base price")]

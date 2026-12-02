@@ -7,7 +7,6 @@ namespace TowerMagnate.Engine.Tests
     /// <summary>Port of street-walk.test.ts.</summary>
     public class StreetWalkTests
     {
-        private const string NeedsDemolish = "needs Task 11: the demolish command handler";
         private const double LobbyRight = 80;
         private static readonly double LastColumn = Levels.LastColumn;
 
@@ -128,14 +127,44 @@ namespace TowerMagnate.Engine.Tests
 
         // a demolished lobby puts people back on the street
 
-        [Fact(DisplayName = "sends a walker on a demolished cell to the nearest edge, and in again to the same place", Skip = NeedsDemolish)]
+        private static QueuedCommand[] DemolishLobby(double x0, double x1) => new[]
+        {
+            new QueuedCommand { Id = "c1", Command = new DemolishCommand { Target = new DemolishLobby { Level = 1, X0 = x0, X1 = x1 } } },
+        };
+
+        [Fact(DisplayName = "sends a walker on a demolished cell to the nearest edge, and in again to the same place")]
         public void DemolishedCellSendsToEdge()
         {
+            var (state, personId) = WalkerAt(30);
+            var engine = EngineStarting(personId, new TrekPlace(1, 70));
+            var now = Run(engine, state, 3);
+            Assert.Equal(33, ViewOf(now, personId).Column);
+            // The left end of the lobby, with the person standing on it.
+            var result = engine.Step(now, DemolishLobby(0, 40), 1);
+            Assert.True(result.Results[0].Ok);
+            now = result.State;
+            // Out of sight at the left edge for a step, then walking in toward the new lobby end at 41.
+            Assert.True(ViewOf(now, personId).Column < 2);
+            Assert.Equal("approaching", ViewOf(now, personId).Phase);
+            now = Run(engine, now, 41);
+            Assert.True(ViewOf(now, personId).Column >= 40);
+            now = Run(engine, now, 40);
+            Assert.Equal("idle", ViewOf(now, personId).Phase);
+            Assert.Equal(70, ViewOf(now, personId).Column);
         }
 
-        [Fact(DisplayName = "lets a person walking out finish the walk when the lobby goes", Skip = NeedsDemolish)]
+        [Fact(DisplayName = "lets a person walking out finish the walk when the lobby goes")]
         public void WalkingOutFinishes()
         {
+            var (state, personId) = WalkerAt(60);
+            var engine = EngineStarting(personId, new TrekPlace(1, LobbyRight), LastColumn);
+            var now = Run(engine, state, LobbyRight - 60);
+            Assert.Equal("departing", ViewOf(now, personId).Phase);
+            var result = engine.Step(now, DemolishLobby(50, LobbyRight), 1);
+            Assert.True(result.Results[0].Ok);
+            now = result.State;
+            Assert.Equal("idle", ViewOf(now, personId).Phase);
+            Assert.Equal(LastColumn, ViewOf(now, personId).Column);
         }
     }
 }

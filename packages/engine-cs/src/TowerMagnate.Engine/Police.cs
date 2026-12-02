@@ -6,8 +6,9 @@ using TowerMagnate.Engine.Shared;
 namespace TowerMagnate.Engine
 {
     /// <summary>
-    /// Port of police.ts. So far the roster and `WatchedCells`, which trek needs (Task 10); the police
-    /// system comes with Task 14.
+    /// Port of police.ts. PARTIAL: so far the roster and `WatchedCells`, which trek needs (Task 10), and
+    /// `TopUpOffice`, which the buyUpgrade command calls (Task 11); the police
+    /// system and `policeRosterHook` come with Task 14.
     /// </summary>
     public static class Police
     {
@@ -100,6 +101,27 @@ namespace TowerMagnate.Engine
             var fresh = BuildRoster(pool);
             Rosters.AddOrUpdate(pool, fresh);
             return fresh;
+        }
+
+        /// <summary>
+        /// Adds the officers an office lacks, off duty, so every office has its three shifts, and the
+        /// officers its guards upgrade pays for (SECURITY_GUARDS_PER_LEVEL per shift and level).
+        /// </summary>
+        public static void TopUpOffice(TowerState state, Unit office)
+        {
+            var people = People.UnitPeople(office.Type);
+            if (people == null || people.Value.Kind != "police") return;
+            var homeUnit = Units.UnitNumber(office.Id);
+            double guards = 0;
+            office.Upgrades?.TryGetValue("guards", out guards);
+            var have = PoliceRosterOf(state.People, homeUnit).Count;
+            var extra = guards * Balance.SecurityGuardsPerLevel * Balance.SecurityShifts;
+            for (double index = have; index < people.Value.Count + extra; index++)
+            {
+                var slot = state.People.Id.Count;
+                People.AddPerson(state, new NewPerson { Kind = "police", HomeUnit = homeUnit, Level = office.Level, Column = office.X });
+                state.People.Trip[slot] = PolicePhase.EncodePoliceRoutine(new PoliceRoutine("off", false));
+            }
         }
 
         private static readonly List<int> NoOfficers = new List<int>();

@@ -5,7 +5,7 @@ namespace TowerMagnate.Engine.Tests
 {
     /// <summary>
     /// C#-only: unit-connections.ts has no test file of its own; commands/basement-rules.test.ts uses it
-    /// (Task 11). These cover the same ramp case and a unit with no route.
+    /// (BasementRulesTests). These cover the same ramp case and a unit with no route.
     /// </summary>
     public class UnitConnectionsTests
     {
