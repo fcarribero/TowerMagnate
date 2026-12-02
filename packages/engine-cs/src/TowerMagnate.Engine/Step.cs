@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using TowerMagnate.Engine.Shared;
 
 namespace TowerMagnate.Engine
@@ -12,23 +13,25 @@ namespace TowerMagnate.Engine
         public TowerState State { get; }
         public List<CommandResult> Results { get; }
         public List<EngineEvent> Events { get; }
+        /// <summary>Rebuilt after build, resize, demolish and stop commands, never inside the step loop.</summary>
+        public TransportGraph Graph { get; }
 
-        public StepResult(TowerState state, List<CommandResult> results, List<EngineEvent> events)
+        public StepResult(TowerState state, List<CommandResult> results, List<EngineEvent> events, TransportGraph graph)
         {
             State = state;
             Results = results;
             Events = events;
+            Graph = graph;
         }
     }
 
-    /// <summary>
-    /// The tower that handlers and systems change, plus the events so far. TS also carries the
-    /// transport graph here; it comes with routing (Task 9).
-    /// </summary>
+    /// <summary>The tower that handlers and systems change, plus the events so far.</summary>
     public sealed class StepContext
     {
         public TowerState State { get; set; }
         public List<EngineEvent> Events { get; }
+        /// <summary>The graph of the tower for this step; systems that need one build it when it is missing.</summary>
+        public TransportGraph? Graph { get; set; }
         /// <summary>What the weekly upkeep took in the current step; it has its own notice.</summary>
         public double? UpkeepCharged { get; set; }
 
@@ -122,32 +125,110 @@ namespace TowerMagnate.Engine
     /// "Calls made during review"). A command still runs on a deep copy, as in TS, so a rejected
     /// command leaves nothing behind; an accepted one is copied back into the state given.
     /// </summary>
+    /// <remarks>
+    /// The transport graph is kept and rebuilt when TS keeps and rebuilds it. TS keeps the graph of
+    /// each state a step returned, with the graph inputs of that state, and reuses it on the next step
+    /// of that state if the inputs still match. Here the state returned is the state given, so the
+    /// same object comes back on every call and its identity alone says nothing about whether it
+    /// changed. What decides is the explicit check TS also makes: a graph is reused only when the
+    /// state's graph inputs (rows, flights, shafts and their served stops) are the inputs recorded
+    /// when the graph was kept, and no layout command succeeded in this call. The inputs recorded
+    /// after a call are those of the state at the end of the call, so a later in-place change to the
+    /// state (by a caller, or by a disaster that turned cells to ruins) is caught on the next call.
+    /// The record is per state object, so a copy of a state, which TS never returned, gets a new graph.
+    /// </remarks>
     public sealed class Engine
     {
+        private sealed class KeptGraph
+        {
+            public KeptGraph(TransportGraph graph, GraphInputs inputs)
+            {
+                Graph = graph;
+                Inputs = inputs;
+            }
+
+            public TransportGraph Graph { get; }
+            public GraphInputs Inputs { get; }
+        }
+
         private readonly EngineRules _rules;
+
+        /// <summary>
+        /// The graph kept for each state this engine stepped, with the graph inputs the state had when
+        /// the step returned. Only looked up, never enumerated.
+        /// </summary>
+        private readonly ConditionalWeakTable<TowerState, KeptGraph> _graphsByState = new ConditionalWeakTable<TowerState, KeptGraph>();
 
         internal Engine(EngineRules rules)
         {
             _rules = rules;
         }
 
-        /// <summary>Applies the queued commands in order, then runs `steps` simulation steps.</summary>
-        public StepResult Step(TowerState state, IReadOnlyList<QueuedCommand> commands, int steps)
+        /// <summary>The graph kept for `state` if its inputs did not change, and those inputs.</summary>
+        private KeptGraph? GraphKeptFor(TowerState state)
+        {
+            if (!_graphsByState.TryGetValue(state, out var kept)) return null;
+            return TransportGraph.GraphInputsMatch(state, kept.Inputs) ? kept : null;
+        }
+
+        /// <summary>
+        /// The graph inputs of the state at the end of the call. TS reuses the inputs it started with
+        /// when no command succeeded and the grid object is the same; the C# grid is changed in place,
+        /// so the inputs it started with are checked against the state instead, which gives the same
+        /// list whenever TS would reuse it.
+        /// </summary>
+        private static GraphInputs GraphInputsAfter(TowerState after, GraphInputs? inputsBefore)
+        {
+            return inputsBefore != null && TransportGraph.GraphInputsMatch(after, inputsBefore)
+                ? inputsBefore
+                : TransportGraph.GraphInputsOf(after);
+        }
+
+        /// <summary>
+        /// Applies the queued commands in order, then runs `steps` simulation steps. `graph` is the graph
+        /// of `state` from an earlier result; without it the engine uses the graph it kept for the state.
+        /// </summary>
+        public StepResult Step(TowerState state, IReadOnlyList<QueuedCommand> commands, int steps, TransportGraph? graph = null)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             if (commands == null) throw new ArgumentNullException(nameof(commands));
             AssertNonNegative(steps, "Step count", nameof(steps));
+            // TS checks the kept graph against the state before the commands run.
+            var kept = graph != null ? null : GraphKeptFor(state);
+            var known = graph ?? kept?.Graph;
             var context = new StepContext(state);
             var results = new List<CommandResult>(commands.Count);
-            foreach (var queued in commands) results.Add(ApplyCommand(context, queued));
+            var changesGraph = false;
+            for (var index = 0; index < commands.Count; index++)
+            {
+                var result = ApplyCommand(context, commands[index]);
+                results.Add(result);
+                if (result.Ok && LayoutChanges.IsLayoutCommand(commands[index].Command?.Type ?? "")) changesGraph = true;
+            }
+            var currentGraph = known != null && !changesGraph
+                ? known
+                : new TransportGraph(context.State, TransportGraph.ShaftStopsOf(context.State));
+            context.Graph = currentGraph;
             for (var count = 0; count < steps; count++)
             {
                 // A new rating holds the clock until the player accepts it.
                 if (context.State.StarsPending == true) break;
                 AdvanceOneStep(context);
             }
+            var inputsBefore = kept != null && !AnyAccepted(results) ? kept.Inputs : null;
+            var inputs = GraphInputsAfter(context.State, inputsBefore);
+            _graphsByState.AddOrUpdate(context.State, new KeptGraph(currentGraph, inputs));
             Notices.RecordNotices(context.State, context.Events);
-            return new StepResult(context.State, results, context.Events);
+            return new StepResult(context.State, results, context.Events, currentGraph);
+        }
+
+        private static bool AnyAccepted(List<CommandResult> results)
+        {
+            foreach (var result in results)
+            {
+                if (result.Ok) return true;
+            }
+            return false;
         }
 
         public StepResult RunDays(TowerState state, int days)
@@ -181,7 +262,7 @@ namespace TowerMagnate.Engine
             var draft = new CommandContext(before.Clone());
             var outcome = handler(draft, queued.Command);
             if (!outcome.Ok) return CommandResult.Rejected(id, currentStep, outcome.Error ?? ErrorCodes.InvalidCommand);
-            // TODO(Task 11): Shafts.EnableNewlyBackedStops(before, draft.State).
+            Shafts.EnableNewlyBackedStops(before, draft.State);
             // TODO(Task 14): outcome.Events.AddRange(Treasure.RollBasementTreasure(draft.State, before.Grid)).
             outcome.Events.AddRange(News.BalanceNegativeNews(draft.State, before.Money));
             before.CopyFrom(draft.State);
@@ -254,8 +335,8 @@ namespace TowerMagnate.Engine
             CreateEngine(new EngineRules(Commands.TowerCommandHandlers, TowerSystems));
 
         /// <summary>Applies the queued commands in order, then runs `steps` steps of the tower engine.</summary>
-        public static StepResult Run(TowerState state, IReadOnlyList<QueuedCommand> commands, int steps) =>
-            TowerEngine.Step(state, commands, steps);
+        public static StepResult Run(TowerState state, IReadOnlyList<QueuedCommand> commands, int steps, TransportGraph? graph = null) =>
+            TowerEngine.Step(state, commands, steps, graph);
 
         public static StepResult RunDays(TowerState state, int days) => TowerEngine.RunDays(state, days);
     }

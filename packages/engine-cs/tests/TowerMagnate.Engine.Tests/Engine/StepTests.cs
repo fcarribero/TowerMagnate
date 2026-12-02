@@ -15,7 +15,7 @@ namespace TowerMagnate.Engine.Tests
     // Dropped from step.test.ts: "never mutates the input state". From step-isolation.test.ts: every
     // test, since each checks that the state given to step is left unchanged, or that a returned state
     // shares unchanged units with its input. The C# step mutates the state passed in (spec, "Calls
-    // made during review"). The transport graph tests of step-graph.test.ts come with routing (Task 9).
+    // made during review"). The transport graph tests of step-graph.test.ts are in StepGraphTests.cs.
     public class StepTests
     {
         private static readonly EngineRules TestRules = new EngineRules(

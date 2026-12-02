@@ -27,6 +27,17 @@ namespace TowerMagnate.Engine.Tests
         public double Level { get; set; }
     }
 
+    internal sealed class PlannedShaft
+    {
+        /// <summary>"standard", "service" or "express".</summary>
+        public string Type { get; set; } = "";
+        public double X { get; set; }
+        public double Bottom { get; set; }
+        public double Top { get; set; }
+        /// <summary>Cars parked at the bottom level; one when left out.</summary>
+        public double? Cars { get; set; }
+    }
+
     /// <summary>A tower laid straight into the grid, without going through commands or their rules.</summary>
     internal sealed class TowerPlan
     {
@@ -34,27 +45,29 @@ namespace TowerMagnate.Engine.Tests
         public (double X0, double X1, double? Height)? Lobby { get; set; }
         public List<PlannedFloors> Floors { get; set; } = new List<PlannedFloors>();
         public List<PlannedUnit> Units { get; set; } = new List<PlannedUnit>();
+        public List<PlannedShaft> Shafts { get; set; } = new List<PlannedShaft>();
         public List<PlannedFlight> Flights { get; set; } = new List<PlannedFlight>();
-        // Shafts come with the full testing helpers (Task 15), since they need the shaft defaults of Task 11.
     }
 
     internal sealed class BuiltTower
     {
-        public BuiltTower(TowerState state, List<string> unitIds, List<string> flightIds)
+        public BuiltTower(TowerState state, List<string> unitIds, List<string> shaftIds, List<string> flightIds)
         {
             State = state;
             UnitIds = unitIds;
+            ShaftIds = shaftIds;
             FlightIds = flightIds;
         }
 
         public TowerState State { get; }
         public List<string> UnitIds { get; }
+        public List<string> ShaftIds { get; }
         public List<string> FlightIds { get; }
     }
 
     /// <summary>
-    /// The part of testing/tower-builder.ts (`buildTower`, `plainTowerPlan`) that places a lobby, floors,
-    /// units and stair flights. The full helper, with shafts, is Task 15.
+    /// Port of testing/tower-builder.ts (`buildTower`, `plainTowerPlan`): places a lobby, floors, units,
+    /// shafts and stair flights.
     /// </summary>
     internal static class TowerBuilder
     {
@@ -67,9 +80,11 @@ namespace TowerMagnate.Engine.Tests
             foreach (var floors in plan.Floors) PlaceFloors(state, floors);
             var unitIds = new List<string>();
             foreach (var unit in plan.Units) unitIds.Add(PlaceUnit(state, unit));
+            var shaftIds = new List<string>();
+            foreach (var shaft in plan.Shafts) shaftIds.Add(PlaceShaft(state, shaft));
             var flightIds = new List<string>();
             foreach (var flight in plan.Flights) flightIds.Add(PlaceFlight(state, flight));
-            return new BuiltTower(state, unitIds, flightIds);
+            return new BuiltTower(state, unitIds, shaftIds, flightIds);
         }
 
         /// <summary>A main lobby on level 1 and floors on levels 2..floorCount, all over the same columns.</summary>
@@ -108,6 +123,30 @@ namespace TowerMagnate.Engine.Tests
             placed.Listed = true;
             placed.PlacedAtStep = state.Step;
             state.Units.Set(id, placed);
+            return id;
+        }
+
+        internal static string PlaceShaft(TowerState state, PlannedShaft shaft)
+        {
+            var definition = Balance.UnitCatalog[Shared.Units.ShaftUnitTypes[shaft.Type]];
+            var id = TakeId(state, "s");
+            Occupy(state, LevelsBetween(shaft.Bottom, shaft.Top), shaft.X, shaft.X + definition.Width - 1, new ShaftOccupant { Id = id }, shaft.Type);
+            var cars = new List<ElevatorCar>();
+            for (var index = 0; index < (shaft.Cars ?? 1); index++) cars.Add(Shafts.IdleCar(shaft.Bottom, 0, 0));
+            state.Shafts.Set(id, new Shaft
+            {
+                Id = id,
+                Type = shaft.Type,
+                X = shaft.X,
+                Bottom = shaft.Bottom,
+                Top = shaft.Top,
+                Cars = cars,
+                Stops = Shafts.DefaultStops(shaft.Type, new ShaftRange(shaft.X, shaft.Bottom, shaft.Top), state.Grid),
+                Schedule = Shafts.DefaultSchedule(),
+                Queues = new JsRecord<StopQueues>(),
+                Paid = 0,
+                PlacedAtStep = state.Step,
+            });
             return id;
         }
 
