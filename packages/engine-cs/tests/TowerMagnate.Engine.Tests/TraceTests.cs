@@ -8,7 +8,7 @@ namespace TowerMagnate.Engine.Tests
 {
     /// <summary>
     /// Replays every reference trace of the TypeScript engine (packages/engine-cs/fixtures/traces) and
-    /// checks each day's state hash and events. `progression-bot` needs the bot (Task 16).
+    /// checks each day's state hash and events.  `progression-bot` is replayed from its recorded commands here; ProgressionBotTests runs the bot itself.
     /// </summary>
     /// <remarks>
     /// To find the field that differs, set TRACE_DUMP to "case:day" and run this test: it writes the C#
@@ -22,19 +22,18 @@ namespace TowerMagnate.Engine.Tests
             foreach (var path in Directory.GetFiles(TraceFile.Directory, "*.json").OrderBy(path => path, StringComparer.Ordinal))
             {
                 var name = Path.GetFileNameWithoutExtension(path);
-                if (name == "progression-bot") continue;
                 yield return new object[] { name };
             }
         }
 
-        [Fact(DisplayName = "has the eight trace cases besides the progression bot")]
+        [Fact(DisplayName = "has the nine trace cases")]
         public void HasEveryCase()
         {
             Assert.Equal(
                 new[]
                 {
                     "economy-two-weeks", "event-showcase", "hotel-housekeeping-two-weeks", "hundred-floor",
-                    "long-run", "ten-floor-office", "trip-replan", "vertical-slice",
+                    "long-run", "progression-bot", "ten-floor-office", "trip-replan", "vertical-slice",
                 },
                 Cases().Select(row => (string)row[0]));
         }

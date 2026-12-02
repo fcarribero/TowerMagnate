@@ -226,7 +226,7 @@ namespace TowerMagnate.Engine.Tests
             return result;
         }
 
-        private static (string Expected, string Actual)? CompareDay(TraceDay day, TowerState state, List<EngineEvent> events)
+        internal static (string Expected, string Actual)? CompareDay(TraceDay day, TowerState state, List<EngineEvent> events)
         {
             var actualEvents = EventsAsJson(events);
             var count = Math.Max(actualEvents.Count, day.Events.Count);
