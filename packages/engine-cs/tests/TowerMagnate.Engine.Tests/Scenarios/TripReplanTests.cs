@@ -8,6 +8,7 @@ using Xunit;
 namespace TowerMagnate.Engine.Tests.Scenarios
 {
     /// <summary>Port of scenarios/trip-replan.test.ts.</summary>
+    [Trait("Category", "Slow")]
     public class TripReplanTests
     {
         private const int OfficesPerFloor = 6;

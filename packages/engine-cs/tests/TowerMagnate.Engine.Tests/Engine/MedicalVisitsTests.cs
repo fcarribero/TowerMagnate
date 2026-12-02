@@ -237,6 +237,7 @@ namespace TowerMagnate.Engine.Tests
             return counts.Values.ToList();
         }
 
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "fails no visit with 918 offices and 9 centers over five weekdays")]
         public void Playtest918()
         {
@@ -246,6 +247,7 @@ namespace TowerMagnate.Engine.Tests
             Assert.True(log.MostVisits <= Balance.MedicalCenterDailyVisits);
         }
 
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "fails no visit with 565 offices and 5 centers over five weekdays")]
         public void Playtest565()
         {
@@ -255,6 +257,7 @@ namespace TowerMagnate.Engine.Tests
             Assert.True(log.MostVisits <= Balance.MedicalCenterDailyVisits);
         }
 
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "fails visits with 1,000 offices and 5 centers, with one notice a day at most")]
         public void Playtest1000()
         {
@@ -264,6 +267,7 @@ namespace TowerMagnate.Engine.Tests
             Assert.All(NoticesByDay(result.Events), count => Assert.Equal(1, count));
         }
 
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "gives the same state after a save and restore while workers travel to a center")]
         public void SaveAndRestoreMidway()
         {
@@ -277,6 +281,7 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(Hash.HashState(straight.Result.State), Hash.HashState(resumed.State));
         }
 
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "gives the same state hash for the same seed")]
         public void SameSeedSameHash() =>
             Assert.Equal(Hash.HashState(Playtest(565, 5).Result.State), Hash.HashState(Playtest(565, 5).Result.State));

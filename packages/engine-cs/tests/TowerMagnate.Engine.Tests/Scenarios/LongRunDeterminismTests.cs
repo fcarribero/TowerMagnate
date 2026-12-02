@@ -17,6 +17,7 @@ namespace TowerMagnate.Engine.Tests.Scenarios
     }
 
     /// <summary>Port of scenarios/long-run-determinism.test.ts.</summary>
+    [Trait("Category", "Slow")]
     public class LongRunDeterminismTests : IClassFixture<LongRunFixture>
     {
         private readonly LongRunResult _first;

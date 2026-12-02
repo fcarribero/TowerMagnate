@@ -128,6 +128,7 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(2_000 + 3_000 + 10_000 + 20_000, 2_000_000 - state.Money);
         }
 
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "applies in full into the negative and emits the news once")]
         public void IntoTheNegative()
         {

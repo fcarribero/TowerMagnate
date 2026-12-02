@@ -217,6 +217,7 @@ namespace TowerMagnate.Engine.Bench
             public int Gen1;
             public int Gen2;
             public int Promotions;
+            public double CommandMs;
             public int PeakMoving;
             public double[][] PerSystem = Array.Empty<double[]>();
         }
@@ -258,6 +259,16 @@ namespace TowerMagnate.Engine.Bench
                 if (state.Step % 60 == 0) peakMoving = Math.Max(peakMoving, Program.PeopleOnTheMove(state));
             }
             var allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
+
+            // A command runs on a copy of the whole state (step.ts). Not part of the target: printed for information.
+            var commandTimes = new List<double>();
+            for (var command = 0; command < 3; command++)
+            {
+                var accept = new[] { new QueuedCommand { Id = "bench-command-" + command, Command = new AcceptStarsCommand() } };
+                var started = Stopwatch.GetTimestamp();
+                engine.Step(state, accept, 0);
+                commandTimes.Add(Program.Ms(Stopwatch.GetTimestamp() - started));
+            }
             var sorted = times.OrderBy(time => time).ToArray();
             return new DayResult
             {
@@ -271,6 +282,7 @@ namespace TowerMagnate.Engine.Bench
                 Gen1 = GC.CollectionCount(1) - gen1,
                 Gen2 = GC.CollectionCount(2) - gen2,
                 Promotions = promotions,
+                CommandMs = Program.Median(commandTimes),
                 PeakMoving = peakMoving,
                 PerSystem = perSystem,
             };
@@ -299,6 +311,7 @@ namespace TowerMagnate.Engine.Bench
             Console.WriteLine($"Median step: {median:F3} ms, p99 {p99:F3} ms, average {average:F3} ms");
             Console.WriteLine($"Share of one core at speed 5: {share:P1} by the median, {averageShare:P1} by the average (budget 50%)");
             Console.WriteLine($"Allocated per step: {bytes:F0} bytes");
+            Console.WriteLine($"One command (acceptStars, no steps), with the state copy every command makes: {Program.Median(results.Select(result => result.CommandMs)):F1} ms (information)");
             Console.WriteLine("Per system, median over runs of average / p99 / max ms per step, and bytes allocated per step in the last run:");
             for (var index = 0; index < Step.NamedTowerSystems.Count; index++)
             {

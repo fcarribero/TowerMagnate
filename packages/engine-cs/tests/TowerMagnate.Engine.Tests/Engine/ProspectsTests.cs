@@ -46,6 +46,7 @@ namespace TowerMagnate.Engine.Tests
 
         private static double ProspectCount(TowerState state) => CountOf(state, "prospect");
 
+        [Trait("Category", "Slow")]
         [Theory(DisplayName = "send a prospect to a %s unit about %s of the time")]
         [InlineData("high", 0.1)]
         [InlineData("normal", 0.2)]

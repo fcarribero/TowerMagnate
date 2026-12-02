@@ -145,6 +145,7 @@ namespace TowerMagnate.Engine.Tests.Scenarios
     }
 
     /// <summary>Port of scenarios/hotel-housekeeping-two-weeks.test.ts.</summary>
+    [Trait("Category", "Slow")]
     public class HotelHousekeepingTwoWeeksTests : IClassFixture<HotelHousekeepingFixture>
     {
         private readonly HotelHousekeepingFixture _fixture;

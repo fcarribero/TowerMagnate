@@ -38,6 +38,7 @@ namespace TowerMagnate.Engine.Tests.Scenarios
     }
 
     /// <summary>Port of scenarios/vertical-slice.test.ts.</summary>
+    [Trait("Category", "Slow")]
     public class VerticalSlicePartATests : IClassFixture<VerticalSlicePartAFixture>
     {
         internal const int PartADays = 7;
@@ -205,6 +206,7 @@ namespace TowerMagnate.Engine.Tests.Scenarios
     }
 
     /// <summary>Port of scenarios/vertical-slice-part-b.test.ts.</summary>
+    [Trait("Category", "Slow")]
     public class VerticalSlicePartBTests : IClassFixture<VerticalSlicePartBFixture>
     {
         private static readonly double LastStep = 14 * Clock.StepsPerDay;

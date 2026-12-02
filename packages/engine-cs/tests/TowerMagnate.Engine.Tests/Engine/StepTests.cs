@@ -360,8 +360,18 @@ namespace TowerMagnate.Engine.Tests
             // A fractional count cannot be passed: the C# day count is an int.
             Assert.Throws<ArgumentOutOfRangeException>(() => Step.RunDays(State.CreateTower(1), -1));
         }
+    }
 
-        [Fact(DisplayName = "runs an empty-tower day in under 50 ms", Skip = "needs Task 17: timing is measured in the benchmark program, the only place Stopwatch is allowed")]
-        public void RunsAnEmptyDayQuickly() { }
+    /// <summary>Runs alone, after the parallel tests, so other tests do not slow the timing down.</summary>
+    [Collection(TimingCollection.Name)]
+    public class RunDaysTimingTests
+    {
+        [Trait("Category", "Timing")]
+        [Fact(DisplayName = "runs an empty-tower day in under 50 ms")]
+        public void RunsAnEmptyDayQuickly()
+        {
+            Step.RunDays(State.CreateTower(1), 1);
+            Assert.True(FastestRun.FastestRunMillis(() => Step.RunDays(State.CreateTower(1), 1)) < 50);
+        }
     }
 }

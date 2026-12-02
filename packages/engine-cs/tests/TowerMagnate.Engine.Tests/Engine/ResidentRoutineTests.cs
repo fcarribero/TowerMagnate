@@ -519,6 +519,7 @@ namespace TowerMagnate.Engine.Tests
             AssertSameRoutine(routine, ResidentRoutine.DecodeResidentRoutine(packed));
         }
 
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "puts residents to bed at night and wakes them in the morning")]
         public void BedAndWake()
         {

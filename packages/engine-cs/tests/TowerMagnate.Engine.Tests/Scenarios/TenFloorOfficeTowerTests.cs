@@ -4,6 +4,7 @@ using Xunit;
 namespace TowerMagnate.Engine.Tests.Scenarios
 {
     /// <summary>Port of scenarios/ten-floor-office-tower.test.ts.</summary>
+    [Trait("Category", "Slow")]
     public class TenFloorOfficeTowerTests
     {
         /// <summary>The tower engine without events, so no bomb threat can destroy part of the tower.</summary>

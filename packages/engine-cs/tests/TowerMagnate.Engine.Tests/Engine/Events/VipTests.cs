@@ -420,6 +420,7 @@ namespace TowerMagnate.Engine.Tests.Events
             }
         }
 
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "stays on the street while other hotel guests in the same tower use the subway")]
         public void StreetWhileOthersUseSubway()
         {

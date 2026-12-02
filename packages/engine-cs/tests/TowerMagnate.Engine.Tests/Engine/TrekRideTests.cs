@@ -96,6 +96,7 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal("idle", view.Phase);
         }
 
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "delivers several riders to different floors")]
         public void DeliversSeveralRiders()
         {
@@ -141,7 +142,7 @@ namespace TowerMagnate.Engine.Tests
         private const int Workers = 100;
         private static readonly int StepsPerHour = (int)(3600 / Clock.SecondsPerStep);
 
-        private static (TowerState State, List<double> Ids) RushTower()
+        internal static (TowerState State, List<double> Ids) RushTower()
         {
             var plan = TowerBuilder.PlainTowerPlan(10, 0, 99);
             plan.Shafts.Add(new PlannedShaft { Type = "standard", X = 60, Bottom = 1, Top = 10 });
@@ -167,11 +168,6 @@ namespace TowerMagnate.Engine.Tests
             }
         }
 
-        [Fact(DisplayName = "steps 100 boarding workers within 1 ms on average and 5 ms at p99", Skip = "needs Task 17: timing is measured in the benchmark program, the only place Stopwatch is allowed")]
-        public void BoardingTiming()
-        {
-        }
-
         // a person with no route left
 
         [Fact(DisplayName = "plans again when the only shaft was left and the trip budget is spent")]
@@ -194,6 +190,36 @@ namespace TowerMagnate.Engine.Tests
             var done = PersonView(RunUntilArrived(later, id, 400), id);
             Assert.Equal(5, done.Level);
             Assert.Equal("idle", done.Phase);
+        }
+    }
+
+    /// <summary>Runs alone, after the parallel tests, so other tests do not slow the timing down.</summary>
+    [Collection(TimingCollection.Name)]
+    public class TrekRideTimingTests
+    {
+        [Trait("Category", "Timing")]
+        [Fact(DisplayName = "steps 100 boarding workers within 1 ms on average and 5 ms at p99")]
+        public void BoardingTiming()
+        {
+            (double Average, double P99) TimeRun()
+            {
+                var (state, _) = TrekRideTests.RushTower();
+                var context = new StepContext(state) { Graph = new TransportGraph(state) };
+                var systems = new[] { Trek.CreateTrekSystem(), Elevators.CreateElevatorSystem() };
+                var durations = new List<double>();
+                for (var count = 0; count < 300; count++)
+                {
+                    context.State.Step += 1;
+                    var started = System.Diagnostics.Stopwatch.GetTimestamp();
+                    foreach (var system in systems) system(context);
+                    durations.Add(FastestRun.MillisSince(started));
+                }
+                durations.Sort();
+                return (durations.Average(), durations[(int)Math.Floor(durations.Count * 0.99)]);
+            }
+            var runs = new[] { TimeRun(), TimeRun(), TimeRun() };
+            Assert.True(FastestRun.MedianOf(runs.Select(run => run.Average).ToList()) < 1);
+            Assert.True(FastestRun.MedianOf(runs.Select(run => run.P99).ToList()) < 5);
         }
     }
 }

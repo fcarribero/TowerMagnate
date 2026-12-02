@@ -22,6 +22,7 @@ namespace TowerMagnate.Engine.Tests
             return (original, restored);
         }
 
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "restores an identical pool")]
         public void RestoresIdenticalPool()
         {
@@ -31,6 +32,7 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(Hash.HashState(original), Hash.HashState(restored));
         }
 
+        [Trait("Category", "Slow")]
         [Fact(DisplayName = "runs the next 1,000 steps to the same state hash")]
         public void RunsNextStepsToSameHash()
         {

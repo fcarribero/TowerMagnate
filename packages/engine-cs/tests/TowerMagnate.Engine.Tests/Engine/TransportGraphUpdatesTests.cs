@@ -114,10 +114,19 @@ namespace TowerMagnate.Engine.Tests
             var graph = new TransportGraph(configured);
             Assert.Equal(new[] { "5:standard" }, KindsAt(graph, 1, Column));
         }
+    }
 
-        [Fact(DisplayName = "rebuilds the 100-floor tower in under 50 ms (median of 3)", Skip = "needs Task 17: timing is measured in the benchmark program, the only place Stopwatch is allowed")]
+    /// <summary>Runs alone, after the parallel tests, so other tests do not slow the timing down.</summary>
+    [Collection(TimingCollection.Name)]
+    public class TransportGraphTimingTests
+    {
+        [Trait("Category", "Timing")]
+        [Fact(DisplayName = "rebuilds the 100-floor tower in under 50 ms (median of 3)")]
         public void RebuildTime()
         {
+            var state = RoutingTowers.HundredFloorTower();
+            var graph = new TransportGraph(state);
+            Assert.True(FastestRun.MedianRunMillis(() => graph.Rebuild(state)) < 50);
         }
     }
 }

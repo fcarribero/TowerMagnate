@@ -6,6 +6,7 @@ using Xunit;
 namespace TowerMagnate.Engine.Tests
 {
     /// <summary>Port of testing/progression-bot.test.ts.</summary>
+    [Trait("Category", "Slow")]
     public class ProgressionBotTests
     {
         [Fact(DisplayName = "plays the same seed to the same tower and report")]

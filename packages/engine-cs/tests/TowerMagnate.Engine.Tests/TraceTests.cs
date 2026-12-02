@@ -15,6 +15,7 @@ namespace TowerMagnate.Engine.Tests
     /// state at the end of that day, as canonical JSON, next to the TS dump of
     /// `pnpm engine-cs:traces --dump case day` in fixtures/traces/dumps/ (as case-dayN.cs.json).
     /// </remarks>
+    [Trait("Category", "Slow")]
     public class TraceTests
     {
         public static IEnumerable<object[]> Cases()
