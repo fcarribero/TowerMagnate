@@ -29,6 +29,25 @@ namespace TowerMagnate.Engine.Tests.Js
             Assert.Empty(failures);
         }
 
+        [Fact(DisplayName = "the integer-only shortest-digits path gives the same text as ToJsString for every fixture")]
+        public void ExactTextMatchesFixtures()
+        {
+            var failures = new List<string>();
+            foreach (var entry in Load())
+            {
+                var x = BitsToDouble((string)entry["bits"]!);
+                if (double.IsNaN(x) || double.IsInfinity(x) || x == 0) continue;
+                var parsed = double.Parse(JsNumber.ToJsString(x), CultureInfo.InvariantCulture);
+                Assert.Equal(x, parsed);
+                var viaExact = JsNumber.ExactText(x);
+                var rebuilt = double.Parse(viaExact, CultureInfo.InvariantCulture);
+                var expected = (string)entry["text"]!;
+                if (rebuilt != x) failures.Add($"{entry["bits"]}: exact {viaExact} does not read back");
+                else if (JsNumber.Normalize(viaExact) != JsNumber.Normalize(expected)) failures.Add($"{entry["bits"]}: {viaExact} vs {expected}");
+            }
+            Assert.Empty(failures);
+        }
+
         [Fact(DisplayName = "Round matches Math.round for every fixture")]
         public void RoundMatchesFixtures()
         {

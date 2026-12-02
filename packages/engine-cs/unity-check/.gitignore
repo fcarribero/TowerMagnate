@@ -1,0 +1,13 @@
+Library/
+Temp/
+Logs/
+obj/
+UserSettings/
+MemoryCaptures/
+*.csproj
+*.sln
+# Copied by scripts/engine-cs/unity-check.ps1 on every run.
+Assets/Engine/
+Assets/Engine.meta
+Fixtures/
+unity-check.log
