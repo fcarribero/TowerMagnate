@@ -24,6 +24,7 @@
     "balance:progression": "tsx scripts/balance-progression.ts",
     "art:build": "pnpm --filter @tower-magnate/art build",
     "stack": "tsx scripts/stack.ts",
+    "engine-cs:test": "dotnet test packages/engine-cs",
     "e2e": "playwright test -c e2e",
     "ui:sweep": "tsx e2e/ui-sweep/run.ts",
     "bench:transport": "tsx scripts/bench-transport.ts",
