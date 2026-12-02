@@ -231,6 +231,7 @@ namespace TowerMagnate.Engine
             {
                 // A step call that throws leaves no sharing behind for the next call on this state.
                 StepCopy.Abandon(state);
+                Trek.EndOfCall(context);
             }
         }
 

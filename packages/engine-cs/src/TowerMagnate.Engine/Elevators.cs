@@ -12,9 +12,11 @@ namespace TowerMagnate.Engine
         {
             return context =>
             {
-                var shaftIds = new List<string>(context.State.Shafts.Keys);
+                // Each id's number is read once, not on every comparison; the order is the same.
+                var shaftIds = new List<(string Id, double Number)>();
+                foreach (var id in context.State.Shafts.Keys) shaftIds.Add((id, Units.UnitNumber(id)));
                 JsArray.StableSort(shaftIds, ByShaftNumber);
-                foreach (var shaftId in shaftIds)
+                foreach (var (shaftId, _) in shaftIds)
                 {
                     var shaft = context.State.Shafts[shaftId];
                     DropVanishedCalls(shaft);
@@ -62,9 +64,9 @@ namespace TowerMagnate.Engine
         private static double HomeTarget(Shaft shaft, ElevatorCar car, double step) =>
             BandAt(shaft, step).Mode == "expressUp" ? LobbyStop(shaft) : car.HomeLevel;
 
-        private static int ByShaftNumber(string a, string b)
+        private static int ByShaftNumber((string Id, double Number) a, (string Id, double Number) b)
         {
-            var difference = Units.UnitNumber(a) - Units.UnitNumber(b);
+            var difference = a.Number - b.Number;
             return difference < 0 ? -1 : difference > 0 ? 1 : 0;
         }
 
@@ -97,7 +99,8 @@ namespace TowerMagnate.Engine
         {
             foreach (var car in shaft.Cars)
             {
-                car.Assigned = car.Assigned.FindAll(call => ElevatorQueues.QueueLength(shaft, call.Level, call.Direction) > 0);
+                // In place: no one keeps the old list, and the calls that stay keep their order.
+                car.Assigned.RemoveAll(call => ElevatorQueues.QueueLength(shaft, call.Level, call.Direction) <= 0);
             }
         }
 

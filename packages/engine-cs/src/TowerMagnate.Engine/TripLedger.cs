@@ -33,7 +33,7 @@ namespace TowerMagnate.Engine
             {
                 ownRoom = unit.Hotel != null;
             }
-            return new Felt(MindsNoiseAndWalks(pool, slot), !ownRoom);
+            return Felt.Of(MindsNoiseAndWalks(pool, slot), !ownRoom);
         }
 
         private static bool RecordsStress(PersonPool pool, int slot) =>

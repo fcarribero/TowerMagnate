@@ -224,8 +224,9 @@ namespace TowerMagnate.Engine
             for (var slot = 0; slot < pool.Id.Count; slot++)
             {
                 if (!IsOfficeWorker(pool, slot)) continue;
-                var routine = RoutineAt(pool, slot);
-                if (routine?.Phase != phase) continue;
+                // The phase alone first: most workers are in another one, and need no decoded routine.
+                if (RoutinePhaseAt(pool, slot) != phase) continue;
+                var routine = RoutineAt(pool, slot)!;
                 byVenue.TryGetValue(routine.Venue, out var count);
                 byVenue[routine.Venue] = count + 1;
             }

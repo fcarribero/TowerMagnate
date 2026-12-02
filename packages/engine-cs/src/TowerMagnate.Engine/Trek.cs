@@ -285,11 +285,12 @@ namespace TowerMagnate.Engine
             {
                 Context = context;
                 Planner = planner;
-                Done = new byte[people];
                 Ambient = ambient;
                 // The lane tables hold up to one entry per walker; their storage is kept from the last pass.
                 _buffers = _spareBuffers ?? new PassBuffers();
                 _spareBuffers = null;
+                if (_buffers.Done.Length < people) _buffers.Done = new byte[people];
+                Done = _buffers.Done;
             }
 
             /// <summary>Lane and lobby tables, emptied after each pass and reused by the next one.</summary>
@@ -298,6 +299,8 @@ namespace TowerMagnate.Engine
                 public readonly Dictionary<double, double?> LobbyHeights = new Dictionary<double, double?>();
                 public readonly Dictionary<double, int> Lane = new Dictionary<double, int>();
                 public double[] LaneOfKey = new double[0];
+                /// <summary>Slots moved in the pass; at least as long as the pool when the pass began, all zero between passes.</summary>
+                public byte[] Done = new byte[0];
                 public bool[] HasLane = new bool[0];
             }
 
@@ -349,6 +352,7 @@ namespace TowerMagnate.Engine
                 _buffers.LobbyHeights.Clear();
                 _buffers.Lane.Clear();
                 Array.Clear(_buffers.HasLane, 0, _buffers.HasLane.Length);
+                Array.Clear(_buffers.Done, 0, _buffers.Done.Length);
                 _spareBuffers = _buffers;
             }
             /// <summary>Slots already moved in this pass, so that a walker is never moved twice in one step.</summary>
@@ -1341,8 +1345,29 @@ namespace TowerMagnate.Engine
         private static readonly ConditionalWeakTable<StepContext, Dictionary<double, StressCheckpoint>> StressCheckpoints =
             new ConditionalWeakTable<StepContext, Dictionary<double, StressCheckpoint>>();
 
+        /// <summary>The table of a step call that ended, emptied, for the next call on this thread to fill.</summary>
+        [ThreadStatic]
+        private static Dictionary<double, StressCheckpoint>? _spareCheckpoints;
+
         private static Dictionary<double, StressCheckpoint> CheckpointsOf(StepContext context) =>
-            StressCheckpoints.GetValue(context, key => new Dictionary<double, StressCheckpoint>());
+            StressCheckpoints.GetValue(context, key =>
+            {
+                var spare = _spareCheckpoints ?? new Dictionary<double, StressCheckpoint>();
+                _spareCheckpoints = null;
+                return spare;
+            });
+
+        /// <summary>
+        /// The engine's step call that made `context` has ended: nothing reads its checkpoints again, so
+        /// the table is emptied and kept for the next call.
+        /// </summary>
+        internal static void EndOfCall(StepContext context)
+        {
+            if (!StressCheckpoints.TryGetValue(context, out var checkpoints)) return;
+            StressCheckpoints.Remove(context);
+            checkpoints.Clear();
+            _spareCheckpoints = checkpoints;
+        }
 
         private static List<double>? LedgerOf(StepContext context, int slot) =>
             context.State.TripLedger.TryGetValue(JsNumber.ToJsString(context.State.People.Id[slot]), out var flat) ? flat : null;

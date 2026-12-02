@@ -38,6 +38,11 @@ namespace TowerMagnate.Engine
 
         public bool Noise { get; }
         public bool Dirt { get; }
+
+        private static readonly Felt[] Kinds = { new Felt(false, false), new Felt(false, true), new Felt(true, false), new Felt(true, true) };
+
+        /// <summary>The shared instance for these two answers: a Felt never changes, so travellers need not make new ones.</summary>
+        public static Felt Of(bool noise, bool dirt) => Kinds[(noise ? 2 : 0) + (dirt ? 1 : 0)];
     }
 
     /// <summary>Port of lobbies.ts. This module is Task 9's; the trip ledger needs it, so it is ported with Task 8.</summary>

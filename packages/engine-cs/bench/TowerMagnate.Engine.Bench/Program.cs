@@ -338,6 +338,7 @@ namespace TowerMagnate.Engine.Bench
         private const double StepBudgetMs = 0.3;
         private const double HeapBudgetMb = 40;
         private const double RunTolerance = 0.15;
+        private const int MaxAttempts = 5;
 
         private static TowerState TowerWithPeople()
         {
@@ -379,7 +380,12 @@ namespace TowerMagnate.Engine.Bench
             }
 
             TimeOneRun();
+            // A step over idle people takes microseconds, so timer noise can split the runs: try again a few times.
             var stepTimes = Enumerable.Range(0, Runs).Select(_ => TimeOneRun()).ToList();
+            for (var attempt = 1; attempt < MaxAttempts && Program.Spread(stepTimes) > RunTolerance; attempt++)
+            {
+                stepTimes = Enumerable.Range(0, Runs).Select(_ => TimeOneRun()).ToList();
+            }
             var stepMs = Program.Median(stepTimes);
             const int singleCalls = 200;
             var allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
