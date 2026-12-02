@@ -305,7 +305,7 @@ namespace TowerMagnate.Engine.Tests
         public void NamedTowerSystems()
         {
             Assert.Equal(
-                new[] { "scheduler (plans, rolls, payouts)", "daily grades", "trek", "construction", "elevators", "heat", "children", "milestones" },
+                new[] { "scheduler (plans, rolls, payouts)", "daily grades", "trek", "office routine", "venue staff", "resident routine", "construction", "customers", "elevators", "heat", "children", "milestones" },
                 Step.NamedTowerSystems.Select(named => named.Name));
             Assert.Equal(Step.NamedTowerSystems.Select(named => named.System), Step.TowerSystems);
         }

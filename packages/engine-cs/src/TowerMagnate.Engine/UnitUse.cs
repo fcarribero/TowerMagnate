@@ -4,11 +4,7 @@ using TowerMagnate.Engine.Shared;
 
 namespace TowerMagnate.Engine
 {
-    /// <summary>
-    /// Port of unit-use.ts. The opening hours of a venue (`customers.isVenueOpenNow`) belong to Task 12;
-    /// until then `IsUnitInUse` throws for a venue, so the gap shows up as a failure and not as a wrong
-    /// number.
-    /// </summary>
+    /// <summary>Port of unit-use.ts: whether a unit is in use this minute, for its heat and noise.</summary>
     public static class UnitUse
     {
         /// <summary>Kinds of people who sleep: their routines can say so.</summary>
@@ -75,7 +71,7 @@ namespace TowerMagnate.Engine
                 case "retail-shop":
                 case "cinema":
                 case "party-hall":
-                    throw new NotImplementedException("unit-use needs customers isVenueOpenNow (Task 12)");
+                    return Customers.IsVenueOpenNow(state, unit);
                 case "office":
                     {
                         if (unit.Lease == null) return false;

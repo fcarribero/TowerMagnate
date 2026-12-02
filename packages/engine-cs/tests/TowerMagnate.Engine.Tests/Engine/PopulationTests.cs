@@ -10,6 +10,7 @@ namespace TowerMagnate.Engine.Tests
     public class PopulationTests
     {
         private const double SlotWidth = 32;
+        private const double Wednesday = 2;
         private const double Thursday = 3;
         private const double StepsPerWeek = 7 * Clock.StepsPerDay;
 
@@ -148,11 +149,37 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(10 + 20 + 30, Population.PopulationOf(state).Venues);
         }
 
-        [Fact(DisplayName = "changes at the 00:00 roll to the count of the day that ended", Skip = "needs Task 12: customers.createCustomers planHook")]
-        public void ChangesAtMidnightRoll() { }
+        private static readonly Engine PlanOnly = Step.CreateEngine(new EngineRules(
+            new Dictionary<string, CommandHandler>(),
+            new[] { Scheduler.CreateScheduler(new[] { Customers.CreateCustomers().PlanHook }) }));
 
-        [Fact(DisplayName = "keeps a shop without a tenant at its count until the next 00:00, then counts 0", Skip = "needs Task 12: customers.createCustomers planHook")]
-        public void KeepsShopWithoutTenant() { }
+        private static TowerState RollAt(TowerState state, double day)
+        {
+            var before = state.Clone();
+            before.Step = At(day, 0) - 1;
+            return PlanOnly.Step(before, Array.Empty<QueuedCommand>(), 1).State;
+        }
+
+        [Fact(DisplayName = "changes at the 00:00 roll to the count of the day that ended")]
+        public void ChangesAtMidnightRoll()
+        {
+            var (state, ids) = TowerWithUnits("retail-shop");
+            Lease(state, ids[0]);
+            SetPreviousDayCount(state, ids[0], 7);
+            var venue = UnitOf(state, ids[0]).Venue;
+            if (venue != null) venue.CountToday = 25;
+            Assert.Equal(7, Population.PopulationOf(state).Venues);
+            Assert.Equal(25, Population.PopulationOf(RollAt(state, Wednesday)).Venues);
+        }
+
+        [Fact(DisplayName = "keeps a shop without a tenant at its count until the next 00:00, then counts 0")]
+        public void KeepsShopWithoutTenant()
+        {
+            var (state, ids) = TowerWithUnits("retail-shop");
+            SetPreviousDayCount(state, ids[0], 25);
+            Assert.Equal(25, Population.PopulationOf(state).Venues);
+            Assert.Equal(0, Population.PopulationOf(RollAt(state, Wednesday)).Venues);
+        }
 
         [Fact(DisplayName = "counts 12 + 3 + 2 + 25 = 42 for the QA tower, and 0 once its units are demolished")]
         public void QaTowerExample()

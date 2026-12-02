@@ -4,8 +4,9 @@ using TowerMagnate.Engine.Shared;
 namespace TowerMagnate.Engine
 {
     /// <summary>
-    /// Port of cleaning.ts. PARTIAL: only the task decoding and the uniform check that `Outfit` calls
-    /// (Task 11); the cleaner system comes with Task 13.
+    /// Port of cleaning.ts. PARTIAL: only the task decoding, the uniform check that `Outfit` calls
+    /// (Task 11) and `IsCleanerCarrying`, which venue-staff calls (Task 12); the cleaner system comes
+    /// with Task 13.
     /// </summary>
     public static class Cleaning
     {
@@ -32,6 +33,9 @@ namespace TowerMagnate.Engine
             if (double.IsNaN(index) || index < 0 || index != Math.Floor(index)) return null;
             return Phases[(int)index];
         }
+
+        /// <summary>True for a cleaner carrying a black garbage bag out of the tower.</summary>
+        public static bool IsCleanerCarrying(PersonPool pool, int slot) => IsCleaner(pool, slot) && PhaseAt(pool, slot) == "carrying";
 
         /// <summary>True while the cleaner wears work clothes: from changing in to the end of changing out.</summary>
         public static bool CleanerWearsUniform(PersonPool pool, int slot)

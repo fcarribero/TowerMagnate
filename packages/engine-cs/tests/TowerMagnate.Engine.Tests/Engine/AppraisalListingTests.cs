@@ -1,3 +1,4 @@
+using System;
 using Xunit;
 using TowerMagnate.Engine.Shared;
 
@@ -7,7 +8,6 @@ namespace TowerMagnate.Engine.Tests
     {
         private const string NeedsLeases = "needs Task 13: leases (isInLeaseWindow, moveInTenant, createLeaseSystem)";
         private const string NeedsListing = "needs Task 13 and later: prospects, trek, the setListed command and lease system";
-        private const string NeedsVenueCommands = "needs Task 12: the setVenueHours and setVenueEnabled commands, customers and venue-people";
 
         private static (TowerState State, string Id) TowerWith(string type)
         {
@@ -77,13 +77,61 @@ namespace TowerMagnate.Engine.Tests
         [Fact(DisplayName = "listing ends the lease of an unlisted office at the end of the week, with no news", Skip = NeedsListing)]
         public void ListingEndsUnlistedLease() { }
 
-        [Fact(DisplayName = "fast food sets whole hours with close after open and refuses the rest", Skip = NeedsVenueCommands)]
-        public void FastFoodHours() { }
+        private static QueuedCommand Command(string id, Command command) => new QueuedCommand { Id = "c", Command = command };
 
-        [Fact(DisplayName = "fast food switches off from the next 00:00 and removes the crew", Skip = NeedsVenueCommands)]
-        public void FastFoodSwitch() { }
+        [Fact(DisplayName = "fast food sets whole hours with close after open and refuses the rest")]
+        public void FastFoodHours()
+        {
+            var (state, id) = TowerWith("fast-food");
+            // The TS step leaves its input alone; the C# step changes it in place, so each send steps a copy.
+            StepResult Send(double open, double close) =>
+                Step.Run(state.Clone(), new[] { Command(id, new SetVenueHoursCommand { UnitId = id, Open = open, Close = close }) }, 0);
+            var ok = Send(9, 18);
+            Assert.True(ok.Results[0].Ok);
+            Assert.Equal(9, ok.State.Units[id].Hours!.Open);
+            Assert.Equal(18, ok.State.Units[id].Hours!.Close);
+            Assert.Equal(8, state.Units[id].Hours!.Open);
+            Assert.Equal(20, state.Units[id].Hours!.Close);
+            foreach (var (open, close) in new (double, double)[] { (10, 10), (12, 9), (-1, 5), (0, 25), (8.5, 20) })
+            {
+                var result = Send(open, close).Results[0];
+                Assert.False(result.Ok);
+                Assert.Equal("INVALID_COMMAND", result.Error);
+            }
+            var office = TowerWith("office");
+            var wrong = Step.Run(office.State, new[] { Command(office.Id, new SetVenueHoursCommand { UnitId = office.Id, Open = 9, Close = 18 }) }, 0);
+            Assert.False(wrong.Results[0].Ok);
+        }
 
-        [Fact(DisplayName = "fast food lists the crew and nobody inside before it opens", Skip = NeedsVenueCommands)]
-        public void FastFoodCrew() { }
+        [Fact(DisplayName = "fast food switches off from the next 00:00 and removes the crew")]
+        public void FastFoodSwitch()
+        {
+            var (state, id) = TowerWith("fast-food");
+            var noCommands = Array.Empty<QueuedCommand>();
+            var first = Step.Run(state, noCommands, (int)Clock.StepsPerDay).State;
+            Assert.True(People.CountPeopleOfUnit(first.People, id) > 0);
+            var off = Step.Run(first, new[] { Command(id, new SetVenueEnabledCommand { UnitId = id, Enabled = false }) }, 0);
+            Assert.False(off.State.Units[id].Enabled);
+            Assert.True(off.State.Units[id].ActiveToday);
+            var next = Step.Run(off.State, noCommands, (int)Clock.StepsPerDay).State;
+            Assert.False(next.Units[id].ActiveToday);
+            Assert.Equal(0, People.CountPeopleOfUnit(next.People, id));
+            Assert.Empty(next.Units[id].Venue!.Customers);
+            var back = Step.Run(next, new[] { Command(id, new SetVenueEnabledCommand { UnitId = id, Enabled = true }) }, 0);
+            Assert.False(back.State.Units[id].ActiveToday);
+            var again = Step.Run(back.State, noCommands, (int)Clock.StepsPerDay).State;
+            Assert.True(again.Units[id].ActiveToday);
+            Assert.True(People.CountPeopleOfUnit(again.People, id) > 0);
+        }
+
+        [Fact(DisplayName = "fast food lists the crew and nobody inside before it opens")]
+        public void FastFoodCrew()
+        {
+            var (state, id) = TowerWith("fast-food");
+            var day = Step.Run(state, Array.Empty<QueuedCommand>(), (int)Clock.StepsPerDay).State;
+            var people = VenuePeople.VenuePeopleOf(day, day.Units[id]);
+            Assert.Equal(4, people.Workers.Count);
+            Assert.Empty(people.Customers);
+        }
     }
 }

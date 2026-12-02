@@ -300,37 +300,57 @@ namespace TowerMagnate.Engine
             (context, slot) => Trek.CancelTrek(context, slot, nightReset: true),
             (pool, slot) => Trek.IsOnTrek(pool, slot));
 
+        /// <summary>Trips of the daily routines are planned by the routing planner and walked by the trek system.</summary>
+        private static readonly RoutineRoutes PlannedRoutes = (_, from, to, context) => Trek.PlannedTripSteps(context, from, to);
+
+        private static readonly RoutineSystems OfficeRoutineSystems = OfficeRoutine.CreateOfficeRoutine(PlannedRoutes, treks: true);
+
+        private static readonly RoutineSystems ResidentRoutineSystems = ResidentRoutine.CreateResidentRoutine(PlannedRoutes, treks: true);
+
+        private static readonly VenueStaffSystems VenueStaffSystems = VenueStaff.CreateVenueStaff();
+
+        private static readonly CustomerSystems CustomerSystems = Customers.CreateCustomers();
+
+        private static ScheduledHook[] Hooks(params IReadOnlyList<ScheduledHook>[] groups) => groups.SelectMany(group => group).ToArray();
+
         /// <summary>
         /// The engine's systems in run order, each with the name the step benches print. Systems and
         /// scheduler hooks not ported yet are left out; the comments name them where they go, for Task 15.
         /// </summary>
         public static readonly IReadOnlyList<NamedSystem> NamedTowerSystems = new[]
         {
-            new NamedSystem("scheduler (plans, rolls, payouts)", Scheduler.CreateScheduler(new[]
-            {
-                // venueSwitchHook, infestationHook,
-                Money.LedgerWeekRollHook,
-                Money.LedgerDayRollHook,
-                NightReset,
-                // weeklyUpkeepHook, loanInterestHook, ...venuePayoutHooks, filmNewsHook,
-                // officeRoutine.planHook, venueStaff.planHook, residentRoutine.planHook,
+            new NamedSystem("scheduler (plans, rolls, payouts)", Scheduler.CreateScheduler(Hooks(
+                new[] { VenueStaff.VenueSwitchHook },
+                // infestationHook,
+                new[] { Money.LedgerWeekRollHook, Money.LedgerDayRollHook, NightReset },
+                // weeklyUpkeepHook, loanInterestHook,
+                Venues.VenuePayoutHooks,
+                new[] { Films.FilmNewsHook, OfficeRoutineSystems.PlanHook, VenueStaffSystems.PlanHook, ResidentRoutineSystems.PlanHook },
                 // hotelGuests.planHook, hotelGuests.nightHook, ...prospects.rollHooks, ...couriers.hooks,
-                // vipBookingHook, hotelGuests.bookingHook, hotelGuests.giveUpHook, customers.planHook,
-                // customers.nightHook, weddingAttemptHook, maidArrivalHook, policeRosterHook,
-                TripLedger.FadeStressCausesHook,
-                Construction.ConstructionEndHook,
-                // morningReportHook,
-                Reputation.ReputationHook,
-                // contractsHook, awardsHook, dataCenterHook, rooftopHook, requestsHook, storyDailyHook,
-                // storyArrivalHook,
-            })),
+                // vipBookingHook, hotelGuests.bookingHook, hotelGuests.giveUpHook,
+                new[] { CustomerSystems.PlanHook, CustomerSystems.NightHook },
+                // weddingAttemptHook, maidArrivalHook, policeRosterHook,
+                new[]
+                {
+                    TripLedger.FadeStressCausesHook,
+                    Construction.ConstructionEndHook,
+                    // morningReportHook,
+                    Reputation.ReputationHook,
+                    // contractsHook, awardsHook, dataCenterHook, rooftopHook, requestsHook, storyDailyHook,
+                    // storyArrivalHook,
+                }))),
             // leases, hotels, condos,
             new NamedSystem("daily grades", UnitEvaluation.CreateDailyGradeSystem()),
             new NamedSystem("trek", Trek.CreateTrekSystem()),
-            // prospects, couriers, office routine, venue staff, resident routine, hotel guests,
-            // housekeeping, police,
+            // prospects, couriers,
+            new NamedSystem("office routine", OfficeRoutineSystems.System),
+            new NamedSystem("venue staff", VenueStaffSystems.System),
+            new NamedSystem("resident routine", ResidentRoutineSystems.System),
+            // hotel guests, housekeeping, police,
             new NamedSystem("construction", Construction.CreateConstructionSystem()),
-            // cleaning, doctors, customers, weddings,
+            // cleaning, doctors,
+            new NamedSystem("customers", CustomerSystems.System),
+            // weddings,
             new NamedSystem("elevators", Elevators.CreateElevatorSystem()),
             new NamedSystem("heat", Heat.HeatSystem),
             new NamedSystem("children", Trek.CreateChildSystem()),

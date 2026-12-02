@@ -170,11 +170,34 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(0, Heat.ValueAt(noise, 3, 42));
         }
 
-        [Fact(DisplayName = "adds no dirt for a bag being carried", Skip = "needs Task 13 and 12: cleaning.encodeCleanerTask and venue-staff.isCarryingBag")]
+        [Fact(DisplayName = "adds no dirt for a bag being carried", Skip = "needs Task 13: cleaning.encodeCleanerTask")]
         public void NoDirtForCarriedBag() { }
 
-        [Fact(DisplayName = "keeps dirt as it is and holds no heat where there is no floor", Skip = "needs Task 12: customers.isVenueOpenNow, which heat reads for a venue (UnitUse.IsUnitInUse throws for one)")]
-        public void KeepsDirtAsItIs() { }
+        [Fact(DisplayName = "keeps dirt as it is and holds no heat where there is no floor")]
+        public void KeepsDirtAsItIs()
+        {
+            var state = new TowerState { Step = 6 };
+            // The TS unit is a bare object: no activeToday, no hours, and a venue with only its garbage.
+            var unit = Units.NewUnit("u1", "fast-food", 40, 2);
+            unit.ActiveToday = false;
+            unit.Hours = null;
+            unit.Venue = new VenueDay { Garbage = 1 };
+            state.Units.Set("u1", unit);
+            Grid.SetStructure(state.Grid, 2, 30, 60, "floor");
+            Heat.HeatSystem(new StepContext(state));
+            var dirt = state.Heat!.Dirt["2"];
+            var first = dirt[52];
+            Assert.True(first > 0);
+            Assert.Equal(0, dirt[10]);
+            Assert.Equal(0, dirt[70]);
+            state.Units = new JsRecord<Unit>();
+            for (var minute = 0; minute < 10; minute++)
+            {
+                state.Step += 6;
+                Heat.HeatSystem(new StepContext(state));
+            }
+            Assert.Equal(first, state.Heat!.Dirt["2"][52]);
+        }
 
         [Fact(DisplayName = "gives no stress for dirt up to the tolerance and counts only what is above it")]
         public void DirtTolerance()
