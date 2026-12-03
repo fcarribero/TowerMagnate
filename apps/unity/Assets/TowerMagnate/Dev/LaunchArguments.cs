@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using UnityEngine;
@@ -43,6 +44,15 @@ namespace TowerMagnate.Client.Dev
         /// <summary>-tmNoOverlay: start with the debug overlay hidden.</summary>
         public bool NoOverlay { get; private set; }
 
+        /// <summary>-tmNoUi: run without the game UI (the scene alone).</summary>
+        public bool NoUi { get; private set; }
+
+        /// <summary>-tmUiGallery: open the UI gallery screen.</summary>
+        public bool UiGallery { get; private set; }
+
+        /// <summary>-tmUiOpen "&lt;windows separated by ,&gt;": windows to open once the UI is attached, as a shot's ui.open.</summary>
+        public IReadOnlyList<string> UiOpen { get; private set; } = Array.Empty<string>();
+
         /// <summary>The console script split at ';', trimmed, without empty lines.</summary>
         public string[] ConsoleLines =>
             ConsoleScript == null
@@ -67,6 +77,12 @@ namespace TowerMagnate.Client.Dev
                     case "-tmNoOverlay":
                         parsed.NoOverlay = true;
                         continue;
+                    case "-tmNoUi":
+                        parsed.NoUi = true;
+                        continue;
+                    case "-tmUiGallery":
+                        parsed.UiGallery = true;
+                        continue;
                     case "-tmTower":
                     case "-tmSpeed":
                     case "-tmHour":
@@ -74,6 +90,7 @@ namespace TowerMagnate.Client.Dev
                     case "-tmPerf":
                     case "-tmPerfOut":
                     case "-tmConsole":
+                    case "-tmUiOpen":
                         break;
                     default:
                         if (name.StartsWith("-tm", StringComparison.Ordinal)) Warn("unknown argument " + name + "; ignored");
@@ -118,6 +135,9 @@ namespace TowerMagnate.Client.Dev
                     return;
                 case "-tmConsole":
                     ConsoleScript = value;
+                    return;
+                case "-tmUiOpen":
+                    UiOpen = value.Split(',').Select(entry => entry.Trim()).Where(entry => entry.Length > 0).ToArray();
                     return;
             }
         }

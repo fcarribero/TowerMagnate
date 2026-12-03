@@ -1259,6 +1259,21 @@
       "waitSteps": 0,
       "commands": ["light 0"],
       "sequence": null
+    },
+    {
+      "name": "u1-too-small",
+      "tower": "vertical-slice",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [145, 18],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "screen": "tooSmall" }
     }
   ]
 }

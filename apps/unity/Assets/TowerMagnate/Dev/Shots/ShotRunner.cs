@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using TowerMagnate.Client.Core;
 using TowerMagnate.Client.Scene;
+using TowerMagnate.Client.Ui;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -15,13 +16,18 @@ namespace TowerMagnate.Client.Dev
     /// <summary>
     /// Renders a shot plan to PNGs. For each shot: load the tower, run to the hour, force the weather
     /// look, place the camera, run the console commands, run waitSteps at the shot's speed, wait two
-    /// frames and render the main camera at the shot's size (see Render).
+    /// frames and render the main camera at the shot's size (see Render). A shot with <c>ui</c> has
+    /// the UI drawn into a texture of the shot's size and put over the camera image; a shot without
+    /// it hides the UI and gives the camera its full height, so it looks as it did before the UI.
     /// A step that fails throws, which ends the run.
     /// </summary>
     public sealed class ShotRunner
     {
         /// <summary>Real seconds any one wait may take: a 15k load, a run to an hour or waitSteps at speed 1.</summary>
         const float WaitLimitSeconds = 600f;
+        const string CompositeShader = "Hidden/TowerMagnate/UiComposite";
+
+        static Material? composite;
 
         readonly TowerBootstrap bootstrap;
         readonly ConsoleRunner console;
@@ -65,6 +71,49 @@ namespace TowerMagnate.Client.Dev
         }
 
         IEnumerator RunShot(ShotPlan.Shot shot, string outputDirectory)
+        {
+            var ui = UiRoot.Current;
+            if (shot.Ui != null && ui == null) throw Failure(shot, "the shot has ui, but no UI is attached (-tmNoUi?)");
+            RenderTexture? uiTexture = null;
+            var wasHidden = ui != null && ui.Hidden;
+            var sizeSetting = ui != null ? ui.SizeSetting : 1f;
+            try
+            {
+                if (ui != null)
+                {
+                    if (shot.Ui != null)
+                    {
+                        // The panel draws into a texture of the shot's size, so the UI scale and the
+                        // camera's bottom inset follow the shot rather than the batch screen.
+                        uiTexture = new RenderTexture(shot.Width, shot.Height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "ShotUi" };
+                        uiTexture.Create();
+                        ui.TargetTexture = uiTexture;
+                        ui.SizeSetting = shot.Ui.Size;
+                    }
+                    else
+                    {
+                        ui.Hidden = true;
+                    }
+                }
+                yield return RunShot(shot, outputDirectory, ui, uiTexture);
+            }
+            finally
+            {
+                if (ui != null)
+                {
+                    ui.TargetTexture = null;
+                    ui.SizeSetting = sizeSetting;
+                    ui.Hidden = wasHidden;
+                }
+                if (uiTexture != null)
+                {
+                    uiTexture.Release();
+                    Object.Destroy(uiTexture);
+                }
+            }
+        }
+
+        IEnumerator RunShot(ShotPlan.Shot shot, string outputDirectory, UiRoot? ui, RenderTexture? uiTexture)
         {
             Debug.Log("shots: " + shot.Name);
             var host = bootstrap.Host;
@@ -121,6 +170,19 @@ namespace TowerMagnate.Client.Dev
                 }
             }
 
+            // The UI is set last, so windows may name units the commands made; two frames let the panel repaint.
+            if (ui != null && shot.Ui != null)
+            {
+                try
+                {
+                    ui.Driver.Apply(shot.Ui);
+                }
+                catch (ArgumentException e)
+                {
+                    throw Failure(shot, e.Message);
+                }
+            }
+
             yield return null;
             yield return null;
 
@@ -143,7 +205,7 @@ namespace TowerMagnate.Client.Dev
                     }
                 }
                 var path = Path.Combine(outputDirectory, names[index] + ".png");
-                Capture(camera, shot.Width, shot.Height, path);
+                Capture(camera, shot.Width, shot.Height, path, uiTexture);
                 Written.Add(path);
                 Debug.Log("shots: wrote " + path);
             }
@@ -168,13 +230,11 @@ namespace TowerMagnate.Client.Dev
         }
 
         /// <summary>
-        /// Renders the camera into a width by height ARGB32 sRGB render texture through a URP render
-        /// request and writes it as a PNG. The sRGB target clips and encodes like the screen; a half-float
-        /// target would hold linear values, which EncodeToPNG does not take.
+        /// Renders the camera (and the UI texture over it, when given) as Render does and writes it as a PNG.
         /// </summary>
-        public static void Capture(Camera camera, int width, int height, string path)
+        public static void Capture(Camera camera, int width, int height, string path, Texture? ui = null)
         {
-            var texture = Render(camera, width, height);
+            var texture = Render(camera, width, height, ui);
             try
             {
                 var folder = Path.GetDirectoryName(path);
@@ -192,9 +252,11 @@ namespace TowerMagnate.Client.Dev
         /// the screen shows it: channels clipped to 0 to 1 and encoded to sRGB. The request target is
         /// half float, because URP gives the camera's intermediate color buffer the format of the request's
         /// target, and an 8-bit target would clip the HDR emission before bloom sees it. The volume stack is
-        /// blended first. The caller destroys the texture.
+        /// blended first. A UI texture, when given, is put over the camera image before it is read: its
+        /// premultiplied colors go "over" the linear target (Hidden/TowerMagnate/UiComposite). The caller
+        /// destroys the texture.
         /// </summary>
-        public static Texture2D Render(Camera camera, int width, int height)
+        public static Texture2D Render(Camera camera, int width, int height, Texture? ui = null)
         {
             var request = new UniversalRenderPipeline.SingleCameraRequest();
             if (!RenderPipeline.SupportsRenderRequest(camera, request)) throw new InvalidOperationException("The render pipeline does not take a single camera request");
@@ -212,6 +274,7 @@ namespace TowerMagnate.Client.Dev
                 VolumeManager.instance.ResetMainStack();
                 VolumeManager.instance.Update(camera.transform, data.volumeLayerMask);
                 RenderPipeline.SubmitRenderRequest(camera, request);
+                if (ui != null) Graphics.Blit(ui, target, CompositeMaterial());
                 RenderTexture.active = target;
                 linear.ReadPixels(new Rect(0, 0, width, height), 0, 0, false);
                 linear.Apply(false);
@@ -238,6 +301,14 @@ namespace TowerMagnate.Client.Dev
                 Object.Destroy(target);
                 Object.Destroy(linear);
             }
+        }
+
+        static Material CompositeMaterial()
+        {
+            if (composite != null) return composite;
+            var shader = Shader.Find(CompositeShader) ?? throw new InvalidOperationException(CompositeShader + " is not in the build");
+            composite = new Material(shader) { name = "UiComposite", hideFlags = HideFlags.HideAndDontSave };
+            return composite;
         }
 
         /// <summary>A linear channel clipped to 0 to 1 and encoded as an sRGB byte.</summary>

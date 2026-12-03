@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using TowerMagnate.Client.Core;
+using TowerMagnate.Client.Core.Ui;
+
+namespace TowerMagnate.Client.Ui
+{
+    /// <summary>
+    /// Puts the UI in the state a shot's <c>ui</c> object asks for. Each part of the UI registers a
+    /// handler for the fields it draws; registering again replaces the earlier handler. A field
+    /// with a value other than its default that nothing handles is an error, so a shot never
+    /// silently shows less than it asks for.
+    /// </summary>
+    public sealed class UiDriver
+    {
+        readonly Func<RenderFrame?> frame;
+        readonly Action<float> setSize;
+        readonly Action reset;
+        readonly Dictionary<string, Action> screens = new Dictionary<string, Action>(StringComparer.Ordinal);
+        readonly Dictionary<string, Action> dialogs = new Dictionary<string, Action>(StringComparer.Ordinal);
+        readonly Dictionary<string, Action<string?, string?>> opens = new Dictionary<string, Action<string?, string?>>(StringComparer.Ordinal);
+        Action<string, string?>? tool;
+        Action<string>? overlay;
+        Action<float, float>? pointer;
+        Action<float, float, float, float>? drag;
+        Action<IReadOnlyList<string>>? notices;
+
+        /// <param name="frame">The newest frame, for <c>auto</c> targets.</param>
+        /// <param name="setSize">Sets the size setting.</param>
+        /// <param name="reset">Undoes what an earlier Apply forced that the handlers do not set again.</param>
+        internal UiDriver(Func<RenderFrame?> frame, Action<float> setSize, Action reset)
+        {
+            this.frame = frame;
+            this.setSize = setSize;
+            this.reset = reset;
+        }
+
+        public void OnScreen(string id, Action show) => screens[id] = show;
+
+        /// <summary>
+        /// The handler of open tokens with this prefix. A token splits at ':' into prefix, target and
+        /// rest; the handler gets the target and the rest (<c>shaft:auto:cars</c> gives the first
+        /// shaft's id and <c>cars</c>).
+        /// </summary>
+        public void OnOpen(string prefix, Action<string?, string?> open) => opens[prefix] = open;
+
+        public void OnDialog(string id, Action show) => dialogs[id] = show;
+
+        /// <summary>The handler of the tool and the category tab (null for the tool's own).</summary>
+        public void OnTool(Action<string, string?> pick) => tool = pick;
+
+        public void OnOverlay(Action<string> pick) => overlay = pick;
+
+        public void OnPointer(Action<float, float> at) => pointer = at;
+
+        public void OnDrag(Action<float, float, float, float> drag) => this.drag = drag;
+
+        public void OnNotices(Action<IReadOnlyList<string>> push) => notices = push;
+
+        /// <summary>
+        /// Applies a spec: size, screen, overlay, tool, pointer, drag, windows, dialog, notices. Every
+        /// field is checked before any handler runs; one that nothing handles throws ArgumentException
+        /// naming the field and the value.
+        /// </summary>
+        public void Apply(UiShotSpec spec)
+        {
+            var problem = spec.Problem();
+            if (problem != null) throw new ArgumentException(problem, nameof(spec));
+
+            if (!screens.ContainsKey(spec.Screen) && spec.Screen != UiShotSpec.DefaultScreen) throw Unhandled("screen", spec.Screen);
+            if (overlay == null && spec.Overlay != UiShotSpec.DefaultOverlay) throw Unhandled("overlay", spec.Overlay);
+            if (tool == null && (spec.Tool != UiShotSpec.DefaultTool || spec.Category != null)) throw Unhandled("tool", spec.Tool + (spec.Category != null ? " in " + spec.Category : ""));
+            if (pointer == null && spec.Pointer != null) throw Unhandled("pointer", Point(spec.Pointer));
+            if (drag == null && spec.Drag != null) throw Unhandled("drag", Point(spec.Drag[0]) + " to " + Point(spec.Drag[1]));
+            var windows = new List<(Action<string?, string?> Open, string? Target, string? Remainder)>(spec.Open.Count);
+            foreach (var token in spec.Open)
+            {
+                var (prefix, target, rest) = Split(token);
+                if (!opens.TryGetValue(prefix, out var open)) throw Unhandled("open", token);
+                if (target == "auto") target = Resolve(prefix, token);
+                windows.Add((open, target, rest));
+            }
+            Action? dialog = null;
+            if (spec.Dialog != null && !dialogs.TryGetValue(spec.Dialog, out dialog)) throw Unhandled("dialog", spec.Dialog);
+            if (notices == null && spec.Notices.Count > 0) throw Unhandled("notices", string.Join(", ", spec.Notices));
+
+            reset();
+            setSize(spec.Size);
+            if (screens.TryGetValue(spec.Screen, out var screen)) screen();
+            overlay?.Invoke(spec.Overlay);
+            tool?.Invoke(spec.Tool, spec.Category);
+            if (spec.Pointer != null) pointer!(spec.Pointer[0], spec.Pointer[1]);
+            if (spec.Drag != null) drag!(spec.Drag[0][0], spec.Drag[0][1], spec.Drag[1][0], spec.Drag[1][1]);
+            foreach (var window in windows) window.Open(window.Target, window.Remainder);
+            dialog?.Invoke();
+            if (spec.Notices.Count > 0) notices!(spec.Notices);
+        }
+
+        /// <summary><c>shaft:auto:cars</c> is (shaft, auto, cars); <c>finance</c> is (finance, null, null).</summary>
+        internal static (string Prefix, string? Target, string? Remainder) Split(string token)
+        {
+            var first = token.IndexOf(':');
+            if (first < 0) return (token, null, null);
+            var second = token.IndexOf(':', first + 1);
+            if (second < 0) return (token.Substring(0, first), token.Substring(first + 1), null);
+            return (token.Substring(0, first), token.Substring(first + 1, second - first - 1), token.Substring(second + 1));
+        }
+
+        /// <summary>The first unit, person or shaft of the newest frame.</summary>
+        string Resolve(string prefix, string token)
+        {
+            var current = frame() ?? throw new ArgumentException("ui.open " + token + ": there is no frame to take the target from");
+            switch (prefix)
+            {
+                case "unit":
+                    var units = current.Layout?.Units;
+                    if (units != null && units.Length > 0) return units[0].Id;
+                    break;
+                case "person":
+                    if (current.PeopleCount > 0) return "p" + current.People[0].id.ToString(CultureInfo.InvariantCulture);
+                    break;
+                case "shaft":
+                    var shafts = current.Layout?.Shafts;
+                    if (shafts != null && shafts.Length > 0) return shafts[0].Id;
+                    break;
+                default:
+                    throw new ArgumentException("ui.open " + token + ": auto works for unit, person and shaft only");
+            }
+            throw new ArgumentException("ui.open " + token + ": the tower has no " + prefix);
+        }
+
+        static string Point(float[] point) =>
+            "[" + point[0].ToString(CultureInfo.InvariantCulture) + ", " + point[1].ToString(CultureInfo.InvariantCulture) + "]";
+
+        static ArgumentException Unhandled(string field, string value) => new ArgumentException("ui." + field + " '" + value + "': nothing in the UI handles it yet");
+    }
+}

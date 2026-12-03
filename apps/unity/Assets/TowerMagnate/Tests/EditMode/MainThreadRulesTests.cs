@@ -15,7 +15,8 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void SceneAndDevNeverCallTheEngine()
         {
             var found = new List<string>();
-            foreach (var folder in new[] { "Assets/TowerMagnate/Scene", "Assets/TowerMagnate/Dev" })
+            // Ui references the engine for its command and event types only (TowerMagnate.Engine.Shared).
+            foreach (var folder in new[] { "Assets/TowerMagnate/Scene", "Assets/TowerMagnate/Dev", "Assets/TowerMagnate/Ui" })
             {
                 var root = Path.GetFullPath(folder);
                 Assert.IsTrue(Directory.Exists(root), "missing " + root);

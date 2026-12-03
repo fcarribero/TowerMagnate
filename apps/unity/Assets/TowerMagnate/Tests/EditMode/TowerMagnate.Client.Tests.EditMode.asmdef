@@ -4,6 +4,7 @@
     "references": [
         "TowerMagnate.Client.Core",
         "TowerMagnate.Client.Scene",
+        "TowerMagnate.Client.Ui",
         "TowerMagnate.Client.Dev",
         "TowerMagnate.Client.Editor",
         "Unity.RenderPipelines.Universal.Runtime",

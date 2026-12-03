@@ -59,6 +59,20 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void ReadsNoUiGalleryAndOpen()
+        {
+            var parsed = LaunchArguments.Parse(new[] { "Unity.exe", "-tmNoUi", "-tmUiGallery", "-tmUiOpen", "finance, unit:auto,,shaft:auto:cars" });
+            Assert.IsTrue(parsed.NoUi);
+            Assert.IsTrue(parsed.UiGallery);
+            CollectionAssert.AreEqual(new[] { "finance", "unit:auto", "shaft:auto:cars" }, parsed.UiOpen);
+
+            var plain = LaunchArguments.Parse(new[] { "Unity.exe", "-tmTower", "vertical-slice" });
+            Assert.IsFalse(plain.NoUi);
+            Assert.IsFalse(plain.UiGallery);
+            Assert.IsEmpty(plain.UiOpen);
+        }
+
+        [Test]
         public void MissingValueIsIgnoredWithAWarning()
         {
             LogAssert.Expect(LogType.Warning, "LaunchArguments: -tmTower needs a value; ignored");

@@ -1,0 +1,51 @@
+/*
+ * The root and its layers (Uxml/Root.uxml). Each layer covers the whole panel, in the order of
+ * UiLayer: world markers, HUD, windows, dialogs, toasts, start screens.
+ */
+.tm-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.tm-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* Below 1280 x 720 only the start layer shows, and in it only the message. */
+.tm-too-small-message {
+    display: none;
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-dialog-title);
+    color: var(--obra-ink);
+    background-color: var(--obra-paper);
+    border-width: var(--border-window);
+    border-color: var(--obra-ink);
+    padding: var(--space-6);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.tm-root--too-small > .tm-layer {
+    display: none;
+}
+
+.tm-root--too-small > #tm-start {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tm-root--too-small #tm-start > * {
+    display: none;
+}
+
+.tm-root--too-small #tm-start > .tm-too-small-message {
+    display: flex;
+}

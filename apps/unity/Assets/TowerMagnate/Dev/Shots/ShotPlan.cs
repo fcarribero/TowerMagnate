@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using System.Globalization;
 using Newtonsoft.Json;
 using TowerMagnate.Client.Core;
+using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Client.Scene;
 
 namespace TowerMagnate.Client.Dev
 {
     /// <summary>
     /// The screenshot plan, Dev/shots.json: <c>{ "shots": [ { "name", "tower", "hour", "weather", "center",
-    /// "zoom", "width", "height", "speed", "waitSteps", "commands", "sequence", "lookStep" } ] }</c>.
+    /// "zoom", "width", "height", "speed", "waitSteps", "commands", "sequence", "lookStep", "ui" } ] }</c>.
     /// </summary>
     public sealed class ShotPlan
     {
@@ -75,6 +76,9 @@ namespace TowerMagnate.Client.Dev
             /// <summary>Null for one PNG, else <c>count</c> PNGs <c>intervalMs</c> apart.</summary>
             [JsonProperty("sequence")] public ShotSequence? Sequence { get; set; }
 
+            /// <summary>Null for the scene alone, or what the UI shows; the runner composites the UI over the camera image.</summary>
+            [JsonProperty("ui")] public UiShotSpec? Ui { get; set; }
+
             /// <summary>The seed of a <c>new:&lt;seed&gt;</c> tower, null for a dev tower.</summary>
             public uint? NewTowerSeed =>
                 Tower.StartsWith("new:", StringComparison.Ordinal)
@@ -111,6 +115,8 @@ namespace TowerMagnate.Client.Dev
                 if (Sequence != null && (Sequence.Count < 1 || Sequence.Count > 99 || Sequence.IntervalMs < 0))
                     Fail("sequence count must be 1 to 99 and intervalMs not negative");
                 if (Sequence?.PanPerFrame != null && Sequence.PanPerFrame.Length != 2) Fail("sequence panPerFrame must be [dx, dy]");
+                var uiProblem = Ui?.Problem();
+                if (uiProblem != null) Fail(uiProblem);
             }
 
             void Fail(string message) => throw new FormatException("shot " + Name + ": " + message);

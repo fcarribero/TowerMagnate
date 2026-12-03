@@ -1,0 +1,21 @@
+{
+    "name": "TowerMagnate.Client.Ui",
+    "rootNamespace": "TowerMagnate.Client.Ui",
+    "references": [
+        "TowerMagnate.Client.Core",
+        "TowerMagnate.Client.Scene",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "TowerMagnate.Engine.dll",
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -17,12 +17,18 @@ namespace TowerMagnate.Client.Dev
         static void Install()
         {
             PerfRecorder.SceneStartSeconds = Time.realtimeSinceStartupAsDouble;
-            TowerBootstrap.StartupHook = Attach;
+            TowerBootstrap.StartupHook = AttachFromCommandLine;
         }
 
-        static void Attach(TowerBootstrap bootstrap)
+        static void AttachFromCommandLine(TowerBootstrap bootstrap) => Attach(bootstrap, LaunchArguments.Parse(Environment.GetCommandLineArgs()));
+
+        /// <summary>
+        /// Attaches the dev tools for these arguments. It runs as the startup hook, before the UI
+        /// hook, so -tmNoUi clears the UI hook in time.
+        /// </summary>
+        public static void Attach(TowerBootstrap bootstrap, LaunchArguments args)
         {
-            var args = LaunchArguments.Parse(Environment.GetCommandLineArgs());
+            if (args.NoUi) TowerBootstrap.UiHook = null;
             if (args.Tower != null)
             {
                 if (Array.IndexOf(DevTowers.Names, args.Tower) >= 0) bootstrap.StartSource = DevTowers.Load(args.Tower);

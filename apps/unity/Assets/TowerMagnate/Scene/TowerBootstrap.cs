@@ -15,7 +15,7 @@ namespace TowerMagnate.Client.Scene
     /// results on the main thread, and shuts it down on quit. Without a StartSource from the
     /// startup hook it starts through StartFlow: the server tower, the local copy offline, or a
     /// message that a login is needed. Dev code attaches itself through StartupHook; this class
-    /// never names a Dev type.
+    /// never names a Dev or Ui type.
     /// </summary>
     public sealed class TowerBootstrap : MonoBehaviour
     {
@@ -36,6 +36,16 @@ namespace TowerMagnate.Client.Scene
         /// InitialSpeed and add components. Set by the Dev assembly before the scene loads.
         /// </summary>
         public static Action<TowerBootstrap>? StartupHook;
+
+        /// <summary>
+        /// Runs in Start right after StartupHook, before the host exists, and attaches the game UI.
+        /// Set by the Ui assembly before the scene loads; the Dev hook may clear it (-tmNoUi), and
+        /// tests that measure the scene alone set it to null.
+        /// </summary>
+        public static Action<TowerBootstrap>? UiHook;
+
+        /// <summary>True once the UI hook attached the game UI to this bootstrap.</summary>
+        public bool UiAttached { get; set; }
 
         SimHost? host;
         bool hostStarted;
@@ -227,6 +237,7 @@ namespace TowerMagnate.Client.Scene
         void Start()
         {
             StartupHook?.Invoke(this);
+            UiHook?.Invoke(this);
             host = new SimHost(new SimHostOptions { Log = log, InitialSpeed = InitialSpeed, Catalog = Atlases.Catalog, MeasureAllocations = MeasureAllocations });
             animationClock = new AnimationClock(host.Ticks);
             // Sites stamp their stage reveals with it on the simulation thread.

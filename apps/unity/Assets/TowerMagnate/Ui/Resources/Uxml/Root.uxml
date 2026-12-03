@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- The game UI's root. Each layer covers the whole panel and lets clicks through to the tower where it draws nothing. -->
+    <ui:VisualElement name="tm-root" class="tm-root" picking-mode="Ignore">
+        <ui:VisualElement name="tm-world" class="tm-layer" picking-mode="Ignore" />
+        <ui:VisualElement name="tm-hud" class="tm-layer" picking-mode="Ignore" />
+        <ui:VisualElement name="tm-windows" class="tm-layer" picking-mode="Ignore" />
+        <ui:VisualElement name="tm-dialogs" class="tm-layer" picking-mode="Ignore" />
+        <ui:VisualElement name="tm-toasts" class="tm-layer" picking-mode="Ignore" />
+        <ui:VisualElement name="tm-start" class="tm-layer" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

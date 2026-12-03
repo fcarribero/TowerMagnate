@@ -15,6 +15,7 @@ namespace TowerMagnate.Client.Core.Ui
         public const string LevelBasement = "ui.levelBasement";
         public const string LevelCathedral = "ui.levelCathedral";
         public const string StressScore = "window.stressScore";
+        public const string WindowTooSmall = "ui.windowTooSmall";
 
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>

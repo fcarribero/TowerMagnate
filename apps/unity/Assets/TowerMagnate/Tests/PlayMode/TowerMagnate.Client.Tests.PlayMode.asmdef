@@ -4,10 +4,12 @@
     "references": [
         "TowerMagnate.Client.Core",
         "TowerMagnate.Client.Scene",
+        "TowerMagnate.Client.Ui",
         "TowerMagnate.Client.Dev",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.InputSystem",
+        "Unity.InputSystem.TestFramework",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

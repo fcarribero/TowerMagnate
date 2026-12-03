@@ -15,12 +15,16 @@ namespace TowerMagnate.Client.Tests.PlayMode
     public sealed class PostSetupTests
     {
         Action<TowerBootstrap>? previousHook;
+        Action<TowerBootstrap>? previousUiHook;
         TowerBootstrap? bootstrap;
 
         [SetUp]
         public void SetUp()
         {
             previousHook = TowerBootstrap.StartupHook;
+            // The scene alone: the UI would cover the bottom of the view and move the camera limits.
+            previousUiHook = TowerBootstrap.UiHook;
+            TowerBootstrap.UiHook = null;
             var devHook = previousHook;
             TowerBootstrap.StartupHook = loaded =>
             {
@@ -34,6 +38,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
         public IEnumerator TearDown()
         {
             TowerBootstrap.StartupHook = previousHook;
+            TowerBootstrap.UiHook = previousUiHook;
             if (bootstrap != null)
             {
                 bootstrap.TowerCamera.RenderSize = null;
