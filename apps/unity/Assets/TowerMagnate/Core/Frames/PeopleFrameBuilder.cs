@@ -64,7 +64,6 @@ namespace TowerMagnate.Client.Core
             back.PeopleFill = System.Threading.Interlocked.Increment(ref fills);
             back.Looks = looks.Entries;
             back.LookCount = looks.Count;
-            back.LookVersion = looks.Version;
             back.LookGeneration = looks.Generation;
         }
 
@@ -90,7 +89,6 @@ namespace TowerMagnate.Client.Core
             back.PeopleFill = last.PeopleFill;
             back.Looks = last.Looks;
             back.LookCount = last.LookCount;
-            back.LookVersion = last.LookVersion;
             back.LookGeneration = last.LookGeneration;
         }
 

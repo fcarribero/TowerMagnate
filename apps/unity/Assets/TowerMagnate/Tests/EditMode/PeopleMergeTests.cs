@@ -293,7 +293,6 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.Greater(looks.Count, 0);
             Assert.AreSame(looks.Entries, frame.Looks);
             Assert.AreEqual(looks.Count, frame.LookCount);
-            Assert.AreEqual(looks.Version, frame.LookVersion);
             Assert.AreEqual(looks.Generation, frame.LookGeneration);
         }
 

@@ -182,9 +182,6 @@ namespace TowerMagnate.Client.Core
         const int PopulationSteps = 6;
         readonly UnitStateTracker unitState = new UnitStateTracker();
         readonly List<string> refreshedIds = new List<string>();
-        /// <summary>Ids that changed since the last published frame, once each.</summary>
-        readonly List<string> changedPending = new List<string>();
-        readonly HashSet<string> changedPendingSet = new HashSet<string>(StringComparer.Ordinal);
         LayoutSnapshot? layout;
         int layoutVersion;
         int unitStateVersion;
@@ -912,10 +909,6 @@ namespace TowerMagnate.Client.Core
                 refreshedIds.Clear();
                 version = unitState.Refresh(current, layout!, refreshedIds);
             }
-            foreach (var id in refreshedIds)
-            {
-                if (changedPendingSet.Add(id)) changedPending.Add(id);
-            }
             if (version != unitStateVersion)
             {
                 unitStateVersion = version;
@@ -930,9 +923,6 @@ namespace TowerMagnate.Client.Core
             layout = LayoutBuilder.Build(current, ++layoutVersion, options.Catalog, dev.Checker);
             layoutDirty = false;
             dev.LayoutWanted = false;
-            // A new layout is read whole, so ids of the old one mean nothing.
-            changedPending.Clear();
-            changedPendingSet.Clear();
         }
 
         /// <summary>
@@ -1038,8 +1028,6 @@ namespace TowerMagnate.Client.Core
             unitState.Reset();
             chunkRefresher.Forget();
             heatStep = double.NaN;
-            changedPending.Clear();
-            changedPendingSet.Clear();
         }
 
         void Fail(string message)
@@ -1090,7 +1078,6 @@ namespace TowerMagnate.Client.Core
                 frame.LayoutVersion = published?.Version ?? 0;
                 frame.UnitStateVersion = unitStateVersion;
                 frame.Chunks = published == null ? null : chunkRefresher.Chunks;
-                CopyChangedIds(frame);
                 CopyHeat(frame);
                 if (published != null && looks != null)
                 {
@@ -1128,7 +1115,6 @@ namespace TowerMagnate.Client.Core
                 frame.Layout = null;
                 frame.LayoutVersion = 0;
                 frame.UnitStateVersion = 0;
-                frame.ChangedUnitCount = 0;
                 frame.Chunks = null;
                 frame.HeatKind = HeatOverlay.Off;
                 NoPeople(frame);
@@ -1155,22 +1141,6 @@ namespace TowerMagnate.Client.Core
             frame.PeopleFromStep = frame.FromStep;
             frame.PeopleStep = frame.Step;
             EffectFrameBuilder.None(frame);
-        }
-
-        /// <summary>Copies the ids that changed since the last publish into the frame, growing its array by doubling, and starts the next list.</summary>
-        void CopyChangedIds(RenderFrame frame)
-        {
-            var count = changedPending.Count;
-            if (frame.ChangedUnitIds.Length < count)
-            {
-                var size = frame.ChangedUnitIds.Length;
-                while (size < count) size *= 2;
-                frame.ChangedUnitIds = new string[size];
-            }
-            changedPending.CopyTo(frame.ChangedUnitIds);
-            frame.ChangedUnitCount = count;
-            changedPending.Clear();
-            changedPendingSet.Clear();
         }
 
         /// <summary>Puts the heat map in the frame: its kind, and its bytes when the frame holds an older version.</summary>

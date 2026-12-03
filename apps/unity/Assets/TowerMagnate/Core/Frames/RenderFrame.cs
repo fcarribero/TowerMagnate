@@ -30,11 +30,12 @@ namespace TowerMagnate.Client.Core
         public LayoutSnapshot? Layout;
         /// <summary>Layout.Version, 0 without a layout. Bumped when the structure changes.</summary>
         public int LayoutVersion;
-        /// <summary>Bumped each time unit or site state changes. Versions can skip between two taken frames; that is normal, because ChangedUnitIds collects every change since the previous published frame.</summary>
+        /// <summary>
+        /// Bumped each time unit or site state changes; versions can skip between two taken frames. The
+        /// scene draws unit state from Chunks, which the simulation thread builds, so only the tests read
+        /// this, to wait for a unit-state refresh.
+        /// </summary>
         public int UnitStateVersion;
-        /// <summary>The first ChangedUnitCount entries are the ids of the units and sites whose state changed since the previous published frame. The ids are complete, because publishes and takes alternate: the host publishes only when the last frame was taken. Layout.Units and Layout.Sites are always complete too. Grown by doubling on the simulation thread only.</summary>
-        public string[] ChangedUnitIds = new string[16];
-        public int ChangedUnitCount;
         /// <summary>
         /// The drawn structure in chunks, built on the simulation thread when the layout or the unit
         /// state changes; null without a tower or without an atlas catalog. Never changed after it is
@@ -83,8 +84,6 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public PersonLookGpu[]? Looks;
         public int LookCount;
-        /// <summary>Bumps when looks are appended: upload the range past the count last uploaded.</summary>
-        public int LookVersion;
         /// <summary>Bumps when the look table was reset: upload every entry again.</summary>
         public int LookGeneration;
 

@@ -49,7 +49,6 @@ namespace TowerMagnate.Client.Tests.EditMode
             for (var index = 0; index < copy.PeopleCount; index++) Assert.AreEqual(second.People[index], copy.People[index]);
             Assert.AreSame(second.Looks, copy.Looks);
             Assert.AreEqual(second.LookCount, copy.LookCount);
-            Assert.AreEqual(second.LookVersion, copy.LookVersion);
             Assert.AreEqual(second.LookGeneration, copy.LookGeneration);
             Assert.AreEqual(100, copy.PeopleFromStep);
             Assert.AreEqual(103, copy.PeopleStep);

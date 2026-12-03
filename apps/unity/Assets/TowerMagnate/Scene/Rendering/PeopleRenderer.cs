@@ -120,7 +120,7 @@ namespace TowerMagnate.Client.Scene
         {
             var lookCount = frame.LookCount;
             var newBuffer = EnsureLooks(lookCount);
-            // Appends are found by count (see LookUpload), so LookVersion is not read.
+            // Appends are found by count (see LookUpload).
             var first = LookUpload.FirstToUpload(lookGeneration, UploadedLooks, frame.LookGeneration, lookCount, newBuffer);
             if (first < lookCount)
             {
