@@ -69,7 +69,7 @@ namespace TowerMagnate.Client.Dev
             Debug.Log("shots: " + shot.Name);
             var host = bootstrap.Host;
             // A shot's light line holds for that shot only.
-            bootstrap.Lighting.Sun.intensity = 1f;
+            bootstrap.Lighting.IntensityOverride = null;
 
             var epoch = (bootstrap.Frame?.TowerEpoch ?? 0) + 1;
             host.Replace(LoadTower(shot));
@@ -132,6 +132,14 @@ namespace TowerMagnate.Client.Dev
                     var next = Time.realtimeSinceStartup + shot.Sequence!.IntervalMs / 1000f;
                     do yield return null;
                     while (Time.realtimeSinceStartup < next);
+                    // A sequence may pan the camera by a set amount between frames (world units).
+                    var pan = shot.Sequence.PanPerFrame;
+                    if (pan != null)
+                    {
+                        towerCamera.MoveBy(pan[0], pan[1]);
+                        // Renderers that follow the camera do so in LateUpdate.
+                        yield return null;
+                    }
                 }
                 var path = Path.Combine(outputDirectory, names[index] + ".png");
                 Capture(camera, shot.Width, shot.Height, path);

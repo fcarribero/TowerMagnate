@@ -55,7 +55,8 @@ namespace TowerMagnate.Client.Core
             (24, SkyTime.Night),
         };
 
-        static double HourOf(double step) => (step % StepsPerDay) / StepsPerHour;
+        /// <summary>The hour of the day of a step, 0 to 24.</summary>
+        public static double HourOf(double step) => (step % StepsPerDay) / StepsPerHour;
 
         /// <summary>Night runs from 20:00 to 06:00 (timeOfDayAt is 'night').</summary>
         public static bool IsNight(double step)

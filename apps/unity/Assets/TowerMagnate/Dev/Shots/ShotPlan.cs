@@ -110,6 +110,7 @@ namespace TowerMagnate.Client.Dev
                 if (Commands == null) Commands = new List<string>();
                 if (Sequence != null && (Sequence.Count < 1 || Sequence.Count > 99 || Sequence.IntervalMs < 0))
                     Fail("sequence count must be 1 to 99 and intervalMs not negative");
+                if (Sequence?.PanPerFrame != null && Sequence.PanPerFrame.Length != 2) Fail("sequence panPerFrame must be [dx, dy]");
             }
 
             void Fail(string message) => throw new FormatException("shot " + Name + ": " + message);
@@ -120,6 +121,9 @@ namespace TowerMagnate.Client.Dev
             [JsonProperty("count")] public int Count { get; set; }
 
             [JsonProperty("intervalMs")] public int IntervalMs { get; set; }
+
+            /// <summary>Null, or [dx, dy]: the camera moves by that many world units before each frame after the first.</summary>
+            [JsonProperty("panPerFrame")] public float[]? PanPerFrame { get; set; }
         }
     }
 }

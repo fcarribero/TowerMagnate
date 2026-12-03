@@ -198,7 +198,7 @@ namespace TowerMagnate.Client.Dev
                     Done("effect " + effect.Kind.ToString().ToLowerInvariant());
                     return;
                 case ConsoleAction.Light light:
-                    bootstrap.Lighting.Sun.intensity = light.Intensity;
+                    bootstrap.Lighting.IntensityOverride = light.Intensity;
                     Done("light " + light.Intensity.ToString(CultureInfo.InvariantCulture));
                     return;
                 case ConsoleAction.Goto _:

@@ -29,6 +29,9 @@ namespace TowerMagnate.Client.Editor
             "TowerMagnate/People",
             "TowerMagnate/Car",
             "TowerMagnate/HeatOverlay",
+            "TowerMagnate/Sky",
+            "TowerMagnate/SkyObjects",
+            "TowerMagnate/City",
             "Universal Render Pipeline/Unlit",
         };
 

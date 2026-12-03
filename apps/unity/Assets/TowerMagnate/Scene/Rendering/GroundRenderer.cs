@@ -6,14 +6,16 @@ using UnityEngine;
 namespace TowerMagnate.Client.Scene
 {
     /// <summary>
-    /// The ground: a plane at y = 0 from the sidewalk (z = -8) to under the city (z = 600), with a hole
-    /// over each basement run of level -1 in the tower's depth (z = 0 to 3), so the basement shows as a
-    /// cut-away from above. One mesh, rebuilt only when the row of level -1 changes.
+    /// The ground: a plane at y = 0 from the sidewalk (z = -8) to the nearest skyline plane (z = 120),
+    /// with a hole over each basement run of level -1 in the tower's depth (z = 0 to 3), so the basement
+    /// shows as a cut-away from above. Past z = 120 the city planes reach below y = 0 (CityRenderer), so
+    /// no grass shows between them. One mesh, rebuilt only when the row of level -1 changes. Unlit, with
+    /// the light of the sky phase given by SceneLighting as a color multiplier.
     /// </summary>
     public sealed class GroundRenderer : MonoBehaviour
     {
         public const float SidewalkZ = -8f;
-        public const float FarZ = 600f;
+        public const float FarZ = CityRenderer.NearestPlaneZ;
         /// <summary>Wide enough that the far edge of the plane stays out of view at every zoom.</summary>
         const float MinX = -1000f;
         const float MaxX = WorldMap.Columns + 1000f;
@@ -63,6 +65,20 @@ namespace TowerMagnate.Client.Scene
             var material = new Material(shader) { name = "Ground" };
             material.SetColor(BaseColorId, color);
             return material;
+        }
+
+        /// <summary>Multiplies the ground's colors by a linear light color (SceneLighting, when the sky phase changes).</summary>
+        public void Light(Color linearLight)
+        {
+            if (sidewalkMaterial == null || grassMaterial == null) return;
+            sidewalkMaterial.SetColor(BaseColorId, Lit(SidewalkColor, linearLight));
+            grassMaterial.SetColor(BaseColorId, Lit(GrassColor, linearLight));
+        }
+
+        static Color Lit(Color color, Color linearLight)
+        {
+            var linear = color.linear;
+            return new Color(linear.r * linearLight.r, linear.g * linearLight.g, linear.b * linearLight.b, 1f).gamma;
         }
 
         /// <summary>Rebuilds the mesh when the basement row under the ground changed.</summary>

@@ -165,13 +165,17 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsTrue(texture.LoadImage(bytes), "a PNG");
             Assert.AreEqual(Screen.width, texture.width);
             Assert.AreEqual(Screen.height, texture.height);
-            // A new tower has no structure, so the middle pixel is the flat sky.
+            // A new tower has no structure, so the middle pixel is the sky: SKY_STOPS of the drawn phase at
+            // the altitude of the view's middle on the tower front.
             Color32 middle = texture.GetPixel(texture.width / 2, texture.height / 2);
             Object.Destroy(texture);
-            // Within 2 per channel: the sRGB clear color is converted to linear and encoded back to sRGB in the target.
-            Assert.That(middle.r, Is.InRange(0x87 - 2, 0x87 + 2), "red");
-            Assert.That(middle.g, Is.InRange(0xb5 - 2, 0xb5 + 2), "green");
-            Assert.That(middle.b, Is.InRange(0xe0 - 2, 0xe0 + 2), "blue");
+            var phase = TimeOfDay.PhaseAt(tower.RenderClock.RenderStep);
+            var sky = SkyColors.Blend(phase, SkyColors.AltitudeAtWorldY(tower.TowerCamera.Center.Y));
+            // Within 3 per channel: the gradient is mixed in the shader in floats, without the TS rounding.
+            var message = "drawn " + middle + ", sky " + sky;
+            Assert.That(middle.r, Is.InRange(sky.R - 3, sky.R + 3), "red, " + message);
+            Assert.That(middle.g, Is.InRange(sky.G - 3, sky.G + 3), "green, " + message);
+            Assert.That(middle.b, Is.InRange(sky.B - 3, sky.B + 3), "blue, " + message);
         }
 
         IEnumerator LoadTower()

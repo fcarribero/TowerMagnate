@@ -32,6 +32,18 @@ import { flightPose, type FlightSpan } from '../../apps/web/src/render/flightMot
 import { insideLook } from '../../apps/web/src/render/insideMotion';
 import { skyPhaseAt, skyTimeAt, timeOfDayAt } from '../../apps/web/src/render/timeOfDay';
 import {
+  CLOUD_TINT,
+  SKY_BACKGROUND,
+  SKY_HEIGHT,
+  SKY_TOP,
+  STAR_FLOOR,
+  altitudeAtWorldY,
+  makeClouds,
+  makeStars,
+  phaseWeight,
+  skyColorAt,
+} from '../../apps/web/src/render/skyRows';
+import {
   INTERIOR_SPECS,
   buildInterior,
   interiorLayoutFor,
@@ -457,6 +469,50 @@ function timeOfDaySection(): void {
     });
   }
   write('time-of-day.json', { samples });
+}
+
+const SKY_TIMES = ['day', 'dusk', 'night'] as const;
+const SKY_ALTITUDE_STEPS = 64;
+
+/**
+ * skyRows.ts: skyColorAt for each look at altitudes 0 to 1 in 1/64 steps, the stars and clouds,
+ * phaseWeight of every phase skyPhaseAt gives across a day, and altitudeAtWorldY across the sky.
+ */
+function skySection(): void {
+  const colors: Record<string, number[][]> = {};
+  for (const time of SKY_TIMES) {
+    const rows: number[][] = [];
+    for (let i = 0; i <= SKY_ALTITUDE_STEPS; i += 1) {
+      rows.push([...skyColorAt(i / SKY_ALTITUDE_STEPS, time)]);
+    }
+    colors[time] = rows;
+  }
+  const phases = [];
+  for (let step = 0; step < STEPS_PER_DAY; step += 30) {
+    const phase = skyPhaseAt(step);
+    phases.push({
+      step,
+      phase,
+      weights: SKY_TIMES.map((time) => phaseWeight(phase, time)),
+    });
+  }
+  const altitudes = [];
+  for (let y = SKY_TOP - 64; y <= SKY_TOP + SKY_HEIGHT + 64; y += 37) {
+    altitudes.push({ y, altitude: altitudeAtWorldY(y) });
+  }
+  write('sky.json', {
+    skyTop: SKY_TOP,
+    skyHeight: SKY_HEIGHT,
+    background: SKY_BACKGROUND,
+    starFloor: STAR_FLOOR,
+    cloudTint: CLOUD_TINT,
+    altitudeSteps: SKY_ALTITUDE_STEPS,
+    colors,
+    stars: makeStars(),
+    clouds: makeClouds(),
+    phases,
+    altitudes,
+  }, true);
 }
 
 /** The states the elevator sections read, each stepped by the full tower engine to its next 08:30. */
@@ -1046,6 +1102,7 @@ const SECTIONS: Record<string, () => void> = {
   'heat-view': heatViewSection,
   'venue-views': venueViewsSection,
   'event-plan': eventPlanSection,
+  sky: skySection,
 };
 
 function main(): void {

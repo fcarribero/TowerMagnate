@@ -188,7 +188,7 @@ namespace TowerMagnate.Client.Core
             return new ConsoleAction.Effect(TransientKind.Blast, level, x0, x1, elapsed);
         }
 
-        /// <summary>light &lt;intensity&gt;: the sun's intensity, 0 to 4, so a shot can show the tower dark until the sky of M7 lights it.</summary>
+        /// <summary>light &lt;intensity&gt;: the sun's intensity, 0 to 4, instead of the sky key's, until a shot starts (SceneLighting.IntensityOverride).</summary>
         static ConsoleAction Light(string[] args)
         {
             if (args.Length != 1 || !double.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var intensity) || !(intensity >= 0 && intensity <= 4))

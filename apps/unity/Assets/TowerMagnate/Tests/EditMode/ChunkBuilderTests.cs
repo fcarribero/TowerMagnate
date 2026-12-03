@@ -366,15 +366,21 @@ namespace TowerMagnate.Client.Tests.EditMode
 
             // Stairs: the 48 by 40 sprite one column left of the footprint, from 3 pixels above the floor
             // of its level up past the slab of the level above (planTransport's margins and slab lift).
+            // The day sprite in the low 16 bits, the night one in the high 16 bits, blended by the shader.
             var stairsSprite = catalog.Find("transport/stairs/day");
-            var stairsQuad = quads.Single(quad => quad.Sprite == stairsSprite.Index && quad.Size.X == 6f);
+            var stairsNight = catalog.Find("transport/stairs/night");
+            var stairsQuad = quads.Single(quad => (quad.Sprite & 0xFFFF) == stairsSprite.Index && quad.Size.X == 6f);
+            Assert.AreEqual((uint)stairsNight.Index, stairsQuad.Sprite >> QuadInstance.NightSpriteShift, "stairs night sprite");
+            Assert.AreNotEqual(0u, stairsQuad.Flags & QuadInstance.NightSprite, "stairs blend day and night");
             Assert.AreEqual(3f, stairsQuad.Origin.X, 1e-5f);
             Assert.AreEqual(WorldMap.FloorY(2) + 0.375f, stairsQuad.Origin.Y, 1e-5f);
             Assert.AreEqual(5f, stairsQuad.Size.Y, 1e-5f);
 
             // Escalator: frame 1 of its sprite over its footprint, 8 columns and two floors.
             var escalatorSprite = catalog.Find("transport/escalator/day_01");
-            var escalatorQuad = quads.Single(quad => quad.Sprite == escalatorSprite.Index && quad.Size.X == 8f);
+            var escalatorQuad = quads.Single(quad => (quad.Sprite & 0xFFFF) == escalatorSprite.Index && quad.Size.X == 8f);
+            Assert.AreEqual((uint)catalog.Find("transport/escalator/night_01").Index, escalatorQuad.Sprite >> QuadInstance.NightSpriteShift, "escalator night sprite");
+            Assert.AreNotEqual(0u, escalatorQuad.Flags & QuadInstance.NightSprite, "escalators blend day and night");
             Assert.AreEqual(20f, escalatorQuad.Origin.X, 1e-5f);
             Assert.AreEqual(WorldMap.FloorY(3), escalatorQuad.Origin.Y, 1e-5f);
             Assert.AreEqual(8f, escalatorQuad.Size.Y, 1e-5f);

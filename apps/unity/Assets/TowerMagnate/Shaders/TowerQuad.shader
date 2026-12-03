@@ -121,9 +121,19 @@ Shader "TowerMagnate/TowerQuad"
                 else
                 {
                     uint sprite = AnimatedSprite(quad);
-                    float4 rect = _UvRects[sprite];
-                    float2 spriteSize = round((rect.zw - rect.xy) / _AtlasTexel.xy) + 1.0;
-                    albedo = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(sprite, input.uv * spriteSize));
+                    if ((quad.flags & TOWER_QUAD_NIGHT_SPRITE) != 0u)
+                    {
+                        // A stair or escalator: day and night sprites of the same size, blended as a unit's box.
+                        float4 dayRect = _UvRects[quad.sprite & 0xFFFFu];
+                        float2 daySize = round((dayRect.zw - dayRect.xy) / _AtlasTexel.xy) + 1.0;
+                        albedo = SampleSprite(quad.sprite & 0xFFFFu, quad.sprite >> 16, input.uv * daySize);
+                    }
+                    else
+                    {
+                        float4 rect = _UvRects[sprite];
+                        float2 spriteSize = round((rect.zw - rect.xy) / _AtlasTexel.xy) + 1.0;
+                        albedo = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(sprite, input.uv * spriteSize));
+                    }
                     // A shaded prop's tint is its room's shade, not a multiply.
                     if ((quad.flags & TOWER_QUAD_SHADED) == 0u) albedo *= tint;
                 }

@@ -62,11 +62,8 @@ TEXTURE2D(_Atlas);
 SAMPLER(sampler_Atlas);
 // 1 / width, 1 / height, width, height of _Atlas.
 float4 _AtlasTexel;
-// 0 by day, 1 by night; set by the sky in M7.
+// 0 by day, 1 by night: how much of the night look the sky shows (FrameGlobals).
 float _NightWeight;
-// The least ambient light any face gets, so faces turned away from the sun keep their color.
-// SceneLighting sets it to 0.35. Task 28 replaces it with the real ambient of the sky.
-float _AmbientFloor;
 
 float4 UnpackRgba(uint packed)
 {
@@ -88,6 +85,28 @@ float2 SpriteUv(uint sprite, float2 artPixels)
     return clamp(uv, rect.xy, rect.zw);
 }
 
+// The day and the night texel of a sprite pair, and their blend by _NightWeight. Both are sampled on
+// every pixel, so the derivatives in PixelArtUv stay outside flow control.
+float4 SampleSpritePair(uint daySprite, uint nightSprite, float2 artPixels, out float4 day, out float4 night)
+{
+    day = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(daySprite, artPixels));
+    night = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(nightSprite, artPixels));
+    return lerp(day, night, _NightWeight);
+}
+
+// The glow of a lit window: a night texel brighter than 0.6 (sRGB luminance) whose day texel at the
+// same place is darker by more than 0.2 shines at 2.5 times its color, scaled by _NightWeight, so it
+// reaches past 1 in the HDR target for bloom.
+#define TOWER_NIGHT_GLOW 2.5
+float3 NightEmission(float4 day, float4 night)
+{
+    if (_NightWeight <= 0.0 || night.a < 0.5) return 0.0;
+    float nightLuma = dot(LinearToSRGB(night.rgb), float3(0.2126, 0.7152, 0.0722));
+    float dayLuma = day.a < 0.5 ? 0.0 : dot(LinearToSRGB(day.rgb), float3(0.2126, 0.7152, 0.0722));
+    if (nightLuma <= 0.6 || nightLuma - dayLuma < 0.2) return 0.0;
+    return night.rgb * (_NightWeight * TOWER_NIGHT_GLOW);
+}
+
 float4 SampleSprite(uint daySprite, uint nightSprite, float2 artPixels)
 {
     float4 day = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(daySprite, artPixels));
@@ -107,14 +126,16 @@ float3 ApplyRoomShade(float3 linearColor, uint shade)
 
 // The main light and the ambient, with the diffuse term normalized to the back wall: a surface facing
 // the camera (normal -z) gets exactly the light's color, so at noon the art keeps its exact colors.
-// Side walls, floors and ceilings come out darker, down to _AmbientFloor times their color.
+// Side walls, floors and ceilings come out darker, down to the ambient times their color. SceneLighting
+// sets both by sky phase; the ambient is a flat probe of the sky's horizon color times 0.35, which
+// SampleSH reads in the instanced and indirect draws too (checked in Task 28).
 float3 TowerLit(float3 albedo, float3 normalWS, float3 emission)
 {
     Light light = GetMainLight();
     float backWall = max(dot(float3(0.0, 0.0, -1.0), light.direction), 1e-3);
     float3 diffuse = light.color * saturate(dot(normalWS, light.direction)) / backWall;
-    float3 ambient = SampleSH(normalWS);
-    return albedo * min(1.0, diffuse + max(ambient, _AmbientFloor)) + emission;
+    float3 ambient = max(SampleSH(normalWS), 0.0);
+    return albedo * min(1.0, diffuse + ambient) + emission;
 }
 
 // CarRecord.DepartHold and BoxT: a car that leaves a stop with its doors open, and its riders, wait

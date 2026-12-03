@@ -58,6 +58,8 @@ namespace TowerMagnate.Client.Scene
         GroundRenderer? ground;
         HeatOverlayRenderer? heatOverlay;
         EffectRenderer? effectRenderer;
+        SkyRenderer? skyRenderer;
+        CityRenderer? cityRenderer;
         readonly RenderClock renderClock = new RenderClock();
         AnimationClock? animationClock;
         StatusLabel? label;
@@ -105,6 +107,12 @@ namespace TowerMagnate.Client.Scene
         /// <summary>The event effects renderer, made in Awake.</summary>
         public EffectRenderer Effects => effectRenderer ?? throw new InvalidOperationException("The effect renderer is made in TowerBootstrap.Awake");
 
+        /// <summary>The sky gradient, stars, sun, moon and clouds, made in Awake.</summary>
+        public SkyRenderer Sky => skyRenderer ?? throw new InvalidOperationException("The sky renderer is made in TowerBootstrap.Awake");
+
+        /// <summary>The skyline planes and the hills, made in Awake.</summary>
+        public CityRenderer City => cityRenderer ?? throw new InvalidOperationException("The city renderer is made in TowerBootstrap.Awake");
+
         /// <summary>The animation clock: the event effects and the people's frames run on it. Exists from Start on.</summary>
         public AnimationClock Animation => animationClock ?? throw new InvalidOperationException("The animation clock is made in TowerBootstrap.Start");
 
@@ -151,14 +159,18 @@ namespace TowerMagnate.Client.Scene
         {
             atlases = AtlasLibrary.LoadFromStreamingAssets();
             towerCamera = CreateCamera();
-            lighting = SceneLighting.Create(towerCamera.GetComponent<Camera>());
+            ground = GroundRenderer.Create();
+            lighting = SceneLighting.Create(towerCamera.GetComponent<Camera>(), ground);
+            skyRenderer = gameObject.AddComponent<SkyRenderer>();
+            skyRenderer.Init(atlases, towerCamera);
+            cityRenderer = gameObject.AddComponent<CityRenderer>();
+            cityRenderer.Init(atlases, towerCamera);
             chunkRenderer = gameObject.AddComponent<ChunkRenderer>();
             chunkRenderer.Init(atlases, towerCamera.GetComponent<Camera>());
             peopleRenderer = gameObject.AddComponent<PeopleRenderer>();
             peopleRenderer.Init(atlases, towerCamera.GetComponent<Camera>());
             carRenderer = gameObject.AddComponent<CarRenderer>();
             carRenderer.Init(atlases, towerCamera.GetComponent<Camera>());
-            ground = GroundRenderer.Create();
             heatOverlay = HeatOverlayRenderer.Create();
             effectRenderer = gameObject.AddComponent<EffectRenderer>();
             effectRenderer.Init(atlases, towerCamera);
@@ -408,6 +420,11 @@ namespace TowerMagnate.Client.Scene
             animationClock.SetPaused(stepsPerSecond == 0);
             animationClock.SetSpeed(multiplier);
             FrameGlobals.Apply(renderClock, animationClock, multiplier);
+            // The light, the sky and the city follow the sky phase of the drawn step.
+            var phase = TimeOfDay.PhaseAt(renderClock.RenderStep);
+            Lighting.Apply(phase);
+            Sky.Advance(phase, TimeOfDay.HourOf(renderClock.RenderStep), animationClock.NowMs);
+            City.Advance(phase);
             Cars.Advance(renderClock.T, Time.unscaledDeltaTime);
             Effects.Advance(animationClock.NowMs);
         }

@@ -78,12 +78,16 @@ Shader "TowerMagnate/TowerBox"
                 float3 local = (input.positionWS - box.boxMin) / TOWER_ART_PIXEL;
                 float2 art = face <= TOWER_FACE_BACK ? local.xy : (face <= TOWER_FACE_RIGHT ? local.zy : local.xz);
                 // Sampled on every pixel, so the derivatives in PixelArtUv stay outside flow control.
-                float4 sprite = SampleSprite(useSprite ? box.backSprite : 0u, useSprite ? box.nightSprite : 0u, art);
+                float4 day;
+                float4 night;
+                float4 sprite = SampleSpritePair(useSprite ? box.backSprite : 0u, useSprite ? box.nightSprite : 0u, art, day, night);
 
                 float4 albedo = useSprite ? sprite : UnpackRgba(box.sideColor);
                 clip(albedo.a - 0.5);
                 albedo.rgb = ApplyRoomShade(albedo.rgb, box.shade);
-                return float4(TowerLit(albedo.rgb, normalize(input.normalWS), 0.0), 1.0);
+                // Lit windows and lamps of the night sprite glow (units and lobby back walls alike).
+                float3 emission = useSprite ? NightEmission(day, night) : 0.0;
+                return float4(TowerLit(albedo.rgb, normalize(input.normalWS), emission), 1.0);
             }
             ENDHLSL
         }
