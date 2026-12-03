@@ -1,0 +1,144 @@
+/*
+ * The dialog frame (Uxml/Dialog, DialogHost): 280 wide, the dialog border on a Shadowed with the
+ * dialog shadow, the hazard stripe on top, the title (red, ink for information), the body, the
+ * deadline line of decisions, and the button row: 28 tall buttons sharing the width, the default
+ * one red.
+ */
+
+/* Covers the tower view and centers its dialog; with the scrim it dims the view and takes the clicks. */
+.tm-dialog-holder {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: var(--chrome-stage-bottom);
+    align-items: center;
+    justify-content: center;
+}
+
+.tm-dialog-holder--scrim {
+    background-color: var(--obra-scrim);
+}
+
+.tm-dialog__frame {
+    width: 280px;
+    background-color: var(--obra-paper);
+    border-width: var(--border-dialog);
+    border-color: var(--obra-ink);
+    color: var(--obra-ink);
+}
+
+.tm-dialog__stripe {
+    flex-shrink: 0;
+    border-bottom-width: var(--border-dialog);
+    border-color: var(--obra-ink);
+}
+
+.tm-dialog__head {
+    flex-direction: row;
+    align-items: flex-start;
+    padding: var(--space-3) var(--space-4) 0 var(--space-4);
+}
+
+.tm-dialog__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-display);
+    font-size: var(--text-dialog-title);
+    white-space: normal;
+    color: var(--obra-red);
+}
+
+.tm-dialog--information .tm-dialog__title {
+    color: var(--obra-ink);
+}
+
+.tm-dialog__close,
+.tm-dialog__close:hover,
+.tm-dialog__close:hover:enabled,
+.tm-dialog__close:focus {
+    width: 12px;
+    height: 12px;
+}
+
+.tm-dialog__close > .tm-cross {
+    left: 0;
+    top: 3px;
+}
+
+.tm-dialog__body {
+    margin: 0;
+    padding: var(--space-2) var(--space-4) 0 var(--space-4);
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    white-space: normal;
+    color: var(--obra-ink);
+}
+
+.tm-dialog__deadline {
+    align-self: flex-start;
+    margin: var(--space-4) var(--space-4) 0 var(--space-4);
+    padding: var(--space-2);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-body-strong);
+    background-color: var(--obra-ink);
+    color: var(--obra-yellow);
+}
+
+.tm-dialog__buttons {
+    flex-direction: row;
+    margin-top: var(--space-4);
+    border-top-width: var(--border-dialog);
+    border-color: var(--obra-ink);
+}
+
+.tm-dialog__button,
+.tm-dialog__button:hover,
+.tm-dialog__button:active,
+.tm-dialog__button:focus {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    height: 28px;
+    margin: 0;
+    padding: 0 var(--space-2);
+    border-width: 0;
+    border-left-width: var(--border-dialog);
+    border-color: var(--obra-ink);
+    border-radius: 0;
+    background-color: var(--obra-paper);
+    color: var(--obra-ink);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-button);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+
+/* USS has no :first-child; DialogHost marks the first button. */
+.tm-dialog__button--first,
+.tm-dialog__button--first:hover,
+.tm-dialog__button--first:active {
+    border-left-width: 0;
+}
+
+.tm-dialog__button--default,
+.tm-dialog__button--default:active,
+.tm-dialog__button--default:focus {
+    background-color: var(--obra-red);
+    color: var(--obra-paper);
+}
+
+.tm-dialog__button:hover,
+.tm-dialog__button:hover:enabled {
+    background-color: var(--obra-ink);
+    color: var(--obra-yellow);
+}
+
+/* Focus: the web draws a blue outline inside the button; USS has none, so the button gets a blue border. */
+.tm-dialog__button:focus {
+    border-width: var(--border-control);
+    border-color: var(--obra-blue);
+}

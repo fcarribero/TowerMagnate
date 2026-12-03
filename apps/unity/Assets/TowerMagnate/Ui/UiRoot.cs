@@ -73,6 +73,12 @@ namespace TowerMagnate.Client.Ui
 
         public UiDriver Driver { get; private set; } = null!;
 
+        /// <summary>The floating windows on the windows layer.</summary>
+        public WindowHost Windows { get; private set; } = null!;
+
+        /// <summary>The dialogs on the dialogs layer.</summary>
+        public DialogHost Dialogs { get; private set; } = null!;
+
         /// <summary>Screen pixels per UI pixel.</summary>
         public float Scale { get; private set; }
 
@@ -208,6 +214,10 @@ namespace TowerMagnate.Client.Ui
             tooSmallMessage = new Label(Strings.Get(StringKeys.WindowTooSmall)) { name = "tm-too-small", pickingMode = PickingMode.Ignore };
             tooSmallMessage.AddToClassList(TooSmallMessageClass);
             Layer(UiLayer.Start).Add(tooSmallMessage);
+            Windows = new WindowHost(Layer(UiLayer.Windows), () => SizeUi);
+            Dialogs = new DialogHost(Layer(UiLayer.Dialogs));
+            ScaleChanged += Windows.ClampAll;
+            FrameUpdate += Windows.Refresh;
             Hidden = hidden;
             Refresh(true);
         }

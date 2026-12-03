@@ -1334,6 +1334,21 @@
       "commands": [],
       "sequence": null,
       "ui": { "screen": "gallery" }
+    },
+    {
+      "name": "u1-windows",
+      "tower": "new:1",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [187.5, 20],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "screen": "gallery" }
     }
   ]
 }

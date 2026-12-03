@@ -53,12 +53,28 @@ namespace TowerMagnate.Client.Core.Ui
         public const string CategoryCommerce = "category.commerce-and-entertainment";
         public const string CategoryServices = "category.services";
 
+        // Named by the gallery's sample window and its three dialogs (Task 5).
+        public const string UnitOffice = "unit.office";
+        public const string LevelFloor = "ui.levelFloor";
+        public const string BombTitle = "dialog.bomb.title";
+        public const string BombBodyUnpriced = "dialog.bomb.bodyUnpriced";
+        public const string BombPayUnpriced = "dialog.bomb.payUnpriced";
+        public const string BombRefuse = "dialog.bomb.refuse";
+        public const string DeadlineToday = "dialog.deadlineToday";
+        public const string WelcomeTitle = "dialog.welcome.title";
+        public const string WelcomeBody = "dialog.welcome.body";
+        public const string NewTowerTitle = "dialog.newTower.title";
+        public const string NewTowerBody = "dialog.newTower.body";
+        public const string NewTowerConfirm = "dialog.newTower.confirm";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {
             [Date] = new[] { "weekday", "day", "month", "year" },
             [LevelBasement] = new[] { "n" },
             [StressScore] = new[] { "n" },
+            [LevelFloor] = new[] { "n" },
+            [DeadlineToday] = new[] { "time" },
         };
     }
 }

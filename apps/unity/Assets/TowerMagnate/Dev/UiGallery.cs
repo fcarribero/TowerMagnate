@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TowerMagnate.Client.Core;
 using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Client.Ui;
 using UnityEngine.UIElements;
@@ -8,8 +9,8 @@ namespace TowerMagnate.Client.Dev
     /// <summary>
     /// The UI gallery, the counterpart of the web's kit page: every control of controls.uss in
     /// each of its states, every icon at 14 and 24, a Shadowed block at each shadow size, both
-    /// stripes, the three fonts, and a DigitText next to a plain label of the same amount. It
-    /// covers the screen on the start layer. -tmUiGallery opens it, and so does the shot screen
+    /// stripes, the three fonts, a DigitText next to a plain label of the same amount, a sample
+    /// window and one dialog of each kind. It covers the screen on the start layer. -tmUiGallery opens it, and so does the shot screen
     /// <c>gallery</c>.
     /// </summary>
     public static class UiGallery
@@ -184,8 +185,99 @@ namespace TowerMagnate.Client.Dev
             icons.Add(large);
             icons.Add(small);
             icons.Add(Row(selectedBox));
+            icons.Add(Frames(strings, prices));
             gallery.Add(icons);
             return gallery;
+        }
+
+        /// <summary>The sample window and a decision, an information and a confirm dialog, two to a row.</summary>
+        static VisualElement Frames(StringTable strings, List<string> prices)
+        {
+            var window = new SampleWindow(strings, prices);
+            var sampleFrame = WindowHost.Preview(window);
+            sampleFrame.AddToClassList("tm-gallery__frame");
+
+            var deadline = strings.Format(StringKeys.DeadlineToday, ("time", UiFormat.Time(DeadlineHour * 60 * CalendarText.StepsPerMinute)));
+            var decision = DialogHost.CreateFrame(new DialogSpec(
+                "gallery-decision",
+                DialogKind.Decision,
+                strings.Upper(StringKeys.BombTitle),
+                strings.Get(StringKeys.BombBodyUnpriced),
+                new[]
+                {
+                    new DialogButton(strings.Upper(StringKeys.BombPayUnpriced), () => { }),
+                    new DialogButton(strings.Upper(StringKeys.BombRefuse), () => { }, true),
+                },
+                1,
+                deadline));
+            var information = DialogHost.CreateFrame(new DialogSpec(
+                "gallery-information",
+                DialogKind.Information,
+                strings.Upper(StringKeys.WelcomeTitle),
+                strings.Get(StringKeys.WelcomeBody),
+                new[] { new DialogButton(strings.Upper(StringKeys.Accept), () => { }, true) },
+                0));
+            var confirm = DialogHost.CreateFrame(new DialogSpec(
+                "gallery-confirm",
+                DialogKind.Confirm,
+                strings.Upper(StringKeys.NewTowerTitle),
+                strings.Get(StringKeys.NewTowerBody),
+                new[]
+                {
+                    new DialogButton(strings.Upper(StringKeys.NewTowerConfirm), () => { }, true),
+                    new DialogButton(strings.Upper(StringKeys.Cancel), () => { }),
+                },
+                1));
+            foreach (var frame in new VisualElement[] { decision, information, confirm }) frame.AddToClassList("tm-gallery__frame");
+
+            var frames = Box("tm-gallery__frames");
+            var top = Box("tm-gallery__frame-row");
+            top.Add(sampleFrame);
+            top.Add(decision);
+            var bottom = Box("tm-gallery__frame-row");
+            bottom.Add(information);
+            bottom.Add(confirm);
+            frames.Add(top);
+            frames.Add(bottom);
+            return frames;
+        }
+
+        const int DeadlineHour = 13;
+
+        /// <summary>A unit window as the gallery shows it: subtitle, title, a toggle, the price tiles and a button.</summary>
+        sealed class SampleWindow : WindowPresenter
+        {
+            readonly StringTable strings;
+            readonly List<string> prices;
+
+            public SampleWindow(StringTable strings, List<string> prices)
+                : base(WindowHost.PreviewEntry(WindowKind.Unit))
+            {
+                this.strings = strings;
+                this.prices = prices;
+            }
+
+            public override float Width => 280f;
+
+            protected override void Build(VisualElement body)
+            {
+                SetTitle(strings.Format(StringKeys.LevelFloor, ("n", "12")), strings.Upper(StringKeys.UnitOffice));
+                body.Add(Checkbox(strings.Get(StringKeys.ListedRent), true));
+                var tiles = Box("tm-price-tiles");
+                tiles.AddToClassList("tm-gallery__window-row");
+                tiles.Add(PriceTile(strings.Upper(StringKeys.PriceHigh), UiFormat.Money(15000), false, false));
+                tiles.Add(PriceTile(strings.Upper(StringKeys.PriceNormal), UiFormat.Money(10000), true, false));
+                tiles.Add(PriceTile(strings.Upper(StringKeys.PriceLow), UiFormat.Money(5000), false, false));
+                tiles.Add(PriceTile(strings.Upper(StringKeys.PriceMinimum), UiFormat.Money(2000), false, false));
+                body.Add(tiles);
+                var row = Row(Field(new DropdownField(prices, 1), "tm-dropdown"), Button(strings.Upper(StringKeys.Apply), "tm-button--primary"));
+                row.AddToClassList("tm-gallery__window-row");
+                body.Add(row);
+            }
+
+            public override void Refresh(RenderFrame frame)
+            {
+            }
         }
 
         /// <summary>

@@ -1,0 +1,209 @@
+/*
+ * The window frame (Uxml/Window, WindowPresenter): paper face with the window border on a
+ * Shadowed with the window shadow, a 20 tall blue title bar (green for Finanzas, 28 tall with a
+ * subtitle line), the title in Archivo Black cut with an ellipsis, the close button (red on
+ * hover), and a body with padding 6 that scrolls past the window area.
+ */
+.tm-window {
+    position: absolute;
+}
+
+/* Waiting for its first place, which needs its size. */
+.tm-window--placing {
+    visibility: hidden;
+}
+
+.tm-window__frame {
+    min-width: 120px;
+    background-color: var(--obra-paper);
+    border-width: var(--border-window);
+    border-color: var(--obra-ink);
+    color: var(--obra-ink);
+}
+
+.tm-window__title {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 20px;
+    padding: 0 var(--space-1) 0 var(--space-2);
+    background-color: var(--obra-blue);
+    border-bottom-width: var(--border-control);
+    border-color: var(--obra-ink);
+    color: var(--obra-paper);
+}
+
+.tm-window--subtitled .tm-window__title {
+    height: 28px;
+}
+
+.tm-window--green .tm-window__title {
+    background-color: var(--obra-green);
+    color: var(--obra-ink);
+}
+
+.tm-window__heading {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.tm-window__title-text {
+    height: 14px;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-display);
+    font-size: var(--text-window-title);
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--obra-paper);
+}
+
+.tm-window__subtitle {
+    height: 10px;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-window-subtitle);
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--obra-paper);
+}
+
+.tm-window--green .tm-window__title-text,
+.tm-window--green .tm-window__subtitle {
+    color: var(--obra-ink);
+}
+
+/* The close button: a paper square with an ink cross, red with a paper cross on hover. */
+.tm-window__close,
+.tm-window__close:hover,
+.tm-window__close:hover:enabled,
+.tm-window__close:focus {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    border-radius: 0;
+    background-color: var(--obra-paper);
+}
+
+.tm-window__close:hover,
+.tm-window__close:hover:enabled {
+    background-color: var(--obra-red);
+}
+
+.tm-window__close:active:enabled {
+    translate: var(--size-press-offset) var(--size-press-offset);
+}
+
+/* The cross: two bars turned an eighth of a turn each way, centered in the button's 10 x 10 inside. */
+.tm-cross {
+    position: absolute;
+    left: 1px;
+    top: 4px;
+    width: 8px;
+    height: 2px;
+    background-color: var(--obra-ink);
+}
+
+.tm-cross--a {
+    rotate: 45deg;
+}
+
+.tm-cross--b {
+    rotate: -45deg;
+}
+
+.tm-window__close:hover > .tm-cross {
+    background-color: var(--obra-paper);
+}
+
+.tm-window__scroll {
+    flex-shrink: 1;
+}
+
+.tm-window__body {
+    padding: var(--space-3);
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    color: var(--obra-ink);
+}
+
+/* The body's scroll bar, as the kit's: 6 wide, track paper-shade, thumb ink, no arrows. */
+.tm-window__scroll .unity-scroller--vertical {
+    width: 6px;
+    min-width: 6px;
+    margin: 0;
+    border-width: 0;
+    border-left-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper-shade);
+}
+
+.tm-window__scroll .unity-scroller__low-button,
+.tm-window__scroll .unity-scroller__high-button {
+    display: none;
+}
+
+.tm-window__scroll .unity-scroller--vertical > .unity-scroller__slider {
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    flex-grow: 1;
+}
+
+.tm-window__scroll .unity-scroller--vertical .unity-base-slider__drag-container {
+    margin: 0;
+}
+
+.tm-window__scroll .unity-scroller--vertical .unity-base-slider__tracker {
+    width: auto;
+    left: 0;
+    right: 0;
+    margin: 0;
+    border-width: 0;
+    background-color: var(--obra-paper-shade);
+}
+
+.tm-window__scroll .unity-scroller--vertical .unity-base-slider__dragger,
+.tm-window__scroll .unity-scroller--vertical .unity-base-slider__dragger:hover {
+    width: auto;
+    left: 0;
+    right: 0;
+    margin: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: var(--obra-ink);
+}
+
+/* The UI gallery (Dev/UiGallery): the sample window and the three dialogs, two to a row. */
+.tm-gallery__frames {
+    flex-shrink: 0;
+    margin-top: var(--space-4);
+}
+
+.tm-gallery__frame-row {
+    flex-direction: row;
+    align-items: flex-start;
+    flex-shrink: 0;
+    margin-bottom: var(--space-6);
+}
+
+.tm-gallery__frame {
+    margin-right: var(--space-6);
+}
+
+.tm-gallery__window-row {
+    margin-top: var(--space-3);
+}

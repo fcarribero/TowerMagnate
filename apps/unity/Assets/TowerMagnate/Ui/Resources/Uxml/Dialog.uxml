@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The frame of every dialog, cloned into the face of a Shadowed by DialogHost after the hazard
+        stripe: the title row (with the close button of information dialogs), the body, the deadline
+        line of decisions, and the button row, whose buttons DialogHost adds left to right.
+    -->
+    <ui:VisualElement class="tm-dialog__head" picking-mode="Ignore">
+        <ui:Label name="tm-dialog-title" class="tm-dialog__title" picking-mode="Ignore" />
+        <ui:Button name="tm-dialog-close" class="tm-window__close tm-dialog__close">
+            <ui:VisualElement class="tm-cross tm-cross--a" picking-mode="Ignore" />
+            <ui:VisualElement class="tm-cross tm-cross--b" picking-mode="Ignore" />
+        </ui:Button>
+    </ui:VisualElement>
+    <ui:Label name="tm-dialog-body" class="tm-dialog__body" picking-mode="Ignore" />
+    <ui:Label name="tm-dialog-deadline" class="tm-dialog__deadline" picking-mode="Ignore" />
+    <ui:VisualElement name="tm-dialog-buttons" class="tm-dialog__buttons" />
+</ui:UXML>

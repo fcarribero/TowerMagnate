@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The frame of every floating window, cloned into the face of a Shadowed by WindowPresenter:
+        the title bar (an optional subtitle line over the title, and the close button), then the
+        body, which scrolls when the window is taller than the window area allows.
+    -->
+    <ui:VisualElement name="tm-window-title" class="tm-window__title">
+        <ui:VisualElement class="tm-window__heading" picking-mode="Ignore">
+            <ui:Label name="tm-window-subtitle" class="tm-window__subtitle" picking-mode="Ignore" />
+            <ui:Label name="tm-window-title-text" class="tm-window__title-text" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Button name="tm-window-close" class="tm-window__close">
+            <ui:VisualElement class="tm-cross tm-cross--a" picking-mode="Ignore" />
+            <ui:VisualElement class="tm-cross tm-cross--b" picking-mode="Ignore" />
+        </ui:Button>
+    </ui:VisualElement>
+    <ui:ScrollView name="tm-window-scroll" class="tm-window__scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+        <ui:VisualElement name="tm-window-body" class="tm-window__body" />
+    </ui:ScrollView>
+</ui:UXML>
