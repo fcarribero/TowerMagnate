@@ -39,22 +39,24 @@ namespace TowerMagnate.Client.Core
             if (initialSpeed < 0 || initialSpeed >= Multipliers.Length)
                 throw new ArgumentOutOfRangeException(nameof(initialSpeed));
             this.ticks = ticks;
-            Speed = initialSpeed;
+            speed = initialSpeed;
             lastPoll = ticks.Now;
             anchor = new ClockAnchor(lastPoll, 0, Multipliers[initialSpeed]);
         }
 
-        public int Speed { get; private set; }
+        int speed;
+
+        public int Speed => Volatile.Read(ref speed);
 
         public ClockAnchor Anchor => Volatile.Read(ref anchor);
 
         public double StepsPerSecond => StepsPerRealSecond * Anchor.Multiplier;
 
-        public void SetSpeed(int speed, double currentStep)
+        public void SetSpeed(int newSpeed, double currentStep)
         {
-            if (speed < 0 || speed >= Multipliers.Length)
-                throw new ArgumentOutOfRangeException(nameof(speed));
-            Speed = speed;
+            if (newSpeed < 0 || newSpeed >= Multipliers.Length)
+                throw new ArgumentOutOfRangeException(nameof(newSpeed));
+            Volatile.Write(ref speed, newSpeed);
             Reanchor(ticks.Now, currentStep);
         }
 
@@ -72,7 +74,7 @@ namespace TowerMagnate.Client.Core
             lastPoll = now;
             if (gap > MaxGapSeconds) Reanchor(now, currentStep);
 
-            var multiplier = Multipliers[Speed];
+            var multiplier = Multipliers[speed];
             if (held || multiplier == 0)
             {
                 Reanchor(now, currentStep);
@@ -98,7 +100,7 @@ namespace TowerMagnate.Client.Core
 
         void Reanchor(long now, double step)
         {
-            Volatile.Write(ref anchor, new ClockAnchor(now, step, held ? 0 : Multipliers[Speed]));
+            Volatile.Write(ref anchor, new ClockAnchor(now, step, held ? 0 : Multipliers[speed]));
         }
     }
 }

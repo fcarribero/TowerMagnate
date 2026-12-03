@@ -89,14 +89,44 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void FallingBehindCapsDebtAtTwoMinutes()
         {
             var ticks = new FakeTicks();
-            var clock = new GameClock(ticks, 3);
+            var clock = new GameClock(ticks, 5);
             double max = 0;
+            var reached = false;
             for (var i = 0; i < 300; i++)
             {
                 ticks.Advance(1);
-                max = System.Math.Max(max, clock.TargetStep(0));
+                var target = clock.TargetStep(0);
+                max = System.Math.Max(max, target);
+                if (reached) Assert.AreEqual(14400.0, target, "poll " + i);
+                if (target >= 14400.0) reached = true;
             }
-            Assert.LessOrEqual(max, 14400.0);
+            Assert.IsTrue(reached);
+            Assert.AreEqual(14400.0, max);
+        }
+
+        [Test]
+        public void AfterTheCapACaughtUpPollGivesTheNextSecond()
+        {
+            var ticks = new FakeTicks();
+            var clock = new GameClock(ticks, 5);
+            ticks.Advance(100);
+            clock.TargetStep(0);
+            ticks.Advance(21);
+            Assert.AreEqual(14400.0, clock.TargetStep(0));
+            ticks.Advance(1);
+            Assert.AreEqual(14520.0, clock.TargetStep(14400));
+        }
+
+        [Test]
+        public void SetSpeedWhileHeldKeepsMultiplierZero()
+        {
+            var ticks = new FakeTicks();
+            var clock = new GameClock(ticks);
+            clock.Hold(true, 100);
+            clock.SetSpeed(3, 100);
+            Assert.AreEqual(0, clock.Anchor.Multiplier);
+            clock.Hold(false, 100);
+            Assert.AreEqual(5, clock.Anchor.Multiplier);
         }
 
         [Test]
