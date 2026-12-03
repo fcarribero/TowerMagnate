@@ -220,7 +220,7 @@ The scale is recomputed when `Screen.width` or `Screen.height` changes (checked 
 
 ### Fonts
 
-The three web fonts, from TTF files (the web ships WOFF2, which Unity cannot import): Archivo Black 400, Space Grotesk 500 and 700, IBM Plex Mono 600, all under the SIL Open Font License, taken from the google/fonts repository at a pinned commit and committed under `Ui/Fonts/` with their license files. `UiSetup.CreateFontAssets` (an editor method run with `-batchmode -executeMethod`) creates one dynamic SDF `FontAsset` per face (sampling size 64, padding 8, atlas 1024 x 1024, render mode SDFAA, multi-atlas on), and the `.asset` files and their `.meta` files are committed. USS refers to them with `-unity-font-definition: url("project://database/Assets/TowerMagnate/Ui/Fonts/<name>.asset")`.
+The three web fonts, from TTF files (the web ships WOFF2, which Unity cannot import): Archivo Black 400, Space Grotesk 500 and 700, IBM Plex Mono 600, all under the SIL Open Font License, committed under `Ui/Fonts/` with their license files. Archivo Black and IBM Plex Mono SemiBold come from the google/fonts repository at a pinned commit. google/fonts ships Space Grotesk only as a variable font, so its static Medium and Bold TTFs come from the upstream `floriankarsten/space-grotesk` release at a pinned tag, under the same license. `UiSetup.CreateFontAssets` (an editor method run with `-batchmode -executeMethod`) creates one dynamic SDF `FontAsset` per face (sampling size 64, padding 8, atlas 1024 x 1024, render mode SDFAA, multi-atlas on), and the `.asset` files and their `.meta` files are committed. USS refers to them with `-unity-font-definition: url("project://database/Assets/TowerMagnate/Ui/Fonts/<name>.asset")`.
 
 Author's call: font assets made once by a batch editor script and committed, not built at runtime. The TTFs are in git, so their GUIDs do not drift the way the generated atlases would, and USS can only refer to assets. Dynamic mode adds glyphs the first time a text needs them, so no character set is fixed in advance; `UiSetup` clears the dynamic data before committing so the assets stay small.
 
@@ -533,7 +533,7 @@ Measured on the dev PC with the existing `perf.ps1` run (15k tower, speed 5, 192
 
 EditMode (`TowerMagnate.Client.Tests.EditMode`, plain C# for everything in `Core/Ui`):
 
-- String table: every `ErrorCodes.All` code has `error.<CODE>`; every catalog unit has `unit.<id>`; every `NewsRules.NewsIds` key has `news.<key>`; every key the presenters use exists (a test reads the `StringKeys` constants class); placeholders in each text match the parameters the code passes.
+- String table: every `ErrorCodes.All` code has `error.<CODE>`; every catalog unit has `unit.<id>`; every `NewsRules.NewsIds` id is a key of the table (the ids already start with `news.`); every key the presenters use exists (a test reads the `StringKeys` constants class); placeholders in each text match the parameters the code passes.
 - Formats: money (`$2.000.000`, `-$12.500`, `+$3.000`), counts, time (truncated to the game minute), the date line and weekend flag, stress (`3,4 / 10`), level labels, temperatures; the `DigitText` character buffer.
 - UI scale for every row of the scaling table and the size setting; window clamping after a resize.
 - Toolbar model: categories and order against the C# catalog, locks by stars, size and price texts (port of the web's tests).
@@ -652,7 +652,7 @@ These were settled by the author, not the user, and can be changed.
 - Whether `DigitText` per-character labels look the same as one text run; if a font shows kerning between digits, the builder may set `letter-spacing` per child to match.
 - The `tm-half-scale` overrides, if the 1080 and 1440 shots show soft odd-width borders.
 - The marker shader details and the 512 instance cap if a long drag needs more.
-- The google/fonts commit to pin.
+- The google/fonts commit and the `floriankarsten/space-grotesk` tag to pin.
 - Whether the decision, information and confirm dialog queue shows more than one dialog at a time (the web shows one decision at a time over others; follow `DecisionDialogs.tsx` and `InfoDialogs.tsx`).
 
 ## Parity checklist
