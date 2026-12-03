@@ -49,7 +49,27 @@ A TypeScript bug fix that changes rules must be mirrored in C#, and the traces m
 powershell -ExecutionPolicy Bypass -File scripts/engine-cs/unity-check.ps1
 ```
 
-It takes about 45 s. It opens `unity-check/` with Unity 6000.6.3f1 on the Mono scripting backend. It checks det-math and js-numbers, reads every js-numbers text and 20,000 random numbers back to their bits, and replays ten-floor-office, vertical-slice and command-tour, with a gzip save and load after day 3 of ten-floor-office and day 7 of vertical-slice. The editor path comes from the `-Editor` parameter or the `UNITY_EDITOR` environment variable. Without either, the script uses the newest Unity 6 editor that the `unity` CLI lists.
+It takes about 45 s. It opens `unity-check/` with Unity 6000.6.3f1 on the Mono scripting backend. It checks det-math and js-numbers, reads every js-numbers text and 20,000 random numbers back to their bits, and replays ten-floor-office, vertical-slice and command-tour, with a gzip save and load after day 3 of ten-floor-office and day 7 of vertical-slice. The editor path comes from the `-Editor` parameter, then the `UNITY_EDITOR` environment variable, then `Z:\Apps\6000.6.3f1\Editor\Unity.exe`, then the newest Unity 6 editor that the `unity` CLI lists. The checks live in `unity-check/Assets/Runtime/` so a player runs the same code as the editor. Every Unity run is batch mode.
+
+## Mono timing
+
+`unity-check.ps1 -Timing` writes the 15,000-person tower after its warm-up day with `dotnet run -c Release --project bench/TowerMagnate.Engine.Bench -- --write-full-tower <path>` (`unity-check/Fixtures/full-15k.tmsave`, not in git) and times it in the editor with `MonoTiming.Run`. `unity-check.ps1 -Player` builds `Check.unity` as a Windows x64 Mono development player into `unity-check/Build/Mono/`, runs the trace checks and the same timing in it, and exits 0 only when every check passed.
+
+The save line uses a clone taken on the stepping thread, five `ToGzip` calls on a worker thread, and the main thread stepping meanwhile (see Threads). The pause is the longest gap between 1 ms ticks of a spinning thread.
+
+Measured on 2026-12-02, AMD Ryzen 7 5800X, Windows 10, Unity 6000.6.3f1, Mono 6.13.0:
+
+| Value | Editor | Development player |
+| --- | --- | --- |
+| `fromGzip` (median of 5) | 632.5 ms | 711.1 ms |
+| `toGzip` (median of 5) | 633.6 ms | 594.6 ms |
+| Step median over 600 steps | 2.45 ms | 2.46 ms |
+| Step p95 | 4.26 ms | 4.30 ms |
+| Step max | 79.75 ms | 7.15 ms |
+| Gen 0 collections during 5 saves | 282 | 381 |
+| Largest pause during 5 saves | 18.4 ms | 4.9 ms |
+
+The player's median step of 2.46 ms is under the 5.8 ms budget, with 3.3 ms to spare. The 600 steps are the first of the day after the warm-up. The editor's 79.75 ms max and 18.4 ms save pause vary from run to run (an earlier editor run gave 81.27 ms and 16.9 ms), and the player did not show them.
 
 ## JavaScript compatibility
 

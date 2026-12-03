@@ -34,6 +34,16 @@ namespace TowerMagnate.Engine.Bench
             var benches = new List<string>();
             for (var index = 0; index < args.Length; index++)
             {
+                if (args[index] == "--write-full-tower")
+                {
+                    if (index + 1 >= args.Length)
+                    {
+                        Console.Error.WriteLine("--write-full-tower needs a file path.");
+                        return 2;
+                    }
+                    FullTowerBench.WriteFullTower(args[index + 1]);
+                    return 0;
+                }
                 if (args[index] == "--runs" && index + 1 < args.Length) runs = int.Parse(args[++index]);
                 else benches.Add(args[index]);
             }
@@ -203,6 +213,22 @@ namespace TowerMagnate.Engine.Bench
                 People.AddPeopleForUnit(state, id);
             }
             return state;
+        }
+
+        /// <summary>
+        /// Writes the gzip save of the tower the bench times: the full tower after its warm-up day, so the
+        /// first commuter plans are already drawn. Used by the Unity timing check.
+        /// </summary>
+        public static void WriteFullTower(string path)
+        {
+            var engine = EngineApi.CreateEngine(new EngineRules(EngineApi.TowerCommandHandlers, EngineApi.TowerSystems));
+            var state = FullTower();
+            while (state.Step < StepsPerDay) engine.Step(state, Program.PlayerCommands(state), 1);
+            var bytes = EngineApi.ToGzip(state);
+            var directory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(directory)) System.IO.Directory.CreateDirectory(directory);
+            System.IO.File.WriteAllBytes(path, bytes);
+            Console.WriteLine($"Wrote {path} ({bytes.Length} bytes, step {state.Step}, {People.PeopleCount(state.People)} people)");
         }
 
         private sealed class DayResult

@@ -11,3 +11,6 @@ Assets/Engine/
 Assets/Engine.meta
 Fixtures/
 unity-check.log
+Build/
+unity-check-build.log
+unity-check-player.log
