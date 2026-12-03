@@ -297,7 +297,9 @@ describe('v2 tower routes', () => {
 
     it('answers 404 noTower for an upload before the first play', async () => {
       const player = await newPlayer();
-      expectError(await put(player, 'any-token', saveOf(1)), 404, 'noTower');
+      const response = await put(player, 'any-token', saveOf(1));
+      expectError(response, 404, 'noTower');
+      expect(response.headers['x-saved-at']).toBeUndefined();
     });
 
     it('answers 400 invalidSave without a token or a body', async () => {
@@ -370,7 +372,9 @@ describe('v2 tower routes', () => {
       await put(player, first.token, saveOf(1));
       await playBody(player);
 
-      expectError(await put(player, first.token, saveOf(2)), 409, 'staleToken');
+      const stale = await put(player, first.token, saveOf(2));
+      expectError(stale, 409, 'staleToken');
+      expect(stale.headers['x-saved-at']).toBeUndefined();
       expectError(await put(player, first.token, Buffer.from('not gzip')), 409, 'staleToken');
       expect(await savesOf(await userIdOf(player))).toEqual([saveOf(1)]);
     });
