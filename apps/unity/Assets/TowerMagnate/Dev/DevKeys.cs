@@ -1,3 +1,4 @@
+using System.IO;
 using TowerMagnate.Client.Scene;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -58,8 +59,17 @@ namespace TowerMagnate.Client.Dev
             {
                 if (!keyboard[TowerKeys[index]].wasPressedThisFrame) continue;
                 var name = DevTowers.Names[index];
-                Debug.Log("DevKeys: loading " + name);
-                host.Replace(DevTowers.Load(name));
+                try
+                {
+                    var source = DevTowers.Load(name);
+                    Debug.Log("DevKeys: loading " + name);
+                    host.Replace(source);
+                }
+                catch (IOException error)
+                {
+                    // A missing file under StreamingAssets/DevTowers: scripts/unity/sync.ps1 writes them.
+                    Debug.LogWarning("DevKeys: cannot load " + name + ": " + error.Message);
+                }
             }
             if (keyboard.f9Key.wasPressedThisFrame && overlay != null) overlay.Visible = !overlay.Visible;
             if (keyboard.backquoteKey.wasPressedThisFrame && console != null) console.Toggle();

@@ -63,10 +63,23 @@ namespace TowerMagnate.Client.Editor
         static void NoteError(string message, string stackTrace, LogType type)
         {
             if (type != LogType.Error && type != LogType.Exception && type != LogType.Assert) return;
-            // The editor's search indexer can throw at startup in batch mode (SearchDatabase.EnumerateAll);
-            // it is not the game's error.
-            if (stackTrace != null && stackTrace.Contains("UnityEditor.Search.")) return;
+            // The editor's search indexer throws once in batch mode, from its startup call that runs again
+            // after the play mode domain reload, so after play has started. It is not the game's error.
+            if (IsSearchIndexerStartupError(message, stackTrace)) return;
             if (firstError == null) firstError = message;
+        }
+
+        /// <summary>
+        /// ArgumentOutOfRangeException from SearchDatabase.EnumerateAll called by SearchInit.IndexationOnStartup.
+        /// Turning the indexer off is a per-user preference (UserSettings/Search.settings, not committed).
+        /// </summary>
+        static bool IsSearchIndexerStartupError(string message, string? stackTrace)
+        {
+            return message.StartsWith("ArgumentOutOfRangeException", StringComparison.Ordinal)
+                && stackTrace != null
+                && stackTrace.Contains("UnityEditor.Search.SearchDatabase")
+                && stackTrace.Contains("EnumerateAll")
+                && stackTrace.Contains("UnityEditor.Search.SearchInit.IndexationOnStartup");
         }
 
         static void Tick()

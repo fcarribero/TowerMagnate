@@ -40,6 +40,9 @@ namespace TowerMagnate.Client.Dev
         /// <summary>-tmOverlayLog: the overlay also writes its lines to the log every second.</summary>
         public bool OverlayLog { get; private set; }
 
+        /// <summary>-tmNoOverlay: start with the debug overlay hidden.</summary>
+        public bool NoOverlay { get; private set; }
+
         /// <summary>The console script split at ';', trimmed, without empty lines.</summary>
         public string[] ConsoleLines =>
             ConsoleScript == null
@@ -60,6 +63,9 @@ namespace TowerMagnate.Client.Dev
                         continue;
                     case "-tmOverlayLog":
                         parsed.OverlayLog = true;
+                        continue;
+                    case "-tmNoOverlay":
+                        parsed.NoOverlay = true;
                         continue;
                     case "-tmTower":
                     case "-tmSpeed":

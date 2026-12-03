@@ -3,7 +3,7 @@ Temp/
 Logs/
 UserSettings/
 Build/
-Shots/
+/Shots/
 Perf/
 obj/
 *.csproj

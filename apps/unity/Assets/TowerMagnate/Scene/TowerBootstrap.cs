@@ -33,6 +33,7 @@ namespace TowerMagnate.Client.Scene
         public TowerCamera TowerCamera => towerCamera ?? throw new InvalidOperationException("The camera is made in TowerBootstrap.Awake");
 
         TowerCamera? towerCamera;
+        SceneLighting? lighting;
 
         /// <summary>The newest frame taken from the host, null until the first one.</summary>
         public RenderFrame? Frame { get; private set; }
@@ -50,6 +51,7 @@ namespace TowerMagnate.Client.Scene
         {
             atlases = AtlasLibrary.LoadFromStreamingAssets();
             towerCamera = CreateCamera();
+            lighting = SceneLighting.Create(towerCamera.GetComponent<Camera>());
         }
 
         static TowerCamera CreateCamera()
@@ -57,8 +59,6 @@ namespace TowerMagnate.Client.Scene
             // Tower.unity has no camera of its own; the one made here is the only one.
             var cameraObject = new GameObject("TowerCamera") { tag = "MainCamera" };
             var camera = cameraObject.AddComponent<Camera>();
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.07f, 0.09f, 0.14f);
             var tower = cameraObject.AddComponent<TowerCamera>();
             cameraObject.AddComponent<CameraInput>();
             return tower;
@@ -101,6 +101,7 @@ namespace TowerMagnate.Client.Scene
             atlases?.Dispose();
             atlases = null;
             if (towerCamera != null) Destroy(towerCamera.gameObject);
+            if (lighting != null) Destroy(lighting.gameObject);
         }
     }
 }

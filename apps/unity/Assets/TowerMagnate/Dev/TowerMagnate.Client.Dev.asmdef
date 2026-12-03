@@ -4,6 +4,8 @@
     "references": [
         "TowerMagnate.Client.Core",
         "TowerMagnate.Client.Scene",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],
@@ -11,7 +13,8 @@
     "allowUnsafeCode": false,
     "overrideReferences": true,
     "precompiledReferences": [
-        "TowerMagnate.Engine.dll"
+        "TowerMagnate.Engine.dll",
+        "Newtonsoft.Json.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

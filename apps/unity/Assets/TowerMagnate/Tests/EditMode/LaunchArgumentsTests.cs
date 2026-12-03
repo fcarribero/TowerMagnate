@@ -22,6 +22,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 "-tmQuit",
                 "-tmConsole", "speed 0;step 100; hash",
                 "-tmOverlayLog",
+                "-tmNoOverlay",
             });
             Assert.AreEqual("full-15k", parsed.Tower);
             Assert.AreEqual(5, parsed.Speed);
@@ -33,6 +34,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual("speed 0;step 100; hash", parsed.ConsoleScript);
             CollectionAssert.AreEqual(new[] { "speed 0", "step 100", "hash" }, parsed.ConsoleLines);
             Assert.IsTrue(parsed.OverlayLog);
+            Assert.IsTrue(parsed.NoOverlay);
         }
 
         [Test]
@@ -53,6 +55,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.IsNull(parsed.ConsoleScript);
             Assert.IsEmpty(parsed.ConsoleLines);
             Assert.IsFalse(parsed.OverlayLog);
+            Assert.IsFalse(parsed.NoOverlay);
         }
 
         [Test]

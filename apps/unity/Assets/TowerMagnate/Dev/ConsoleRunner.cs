@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using TowerMagnate.Client.Core;
 using TowerMagnate.Client.Scene;
 using TowerMagnate.Engine.Shared;
@@ -11,6 +12,7 @@ namespace TowerMagnate.Client.Dev
     /// <summary>
     /// Runs console lines through the host, one at a time: each line waits for its result (a command
     /// result, a query answer, a loaded tower or the steps it asked for) before the next one starts.
+    /// A line that has not finished after <see cref="LineTimeoutSeconds"/> fails, and a late answer is dropped.
     /// </summary>
     [RequireComponent(typeof(TowerBootstrap))]
     public sealed class ConsoleRunner : MonoBehaviour
@@ -23,14 +25,21 @@ namespace TowerMagnate.Client.Dev
         bool busy;
         int lineNumber;
         bool holdUntilRunning;
-        /// <summary>Checked on every new frame while a line waits on the tower; returns the line to print once done.</summary>
-        Func<RenderFrame, string?>? waiting;
+        float lineStarted;
+        /// <summary>Checked on every new frame while a line waits on the tower; it finishes the line itself.</summary>
+        Action<RenderFrame>? waiting;
 
         /// <summary>Every line the runner prints, on the main thread.</summary>
         public event Action<string>? Printed;
 
         /// <summary>The result of each command the runner submitted, on the main thread.</summary>
         public event Action<CommandResult>? CommandFinished;
+
+        /// <summary>Raised once per line when it finishes: the printed message and false when the line failed.</summary>
+        public event Action<string, bool>? LineFinished;
+
+        /// <summary>Real seconds a line may run before it fails. Long enough for a 15k load and a run to an hour.</summary>
+        public float LineTimeoutSeconds { get; set; } = 600f;
 
         /// <summary>True while a line runs or lines are queued.</summary>
         public bool Busy => busy || queue.Count > 0;
@@ -53,10 +62,10 @@ namespace TowerMagnate.Client.Dev
         void Update()
         {
             var frame = bootstrap.Frame;
-            if (busy && waiting != null && frame != null)
+            if (busy && waiting != null && frame != null) waiting(frame);
+            if (busy && Time.realtimeSinceStartup - lineStarted > LineTimeoutSeconds)
             {
-                var message = waiting(frame);
-                if (message != null) Done(message);
+                Fail("timed out after " + LineTimeoutSeconds.ToString("0.#", CultureInfo.InvariantCulture) + " s");
             }
             if (holdUntilRunning)
             {
@@ -75,7 +84,7 @@ namespace TowerMagnate.Client.Dev
             catch (Exception error)
             {
                 // A missing dev tower file, for one: the line fails and the next one runs.
-                Done("failed: " + error.GetType().Name + ": " + error.Message);
+                Fail(error.GetType().Name + ": " + error.Message);
             }
         }
 
@@ -84,13 +93,14 @@ namespace TowerMagnate.Client.Dev
             Print("> " + line);
             busy = true;
             lineNumber++;
+            lineStarted = Time.realtimeSinceStartup;
             var host = bootstrap.Host;
-            var done = Completion();
-            Action<string> failed = reason => done("failed: " + reason);
+            var done = Completion(true);
+            var failed = Completion(false);
             switch (ConsoleParser.Parse(line))
             {
                 case ConsoleAction.Error error:
-                    Done("error: " + error.Message);
+                    Done("error: " + error.Message, false);
                     return;
                 case ConsoleAction.Load load:
                     Replace(DevTowers.Load(load.Tower), load.Tower);
@@ -134,7 +144,8 @@ namespace TowerMagnate.Client.Dev
                     host.SubmitJson(cmd.Json, result =>
                     {
                         CommandFinished?.Invoke(result);
-                        done(result.Id + (result.Ok ? " ok" : " rejected: " + result.Error));
+                        if (result.Ok) done(result.Id + " ok");
+                        else failed(result.Id + " rejected: " + result.Error);
                     });
                     return;
                 case ConsoleAction.Hash _:
@@ -145,8 +156,14 @@ namespace TowerMagnate.Client.Dev
                     // TODO(Task 12): the camera takes these.
                     Done(FirstWord(line) + " is not available until the camera lands");
                     return;
+                case ConsoleAction.Shot shot:
+                    var name = shot.Name ?? DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+                    var path = Path.Combine(ShotRunner.OutputDirectory, name + ".png");
+                    ShotRunner.Capture(bootstrap.TowerCamera.GetComponent<Camera>(), Screen.width, Screen.height, path);
+                    Done("wrote " + path);
+                    return;
                 default:
-                    // Weather and shot have no runner yet.
+                    // TODO(Task 29): the weather look takes the weather line.
                     Done(FirstWord(line) + " is not available yet");
                     return;
             }
@@ -156,11 +173,12 @@ namespace TowerMagnate.Client.Dev
         {
             var epoch = (bootstrap.Frame?.TowerEpoch ?? 0) + 1;
             bootstrap.Host.Replace(source);
+            // A frame of the new tower may be skipped, or the tower replaced again, so any later epoch counts.
             waiting = frame =>
             {
-                if (frame.TowerEpoch != epoch) return null;
-                if (frame.Phase == HostPhase.Running) return "loaded " + label + " at step " + frame.Step.ToString("0", CultureInfo.InvariantCulture);
-                return frame.Phase == HostPhase.Failed ? "failed to load " + label : null;
+                if (frame.TowerEpoch < epoch) return;
+                if (frame.Phase == HostPhase.Running) Done("loaded " + label + " at step " + frame.Step.ToString("0", CultureInfo.InvariantCulture));
+                else if (frame.Phase == HostPhase.Failed) Fail("could not load " + label);
             };
         }
 
@@ -179,7 +197,7 @@ namespace TowerMagnate.Client.Dev
             if (frame == null) return;
             if (frame.Save != SaveStatus.LocalOnly)
             {
-                Done("hour is for dev towers only");
+                Fail("hour is for dev towers only");
                 return;
             }
             bootstrap.Host.Dev(DevRequest.RunToHour(hour), failed);
@@ -193,7 +211,7 @@ namespace TowerMagnate.Client.Dev
         {
             var frame = bootstrap.Frame;
             if (frame != null && frame.Phase == HostPhase.Running) return frame;
-            Done("no tower is running");
+            Fail("no tower is running");
             return null;
         }
 
@@ -202,27 +220,32 @@ namespace TowerMagnate.Client.Dev
             var epoch = start.TowerEpoch;
             waiting = frame =>
             {
-                if (frame.TowerEpoch != epoch) return "stopped waiting: the tower was replaced";
-                if (frame.Phase == HostPhase.Failed) return "stopped waiting: the host failed";
-                return frame.Step >= target ? message + ", now at step " + frame.Step.ToString("0", CultureInfo.InvariantCulture) : null;
+                if (frame.TowerEpoch != epoch) Fail("stopped waiting: the tower was replaced");
+                else if (frame.Phase == HostPhase.Failed) Fail("stopped waiting: the host failed");
+                else if (frame.Step >= target) Done(message + ", now at step " + frame.Step.ToString("0", CultureInfo.InvariantCulture));
             };
         }
 
         /// <summary>Finishes the running line once; a late callback for a line already done is dropped.</summary>
-        Action<string> Completion()
+        Action<string> Completion(bool ok)
         {
             var number = lineNumber;
             return message =>
             {
-                if (busy && number == lineNumber) Done(message);
+                if (!busy || number != lineNumber) return;
+                if (ok) Done(message);
+                else Fail(message);
             };
         }
 
-        void Done(string message)
+        void Fail(string reason) => Done("failed: " + reason, false);
+
+        void Done(string message, bool ok = true)
         {
             waiting = null;
             busy = false;
             Print(message);
+            LineFinished?.Invoke(message, ok);
         }
 
         void Print(string message)

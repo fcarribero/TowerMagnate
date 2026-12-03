@@ -9,7 +9,7 @@ namespace TowerMagnate.Client.Dev
     /// <summary>
     /// The debug overlay: six IMGUI lines at the top left. The lines are built in Update, so the
     /// -tmOverlayLog copy in the log works in batch mode too, where OnGUI may not run. Hidden and not
-    /// logging, it does nothing and allocates nothing.
+    /// logging, the component is disabled, so it does nothing and allocates nothing.
     /// </summary>
     [RequireComponent(typeof(TowerBootstrap))]
     public sealed class DebugOverlay : MonoBehaviour
@@ -29,12 +29,30 @@ namespace TowerMagnate.Client.Dev
         int people;
         double money;
         bool haveCounts;
+        bool visible = true;
+        bool logLines;
 
-        /// <summary>F9 toggles it.</summary>
-        public bool Visible { get; set; } = true;
+        /// <summary>F9 toggles it. -tmNoOverlay, -tmShots and -tmPerfOut start with it hidden.</summary>
+        public bool Visible
+        {
+            get => visible;
+            set
+            {
+                visible = value;
+                enabled = visible || logLines;
+            }
+        }
 
         /// <summary>Also write the lines to the log every second, prefixed "overlay:" (-tmOverlayLog).</summary>
-        public bool LogLines { get; set; }
+        public bool LogLines
+        {
+            get => logLines;
+            set
+            {
+                logLines = value;
+                enabled = visible || logLines;
+            }
+        }
 
         void Awake()
         {
@@ -50,7 +68,6 @@ namespace TowerMagnate.Client.Dev
 
         void Update()
         {
-            if (!Visible && !LogLines) return;
             var now = Time.realtimeSinceStartup;
             var frame = bootstrap.Frame;
             if (frame != null && frame.Phase == HostPhase.Running && !asked && now >= nextQuery)

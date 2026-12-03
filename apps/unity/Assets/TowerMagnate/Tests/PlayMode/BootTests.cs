@@ -108,6 +108,72 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsTrue(results[1].Ok, "floor: " + results[1].Error);
         }
 
+        [UnityTest]
+        public IEnumerator HiddenOverlayIsDisabledUnlessItLogs()
+        {
+            yield return LoadTower();
+            var overlay = bootstrap!.GetComponent<DebugOverlay>();
+            Assert.IsNotNull(overlay, "DevAttach adds the overlay");
+            overlay.Visible = false;
+            overlay.LogLines = false;
+            Assert.IsFalse(overlay.enabled, "hidden and not logging");
+            overlay.LogLines = true;
+            Assert.IsTrue(overlay.enabled, "hidden but logging");
+            overlay.LogLines = false;
+            overlay.Visible = true;
+            Assert.IsTrue(overlay.enabled, "shown");
+        }
+
+        [UnityTest]
+        public IEnumerator ConsoleLineThatWaitsTooLongFails()
+        {
+            yield return LoadTower();
+            var tower = bootstrap!;
+            yield return Until(() => tower.Frame != null && tower.Frame.Phase == HostPhase.Running, 10, "a Running frame");
+            var runner = tower.GetComponent<ConsoleRunner>();
+            var finished = new List<(string message, bool ok)>();
+            runner.LineFinished += (message, ok) => finished.Add((message, ok));
+            runner.LineTimeoutSeconds = 0f;
+
+            // A year of steps cannot finish within one frame, so the line times out.
+            runner.Enqueue("days 365");
+            yield return Until(() => finished.Count == 1, 10, "the line to finish");
+            Assert.IsFalse(finished[0].ok, finished[0].message);
+            StringAssert.StartsWith("failed: timed out after 0 s", finished[0].message);
+            Assert.IsFalse(runner.Busy);
+        }
+
+        [UnityTest]
+        public IEnumerator ShotLineWritesAPngOfTheScreen()
+        {
+            yield return LoadTower();
+            var tower = bootstrap!;
+            yield return Until(() => tower.Frame != null && tower.Frame.Phase == HostPhase.Running, 10, "a Running frame");
+            var path = System.IO.Path.Combine(ShotRunner.OutputDirectory, "boot-tests-shot-line.png");
+            if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            var runner = tower.GetComponent<ConsoleRunner>();
+            var finished = new List<(string message, bool ok)>();
+            runner.LineFinished += (message, ok) => finished.Add((message, ok));
+
+            runner.Enqueue("shot boot-tests-shot-line");
+            yield return Until(() => finished.Count == 1, 10, "the shot line");
+            Assert.IsTrue(finished[0].ok, finished[0].message);
+            Assert.IsTrue(System.IO.File.Exists(path), path);
+            var bytes = System.IO.File.ReadAllBytes(path);
+            System.IO.File.Delete(path);
+            var texture = new Texture2D(2, 2);
+            Assert.IsTrue(texture.LoadImage(bytes), "a PNG");
+            Assert.AreEqual(Screen.width, texture.width);
+            Assert.AreEqual(Screen.height, texture.height);
+            // Nothing is drawn yet: the middle pixel is the flat sky.
+            Color32 middle = texture.GetPixel(texture.width / 2, texture.height / 2);
+            Object.Destroy(texture);
+            // Within 2 per channel: the HDR intermediate target rounds the linear value.
+            Assert.That(middle.r, Is.InRange(0x87 - 2, 0x87 + 2), "red");
+            Assert.That(middle.g, Is.InRange(0xb5 - 2, 0xb5 + 2), "green");
+            Assert.That(middle.b, Is.InRange(0xe0 - 2, 0xe0 + 2), "blue");
+        }
+
         IEnumerator LoadTower()
         {
             SceneManager.LoadScene("Tower");

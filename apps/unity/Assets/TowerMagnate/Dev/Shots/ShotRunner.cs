@@ -1,0 +1,224 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using TowerMagnate.Client.Core;
+using TowerMagnate.Client.Scene;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Object = UnityEngine.Object;
+
+namespace TowerMagnate.Client.Dev
+{
+    /// <summary>
+    /// Renders a shot plan to PNGs. For each shot: load the tower, run to the hour, force the weather
+    /// look, place the camera, run the console commands, run waitSteps at the shot's speed, wait two
+    /// frames and render the main camera into an sRGB ARGB32 render texture of the shot's size.
+    /// A step that fails throws, which ends the run.
+    /// </summary>
+    public sealed class ShotRunner
+    {
+        /// <summary>Real seconds any one wait may take: a 15k load, a run to an hour or waitSteps at speed 1.</summary>
+        const float WaitLimitSeconds = 600f;
+
+        readonly TowerBootstrap bootstrap;
+        readonly ConsoleRunner console;
+        string? lineMessage;
+        bool lineOk;
+        bool lineDone;
+
+        public ShotRunner(TowerBootstrap bootstrap)
+        {
+            this.bootstrap = bootstrap;
+            console = bootstrap.GetComponent<ConsoleRunner>() ?? throw new InvalidOperationException("ShotRunner needs the ConsoleRunner that DevAttach adds");
+        }
+
+        /// <summary>apps/unity/Shots in the editor, Shots next to the data folder in a player.</summary>
+        public static string OutputDirectory => Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? ".", "Shots");
+
+        /// <summary>Every PNG this runner wrote, full paths in order.</summary>
+        public List<string> Written { get; } = new List<string>();
+
+        public IEnumerator Run(ShotPlan plan, string outputDirectory, string? onlyPrefix)
+        {
+            Directory.CreateDirectory(outputDirectory);
+            // IMGUI is drawn after the camera, so it never reaches a render request; hidden anyway so a
+            // shot run costs what a plain frame costs.
+            var overlay = bootstrap.GetComponent<DebugOverlay>();
+            if (overlay != null) overlay.Visible = false;
+            console.LineFinished += NoteLine;
+            try
+            {
+                foreach (var shot in plan.Shots)
+                {
+                    if (!string.IsNullOrEmpty(onlyPrefix) && !shot.Name.StartsWith(onlyPrefix, StringComparison.Ordinal)) continue;
+                    yield return RunShot(shot, outputDirectory);
+                }
+            }
+            finally
+            {
+                console.LineFinished -= NoteLine;
+            }
+        }
+
+        IEnumerator RunShot(ShotPlan.Shot shot, string outputDirectory)
+        {
+            Debug.Log("shots: " + shot.Name);
+            var host = bootstrap.Host;
+
+            var epoch = (bootstrap.Frame?.TowerEpoch ?? 0) + 1;
+            host.Replace(LoadTower(shot));
+            yield return Until(
+                () =>
+                {
+                    var frame = bootstrap.Frame;
+                    if (frame != null && frame.TowerEpoch >= epoch && frame.Phase == HostPhase.Failed) throw Failure(shot, "the tower did not load");
+                    return frame != null && frame.TowerEpoch >= epoch && frame.Phase == HostPhase.Running;
+                },
+                shot,
+                "the tower to load");
+            host.SetSpeed(0);
+
+            // The console's hour line runs DevRequest.RunToHour and waits for the step it reaches.
+            yield return Line(shot, "hour " + shot.Hour.ToString("0.####", CultureInfo.InvariantCulture));
+            yield return Line(shot, "weather " + shot.Weather);
+
+            var towerCamera = bootstrap.TowerCamera;
+            towerCamera.SetZoom(shot.Zoom, null);
+            towerCamera.Advance(CameraMath.ZoomEaseSeconds);
+            towerCamera.CenterOn(shot.Center[0], shot.Center[1]);
+
+            foreach (var command in shot.Commands) yield return Line(shot, command);
+
+            host.SetSpeed(shot.Speed);
+            if (shot.WaitSteps > 0)
+            {
+                if (shot.Speed == 0)
+                {
+                    yield return Line(shot, "step " + shot.WaitSteps.ToString(CultureInfo.InvariantCulture));
+                }
+                else
+                {
+                    // At a running speed the clock takes the steps, so motion looks as it does in play.
+                    var target = bootstrap.Frame!.Step + shot.WaitSteps;
+                    yield return Until(() => bootstrap.Frame!.Step >= target, shot, shot.WaitSteps + " steps at speed " + shot.Speed);
+                }
+            }
+
+            yield return null;
+            yield return null;
+
+            var camera = towerCamera.GetComponent<Camera>();
+            var names = new List<string>(shot.FileNames());
+            for (var index = 0; index < names.Count; index++)
+            {
+                if (index > 0)
+                {
+                    var next = Time.realtimeSinceStartup + shot.Sequence!.IntervalMs / 1000f;
+                    do yield return null;
+                    while (Time.realtimeSinceStartup < next);
+                }
+                var path = Path.Combine(outputDirectory, names[index] + ".png");
+                CaptureAs(camera, towerCamera, shot.Width, shot.Height, path);
+                Written.Add(path);
+                Debug.Log("shots: wrote " + path);
+            }
+        }
+
+        static TowerSource LoadTower(ShotPlan.Shot shot)
+        {
+            var seed = shot.NewTowerSeed;
+            if (seed == null) return DevTowers.Load(shot.Tower);
+            var source = TowerSource.New(seed.Value);
+            // Local-only, like the console's new tower, so the hour line may run it.
+            source.LocalOnly = true;
+            return source;
+        }
+
+        /// <summary>
+        /// Renders as a width by height screen would show the view: the camera's distance follows the real
+        /// screen height, so the field of view is scaled to keep one art pixel at the zoom's screen pixels.
+        /// </summary>
+        static void CaptureAs(Camera camera, TowerCamera towerCamera, int width, int height, string path)
+        {
+            var screenHeight = Screen.height > 0 ? Screen.height : height;
+            var halfTan = Mathf.Tan(towerCamera.FovDegrees * Mathf.Deg2Rad / 2f) * height / screenHeight;
+            camera.fieldOfView = 2f * Mathf.Atan(halfTan) * Mathf.Rad2Deg;
+            camera.aspect = (float)width / height;
+            try
+            {
+                Capture(camera, width, height, path);
+            }
+            finally
+            {
+                camera.ResetAspect();
+                camera.fieldOfView = towerCamera.FovDegrees;
+            }
+        }
+
+        /// <summary>
+        /// Renders the camera into a width by height ARGB32 sRGB render texture through a URP render
+        /// request and writes it as a PNG. The sRGB target clips and encodes like the screen; a half-float
+        /// target would hold linear values, which EncodeToPNG does not take.
+        /// </summary>
+        public static void Capture(Camera camera, int width, int height, string path)
+        {
+            var request = new UniversalRenderPipeline.SingleCameraRequest();
+            if (!RenderPipeline.SupportsRenderRequest(camera, request)) throw new InvalidOperationException("The render pipeline does not take a single camera request");
+            var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "ShotTarget" };
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            var previous = RenderTexture.active;
+            try
+            {
+                target.Create();
+                request.destination = target;
+                RenderPipeline.SubmitRenderRequest(camera, request);
+                RenderTexture.active = target;
+                texture.ReadPixels(new Rect(0, 0, width, height), 0, 0, false);
+                texture.Apply(false);
+                var folder = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+                File.WriteAllBytes(path, texture.EncodeToPNG());
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                target.Release();
+                Object.Destroy(target);
+                Object.Destroy(texture);
+            }
+        }
+
+        IEnumerator Line(ShotPlan.Shot shot, string line)
+        {
+            // Lines queued by someone else (a -tmConsole script) finish first, so the next result is this line's.
+            yield return Until(() => !console.Busy, shot, "the console to be free");
+            lineDone = false;
+            console.Enqueue(line);
+            // The runner has its own line timeout; this limit only guards against a runner that never answers.
+            yield return Until(() => lineDone, shot, "'" + line + "'");
+            if (!lineOk) throw Failure(shot, "'" + line + "' " + lineMessage);
+        }
+
+        void NoteLine(string message, bool ok)
+        {
+            lineMessage = message;
+            lineOk = ok;
+            lineDone = true;
+        }
+
+        static IEnumerator Until(Func<bool> condition, ShotPlan.Shot shot, string what)
+        {
+            var deadline = Time.realtimeSinceStartup + WaitLimitSeconds;
+            while (!condition())
+            {
+                if (Time.realtimeSinceStartup > deadline) throw Failure(shot, "timed out waiting for " + what);
+                yield return null;
+            }
+        }
+
+        static Exception Failure(ShotPlan.Shot shot, string message) => new InvalidOperationException("shot " + shot.Name + ": " + message);
+    }
+}
