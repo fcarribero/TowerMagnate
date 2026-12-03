@@ -37,7 +37,23 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Inside = (bool)unit["inside"]!,
                 InteriorSeed = look.Type == JTokenType.Null ? 0 : unchecked((int)(uint)(long)look),
                 HasInteriorSeed = look.Type != JTokenType.Null,
+                Leased = (bool)unit["leased"]!,
+                // `listed` is left out for types that cannot be listed; planUnit reads that as listed.
+                Listed = unit["listed"]!.Type == JTokenType.Null || (bool)unit["listed"]!,
+                Crewless = !(bool)unit["staffed"]!,
+                Garbage = (byte)Math.Min(255, (int)unit["garbage"]!),
             };
+        }
+
+        /// <summary>The venue state LayoutBuilder works out, from the fixture's serving, hours and step.</summary>
+        static UnitVisual WithVenueState(UnitVisual visual, JToken unit)
+        {
+            var hours = unit["hours"]!;
+            visual.Closed = UnitPlan.IsVenueClosed(visual.Type, (bool)unit["serving"]!,
+                hours.Type == JTokenType.Null ? -1 : (int)hours["open"]!,
+                hours.Type == JTokenType.Null ? -1 : (int)hours["close"]!,
+                (double)unit["step"]!);
+            return UnitPlan.WithMarks(visual);
         }
 
         static UnitVisual Unit(string type, int level, byte category = 0) => new UnitVisual
@@ -57,13 +73,19 @@ namespace TowerMagnate.Client.Tests.EditMode
             var catalog = TestCatalog.Instance;
             foreach (var unit in (JArray)Fixture[name]!)
             {
-                var visual = VisualOf(unit);
-                var id = visual.Id + " (" + visual.Type + ")";
+                var visual = WithVenueState(VisualOf(unit), unit);
+                var id = visual.Id + " (" + visual.Type + ") at step " + (double)unit["step"]!;
                 Assert.IsTrue(UnitPlan.IsPlacedUnit(visual.Type), id + " is a placed unit");
                 var picked = UnitPlan.PickSprite(visual);
                 Assert.AreEqual((string)unit["subject"]!, picked.Subject, id + " subject");
                 Assert.AreEqual((string)unit["state"]!, picked.State, id + " state");
                 Assert.AreEqual((bool)unit["bareRoom"]!, picked.BareRoom, id + " bare room");
+                var availability = unit["availability"]!.Type == JTokenType.Null ? null : (string)unit["availability"]!;
+                Assert.AreEqual(availability == "rent", visual.ForRent, id + " for rent");
+                Assert.AreEqual(availability == "sale", visual.ForSale, id + " for sale");
+                Assert.AreEqual((bool)unit["noAccess"]!, visual.Disconnected, id + " no access");
+                var piled = unit["drawnGarbage"]!;
+                Assert.AreEqual(piled.Type == JTokenType.Null ? 0 : (int)piled, (int)visual.Garbage, id + " garbage");
 
                 // A state whose art shows people is drawn from its people-free state (PersonArt).
                 var drawn = PersonArt.UnitStateShowsAPerson(picked.State) ? PersonArt.PeopleFreeState(picked.State) : picked.State;

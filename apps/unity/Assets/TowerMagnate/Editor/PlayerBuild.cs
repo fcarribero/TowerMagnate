@@ -28,6 +28,7 @@ namespace TowerMagnate.Client.Editor
             "TowerMagnate/TowerQuad",
             "TowerMagnate/People",
             "TowerMagnate/Car",
+            "TowerMagnate/HeatOverlay",
             "Universal Render Pipeline/Unlit",
         };
 

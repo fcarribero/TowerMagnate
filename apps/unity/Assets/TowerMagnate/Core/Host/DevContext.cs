@@ -30,6 +30,26 @@ namespace TowerMagnate.Client.Core
 
         internal bool InfiniteMoney { get; private set; }
 
+        /// <summary>The heat map drawn over the tower: HeatOverlay.Off, Noise or Dirt. Kept across towers.</summary>
+        internal byte HeatKind { get; set; }
+
+        /// <summary>The dev overlay checker over every unit and site. Kept across towers.</summary>
+        internal bool Checker
+        {
+            get => checker;
+            set
+            {
+                if (value == checker) return;
+                checker = value;
+                LayoutWanted = true;
+            }
+        }
+
+        bool checker;
+
+        /// <summary>Set when a request changed what the layout draws; the host builds a new layout version and clears it.</summary>
+        internal bool LayoutWanted { get; set; }
+
         /// <summary>The money the tower really has while infinite money is on, else null. A save carries it (Task 18).</summary>
         internal double? RealMoney { get; private set; }
 

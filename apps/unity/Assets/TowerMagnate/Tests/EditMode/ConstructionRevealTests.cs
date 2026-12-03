@@ -1,0 +1,64 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using TowerMagnate.Client.Core;
+
+namespace TowerMagnate.Client.Tests.EditMode
+{
+    /// <summary>The cases of apps/web/src/render/constructionReveal.test.ts.</summary>
+    public sealed class ConstructionRevealTests
+    {
+        [Test]
+        public void ConstantsMatchTheWeb()
+        {
+            Assert.AreEqual(700, ConstructionReveal.BuildMs);
+            Assert.AreEqual(24, ConstructionReveal.BuildStaggerMs);
+            Assert.AreEqual(500, ConstructionReveal.MaxStaggerMs);
+            Assert.AreEqual(2, ConstructionReveal.RevealStep);
+            Assert.AreEqual(0xffd400u, ConstructionReveal.BuildEdgeColor);
+            Assert.AreEqual(2, ConstructionReveal.BuildEdgeHeight);
+        }
+
+        [Test]
+        public void BuildProgressGoesFromZeroToOneFastAtFirst()
+        {
+            Assert.AreEqual(0, ConstructionReveal.BuildProgress(0));
+            Assert.Greater(ConstructionReveal.BuildProgress(ConstructionReveal.BuildMs / 2.0), 0.5);
+            Assert.AreEqual(1, ConstructionReveal.BuildProgress(ConstructionReveal.BuildMs));
+            Assert.AreEqual(1, ConstructionReveal.BuildProgress(ConstructionReveal.BuildMs * 3));
+            Assert.AreEqual(0, ConstructionReveal.BuildProgress(-50));
+        }
+
+        [Test]
+        public void RevealedHeightGrowsInStepsOfTwo()
+        {
+            Assert.AreEqual(0, ConstructionReveal.RevealedHeight(32, 0));
+            Assert.AreEqual(16, ConstructionReveal.RevealedHeight(32, 0.51));
+            Assert.AreEqual(30, ConstructionReveal.RevealedHeight(32, 0.99));
+            Assert.AreEqual(32, ConstructionReveal.RevealedHeight(32, 1));
+        }
+
+        [Test]
+        public void StaggerForNeverPassesHalfASecond()
+        {
+            Assert.AreEqual(0, ConstructionReveal.StaggerFor(1));
+            Assert.AreEqual(24, ConstructionReveal.StaggerFor(5));
+            Assert.LessOrEqual(ConstructionReveal.StaggerFor(100) * 99, 500);
+        }
+
+        [Test]
+        public void RunDurationIsTheBuildTimePlusTheWave()
+        {
+            Assert.AreEqual(ConstructionReveal.BuildMs, ConstructionReveal.RunDurationMs(1));
+            Assert.LessOrEqual(ConstructionReveal.RunDurationMs(100), ConstructionReveal.BuildMs + 500);
+            Assert.AreEqual(ConstructionReveal.BuildMs + 4 * 24, ConstructionReveal.RunDurationMs(5));
+        }
+
+        [Test]
+        public void ColumnRunsSplitConsecutiveColumns()
+        {
+            var runs = new List<(int From, int To)>();
+            ConstructionReveal.ColumnRuns(new[] { 2, 3, 4, 9, 11, 12 }, runs);
+            CollectionAssert.AreEqual(new[] { (2, 4), (9, 9), (11, 12) }, runs);
+        }
+    }
+}

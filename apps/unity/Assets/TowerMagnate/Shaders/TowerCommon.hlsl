@@ -36,6 +36,10 @@ struct QuadInstance
 #define TOWER_CLOSED_SOLID 8u
 #define TOWER_QUAD_FLIP_X 1u
 #define TOWER_QUAD_SHADED 2u
+#define TOWER_QUAD_FLAT 4u
+#define TOWER_QUAD_CHECKER 8u
+#define TOWER_QUAD_CROPPED 16u
+#define TOWER_QUAD_REVEAL 32u
 
 // INTERIOR_SHADE_COLOR (#10183a), sRGB: the shade laid over a furnished room.
 #define TOWER_ROOM_SHADE float3(16.0 / 255.0, 24.0 / 255.0, 58.0 / 255.0)

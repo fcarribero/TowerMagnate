@@ -197,6 +197,24 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void OverlayTakesHeatDirtCheckerOrOff()
+        {
+            foreach (var kind in new[] { "heat", "dirt", "checker", "off" })
+            {
+                Assert.AreEqual(kind, Parse<ConsoleAction.Overlay>("overlay " + kind).Kind);
+            }
+            Assert.AreEqual("dirt", Parse<ConsoleAction.Overlay>("overlay DIRT").Kind);
+        }
+
+        [Test]
+        public void UnknownOverlayIsAnError()
+        {
+            AssertError("overlay smoke");
+            AssertError("overlay");
+            AssertError("overlay heat dirt");
+        }
+
+        [Test]
         public void UnknownCommandIsAnError() => AssertError("dance");
 
         [Test]

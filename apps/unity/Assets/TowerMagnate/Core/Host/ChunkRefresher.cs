@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace TowerMagnate.Client.Core
 {
@@ -34,11 +35,24 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public ChunkSet? Chunks { get; private set; }
 
+        /// <summary>
+        /// The clock a site's new stage rises on (SiteReveal), read when the chunk is built; null
+        /// draws every stage at once. Set from the main thread, read here.
+        /// </summary>
+        public AnimationClock? Animation
+        {
+            get => Volatile.Read(ref animation);
+            set => Volatile.Write(ref animation, value);
+        }
+
+        AnimationClock? animation;
+
         /// <summary>Forgets the layout, so the next Refresh rebuilds every chunk. Used when the tower is replaced.</summary>
         public void Forget()
         {
             seen = null;
             Array.Clear(pending, 0, pending.Length);
+            ChunkBuilder.ForgetSites();
         }
 
         /// <summary>
@@ -72,7 +86,8 @@ namespace TowerMagnate.Client.Core
             }
             if (count == 0) return false;
 
-            Chunks = ChunkBuilder.Build(current, Chunks, new ReadOnlySpan<int>(list, 0, count), catalog);
+            var clock = Animation;
+            Chunks = ChunkBuilder.Build(current, Chunks, new ReadOnlySpan<int>(list, 0, count), catalog, clock == null ? float.NaN : (float)clock.NowMs);
             // A rebuilt chunk is drawn from the current state, so nothing of it is pending any more.
             for (var i = 0; i < count; i++) pending[list[i]] = false;
             if (full || flushing) lastFlush = time;

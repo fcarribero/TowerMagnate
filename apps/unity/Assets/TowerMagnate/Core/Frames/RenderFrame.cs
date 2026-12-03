@@ -43,6 +43,17 @@ namespace TowerMagnate.Client.Core
         public ChunkSet? Chunks;
 
         /// <summary>
+        /// The heat map over the tower while HeatKind is not HeatOverlay.Off: a byte per cell, at
+        /// levelIndex * WorldMap.Columns + column (HeatOverlay.Build). Made once on the simulation
+        /// thread and copied into only when HeatVersion changes; its content is that version's.
+        /// </summary>
+        public byte[] Heat = new byte[0];
+        /// <summary>HeatOverlay.Off, Noise or Dirt.</summary>
+        public byte HeatKind;
+        /// <summary>Bumped each time the heat map was worked out again or its kind changed.</summary>
+        public int HeatVersion;
+
+        /// <summary>
         /// The drawn people in increasing id, the first PeopleCount entries (PeopleFrameBuilder).
         /// Grown by doubling on the simulation thread only. Empty without a tower or an atlas catalog.
         /// </summary>

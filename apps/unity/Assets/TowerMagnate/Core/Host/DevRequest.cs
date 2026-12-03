@@ -36,6 +36,19 @@ namespace TowerMagnate.Client.Core
         public static DevRequest InfiniteMoney(bool on) => new InfiniteMoneyRequest(on);
 
         /// <summary>
+        /// Draws the heat map of kind over the tower (HeatOverlay.Noise or Dirt), or none with
+        /// HeatOverlay.Off. The simulation thread copies the map once per game minute while it is on.
+        /// </summary>
+        public static DevRequest HeatOverlay(byte kind)
+        {
+            if (kind > Core.HeatOverlay.Dirt) throw new ArgumentOutOfRangeException(nameof(kind));
+            return new HeatOverlayRequest(kind);
+        }
+
+        /// <summary>Turns the overlay checker over every unit and site on or off (a new layout version).</summary>
+        public static DevRequest UnitChecker(bool on) => new UnitCheckerRequest(on);
+
+        /// <summary>
         /// The gzip save of the tower, made on the simulation thread through SavePipeline (with the
         /// real money while infinite money is on). onBytes runs in DrainResults.
         /// </summary>
@@ -135,6 +148,30 @@ namespace TowerMagnate.Client.Core
             }
 
             static double MillisBetween(long from, long to) => (to - from) * 1000.0 / Stopwatch.Frequency;
+        }
+
+        sealed class HeatOverlayRequest : DevRequest
+        {
+            readonly byte kind;
+
+            public HeatOverlayRequest(byte kind)
+            {
+                this.kind = kind;
+            }
+
+            internal override void Apply(DevContext context) => context.HeatKind = kind;
+        }
+
+        sealed class UnitCheckerRequest : DevRequest
+        {
+            readonly bool on;
+
+            public UnitCheckerRequest(bool on)
+            {
+                this.on = on;
+            }
+
+            internal override void Apply(DevContext context) => context.Checker = on;
         }
 
         sealed class InfiniteMoneyRequest : DevRequest

@@ -64,6 +64,18 @@ namespace TowerMagnate.Client.Core
         public const uint FlipX = 1u << 0;
         /// <summary>A prop of a furnished room: Tint holds the room's shade, packed as BoxInstance.Shade, instead of a multiply.</summary>
         public const uint Shaded = 1u << 1;
+        /// <summary>The quad is filled with Tint; the sprite is not read.</summary>
+        public const uint Flat = 1u << 2;
+        /// <summary>Tint on every other art pixel, the overlay checker of overlayChecker.ts; the sprite is not read.</summary>
+        public const uint Checker = 1u << 3;
+        /// <summary>The sprite keeps its size, anchored at the bottom left and cut at the quad's edges, instead of being stretched over it.</summary>
+        public const uint Cropped = 1u << 4;
+        /// <summary>
+        /// The quad rises from the bottom as constructionReveal.ts reveals a build, from StartMs on the
+        /// _RevealMs clock; bits 16-31 hold the art pixels already shown before the reveal.
+        /// </summary>
+        public const uint Reveal = 1u << 5;
+        public const int RevealShownShift = 16;
 
         /// <summary>Bottom-left corner, world units.</summary>
         public Vec3 Origin;

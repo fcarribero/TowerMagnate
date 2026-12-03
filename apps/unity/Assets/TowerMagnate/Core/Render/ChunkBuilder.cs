@@ -15,6 +15,16 @@ namespace TowerMagnate.Client.Core
         [ThreadStatic] static StateScratch? stateScratch;
         [ThreadStatic] static List<(int from, int to)>[]? slabGaps;
         [ThreadStatic] static List<(int from, int to)>[]? shaftSpans;
+        [ThreadStatic] static Dictionary<string, DrawnStage>? siteStages;
+
+        /// <summary>The stage a site was last built into a chunk with, and the reveal of that stage.</summary>
+        struct DrawnStage
+        {
+            public int Stage;
+            /// <summary>Art pixels of the unit the stage shows.</summary>
+            public int Built;
+            public SiteReveal Reveal;
+        }
 
         /// <summary>
         /// The set for the current layout, given the set built from an earlier layout. A new layout
@@ -24,7 +34,8 @@ namespace TowerMagnate.Client.Core
         /// none. Nothing is held back here; SimHost goes through ChunkRefresher, which spaces out
         /// the rebuilds for unit state.
         /// </summary>
-        public static ChunkSet Update(ChunkSet? chunks, LayoutSnapshot? built, LayoutSnapshot current, IReadOnlyList<string> changedIds, AtlasCatalog catalog)
+        public static ChunkSet Update(ChunkSet? chunks, LayoutSnapshot? built, LayoutSnapshot current, IReadOnlyList<string> changedIds, AtlasCatalog catalog,
+            float revealNowMs = float.NaN)
         {
             if (chunks != null && built != null && current.Version == built.Version)
             {
@@ -36,18 +47,19 @@ namespace TowerMagnate.Client.Core
                 {
                     if (scratch.Dirty[chunk]) scratch.Chunks[count++] = chunk;
                 }
-                return count == 0 ? chunks : Build(current, chunks, new ReadOnlySpan<int>(scratch.Chunks, 0, count), catalog);
+                return count == 0 ? chunks : Build(current, chunks, new ReadOnlySpan<int>(scratch.Chunks, 0, count), catalog, revealNowMs);
             }
             var dirty = new List<int>();
             DirtyChunks(chunks == null ? null : built, current, dirty);
             if (chunks != null && dirty.Count == 0) return chunks;
-            return Build(current, chunks, dirty.ToArray(), catalog);
+            return Build(current, chunks, dirty.ToArray(), catalog, revealNowMs);
         }
 
         /// <summary>
         /// The column spans, sorted, where the slabs of each planned level stop: the levels of a unit
-        /// above its lowest one, and every level of a shaft. Both are drawn as one box over those
-        /// levels, which a slab would cut across. The lists are reused between builds on a thread.
+        /// above its lowest one, the levels of a site above its lowest one that its wall has risen
+        /// into, and every level of a shaft. Each is drawn as one piece over those levels, which a slab
+        /// would cut across. The lists are reused between builds on a thread.
         /// </summary>
         static List<(int from, int to)>[] SlabGaps(LayoutSnapshot layout, bool[] plan)
         {
@@ -58,6 +70,17 @@ namespace TowerMagnate.Client.Core
                 if (unit.Height <= 1 || !UnitPlan.IsPlacedUnit(unit.Type)) continue;
                 var bottom = WorldMap.LevelIndex(unit.Level);
                 AddGap(gaps, plan, bottom + 1, bottom + unit.Height - 1, unit.X, unit.X + unit.Width);
+            }
+            foreach (var site in layout.Sites)
+            {
+                if (site.Height <= 1 || !UnitPlan.IsPlacedUnit(site.Type)) continue;
+                var stage = ConstructionStages.BuildStageFor(site.Percent);
+                if (stage == null) continue;
+                // A site's wall stands behind the slabs it has risen past, as the unit it becomes does.
+                var built = ConstructionStages.BuiltPixels(stage.Value, site.Height * Metrics.FloorHeight);
+                var risen = Math.Min(site.Height - 1, (built - 1) / Metrics.FloorHeight);
+                var bottom = WorldMap.LevelIndex(site.Level);
+                if (risen >= 1) AddGap(gaps, plan, bottom + 1, bottom + risen, site.X, site.X + site.Width);
             }
             foreach (var shaft in layout.Shafts)
             {
@@ -114,7 +137,9 @@ namespace TowerMagnate.Client.Core
         /// marks, in deferred, the chunk its box is drawn in: the chunk of its lowest level. A unit or
         /// site that came or went (a finished site turns into a unit with the same id) marks, in
         /// immediate, every level it stands over, since the cells under units changed there. A site
-        /// that is still there marks nothing, since sites draw nothing yet. When no unit came or went
+        /// that is still there marks its chunk in deferred only when what it draws changed (SiteDrawn):
+        /// a percent inside the same stage draws nothing new. A new stage bumps the layout version
+        /// (SimHost), so it does not wait here. When no unit came or went
         /// the covered rows are the same as before, and the new layout shares them. Both arrays have
         /// ChunkSet.ChunkCount entries and may be the same array; marks are only added.
         /// </summary>
@@ -156,18 +181,26 @@ namespace TowerMagnate.Client.Core
                 unitsCameOrWent = true;
             }
 
-            // TODO(construction sites task): mark the chunk of a site whose stage changed once sites are drawn.
-            before.Clear();
+            var sitesBefore = scratch.SitesBefore;
+            sitesBefore.Clear();
             foreach (var site in built.Sites)
             {
-                if (ids.Contains(site.Id)) before[site.Id] = (site.Level, site.Height);
+                if (ids.Contains(site.Id)) sitesBefore[site.Id] = (site.Level, site.Height, SiteDrawn(site));
             }
             foreach (var site in current.Sites)
             {
                 if (!ids.Contains(site.Id)) continue;
-                if (!before.Remove(site.Id)) MarkLevels(site.Level, site.Height, immediate);
+                if (sitesBefore.TryGetValue(site.Id, out var old))
+                {
+                    sitesBefore.Remove(site.Id);
+                    if (old.drawn != SiteDrawn(site)) MarkBottom(site.Level, deferred);
+                }
+                else
+                {
+                    MarkLevels(site.Level, site.Height, immediate);
+                }
             }
-            foreach (var gone in before.Values) MarkLevels(gone.level, gone.height, immediate);
+            foreach (var gone in sitesBefore.Values) MarkLevels(gone.level, gone.height, immediate);
 
             if (!unitsCameOrWent) ShareCovered(built, current);
         }
@@ -179,13 +212,65 @@ namespace TowerMagnate.Client.Core
             public readonly int[] Chunks = new int[ChunkSet.ChunkCount];
             public readonly HashSet<string> Ids = new HashSet<string>(StringComparer.Ordinal);
             public readonly Dictionary<string, (int level, int height)> Before = new Dictionary<string, (int, int)>(StringComparer.Ordinal);
+            public readonly Dictionary<string, (int level, int height, long drawn)> SitesBefore = new Dictionary<string, (int, int, long)>(StringComparer.Ordinal);
+        }
+
+        /// <summary>What a site's drawing depends on: its variant, whether its venue is closed and its build stage.</summary>
+        static long SiteDrawn(SiteVisual site) =>
+            (long)site.Variant | (site.Closed ? 1L << 8 : 0L) | ((long)(ConstructionStages.StageIndexOf(site.Percent) + 1) << 16);
+
+        /// <summary>What a unit's drawing depends on besides where it stands: its state, its seed and its marks.</summary>
+        static long UnitDrawn(UnitVisual unit) =>
+            (long)unit.Variant | (unit.Occupied ? 1L << 8 : 0L) | (unit.Inside ? 1L << 9 : 0L) | (unit.HasInteriorSeed ? 1L << 10 : 0L)
+            | (unit.Closed ? 1L << 11 : 0L) | (unit.Crewless ? 1L << 12 : 0L) | (unit.Leased ? 1L << 13 : 0L) | (unit.ForRent ? 1L << 14 : 0L)
+            | (unit.ForSale ? 1L << 15 : 0L) | ((long)(uint)unit.InteriorSeed << 16) | ((long)unit.Garbage << 48);
+
+        /// <summary>Forgets the stages the sites were drawn at, so a new tower's sites show their stage without a reveal.</summary>
+        public static void ForgetSites() => siteStages?.Clear();
+
+        /// <summary>
+        /// The reveal of a site's stage: none the first time the site is drawn (a loaded tower shows its
+        /// sites as they are), a new one from revealNowMs when the stage differs from the stage it was
+        /// last drawn at, and the same one while the stage stays, so a chunk rebuilt for another unit
+        /// does not start the rise again. A stage that went down (a new site with an old id) does not rise.
+        /// </summary>
+        static SiteReveal RevealOf(SiteVisual site, LayoutSnapshot layout, float revealNowMs)
+        {
+            var found = ConstructionStages.BuildStageFor(site.Percent);
+            if (found == null) return SiteReveal.None;
+            var stage = found.Value;
+            var built = ConstructionStages.BuiltPixels(stage, site.Height * Metrics.FloorHeight);
+            var stages = siteStages ??= new Dictionary<string, DrawnStage>(StringComparer.Ordinal);
+            if (stages.Count > 2 * layout.Sites.Length + 64) PruneSites(stages, layout);
+            if (stages.TryGetValue(site.Id, out var drawn))
+            {
+                if (drawn.Stage == stage.Index) return drawn.Reveal;
+                var reveal = float.IsNaN(revealNowMs) || stage.Index < drawn.Stage ? SiteReveal.None : new SiteReveal(revealNowMs, drawn.Built);
+                stages[site.Id] = new DrawnStage { Stage = stage.Index, Built = built, Reveal = reveal };
+                return reveal;
+            }
+            stages[site.Id] = new DrawnStage { Stage = stage.Index, Built = built, Reveal = SiteReveal.None };
+            return SiteReveal.None;
+        }
+
+        /// <summary>Drops the sites the layout no longer has. Rare: the map grows only by sites placed and finished.</summary>
+        static void PruneSites(Dictionary<string, DrawnStage> stages, LayoutSnapshot layout)
+        {
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var site in layout.Sites) keep.Add(site.Id);
+            var gone = new List<string>();
+            foreach (var id in stages.Keys)
+            {
+                if (!keep.Contains(id)) gone.Add(id);
+            }
+            foreach (var id in gone) stages.Remove(id);
         }
 
         /// <summary>
         /// A new set with the dirty chunks rebuilt and every other chunk taken from previous. With no
         /// previous set every chunk is built. A rebuilt chunk's Version is one more than before.
         /// </summary>
-        public static ChunkSet Build(LayoutSnapshot layout, ChunkSet? previous, ReadOnlySpan<int> dirtyChunks, AtlasCatalog catalog)
+        public static ChunkSet Build(LayoutSnapshot layout, ChunkSet? previous, ReadOnlySpan<int> dirtyChunks, AtlasCatalog catalog, float revealNowMs = float.NaN)
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
             if (catalog == null) throw new ArgumentNullException(nameof(catalog));
@@ -237,6 +322,17 @@ namespace TowerMagnate.Client.Core
                 var room = PropGeometry.RoomOf(unit, sprites, catalog);
                 UnitGeometry.Add(unit, sprites, into, room?.Shade ?? 0u);
                 PropGeometry.Add(unit, room, into);
+                FrontMarks.Add(unit, into, layout.Checker);
+            }
+            foreach (var site in layout.Sites)
+            {
+                var bottom = WorldMap.LevelIndex(site.Level);
+                if (bottom < 0 || bottom >= LayoutSnapshot.LevelCount || !UnitPlan.IsPlacedUnit(site.Type)) continue;
+                // The stage is noted on every build, so a site's first rise starts from the stage it was last drawn at.
+                var reveal = RevealOf(site, layout, revealNowMs);
+                if (!rebuild[ChunkSet.ChunkOfLevelIndex(bottom)]) continue;
+                SiteGeometry.Add(site, UnitPlan.SpritesOfSite(site, catalog), into, reveal);
+                FrontMarks.AddSite(site, into, layout.Checker);
             }
             foreach (var shaft in layout.Shafts)
             {
@@ -293,6 +389,12 @@ namespace TowerMagnate.Client.Core
             }
             else
             {
+                if (before.Checker != after.Checker)
+                {
+                    // The overlay checker went on or off over every unit.
+                    for (var chunk = 0; chunk < dirty.Length; chunk++) dirty[chunk] = true;
+                    return;
+                }
                 for (var index = 0; index < LayoutSnapshot.LevelCount; index++)
                 {
                     if (before.Rows[index]?.Cells == after.Rows[index]?.Cells) continue;
@@ -324,14 +426,12 @@ namespace TowerMagnate.Client.Core
             var placements = new Dictionary<string, (string, int, int, int, long)>(layout.Units.Length + layout.Sites.Length, StringComparer.Ordinal);
             foreach (var unit in layout.Units)
             {
-                var state = (long)unit.Variant | (unit.Occupied ? 1L << 8 : 0L) | (unit.Inside ? 1L << 9 : 0L) | (unit.HasInteriorSeed ? 1L << 10 : 0L)
-                    | ((long)(uint)unit.InteriorSeed << 16);
-                placements[unit.Id] = (unit.Type, unit.X, unit.Level, unit.Height, state);
+                placements[unit.Id] = (unit.Type, unit.X, unit.Level, unit.Height, UnitDrawn(unit));
             }
             // A site and the unit it becomes share an id; the prefix keeps them apart, so finishing a site redraws it.
             foreach (var site in layout.Sites)
             {
-                placements["site:" + site.Id] = (site.Type, site.X, site.Level, site.Height, (long)site.Variant | ((long)site.Percent << 8));
+                placements["site:" + site.Id] = (site.Type, site.X, site.Level, site.Height, SiteDrawn(site));
             }
             return placements;
         }

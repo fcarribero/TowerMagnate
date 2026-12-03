@@ -25,9 +25,9 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>
         /// The catalog is not read yet: it is here for the sprite lookups the unit and prop renderers
-        /// add, and may be null.
+        /// add, and may be null. checker turns on the dev overlay checker over every unit and site.
         /// </summary>
-        public static LayoutSnapshot Build(TowerState state, int version, AtlasCatalog? catalog)
+        public static LayoutSnapshot Build(TowerState state, int version, AtlasCatalog? catalog, bool checker = false)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             var disconnected = new HashSet<string>(UnitConnections.DisconnectedUnits(state), StringComparer.Ordinal);
@@ -41,7 +41,8 @@ namespace TowerMagnate.Client.Core
                 sites,
                 BuildTransports(state),
                 BuildShafts(state),
-                disconnected);
+                disconnected,
+                checker);
         }
 
         static StructureRow?[] BuildRows(GridState grid)
@@ -110,9 +111,11 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>
-        /// Works out the state of every unit and site: variant, occupied, inside, and a site's percent.
-        /// The same rules as buildSnapshot. Called when the layout is built and by the unit state
-        /// tracker; the disconnected set comes from the layout.
+        /// Works out the state of every unit and site: variant, occupied, inside, the venue state
+        /// planUnit reads (closed outside its hours at this step, without its crew), the tapes and the
+        /// garbage, and a site's percent. The same rules as buildSnapshot and unitSource.ts. Called
+        /// when the layout is built and by the unit state tracker; the disconnected set comes from the
+        /// layout.
         /// </summary>
         internal static void ComputeUnits(TowerState state, HashSet<string> disconnected, out UnitVisual[] units, out SiteVisual[] sites)
         {
@@ -151,7 +154,10 @@ namespace TowerMagnate.Client.Core
                 var number = EnginePeople.ParseUnitNumber(unit.Id) ?? double.NaN;
                 var occupied = (homes.Contains(number) && unit.Hotel == null) || IsTaken(unit) || parked.Contains(number);
                 var definition = DefinitionOf(unit.Type);
-                units[next++] = new UnitVisual
+                var serving = unit.Venue != null && VenueVisitors.CustomersInsideVenue(state, number) > 0;
+                // The player's hours are sent for a fast food only (unitView of snapshot.ts).
+                var hours = unit.Type == "fast-food" ? unit.Hours : null;
+                units[next++] = UnitPlan.WithMarks(new UnitVisual
                 {
                     Id = unit.Id,
                     Type = unit.Type,
@@ -165,7 +171,13 @@ namespace TowerMagnate.Client.Core
                     InteriorSeed = unchecked((int)(uint)(unit.Look ?? FixedSeedOf(unit.Type))),
                     HasInteriorSeed = unit.Look.HasValue || FixedSeedOf(unit.Type) != 0,
                     Category = (byte)Math.Max(0, Array.IndexOf(Categories, definition.Category)),
-                };
+                    // A type that cannot be listed has no listed field, which planUnit reads as listed.
+                    Listed = !IsListable(unit.Type) || unit.Listed,
+                    Leased = unit.Lease != null,
+                    Garbage = (byte)Math.Min(255, Math.Max(0, unit.Venue?.Garbage ?? 0)),
+                    Crewless = PeopleSchedules.VenueStaff.ContainsKey(unit.Type) && !VenueStaff.IsVenueStaffed(state, unit),
+                    Closed = UnitPlan.IsVenueClosed(unit.Type, serving, hours == null ? -1 : (int)hours.Open, hours == null ? -1 : (int)hours.Close, state.Step),
+                });
             }
 
             sites = new SiteVisual[state.Sites.Count];
@@ -183,6 +195,7 @@ namespace TowerMagnate.Client.Core
                     Height = FloorsOf(definition),
                     Variant = disconnected.Contains(site.Id) ? UnitVariant.Disconnected : UnitVariant.Empty,
                     Percent = (int)Math.Floor(Construction.SiteProgress(site) * 100),
+                    Closed = UnitPlan.IsVenueClosed(site.Type, false, -1, -1, state.Step),
                 };
             }
         }
@@ -202,6 +215,8 @@ namespace TowerMagnate.Client.Core
                 default: return 0;
             }
         }
+
+        static bool IsListable(string type) => type == "condo" || type == "office" || type == "retail-shop";
 
         static UnitDefinition DefinitionOf(string type) =>
             Balance.UnitCatalog.TryGetValue(type, out var definition)

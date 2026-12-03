@@ -1,4 +1,4 @@
-// Instanced quads facing the camera (normal -z): doors, wall overlays, props and, later, signs.
+// Instanced quads facing the camera (normal -z): doors, wall overlays, props, signs, site walls and scaffolding, and the overlay checker.
 // Each instance stretches the unit quad from its origin by its size and shows one whole sprite.
 Shader "TowerMagnate/TowerQuad"
 {
@@ -51,17 +51,72 @@ Shader "TowerMagnate/TowerQuad"
                 return output;
             }
 
+            // The unwrapped AnimationClock.NowMs (FrameGlobals): a site reveal started on the
+            // simulation thread is compared with it, so a wrap never plays a reveal again.
+            float _RevealMs;
+
+            // constructionReveal.ts: BuildProgress, StaggerFor and RevealedHeight, as ConstructionReveal.cs.
+            float BuildProgress(float elapsedMs)
+            {
+                float t = saturate(elapsedMs / 700.0);
+                return 1.0 - (1.0 - t) * (1.0 - t);
+            }
+
+            float StaggerFor(float length)
+            {
+                return length <= 1.0 ? 0.0 : min(24.0, 500.0 / (length - 1.0));
+            }
+
+            float RevealedHeight(float height, float progress)
+            {
+                if (progress >= 1.0) return height;
+                return min(floor(height * progress / 2.0) * 2.0, height);
+            }
+
             float4 Frag(Varyings input) : SV_Target
             {
                 QuadInstance quad = _Instances[input.instance];
-                float4 rect = _UvRects[quad.sprite];
-                float2 spriteSize = round((rect.zw - rect.xy) / _AtlasTexel.xy) + 1.0;
-                float4 albedo = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(quad.sprite, input.uv * spriteSize));
-                // A shaded prop's tint is its room's shade, not a multiply.
-                bool shaded = (quad.flags & TOWER_QUAD_SHADED) != 0u;
-                if (!shaded) albedo *= UnpackRgba(quad.tint);
+                float4 tint = UnpackRgba(quad.tint);
+                // Art pixels of the quad from its bottom-left corner.
+                float2 quadPixels = input.uv * quad.size / TOWER_ART_PIXEL;
+                if ((quad.flags & TOWER_QUAD_CHECKER) != 0u)
+                {
+                    // The overlay checker: every other art pixel, in the overlay color.
+                    clip(fmod(floor(quadPixels.x) + floor(quadPixels.y), 2.0) - 0.5);
+                    return float4(tint.rgb, 1.0);
+                }
+                float4 albedo;
+                if ((quad.flags & TOWER_QUAD_FLAT) != 0u)
+                {
+                    albedo = tint;
+                }
+                else if ((quad.flags & TOWER_QUAD_CROPPED) != 0u)
+                {
+                    // The bottom of the sprite at its own pixel size, cut where the quad ends.
+                    albedo = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(quad.sprite, quadPixels)) * tint;
+                }
+                else
+                {
+                    float4 rect = _UvRects[quad.sprite];
+                    float2 spriteSize = round((rect.zw - rect.xy) / _AtlasTexel.xy) + 1.0;
+                    albedo = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(quad.sprite, input.uv * spriteSize));
+                    // A shaded prop's tint is its room's shade, not a multiply.
+                    if ((quad.flags & TOWER_QUAD_SHADED) == 0u) albedo *= tint;
+                }
+                if ((quad.flags & TOWER_QUAD_REVEAL) != 0u)
+                {
+                    // A site's new stage rising column by column over what the stage before showed.
+                    float height = round(quad.size.y / TOWER_ART_PIXEL);
+                    float before = (float)(quad.flags >> 16);
+                    float column = floor(input.uv.x * quad.size.x);
+                    float progress = BuildProgress(_RevealMs - quad.startMs - column * StaggerFor(round(quad.size.x)));
+                    float shown = before + RevealedHeight(height - before, progress);
+                    float row = floor(quadPixels.y);
+                    clip(shown - 0.5 - row);
+                    if (progress < 1.0 && row >= shown - 2.0) albedo = float4(SRGBToLinear(float3(1.0, 212.0 / 255.0, 0.0)), 1.0);
+                }
                 clip(albedo.a - 0.5);
-                if (shaded) albedo.rgb = ApplyRoomShade(albedo.rgb, quad.tint);
+                if ((quad.flags & TOWER_QUAD_SHADED) != 0u) albedo.rgb = ApplyRoomShade(albedo.rgb, quad.tint);
                 return float4(TowerLit(albedo.rgb, float3(0.0, 0.0, -1.0), 0.0), 1.0);
             }
             ENDHLSL

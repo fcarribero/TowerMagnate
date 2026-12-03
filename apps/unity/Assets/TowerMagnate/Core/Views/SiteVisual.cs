@@ -13,5 +13,7 @@ namespace TowerMagnate.Client.Core
         public UnitVariant Variant;
         /// <summary>Percent built, 0 to 100, rounded down.</summary>
         public int Percent;
+        /// <summary>A venue type outside its opening hours: the site shows the closed unit, as planUnit draws it.</summary>
+        public bool Closed;
     }
 }

@@ -176,6 +176,11 @@ namespace TowerMagnate.Client.Core
         bool layoutDirty = true;
         /// <summary>The chunks of the drawn tower, kept across towers; made in the constructor.</summary>
         readonly ChunkRefresher chunkRefresher;
+        /// <summary>The heat map of the dev overlay, worked out once per game minute while it is on; null until it first is.</summary>
+        byte[]? heatGrid;
+        int heatVersion;
+        byte heatKind;
+        double heatStep = double.NaN;
         /// <summary>
         /// The server session's saves, or null. Used only while the tower is not local-only. Set
         /// before the thread starts, then only by the simulation thread (Replace with saves).
@@ -844,16 +849,18 @@ namespace TowerMagnate.Client.Core
         void RefreshLayout()
         {
             var current = state!;
-            if (layoutDirty || layout == null)
-            {
-                layout = LayoutBuilder.Build(current, ++layoutVersion, options.Catalog);
-                layoutDirty = false;
-                // A new layout is read whole, so ids of the old one mean nothing.
-                changedPending.Clear();
-                changedPendingSet.Clear();
-            }
+            if (dev.LayoutWanted) layoutDirty = true;
+            if (layoutDirty || layout == null) BuildLayout(current);
             refreshedIds.Clear();
-            var version = unitState.Refresh(current, layout, refreshedIds);
+            var version = unitState.Refresh(current, layout!, refreshedIds);
+            if (unitState.SiteStageCrossed)
+            {
+                // A site reached a new build stage: its chunk is drawn again with the layout, as a
+                // build is, while percents inside a stage stay unit state.
+                BuildLayout(current);
+                refreshedIds.Clear();
+                version = unitState.Refresh(current, layout!, refreshedIds);
+            }
             foreach (var id in refreshedIds)
             {
                 if (changedPendingSet.Add(id)) changedPending.Add(id);
@@ -864,6 +871,53 @@ namespace TowerMagnate.Client.Core
                 dirty = true;
             }
             if (options.Catalog != null) RefreshChunks(options.Catalog);
+            RefreshHeat(current);
+        }
+
+        void BuildLayout(TowerState current)
+        {
+            layout = LayoutBuilder.Build(current, ++layoutVersion, options.Catalog, dev.Checker);
+            layoutDirty = false;
+            dev.LayoutWanted = false;
+            // A new layout is read whole, so ids of the old one mean nothing.
+            changedPending.Clear();
+            changedPendingSet.Clear();
+        }
+
+        /// <summary>
+        /// Works the heat map of the dev overlay out again when its kind changed, and once per game
+        /// minute while it is on (at once when the step went back: another tower).
+        /// </summary>
+        void RefreshHeat(TowerState current)
+        {
+            var kind = dev.HeatKind;
+            if (kind == HeatOverlay.Off)
+            {
+                if (heatKind == HeatOverlay.Off) return;
+                heatKind = kind;
+                heatStep = double.NaN;
+                heatVersion++;
+                dirty = true;
+                return;
+            }
+            var elapsed = current.Step - heatStep;
+            if (kind == heatKind && elapsed >= 0 && elapsed < UnitStateTracker.RefreshSteps) return;
+            heatGrid ??= new byte[HeatOverlay.GridLength];
+            HeatOverlay.Build(current, kind, heatGrid);
+            heatKind = kind;
+            heatStep = current.Step;
+            heatVersion++;
+            dirty = true;
+        }
+
+        /// <summary>
+        /// The clock a construction site's new stage rises on (ChunkRefresher.Animation): the main
+        /// thread's animation clock, read on the simulation thread when a chunk is built.
+        /// </summary>
+        public AnimationClock? Animation
+        {
+            get => chunkRefresher.Animation;
+            set => chunkRefresher.Animation = value;
         }
 
         /// <summary>
@@ -932,6 +986,7 @@ namespace TowerMagnate.Client.Core
             layoutDirty = true;
             unitState.Reset();
             chunkRefresher.Forget();
+            heatStep = double.NaN;
             changedPending.Clear();
             changedPendingSet.Clear();
         }
@@ -982,6 +1037,7 @@ namespace TowerMagnate.Client.Core
                 frame.UnitStateVersion = unitStateVersion;
                 frame.Chunks = published == null ? null : chunkRefresher.Chunks;
                 CopyChangedIds(frame);
+                CopyHeat(frame);
                 if (published != null && looks != null)
                 {
                     // After a Replace nobody lerps from a person or a car of the old tower. The cars are
@@ -1012,6 +1068,7 @@ namespace TowerMagnate.Client.Core
                 frame.UnitStateVersion = 0;
                 frame.ChangedUnitCount = 0;
                 frame.Chunks = null;
+                frame.HeatKind = HeatOverlay.Off;
                 NoPeople(frame);
             }
             frame.StepMsLast = stats.Last;
@@ -1046,6 +1103,17 @@ namespace TowerMagnate.Client.Core
             frame.ChangedUnitCount = count;
             changedPending.Clear();
             changedPendingSet.Clear();
+        }
+
+        /// <summary>Puts the heat map in the frame: its kind, and its bytes when the frame holds an older version.</summary>
+        void CopyHeat(RenderFrame frame)
+        {
+            frame.HeatKind = heatKind;
+            if (heatKind == HeatOverlay.Off || heatGrid == null || frame.HeatVersion == heatVersion) return;
+            // Each of the three frames gets its own array, once.
+            if (frame.Heat.Length != heatGrid.Length) frame.Heat = new byte[heatGrid.Length];
+            Buffer.BlockCopy(heatGrid, 0, frame.Heat, 0, heatGrid.Length);
+            frame.HeatVersion = heatVersion;
         }
 
         static byte WeatherCode(string condition) => condition == "rain" ? (byte)2 : condition == "cloudy" ? (byte)1 : (byte)0;

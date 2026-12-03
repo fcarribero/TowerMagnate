@@ -182,6 +182,14 @@ namespace TowerMagnate.Client.Dev
                 case ConsoleAction.Hash _:
                     host.Ask(new HashQuery(), hash => done("hash " + hash), failed);
                     return;
+                case ConsoleAction.Overlay overlay:
+                    // One overlay at a time, as the web's overlay picker: heat and dirt are heat maps, checker the hotel checker over the units.
+                    var heat = overlay.Kind == "heat" ? HeatOverlay.Noise : overlay.Kind == "dirt" ? HeatOverlay.Dirt : HeatOverlay.Off;
+                    host.Dev(DevRequest.HeatOverlay(heat), failed);
+                    host.Dev(DevRequest.UnitChecker(overlay.Kind == "checker"), failed);
+                    // Requests run in order, so the answer comes after both switches.
+                    host.Ask(new PopulationAndMoneyQuery(), _ => done("overlay " + overlay.Kind), failed);
+                    return;
                 case ConsoleAction.Goto _:
                 case ConsoleAction.Zoom _:
                     // TODO(Task 12): the camera takes these.

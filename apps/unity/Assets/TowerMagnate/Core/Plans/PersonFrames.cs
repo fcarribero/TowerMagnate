@@ -31,9 +31,11 @@ namespace TowerMagnate.Client.Core
         /// <summary>idlePhase of peopleLayer.ts over "p" + id.</summary>
         public static int IdlePhase(uint id)
         {
+            // The decimal digits of id, most significant first, without making a string.
             var hash = 'p' % 1009;
-            var digits = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            foreach (var digit in digits) hash = (hash * 31 + digit) % 1009;
+            uint place = 1;
+            while (id / place >= 10) place *= 10;
+            for (; place > 0; place /= 10) hash = (hash * 31 + '0' + (int)(id / place % 10)) % 1009;
             return hash;
         }
     }

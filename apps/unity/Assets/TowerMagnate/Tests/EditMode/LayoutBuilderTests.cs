@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using TowerMagnate.Client.Core;
@@ -218,6 +219,71 @@ namespace TowerMagnate.Client.Tests.EditMode
             var third = tracker.Refresh(state, layout, changed);
             Assert.AreEqual(second, third, "nothing changed, so the version stays");
             CollectionAssert.IsEmpty(changed);
+        }
+
+        [Test]
+        public void SitesMatchTheSiteViewsOfTheHost()
+        {
+            var state = EngineApi.DeserializeState(File.ReadAllText(Path.Combine(FixturePaths.Client, "site-state.json")));
+            var expected = JObject.Parse(File.ReadAllText(Path.Combine(FixturePaths.Client, "site-views.json")));
+            Assert.AreEqual((double)expected["step"]!, state.Step);
+            var layout = LayoutBuilder.Build(state, 1, null);
+            var sites = (JArray)expected["sites"]!;
+            Assert.Greater(sites.Count, 10, "a row of sites");
+            Assert.AreEqual(sites.Count, layout.Sites.Length, "site count");
+            for (var i = 0; i < sites.Count; i++)
+            {
+                var want = sites[i];
+                var got = layout.Sites[i];
+                var context = "site " + (string)want["id"]! + " (" + (string)want["type"]! + ")";
+                Assert.AreEqual((string)want["id"]!, got.Id, context);
+                Assert.AreEqual((int)want["x"]!, got.X, context + " x");
+                Assert.AreEqual((int)want["level"]!, got.Level, context + " level");
+                Assert.AreEqual((int)want["construction"]!, got.Percent, context + " percent");
+                Assert.AreEqual(VariantOf((string)want["variant"]!), got.Variant, context + " variant");
+                Assert.AreEqual((bool)want["noAccess"]!, got.Variant == UnitVariant.Disconnected, context + " no access");
+                var picked = UnitPlan.PickSiteSprite(got);
+                Assert.AreEqual((string)want["subject"]!, picked.Subject, context + " subject");
+                Assert.AreEqual((string)want["state"]!, picked.State, context + " state");
+            }
+        }
+
+        [Test]
+        public void SitePercentBumpsTheLayoutOnlyAtAStageBoundary()
+        {
+            var text = File.ReadAllText(Path.Combine(FixturePaths.Root, "states", "state-every-unit.json"));
+            var state = EngineApi.DeserializeState(text);
+            var site = state.Sites.Values.Single();
+            var points = Construction.ConstructionPointsFor(site.Type);
+            // The percent every step after the next RunSteps leaves the site at; the builders' own work is overwritten.
+            var percent = 40.0;
+            var ticks = new FakeTicks();
+            var log = new TestLog();
+            using var host = new SimHost(new SimHostOptions { Ticks = ticks, Log = log, InitialSpeed = 0 });
+            host.AfterStep = stepped => stepped.Sites[site.Id].Points = points * (Volatile.Read(ref percent) + 0.5) / 100;
+            using var reader = new HostReader(host);
+            host.Start(TowerSource.FromJson(text));
+            var frame = reader.WaitFor(f => f.Phase == HostPhase.Running && f.LayoutVersion > 0);
+
+            var versions = new List<(int Percent, int Version, int Stage)>();
+            foreach (var next in new[] { 40, 41, 42, 43, 44, 45, 46, 47, 48, 49 })
+            {
+                Volatile.Write(ref percent, next);
+                var target = frame.Step + UnitStateTracker.RefreshSteps;
+                host.Dev(DevRequest.RunSteps(UnitStateTracker.RefreshSteps));
+                frame = reader.WaitFor(f => f.Step >= target && f.UnitStateVersion > 0);
+                versions.Add((next, frame.LayoutVersion, ConstructionStages.StageIndexOf(next)));
+            }
+
+            for (var i = 1; i < versions.Count; i++)
+            {
+                var (now, version, stage) = versions[i];
+                var before = versions[i - 1];
+                if (stage == before.Stage) Assert.AreEqual(before.Version, version, "the layout stays at " + now + "%");
+                else Assert.Greater(version, before.Version, "the layout is bumped when " + now + "% starts a new stage");
+            }
+            Assert.AreEqual(3, versions.Select(v => v.Version).Distinct().Count(), "stages 10, 11 and 12: " + string.Join(", ", versions));
+            CollectionAssert.IsEmpty(log.Errors);
         }
     }
 }

@@ -95,6 +95,14 @@ namespace TowerMagnate.Client.Dev
 
             foreach (var command in shot.Commands) yield return Line(shot, command);
 
+            if (shot.UntilSitePercent.HasValue)
+            {
+                var percent = shot.UntilSitePercent.Value;
+                host.SetSpeed(GameClock.Multipliers.Length - 1);
+                var seen = false;
+                yield return Until(() => SiteReached(shot, percent, ref seen), shot, "a site at " + percent + "%");
+            }
+
             host.SetSpeed(shot.Speed);
             if (shot.WaitSteps > 0)
             {
@@ -218,6 +226,24 @@ namespace TowerMagnate.Client.Dev
             lineMessage = message;
             lineOk = ok;
             lineDone = true;
+        }
+
+        /// <summary>Whether a site of the newest frame is at least percent built; throws when the sites seen before are all gone.</summary>
+        bool SiteReached(ShotPlan.Shot shot, int percent, ref bool seen)
+        {
+            var sites = bootstrap.Frame?.Layout?.Sites;
+            if (sites == null) return false;
+            if (sites.Length == 0)
+            {
+                if (seen) throw Failure(shot, "the sites finished before " + percent + "%");
+                return false;
+            }
+            seen = true;
+            foreach (var site in sites)
+            {
+                if (site.Percent >= percent) return true;
+            }
+            return false;
         }
 
         static IEnumerator Until(Func<bool> condition, ShotPlan.Shot shot, string what)

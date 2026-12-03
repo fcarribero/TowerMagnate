@@ -14,6 +14,8 @@ namespace TowerMagnate.Client.Core
 
         static readonly string[] WeatherKinds = { "sunny", "cloudy", "rain" };
 
+        static readonly string[] OverlayKinds = { "heat", "dirt", "checker", "off" };
+
         static readonly char[] Blanks = { ' ', '\t' };
 
         /// <summary>The most steps one `step` line runs.</summary>
@@ -51,6 +53,7 @@ namespace TowerMagnate.Client.Core
                 case "money": return Money(args);
                 case "cmd": return rest.Length == 0 ? Fail("cmd needs a JSON command") : new ConsoleAction.Cmd(rest);
                 case "weather": return Weather(args);
+                case "overlay": return Overlay(args);
                 case "shot": return Shot(args);
                 case "floor": return Floor(args);
                 case "unit": return Unit(args);
@@ -156,6 +159,13 @@ namespace TowerMagnate.Client.Core
             if (args.Length != 1) return Usage("weather sunny|cloudy|rain");
             var kind = args[0].ToLowerInvariant();
             return Array.IndexOf(WeatherKinds, kind) >= 0 ? new ConsoleAction.Weather(kind) : Fail("unknown weather: " + args[0]);
+        }
+
+        static ConsoleAction Overlay(string[] args)
+        {
+            if (args.Length != 1) return Usage("overlay heat|dirt|checker|off");
+            var kind = args[0].ToLowerInvariant();
+            return Array.IndexOf(OverlayKinds, kind) >= 0 ? new ConsoleAction.Overlay(kind) : Fail("unknown overlay: " + args[0]);
         }
 
         static ConsoleAction Shot(string[] args)

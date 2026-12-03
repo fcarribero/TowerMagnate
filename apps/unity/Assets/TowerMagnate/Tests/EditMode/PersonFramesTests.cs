@@ -18,6 +18,18 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void BuildersStandOffTheirColumnByTheirId()
+        {
+            foreach (var id in new uint[] { 0, 7, 12, 99, 1009, 54321, 4_000_000_000, uint.MaxValue })
+            {
+                // crewShift of peopleLayer.ts.
+                var web = ((WebIdlePhase("p" + id) % 5) - 2) * 0.3;
+                Assert.AreEqual(web, PeopleFrameBuilder.CrewShift("builder", id), 1e-6, "p" + id);
+                Assert.AreEqual(0f, PeopleFrameBuilder.CrewShift("customer", id), "p" + id);
+            }
+        }
+
+        [Test]
         public void WalkFrameFollowsTheDrawnColumn()
         {
             for (var column = 0.0; column < 300; column += 0.0625)

@@ -23,6 +23,9 @@ namespace TowerMagnate.Client.Core
         public readonly TransportVisual[] Transports;
         public readonly ShaftVisual[] Shafts;
 
+        /// <summary>The dev overlay checker is drawn over every unit and site (console `overlay checker`).</summary>
+        public readonly bool Checker;
+
         /// <summary>Ids of the units no route reaches, kept so the tracker needs no second transport graph.</summary>
         internal readonly HashSet<string> DisconnectedIds;
 
@@ -35,7 +38,8 @@ namespace TowerMagnate.Client.Core
             SiteVisual[] sites,
             TransportVisual[] transports,
             ShaftVisual[] shafts,
-            HashSet<string> disconnectedIds)
+            HashSet<string> disconnectedIds,
+            bool checker = false)
         {
             Version = version;
             Rows = rows;
@@ -46,10 +50,11 @@ namespace TowerMagnate.Client.Core
             Transports = transports;
             Shafts = shafts;
             DisconnectedIds = disconnectedIds;
+            Checker = checker;
         }
 
         /// <summary>The same structure with new unit and site state.</summary>
         internal LayoutSnapshot WithUnits(UnitVisual[] units, SiteVisual[] sites) =>
-            new LayoutSnapshot(Version, Rows, MainLobbyHeight, SkyLobbyHeights, units, sites, Transports, Shafts, DisconnectedIds);
+            new LayoutSnapshot(Version, Rows, MainLobbyHeight, SkyLobbyHeights, units, sites, Transports, Shafts, DisconnectedIds, Checker);
     }
 }

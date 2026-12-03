@@ -56,6 +56,7 @@ namespace TowerMagnate.Client.Scene
         PeopleRenderer? peopleRenderer;
         CarRenderer? carRenderer;
         GroundRenderer? ground;
+        HeatOverlayRenderer? heatOverlay;
         readonly RenderClock renderClock = new RenderClock();
         AnimationClock? animationClock;
         StatusLabel? label;
@@ -94,6 +95,8 @@ namespace TowerMagnate.Client.Scene
 
         /// <summary>The ground, made in Awake.</summary>
         public GroundRenderer Ground => ground ?? throw new InvalidOperationException("The ground is made in TowerBootstrap.Awake");
+
+        public HeatOverlayRenderer HeatOverlay => heatOverlay ?? throw new InvalidOperationException("The heat overlay is made in TowerBootstrap.Awake");
 
         /// <summary>The newest frame taken from the host, null until the first one.</summary>
         public RenderFrame? Frame { get; private set; }
@@ -146,6 +149,7 @@ namespace TowerMagnate.Client.Scene
             carRenderer = gameObject.AddComponent<CarRenderer>();
             carRenderer.Init(atlases, towerCamera.GetComponent<Camera>());
             ground = GroundRenderer.Create();
+            heatOverlay = HeatOverlayRenderer.Create();
             label = gameObject.AddComponent<StatusLabel>();
             FrameTaken += ApplyFrame;
         }
@@ -157,6 +161,7 @@ namespace TowerMagnate.Client.Scene
             People.Apply(frame);
             Cars.Apply(frame);
             Ground.Apply(frame.Layout);
+            HeatOverlay.Apply(frame);
         }
 
         static TowerCamera CreateCamera()
@@ -174,6 +179,8 @@ namespace TowerMagnate.Client.Scene
             StartupHook?.Invoke(this);
             host = new SimHost(new SimHostOptions { Log = log, InitialSpeed = InitialSpeed, Catalog = Atlases.Catalog });
             animationClock = new AnimationClock(host.Ticks);
+            // Sites stamp their stage reveals with it on the simulation thread.
+            host.Animation = animationClock;
             Application.quitting += ShutDownHost;
             dataPath = Application.persistentDataPath;
             var server = ServerAddress.Resolve(Environment.GetEnvironmentVariable, Application.streamingAssetsPath, Debug.isDebugBuild);
@@ -415,6 +422,7 @@ namespace TowerMagnate.Client.Scene
             if (towerCamera != null) Destroy(towerCamera.gameObject);
             if (lighting != null) Destroy(lighting.gameObject);
             if (ground != null) Destroy(ground.gameObject);
+            if (heatOverlay != null) Destroy(heatOverlay.gameObject);
             FrameTaken -= ApplyFrame;
         }
     }

@@ -1,0 +1,192 @@
+{
+ "step": 38881,
+ "sites": [
+  {
+   "id": "u67",
+   "type": "office",
+   "x": 300,
+   "level": 40,
+   "variant": "empty",
+   "construction": 13,
+   "subject": "units/office",
+   "state": "empty",
+   "noAccess": false
+  },
+  {
+   "id": "u68",
+   "type": "office",
+   "x": 0,
+   "level": 9,
+   "variant": "empty",
+   "construction": 5,
+   "subject": "units/office",
+   "state": "empty",
+   "noAccess": false
+  },
+  {
+   "id": "u69",
+   "type": "condo",
+   "x": 9,
+   "level": 9,
+   "variant": "empty",
+   "construction": 18,
+   "subject": "units/condo",
+   "state": "empty",
+   "noAccess": false
+  },
+  {
+   "id": "u70",
+   "type": "fast-food",
+   "x": 25,
+   "level": 9,
+   "variant": "empty",
+   "construction": 31,
+   "subject": "units/fast-food",
+   "state": "open",
+   "noAccess": false
+  },
+  {
+   "id": "u71",
+   "type": "restaurant",
+   "x": 41,
+   "level": 9,
+   "variant": "empty",
+   "construction": 44,
+   "subject": "units/restaurant",
+   "state": "closed",
+   "noAccess": false
+  },
+  {
+   "id": "u72",
+   "type": "retail-shop",
+   "x": 65,
+   "level": 9,
+   "variant": "empty",
+   "construction": 56,
+   "subject": "units/retail-shop",
+   "state": "open",
+   "noAccess": false
+  },
+  {
+   "id": "u73",
+   "type": "single-room",
+   "x": 77,
+   "level": 9,
+   "variant": "empty",
+   "construction": 70,
+   "subject": "units/single-room",
+   "state": "empty",
+   "noAccess": false
+  },
+  {
+   "id": "u74",
+   "type": "double-room",
+   "x": 81,
+   "level": 9,
+   "variant": "empty",
+   "construction": 83,
+   "subject": "units/double-room",
+   "state": "empty",
+   "noAccess": false
+  },
+  {
+   "id": "u75",
+   "type": "suite",
+   "x": 87,
+   "level": 9,
+   "variant": "empty",
+   "construction": 96,
+   "subject": "units/suite",
+   "state": "empty",
+   "noAccess": false
+  },
+  {
+   "id": "u76",
+   "type": "cinema",
+   "x": 97,
+   "level": 9,
+   "variant": "empty",
+   "construction": 9,
+   "subject": "units/cinema",
+   "state": "empty",
+   "noAccess": false
+  },
+  {
+   "id": "u77",
+   "type": "party-hall",
+   "x": 128,
+   "level": 9,
+   "variant": "empty",
+   "construction": 22,
+   "subject": "units/party-hall",
+   "state": "empty",
+   "noAccess": false
+  },
+  {
+   "id": "u78",
+   "type": "security",
+   "x": 152,
+   "level": 9,
+   "variant": "empty",
+   "construction": 35,
+   "subject": "units/security",
+   "state": "closed",
+   "noAccess": false
+  },
+  {
+   "id": "u79",
+   "type": "medical-center",
+   "x": 168,
+   "level": 9,
+   "variant": "empty",
+   "construction": 48,
+   "subject": "units/medical-center",
+   "state": "closed",
+   "noAccess": false
+  },
+  {
+   "id": "u80",
+   "type": "housekeeping",
+   "x": 194,
+   "level": 9,
+   "variant": "empty",
+   "construction": 61,
+   "subject": "units/housekeeping",
+   "state": "closed",
+   "noAccess": false
+  },
+  {
+   "id": "u81",
+   "type": "library",
+   "x": 209,
+   "level": 9,
+   "variant": "empty",
+   "construction": 74,
+   "subject": "units/library",
+   "state": "empty",
+   "noAccess": false
+  },
+  {
+   "id": "u82",
+   "type": "gym",
+   "x": 224,
+   "level": 9,
+   "variant": "empty",
+   "construction": 87,
+   "subject": "units/gym",
+   "state": "empty",
+   "noAccess": false
+  },
+  {
+   "id": "u83",
+   "type": "lounge",
+   "x": 239,
+   "level": 9,
+   "variant": "empty",
+   "construction": 0,
+   "subject": "units/lounge",
+   "state": "empty",
+   "noAccess": false
+  }
+ ]
+}

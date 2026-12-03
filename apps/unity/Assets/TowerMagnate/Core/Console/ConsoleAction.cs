@@ -100,5 +100,12 @@ namespace TowerMagnate.Client.Core
         }
 
         public sealed class Hash : ConsoleAction { }
+
+        /// <summary>A dev overlay: heat (noise), dirt, checker (the hotel overlay's unit checker) or off.</summary>
+        public sealed class Overlay : ConsoleAction
+        {
+            public string Kind { get; }
+            public Overlay(string kind) { Kind = kind; }
+        }
     }
 }

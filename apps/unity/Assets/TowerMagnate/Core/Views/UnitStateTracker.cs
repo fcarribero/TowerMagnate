@@ -6,8 +6,10 @@ namespace TowerMagnate.Client.Core
 {
     /// <summary>
     /// Keeps the unit and site state of the layout current. State that changes a few times a minute
-    /// (who is home, who is asleep, a site's percent) is worked out again at most once per game
-    /// minute, which is 6 steps, and at once when the layout version changes. Layout changes need no
+    /// (who is home, who is asleep, which venues are open or staffed, garbage, a site's percent) is
+    /// worked out again at most once per game minute, which is 6 steps, and at once when the layout
+    /// version changes. A site whose percent reaches a new build stage is reported in
+    /// SiteStageCrossed, so the host can bump the layout version. Layout changes need no
     /// list of changed ids: whoever sees a new layout version reads every unit again. Simulation
     /// thread only: it calls the engine.
     /// </summary>
@@ -23,6 +25,12 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>The layout with the newest unit and site state; null before the first Refresh.</summary>
         public LayoutSnapshot? Layout => current;
+
+        /// <summary>
+        /// True when the last Refresh found a site, in the layout before and after, at a new
+        /// ConstructionStages stage. Percent changes inside a stage leave it false.
+        /// </summary>
+        public bool SiteStageCrossed { get; private set; }
 
         /// <summary>How many times the state was worked out; a test reads it to check the cadence.</summary>
         public int RefreshCount { get; private set; }
@@ -41,6 +49,7 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public int Refresh(TowerState state, LayoutSnapshot layout, List<string> changedIds)
         {
+            SiteStageCrossed = false;
             if (current == null || layout.Version != layoutVersion)
             {
                 current = layout;
@@ -59,13 +68,41 @@ namespace TowerMagnate.Client.Core
             var changed = Diff(current.Units, units, unit => unit.Id, SameUnit, changedIds)
                 | Diff(current.Sites, sites, site => site.Id, SameSite, changedIds);
             if (!changed) return version;
+            SiteStageCrossed = StageCrossed(current.Sites, sites);
             current = current.WithUnits(units, sites);
             return ++version;
         }
 
-        static bool SameUnit(UnitVisual a, UnitVisual b) => a.Variant == b.Variant && a.Occupied == b.Occupied && a.Inside == b.Inside;
+        static bool SameUnit(UnitVisual a, UnitVisual b) =>
+            a.Variant == b.Variant && a.Occupied == b.Occupied && a.Inside == b.Inside && a.Closed == b.Closed && a.Crewless == b.Crewless
+            && a.Garbage == b.Garbage && a.Listed == b.Listed && a.Leased == b.Leased && a.ForRent == b.ForRent && a.ForSale == b.ForSale;
 
-        static bool SameSite(SiteVisual a, SiteVisual b) => a.Variant == b.Variant && a.Percent == b.Percent;
+        static bool SameSite(SiteVisual a, SiteVisual b) => a.Variant == b.Variant && a.Percent == b.Percent && a.Closed == b.Closed;
+
+        /// <summary>Whether a site that is in both lists stands at another build stage after than before.</summary>
+        static bool StageCrossed(SiteVisual[] before, SiteVisual[] after)
+        {
+            var sameOrder = before.Length == after.Length;
+            for (var i = 0; sameOrder && i < after.Length; i++) sameOrder = before[i].Id == after[i].Id;
+            if (sameOrder)
+            {
+                for (var i = 0; i < after.Length; i++)
+                {
+                    if (ConstructionStages.StageIndexOf(before[i].Percent) != ConstructionStages.StageIndexOf(after[i].Percent)) return true;
+                }
+                return false;
+            }
+            foreach (var site in after)
+            {
+                foreach (var old in before)
+                {
+                    if (old.Id != site.Id) continue;
+                    if (ConstructionStages.StageIndexOf(old.Percent) != ConstructionStages.StageIndexOf(site.Percent)) return true;
+                    break;
+                }
+            }
+            return false;
+        }
 
         /// <summary>
         /// Adds to ids the ids that differ between before and after: changed (not same), added or

@@ -56,6 +56,12 @@ namespace TowerMagnate.Client.Dev
 
             [JsonProperty("waitSteps")] public int WaitSteps { get; set; }
 
+            /// <summary>
+            /// Null, or a percent: after the commands the tower runs at the top speed until a
+            /// construction site is at least this far built, before speed and waitSteps apply.
+            /// </summary>
+            [JsonProperty("untilSitePercent")] public int? UntilSitePercent { get; set; }
+
             /// <summary>Console lines run after the hour is reached and before waitSteps.</summary>
             [JsonProperty("commands")] public List<string> Commands { get; set; } = new List<string>();
 
@@ -100,6 +106,7 @@ namespace TowerMagnate.Client.Dev
                 if (Width < 1 || Height < 1 || Width > 8192 || Height > 8192) Fail("width and height must be 1 to 8192");
                 if (Speed < 0 || Speed > 5) Fail("speed must be 0 to 5");
                 if (WaitSteps < 0) Fail("waitSteps must not be negative");
+                if (UntilSitePercent.HasValue && (UntilSitePercent.Value < 0 || UntilSitePercent.Value > 99)) Fail("untilSitePercent must be 0 to 99");
                 if (Commands == null) Commands = new List<string>();
                 if (Sequence != null && (Sequence.Count < 1 || Sequence.Count > 99 || Sequence.IntervalMs < 0))
                     Fail("sequence count must be 1 to 99 and intervalMs not negative");

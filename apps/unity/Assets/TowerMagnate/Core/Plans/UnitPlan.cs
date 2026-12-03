@@ -29,10 +29,10 @@ namespace TowerMagnate.Client.Core
     }
 
     /// <summary>
-    /// Picks the sprite of a built unit, as planUnit of apps/web/src/render/unitPlan.ts picks its
-    /// subject and state. The layout has no venue hours, crews or customers yet, so every venue is
-    /// drawn open and staffed. A retail shop counts as leased when it is occupied, which is what the
-    /// layout builder makes of a lease.
+    /// Picks the sprite of a built unit or a construction site, as planUnit of
+    /// apps/web/src/render/unitPlan.ts picks its subject and state, and the tape a unit wears. The
+    /// venue state planUnit reads from openVenues, the hour, staffed and serving comes in the
+    /// unit's Closed and Crewless, which LayoutBuilder works out with IsVenueClosed.
     /// </summary>
     public static class UnitPlan
     {
@@ -186,7 +186,7 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public static (string Subject, string State, bool BareRoom, bool Buried) PickSprite(UnitVisual unit)
         {
-            var state = UnitState(unit);
+            var state = UnitState(unit, false);
             // As `unit.look ?? fixedSeed` in unitPlan.ts: a look of 0 is a seed like any other.
             var seeded = unit.HasInteriorSeed && InteriorSubject.ContainsKey(unit.Type);
             string subject;
@@ -196,8 +196,7 @@ namespace TowerMagnate.Client.Core
             }
             else
             {
-                var type = BorrowedSubject.TryGetValue(unit.Type, out var borrowed) ? borrowed : unit.Type;
-                subject = OwnSubject.TryGetValue(type, out var own) ? own : "units/" + type;
+                subject = UnseededSubject(unit.Type);
             }
             var buried = unit.Level < 0 && UndergroundArt.Contains(subject);
             var shown = seeded ? "empty" : state;
@@ -211,6 +210,18 @@ namespace TowerMagnate.Client.Core
         public static UnitSprites SpritesOf(UnitVisual unit, AtlasCatalog catalog)
         {
             var (subject, state, bareRoom, buried) = PickSprite(unit);
+            return Sprites(subject, state, buried, bareRoom, unit.Category, catalog);
+        }
+
+        /// <summary>"units/" + the type, or the type whose art it borrows (SPRITE_SUBJECT).</summary>
+        static string UnseededSubject(string unitType)
+        {
+            var type = BorrowedSubject.TryGetValue(unitType, out var borrowed) ? borrowed : unitType;
+            return OwnSubject.TryGetValue(type, out var own) ? own : "units/" + type;
+        }
+
+        static UnitSprites Sprites(string subject, string state, bool buried, bool bareRoom, byte categoryIndex, AtlasCatalog catalog)
+        {
             var sprites = cache ??= new SpriteCache();
             if (!ReferenceEquals(sprites.Catalog, catalog))
             {
@@ -227,18 +238,103 @@ namespace TowerMagnate.Client.Core
                 found = (day, night.IsNone ? day : night);
                 sprites.Sprites.Add((subject, state), found);
             }
-            var category = unit.Category < Categories.Length ? Categories[unit.Category] : "";
+            var category = categoryIndex < Categories.Length ? Categories[categoryIndex] : "";
             return new UnitSprites(found.day, found.night, buried, bareRoom, CategoryColor(category));
         }
 
-        /// <summary>The state a seeded interior is drawn in: unitState of unitPlan.ts, which planUnit hands to the interior.</summary>
-        public static string InteriorState(UnitVisual unit) => UnitState(unit);
+        /// <summary>
+        /// Whether a venue with opening hours (VENUE_HOURS: fast food, restaurant, retail shop) is
+        /// outside them at step: isOpenNow of unitPlan.ts with openVenuesAt(step) and the hour of the
+        /// step. A venue serving customers is open; a fast food with hours its player set (hoursOpen
+        /// and hoursClose in whole hours, -1 for none) uses those. Any other type is never closed.
+        /// </summary>
+        public static bool IsVenueClosed(string type, bool serving, int hoursOpen, int hoursClose, double step)
+        {
+            if (!PeopleSchedules.VenueHours.TryGetValue(type, out var hours)) return false;
+            if (serving) return false;
+            if (type == "fast-food" && hoursOpen >= 0 && hoursClose >= 0)
+            {
+                var hour = Math.Floor(step / StepsPerHour) % 24;
+                return !(hour >= hoursOpen && hour < hoursClose);
+            }
+            var minute = Math.Floor(step / StepsPerMinute) % MinutesPerDay;
+            return !(minute >= hours.Open && minute < hours.Close);
+        }
 
-        /// <summary>unitState of unitPlan.ts for a built unit, with every venue open and staffed.</summary>
-        static string UnitState(UnitVisual unit)
+        const double StepsPerMinute = 6;
+        const double StepsPerHour = 360;
+        const double MinutesPerDay = 24 * 60;
+
+        /// <summary>The unit with ForRent and ForSale set as planUnit's availability: a listed office, condo or retail shop drawn empty.</summary>
+        public static UnitVisual WithMarks(UnitVisual unit)
+        {
+            var bare = unit.Listed && UnitState(unit, false) == "empty";
+            unit.ForRent = bare && (unit.Type == "office" || unit.Type == "retail-shop");
+            unit.ForSale = bare && unit.Type == "condo";
+            return unit;
+        }
+
+        /// <summary>
+        /// The subject and state planUnit draws a construction site with: the unit's own art (never a
+        /// seeded room) in the state of an empty, leased unit, with the -underground suffix when buried.
+        /// </summary>
+        public static (string Subject, string State, bool Buried) PickSiteSprite(SiteVisual site)
+        {
+            var unit = SiteUnit(site);
+            var state = UnitState(unit, true);
+            var subject = UnseededSubject(unit.Type);
+            var buried = unit.Level < 0 && UndergroundArt.Contains(subject);
+            return (subject, buried ? Underground(state) : state, buried);
+        }
+
+        /// <summary>The sprites of a site's unit, which its stages show rising. Any thread, as SpritesOf.</summary>
+        public static UnitSprites SpritesOfSite(SiteVisual site, AtlasCatalog catalog)
+        {
+            var (subject, state, buried) = PickSiteSprite(site);
+            return Sprites(subject, state, buried, false, CategoryOf(site.Type), catalog);
+        }
+
+        /// <summary>A site as planUnit sees it while building: variant empty, leased, nobody inside.</summary>
+        static UnitVisual SiteUnit(SiteVisual site) => new UnitVisual
+        {
+            Id = site.Id,
+            Type = site.Type,
+            X = site.X,
+            Level = site.Level,
+            Width = site.Width,
+            Height = site.Height,
+            Variant = UnitVariant.Empty,
+            Leased = true,
+            Closed = site.Closed,
+        };
+
+        static byte CategoryOf(string type) =>
+            Balance.UnitCatalog.TryGetValue(type, out var definition) ? (byte)Math.Max(0, Array.IndexOf(Categories, definition.Category)) : (byte)0;
+
+        /// <summary>The state a seeded interior is drawn in: unitState of unitPlan.ts, which planUnit hands to the interior.</summary>
+        public static string InteriorState(UnitVisual unit) => UnitState(unit, false);
+
+        /// <summary>
+        /// unitState of unitPlan.ts. A unit being built (a site) has no staffed field, so it is never
+        /// crewless, and a hotel room being built is bare instead of vacant.
+        /// </summary>
+        static string UnitState(UnitVisual unit, bool building)
         {
             var type = unit.Type;
-            if (type == "retail-shop" && !unit.Occupied) return "empty";
+            if (type == "retail-shop" && !unit.Leased) return "empty";
+            if (unit.Closed && PeopleSchedules.VenueHours.ContainsKey(type)) return "closed";
+            if (unit.Crewless && !building)
+            {
+                // CREWLESS_STATES: shops and food have a closed sprite, the halls their empty one.
+                switch (type)
+                {
+                    case "retail-shop":
+                    case "fast-food":
+                    case "restaurant": return "closed";
+                    case "cinema":
+                    case "party-hall": return "empty";
+                }
+            }
             var hotelRoom = type == "single-room" || type == "double-room" || type == "suite";
             if (hotelRoom && unit.Variant == UnitVariant.Dirty) return "dirty";
             if (hotelRoom && unit.Variant == UnitVariant.Infested) return "infested";
@@ -248,7 +344,7 @@ namespace TowerMagnate.Client.Core
             if (type == "office" || type == "condo" || hotelRoom)
             {
                 // Not taken: the bare room (a hotel room is furnished, without luggage). Taken: lit with someone in, dark without.
-                if (!taken) return hotelRoom ? "vacant" : "empty";
+                if (!taken) return hotelRoom && !building ? "vacant" : "empty";
                 return unit.Inside ? "occupied" : "closed";
             }
             return SpriteState(type, taken);

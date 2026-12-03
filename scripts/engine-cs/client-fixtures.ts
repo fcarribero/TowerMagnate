@@ -15,8 +15,13 @@ import {
   type Snapshot,
   type TowerState,
   type UnitType,
+  type UnitView,
+  VENUE_STAFF,
 } from '../../packages/shared/src';
-import { buildSnapshot } from '../../packages/host/src';
+import { buildHeatData, buildSnapshot } from '../../packages/host/src';
+import { constructionPointsFor } from '../../packages/engine/src/construction';
+import { buildStageFor, siteRects } from '../../apps/web/src/render/constructionStages';
+import { isVenue, openVenuesAt } from '../../apps/web/src/render/venueHours';
 import { peopleViews } from '../../packages/host/src/views/snapshot';
 import { step as engineStep } from '../../packages/engine/src/step';
 import { listPeople } from '../../packages/engine/src/people';
@@ -66,6 +71,7 @@ import {
 import { computeLook, hashId, multiplyColors } from '../../apps/web/src/render/personLook';
 import { PERSON_KINDS } from '../../packages/shared/src';
 import { isPlacedUnit, planUnit } from '../../apps/web/src/render/unitPlan';
+import { FLOOR_HEIGHT, TILE_WIDTH } from '../../apps/web/src/render/metrics';
 import {
   levelsAffectedBy,
   planStructureRow,
@@ -196,36 +202,84 @@ function structurePlanSection(): void {
   write('structure-plan.json', { plans, affected });
 }
 
+const STEPS_PER_GAME_HOUR = 360;
+
+/** hourOf of apps/web/src/render/unitSource.ts: the hour of the day planUnit is given. */
+function hourOfStep(step: number): number {
+  return Math.floor(step / STEPS_PER_GAME_HOUR) % 24;
+}
+
+/** Hours of the fixture's day at which each venue is planned again, so open and closed venues both show. */
+const VENUE_PLAN_HOURS = [3, 9, 12, 15, 18, 22];
+
+/** Venue types: those with opening hours (VENUE_HOURS) and those with a crew (VENUE_STAFF). */
+function isCrewOrHoursVenue(type: UnitType): boolean {
+  return isVenue(type) || type in VENUE_STAFF;
+}
+
+/** One planned unit: the unit fields the Unity layout carries, the step, and what planUnit drew. */
+function unitPlanEntry(unit: UnitView, step: number): Record<string, unknown> {
+  const drawing = planUnit(unit, 'day', null, openVenuesAt(step), hourOfStep(step));
+  if (drawing === null) throw new Error(`planUnit drew nothing for ${unit.id}`);
+  return {
+    id: unit.id,
+    type: unit.type,
+    x: unit.x,
+    level: unit.level,
+    occupied: unit.occupied,
+    variant: unit.variant,
+    inside: unit.inside === true,
+    look: unit.look ?? interiorSpecOf(unit.type)?.fixedSeed ?? null,
+    leased: unit.leased === true,
+    listed: unit.listed ?? null,
+    staffed: unit.staffed !== false,
+    serving: unit.serving === true,
+    hours: unit.hours ?? null,
+    garbage: unit.garbage ?? 0,
+    step,
+    subject: drawing.subject,
+    state: drawing.variant.state,
+    bareRoom: drawing.interior !== undefined,
+    availability: drawing.availability ?? null,
+    noAccess: drawing.noAccess === true,
+    drawnGarbage: drawing.garbage ?? null,
+  };
+}
+
 /**
  * The sprite subject and state planUnit picks for every built unit of each state fixture, by day,
- * beside the unit fields the Unity layout carries. The layout has no venue hours, crews or
- * customers yet, so every venue counts as open and staffed: staffed, serving and hours are left
- * out of what planUnit sees, and no hour is given.
+ * at the state's step with the venues open at that step, beside the unit fields the Unity layout
+ * carries. Each venue is planned again at several hours of the day, without its crew, serving
+ * customers and, for a fast food, with other hours, and once with a pile of garbage; each listable
+ * unit is planned again unlisted.
  */
 function unitPlanSection(): void {
   const fixtures: Record<string, unknown> = {};
   for (const name of ALL_STATES) {
-    const snapshot = buildSnapshot(loadState(name), null);
-    fixtures[name] = snapshot.units
-      .filter((unit) => unit.construction === undefined && isPlacedUnit(unit.type))
-      .map((unit) => {
-        const { staffed: _staffed, serving: _serving, hours: _hours, ...source } = unit;
-        const drawing = planUnit(source, 'day');
-        if (drawing === null) throw new Error(`planUnit drew nothing for ${unit.id}`);
-        return {
-          id: unit.id,
-          type: unit.type,
-          x: unit.x,
-          level: unit.level,
-          occupied: unit.occupied,
-          variant: unit.variant,
-          inside: unit.inside === true,
-          look: unit.look ?? interiorSpecOf(unit.type)?.fixedSeed ?? null,
-          subject: drawing.subject,
-          state: drawing.variant.state,
-          bareRoom: drawing.interior !== undefined,
-        };
-      });
+    const state = loadState(name);
+    const snapshot = buildSnapshot(state, null);
+    const dayStart = Math.floor(state.step / STEPS_PER_DAY) * STEPS_PER_DAY;
+    const entries: Record<string, unknown>[] = [];
+    for (const unit of snapshot.units) {
+      if (unit.construction !== undefined || !isPlacedUnit(unit.type)) continue;
+      entries.push(unitPlanEntry(unit, state.step));
+      if (unit.listed === true) entries.push(unitPlanEntry({ ...unit, listed: false }, state.step));
+      if (!isCrewOrHoursVenue(unit.type)) continue;
+      entries.push(unitPlanEntry({ ...unit, garbage: 4 }, state.step));
+      const base: UnitView = { ...unit };
+      delete base.staffed;
+      delete base.serving;
+      for (const hour of VENUE_PLAN_HOURS) {
+        const step = dayStart + hour * STEPS_PER_GAME_HOUR + 30;
+        entries.push(unitPlanEntry(base, step));
+        entries.push(unitPlanEntry({ ...base, staffed: false }, step));
+        entries.push(unitPlanEntry({ ...base, serving: true }, step));
+        if (unit.type === 'fast-food') {
+          entries.push(unitPlanEntry({ ...base, hours: { open: 10, close: 14 } }, step));
+        }
+      }
+    }
+    fixtures[name] = entries;
   }
   write('unit-plan.json', fixtures);
 }
@@ -692,6 +746,138 @@ function rooftopPlanSection(): void {
   write('rooftop-plan.json', { cases });
 }
 
+/** Unit types tried in a row on the empty level 9 of every-unit; the ones the engine accepts become sites. */
+const SITE_ROW_TYPES: UnitType[] = [
+  'office',
+  'condo',
+  'fast-food',
+  'restaurant',
+  'retail-shop',
+  'single-room',
+  'double-room',
+  'suite',
+  'cinema',
+  'party-hall',
+  'security',
+  'medical-center',
+  'housekeeping',
+  'library',
+  'gym',
+  'lounge',
+];
+const SITE_ROW_LEVEL = 9;
+
+let siteRowCache: TowerState | undefined;
+
+/**
+ * every-unit with a row of construction sites built on its empty level 9, through the engine. Each
+ * site then gets another share of its points, so the sites stand at many percents.
+ */
+function siteRowState(): TowerState {
+  if (siteRowCache !== undefined) return siteRowCache;
+  let state = loadState('every-unit');
+  let x = 0;
+  for (const [index, type] of SITE_ROW_TYPES.entries()) {
+    const command = { type: 'buildUnit' as const, unitType: type, x, level: SITE_ROW_LEVEL };
+    const result = engineStep(state, [{ id: `site-${index}`, command }], 0);
+    if (result.results[0]?.ok !== true) continue;
+    state = result.state;
+    x += UNIT_CATALOG[type].width;
+  }
+  const sites = Object.values(state.sites).sort((a, b) => a.level - b.level || a.x - b.x);
+  sites.forEach((site, index) => {
+    site.points = (constructionPointsFor(site.type) * ((index * 13 + 5) % 100)) / 100;
+  });
+  siteRowCache = state;
+  return state;
+}
+
+/** One percent in each build stage, so every stage of a site is drawn once. */
+function stagePercents(): number[] {
+  const percents: number[] = [];
+  let last: number | undefined;
+  for (let percent = 0; percent < 100; percent += 1) {
+    const stage = buildStageFor(percent);
+    if (stage !== null && stage.index !== last) {
+      percents.push(percent);
+      last = stage.index;
+    }
+  }
+  return percents;
+}
+
+/**
+ * buildStageFor for percent 0 to 100, and siteRects of each site of the site row tower at one
+ * percent of every stage, over the box the unit layer gives it (in pixels of its bottom level).
+ */
+function constructionSection(): void {
+  const stages = [];
+  for (let percent = 0; percent <= 100; percent += 1) {
+    stages.push({ percent, stage: buildStageFor(percent) });
+  }
+  const state = siteRowState();
+  const percents = stagePercents();
+  const sites = Object.values(state.sites)
+    .sort((a, b) => a.level - b.level || a.x - b.x)
+    .map((site) => {
+      const { width, height } = footprintOf(site.type);
+      const box = {
+        x: site.x * TILE_WIDTH,
+        y: -(height - 1) * FLOOR_HEIGHT,
+        width: width * TILE_WIDTH,
+        height: height * FLOOR_HEIGHT,
+      };
+      return {
+        id: site.id,
+        type: site.type,
+        box,
+        rects: percents.map((percent) => {
+          const stage = buildStageFor(percent);
+          if (stage === null) throw new Error(`no stage at ${percent}`);
+          return { percent, rects: siteRects(stage, box) };
+        }),
+      };
+    });
+  write('construction.json', { stages, sites });
+}
+
+/**
+ * The site entries of buildSnapshot for the site row tower, which is written beside them, and the
+ * subject and state planUnit draws each site with at the tower's step.
+ */
+function siteViewsSection(): void {
+  const state = siteRowState();
+  write('site-state.json', state, true);
+  const sites = buildSnapshot(state, null)
+    .units.filter((unit) => unit.construction !== undefined)
+    .map((unit) => {
+      const drawing = planUnit(unit, 'day', null, openVenuesAt(state.step), hourOfStep(state.step));
+      if (drawing === null) throw new Error(`planUnit drew nothing for ${unit.id}`);
+      return {
+        id: unit.id,
+        type: unit.type,
+        x: unit.x,
+        level: unit.level,
+        variant: unit.variant,
+        construction: unit.construction,
+        subject: drawing.subject,
+        state: drawing.variant.state,
+        noAccess: drawing.noAccess === true,
+      };
+    });
+  write('site-views.json', { step: state.step, sites });
+}
+
+/** buildHeatData of the host for every state fixture with heat, noise and dirt. */
+function heatViewSection(): void {
+  const views: Record<string, unknown> = {};
+  for (const name of ['every-unit', 'ten-floor-office', 'bomb-search']) {
+    const state = loadState(name);
+    views[name] = { noise: buildHeatData(state, 'noise'), dirt: buildHeatData(state, 'dirt') };
+  }
+  write('heat-view.json', views, true);
+}
+
 const SECTIONS: Record<string, () => void> = {
   layout: layoutSection,
   'structure-plan': structurePlanSection,
@@ -706,6 +892,9 @@ const SECTIONS: Record<string, () => void> = {
   interior: interiorSection,
   'lobby-plan': lobbyPlanSection,
   'rooftop-plan': rooftopPlanSection,
+  construction: constructionSection,
+  'site-views': siteViewsSection,
+  'heat-view': heatViewSection,
 };
 
 function main(): void {

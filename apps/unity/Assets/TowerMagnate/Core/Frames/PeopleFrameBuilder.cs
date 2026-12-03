@@ -213,7 +213,8 @@ namespace TowerMagnate.Client.Core
             if (person.Carrying) bits |= PersonRecord.CarryingBit;
             if (person.Uniform) bits |= PersonRecord.UniformBit;
             var facingLeft = person.FacingLeft;
-            var x = person.X + FeetRightOfColumn;
+            var shift = person.Mode == PeopleViews.ModeRide ? 0f : CrewShift(person.Kind, (uint)person.Id);
+            var x = person.X + FeetRightOfColumn + shift;
             var y = WorldMap.FloorY(person.Level) + FeetAboveFloor;
             uint span = 0;
 
@@ -241,14 +242,14 @@ namespace TowerMagnate.Client.Core
                 if (found.HasValue)
                 {
                     var pose = FlightMotion.Pose(found.Value, flight.Up, progress);
-                    x = (float)pose.X + FeetRightOfColumn;
+                    x = (float)pose.X + FeetRightOfColumn + shift;
                     y = WorldMap.FloorYOfIndex((float)pose.Position) + FeetAboveFloor;
                     facingLeft = pose.FacingLeft;
                     if (person.Mode == PeopleViews.ModeStairs)
                     {
                         // The exit, so the next frame can walk the person off the flight.
                         var exit = FlightMotion.Pose(found.Value, flight.Up, 1);
-                        span = (uint)BitConverter.SingleToInt32Bits((float)exit.X + FeetRightOfColumn);
+                        span = (uint)BitConverter.SingleToInt32Bits((float)exit.X + FeetRightOfColumn + shift);
                         bits |= PersonRecord.FlightExitBit;
                         bits |= (uint)Math.Clamp(flight.Steps - flight.Done, 0, 255) << PersonRecord.FlightLeftShift;
                         if (found.Value.Escalator) bits |= PersonRecord.EscalatorBit;
@@ -271,6 +272,13 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>The bits of a rider's span that hold its car key (the low 24).</summary>
+        /// <summary>
+        /// crewShift of peopleLayer.ts: a builder stands up to 0.6 columns off their column, by their
+        /// id, so a crew on one site does not stack into one figure. Everyone else stands on the column.
+        /// </summary>
+        internal static float CrewShift(string kind, uint id) =>
+            kind == "builder" ? ((PersonFrames.IdlePhase(id) % 5) - 2) * 0.3f : 0f;
+
         internal const uint RiderCarKeyMask = (1u << PersonRecord.RiderSlotShift) - 1;
 
         const int RiderFrameWidth = 8;
