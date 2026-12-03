@@ -131,7 +131,10 @@ function Test-LongPassBudgets([string]$Prefix, $Data) {
     # With VSync on, frameMs (the time between frames) cannot go under the 16.7 ms interval, so the frame budget is
     # read from frameWorkMs, the CPU work of the frame (the larger of the main and render threads' frame times).
     # A frame stalled by a collection still counts through gcFramesOver25Ms and gcFramesOver16_7MsPerMinute.
+    # frameMs.p99 under 17.5 ms catches what the CPU work leaves out: a frame dropped because the GPU or the
+    # present was late shows up as about 33 ms between frames.
     Test-Below "$Prefix frameWorkMs.p99" $Data.frameWorkMs.p99 12
+    Test-Below "$Prefix frameMs.p99" $Data.frameMs.p99 17.5
     Test-PeopleBudgets $Prefix $Data
     Test-Below "$Prefix mainMs.p99" $Data.mainMs.p99 4
     Test-Below "$Prefix rebuildFrameMainMs.p99" $Data.rebuildFrameMainMs.p99 8
@@ -155,6 +158,7 @@ if ($Budgets -eq 'people') {
     $data = Invoke-PerfRun 'people' $report $Seconds $Hour $PlayerArgs
     if ($null -ne $data) {
         Test-Below 'frameWorkMs.p99' $data.frameWorkMs.p99 12
+        Test-Below 'frameMs.p99' $data.frameMs.p99 17.5
         Test-PeopleBudgets '' $data
     }
 }
