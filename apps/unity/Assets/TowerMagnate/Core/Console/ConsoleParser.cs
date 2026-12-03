@@ -54,6 +54,7 @@ namespace TowerMagnate.Client.Core
                 case "cmd": return rest.Length == 0 ? Fail("cmd needs a JSON command") : new ConsoleAction.Cmd(rest);
                 case "weather": return Weather(args);
                 case "overlay": return Overlay(args);
+                case "effect": return Effect(args);
                 case "shot": return Shot(args);
                 case "floor": return Floor(args);
                 case "unit": return Unit(args);
@@ -166,6 +167,24 @@ namespace TowerMagnate.Client.Core
             if (args.Length != 1) return Usage("overlay heat|dirt|checker|off");
             var kind = args[0].ToLowerInvariant();
             return Array.IndexOf(OverlayKinds, kind) >= 0 ? new ConsoleAction.Overlay(kind) : Fail("unknown overlay: " + args[0]);
+        }
+
+        /// <summary>effect helicopter|santa [ms] or effect blast &lt;level&gt; &lt;x0&gt; &lt;x1&gt; [ms]: a one-off effect that began ms ago.</summary>
+        static ConsoleAction Effect(string[] args)
+        {
+            const string usage = "effect helicopter|santa [ms] | effect blast <level> <x0> <x1> [ms]";
+            if (args.Length == 0) return Usage(usage);
+            var kind = args[0].ToLowerInvariant();
+            int elapsed = 0;
+            if (kind == "helicopter" || kind == "santa")
+            {
+                if (args.Length > 2 || (args.Length == 2 && (!TryInt(args[1], out elapsed) || elapsed < 0))) return Usage(usage);
+                return new ConsoleAction.Effect(kind == "santa" ? TransientKind.Santa : TransientKind.Helicopter, 0, 0, 0, elapsed);
+            }
+            if (kind != "blast" || args.Length < 4 || args.Length > 5) return Usage(usage);
+            if (!TryInt(args[1], out var level) || !TryInt(args[2], out var x0) || !TryInt(args[3], out var x1) || x1 < x0) return Usage(usage);
+            if (args.Length == 5 && (!TryInt(args[4], out elapsed) || elapsed < 0)) return Usage(usage);
+            return new ConsoleAction.Effect(TransientKind.Blast, level, x0, x1, elapsed);
         }
 
         static ConsoleAction Shot(string[] args)

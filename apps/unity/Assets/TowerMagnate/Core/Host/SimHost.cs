@@ -192,6 +192,8 @@ namespace TowerMagnate.Client.Core
         /// <summary>The frame last handed to the main thread, which the next people fill merges against. Read only.</summary>
         RenderFrame? lastPublishedFrame;
         readonly PeopleRefill peopleRefill;
+        /// <summary>The fires and the wedding of the state, read at each people fill. Simulation thread only.</summary>
+        readonly EventViews eventViews = new EventViews();
 
         public SimHost(SimHostOptions options)
         {
@@ -1043,10 +1045,18 @@ namespace TowerMagnate.Client.Core
                     // After a Replace nobody lerps from a person or a car of the old tower. The cars are
                     // filled and copied with the people, so cars and riders lerp over the same steps.
                     var last = lastPublishedFrame != null && lastPublishedFrame.TowerEpoch == frame.TowerEpoch ? lastPublishedFrame : null;
+                    // The event effects are filled and copied with the people, which carry the wedding tint.
                     if (peopleRefill.Due(options.Ticks.Now, last != null, last != null && !ReferenceEquals(last.Layout, published)))
-                        PeopleFrameBuilder.Fill(current, frame, last, looks, published);
+                    {
+                        eventViews.Read(current);
+                        PeopleFrameBuilder.Fill(current, frame, last, looks, published, eventViews);
+                        EffectFrameBuilder.Fill(frame, eventViews, published, options.Catalog!);
+                    }
                     else
+                    {
                         PeopleFrameBuilder.Reuse(frame, last!);
+                        EffectFrameBuilder.Reuse(frame, last!);
+                    }
                 }
                 else
                 {
@@ -1087,6 +1097,7 @@ namespace TowerMagnate.Client.Core
             frame.CarCount = 0;
             frame.PeopleFromStep = frame.FromStep;
             frame.PeopleStep = frame.Step;
+            EffectFrameBuilder.None(frame);
         }
 
         /// <summary>Copies the ids that changed since the last publish into the frame, growing its array by doubling, and starts the next list.</summary>

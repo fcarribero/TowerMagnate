@@ -190,6 +190,13 @@ namespace TowerMagnate.Client.Dev
                     // Requests run in order, so the answer comes after both switches.
                     host.Ask(new PopulationAndMoneyQuery(), _ => done("overlay " + overlay.Kind), failed);
                     return;
+                case ConsoleAction.Effect effect:
+                    var cells = effect.Kind == TransientKind.Blast
+                        ? new List<CellRange> { new CellRange { Level = effect.Level, X0 = effect.X0, X1 = effect.X1 } }
+                        : null;
+                    bootstrap.Effects.Play(effect.Kind, bootstrap.Animation.NowMs, effect.ElapsedMs, cells);
+                    Done("effect " + effect.Kind.ToString().ToLowerInvariant());
+                    return;
                 case ConsoleAction.Goto _:
                 case ConsoleAction.Zoom _:
                     // TODO(Task 12): the camera takes these.

@@ -207,6 +207,23 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void EffectTakesAKindAndHowLongAgoItBegan()
+        {
+            var helicopter = Parse<ConsoleAction.Effect>("effect helicopter 3000");
+            Assert.AreEqual(TransientKind.Helicopter, helicopter.Kind);
+            Assert.AreEqual(3000, helicopter.ElapsedMs);
+            Assert.AreEqual(0, Parse<ConsoleAction.Effect>("effect santa").ElapsedMs);
+            var blast = Parse<ConsoleAction.Effect>("effect blast 11 120 135 100");
+            Assert.AreEqual(TransientKind.Blast, blast.Kind);
+            Assert.AreEqual((11, 120, 135, 100), (blast.Level, blast.X0, blast.X1, blast.ElapsedMs));
+            AssertError("effect");
+            AssertError("effect fireworks");
+            AssertError("effect blast 11 120");
+            AssertError("effect blast 11 135 120");
+            AssertError("effect helicopter -5");
+        }
+
+        [Test]
         public void UnknownOverlayIsAnError()
         {
             AssertError("overlay smoke");

@@ -57,6 +57,7 @@ namespace TowerMagnate.Client.Scene
         CarRenderer? carRenderer;
         GroundRenderer? ground;
         HeatOverlayRenderer? heatOverlay;
+        EffectRenderer? effectRenderer;
         readonly RenderClock renderClock = new RenderClock();
         AnimationClock? animationClock;
         StatusLabel? label;
@@ -97,6 +98,12 @@ namespace TowerMagnate.Client.Scene
         public GroundRenderer Ground => ground ?? throw new InvalidOperationException("The ground is made in TowerBootstrap.Awake");
 
         public HeatOverlayRenderer HeatOverlay => heatOverlay ?? throw new InvalidOperationException("The heat overlay is made in TowerBootstrap.Awake");
+
+        /// <summary>The event effects renderer, made in Awake.</summary>
+        public EffectRenderer Effects => effectRenderer ?? throw new InvalidOperationException("The effect renderer is made in TowerBootstrap.Awake");
+
+        /// <summary>The animation clock: the event effects and the people's frames run on it. Exists from Start on.</summary>
+        public AnimationClock Animation => animationClock ?? throw new InvalidOperationException("The animation clock is made in TowerBootstrap.Start");
 
         /// <summary>The newest frame taken from the host, null until the first one.</summary>
         public RenderFrame? Frame { get; private set; }
@@ -150,6 +157,8 @@ namespace TowerMagnate.Client.Scene
             carRenderer.Init(atlases, towerCamera.GetComponent<Camera>());
             ground = GroundRenderer.Create();
             heatOverlay = HeatOverlayRenderer.Create();
+            effectRenderer = gameObject.AddComponent<EffectRenderer>();
+            effectRenderer.Init(atlases, towerCamera);
             label = gameObject.AddComponent<StatusLabel>();
             FrameTaken += ApplyFrame;
         }
@@ -162,6 +171,7 @@ namespace TowerMagnate.Client.Scene
             Cars.Apply(frame);
             Ground.Apply(frame.Layout);
             HeatOverlay.Apply(frame);
+            Effects.Apply(frame);
         }
 
         static TowerCamera CreateCamera()
@@ -181,6 +191,8 @@ namespace TowerMagnate.Client.Scene
             animationClock = new AnimationClock(host.Ticks);
             // Sites stamp their stage reveals with it on the simulation thread.
             host.Animation = animationClock;
+            // Blasts, the helicopter and Santa start when their events are drained, on the animation clock.
+            host.EventRaised += StartEffect;
             Application.quitting += ShutDownHost;
             dataPath = Application.persistentDataPath;
             var server = ServerAddress.Resolve(Environment.GetEnvironmentVariable, Application.streamingAssetsPath, Debug.isDebugBuild);
@@ -198,6 +210,11 @@ namespace TowerMagnate.Client.Scene
                 return;
             }
             _ = PlayAsync();
+        }
+
+        void StartEffect(TowerMagnate.Engine.Shared.EngineEvent engineEvent)
+        {
+            if (animationClock != null) Effects.Receive(engineEvent, animationClock.NowMs);
         }
 
         /// <summary>The local copy of a user's tower: persistentDataPath/towers/&lt;userId&gt;.</summary>
@@ -389,6 +406,7 @@ namespace TowerMagnate.Client.Scene
             animationClock.SetSpeed(multiplier);
             FrameGlobals.Apply(renderClock, animationClock, multiplier);
             Cars.Advance(renderClock.T, Time.unscaledDeltaTime);
+            Effects.Advance(animationClock.NowMs);
         }
 
         void UpdateLabel()
@@ -414,6 +432,7 @@ namespace TowerMagnate.Client.Scene
         {
             Application.quitting -= ShutDownHost;
             ShutDownHost();
+            if (host != null) host.EventRaised -= StartEffect;
             host?.Dispose();
             http?.Dispose();
             quitting.Dispose();

@@ -1,4 +1,4 @@
-// Instanced quads facing the camera (normal -z): doors, wall overlays, props, signs, site walls and scaffolding, and the overlay checker.
+// Instanced quads facing the camera (normal -z): doors, wall overlays, props, signs, site walls and scaffolding, the overlay checker and the event effects.
 // Each instance stretches the unit quad from its origin by its size and shows one whole sprite.
 Shader "TowerMagnate/TowerQuad"
 {
@@ -51,6 +51,10 @@ Shader "TowerMagnate/TowerQuad"
                 return output;
             }
 
+            // AnimationClock.WrappedMs (FrameGlobals): the clock an event effect's frames step on. An
+            // animated quad's startMs is on the same wrapped clock (EffectRecord).
+            float _AnimMs;
+
             // AnimationClock.NowMs modulo ConstructionReveal.ClockPeriodMs (FrameGlobals), the clock a
             // site reveal's startMs is stamped on. The simulation thread takes a reveal off its quad
             // once it has ended, long before the clock wraps.
@@ -73,6 +77,19 @@ Shader "TowerMagnate/TowerQuad"
             {
                 if (progress >= 1.0) return height;
                 return min(floor(height * progress / 2.0) * 2.0, height);
+            }
+
+            // EffectRecord.FrameAt: an animated quad (frame count in flags bits 8-15, frame length in
+            // 10 ms units in bits 16-31, never with the reveal flag) shows its sprite plus the frame
+            // reached since startMs, the elapsed time taken modulo the clock's period.
+            uint AnimatedSprite(QuadInstance quad)
+            {
+                uint frames = (quad.flags >> 8) & 0xFFu;
+                if (frames == 0u || (quad.flags & TOWER_QUAD_REVEAL) != 0u) return quad.sprite;
+                float length = (float)(quad.flags >> 16) * 10.0;
+                float elapsed = _AnimMs - quad.startMs;
+                if (elapsed < 0.0) elapsed += TOWER_REVEAL_PERIOD;
+                return quad.sprite + (uint)floor(elapsed / length) % frames;
             }
 
             float4 Frag(Varyings input) : SV_Target
@@ -103,9 +120,10 @@ Shader "TowerMagnate/TowerQuad"
                 }
                 else
                 {
-                    float4 rect = _UvRects[quad.sprite];
+                    uint sprite = AnimatedSprite(quad);
+                    float4 rect = _UvRects[sprite];
                     float2 spriteSize = round((rect.zw - rect.xy) / _AtlasTexel.xy) + 1.0;
-                    albedo = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(quad.sprite, input.uv * spriteSize));
+                    albedo = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(sprite, input.uv * spriteSize));
                     // A shaded prop's tint is its room's shade, not a multiply.
                     if ((quad.flags & TOWER_QUAD_SHADED) == 0u) albedo *= tint;
                 }

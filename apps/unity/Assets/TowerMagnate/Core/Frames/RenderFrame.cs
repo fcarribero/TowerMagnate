@@ -88,6 +88,20 @@ namespace TowerMagnate.Client.Core
         /// <summary>Bumps when the look table was reset: upload every entry again.</summary>
         public int LookGeneration;
 
+        /// <summary>
+        /// The looping event effects (fire, smoke, roaches, the wedding bell) as animated quads
+        /// (EffectRecord), the first EffectCount entries: those of the effects atlas first, then from
+        /// EffectSplit on those of the events atlas. Filled and copied with the people (EffectFrameBuilder),
+        /// so PeopleFill tells when they changed. Grown by doubling on the simulation thread only.
+        /// </summary>
+        public QuadInstance[] Effects = new QuadInstance[0];
+        public int EffectCount;
+        public int EffectSplit;
+        /// <summary>Where a helicopter called now would drop its water (WaterTargetOf the burning spans); null without a fire.</summary>
+        public WaterTarget? Water;
+        /// <summary>The highest built level, at least 1: the sky effects fly above it.</summary>
+        public int TowerTopLevel = 1;
+
         public double LagSteps;
         public float StepMsLast;
         public float StepMsMedian;

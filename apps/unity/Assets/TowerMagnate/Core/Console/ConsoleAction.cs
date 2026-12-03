@@ -101,6 +101,25 @@ namespace TowerMagnate.Client.Core
 
         public sealed class Hash : ConsoleAction { }
 
+        /// <summary>A one-off event effect that began ElapsedMs ago: a blast over level's columns X0 to X1, the helicopter or Santa.</summary>
+        public sealed class Effect : ConsoleAction
+        {
+            public TransientKind Kind { get; }
+            public int Level { get; }
+            public int X0 { get; }
+            public int X1 { get; }
+            public int ElapsedMs { get; }
+
+            public Effect(TransientKind kind, int level, int x0, int x1, int elapsedMs)
+            {
+                Kind = kind;
+                Level = level;
+                X0 = x0;
+                X1 = x1;
+                ElapsedMs = elapsedMs;
+            }
+        }
+
         /// <summary>A dev overlay: heat (noise), dirt, checker (the hotel overlay's unit checker) or off.</summary>
         public sealed class Overlay : ConsoleAction
         {

@@ -28,9 +28,11 @@ namespace TowerMagnate.Client.Core
         /// record of this frame indexes the fresh table. Grows `back.People` by doubling only.
         /// The records lerp from `lastPublished.PeopleStep` (the step of the fill it carries) to
         /// `back.Step`, and the frame's people span says so. The cars are filled first, in this same
-        /// fill (CarFrameBuilder), so the riders can take their car's lerp.
+        /// fill (CarFrameBuilder), so the riders can take their car's lerp. `events`, read from the same
+        /// state, marks the guests of a pending wedding with PersonRecord.GuestBit (the warm tint of
+        /// WeddingOf in eventPlan.ts); without it nobody is marked.
         /// </summary>
-        public static void Fill(TowerState state, RenderFrame back, RenderFrame? lastPublished, LookTable looks, LayoutSnapshot layout)
+        public static void Fill(TowerState state, RenderFrame back, RenderFrame? lastPublished, LookTable looks, LayoutSnapshot layout, EventViews? events = null)
         {
             if (looks.ShouldReset(state.People.Id.Count)) looks.Reset();
             var work = scratch ??= new Scratch();
@@ -52,6 +54,7 @@ namespace TowerMagnate.Client.Core
             {
                 var person = work.Drawn[index];
                 people[index] = RecordOf(person, work.LookOf(person, looks, kinds[person.Slot]), work);
+                if (events != null && events.GuestCount > 0 && events.IsGuest((int)person.Id)) people[index].bits |= PersonRecord.GuestBit;
             }
             back.PeopleFromStep = lastPublished?.PeopleStep ?? back.Step;
             back.PeopleStep = back.Step;

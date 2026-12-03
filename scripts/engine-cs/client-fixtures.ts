@@ -47,6 +47,21 @@ import {
   planLobbyProps,
 } from '../../apps/web/src/render/lobbyPlan';
 import { planRooftopProps } from '../../apps/web/src/render/rooftopPlan';
+import {
+  TransientEffects,
+  fireSpansOf,
+  frameAt,
+  planBlast,
+  planCathedral,
+  planFire,
+  planHelicopter,
+  planRoaches,
+  planSanta,
+  waterDropStartMs,
+  waterTargetOf,
+  weddingOf,
+} from '../../apps/web/src/render/eventPlan';
+import { buildEventViews } from '../../packages/engine/src/events/view';
 import { coveredRows } from '../../apps/web/src/render/unitCover';
 import {
   HIGHEST_LEVEL,
@@ -917,6 +932,101 @@ function heatViewSection(): void {
   write('heat-view.json', views, true);
 }
 
+/** The elapsed times, in ms, at which the event-plan section reads every timed function. */
+const EVENT_PLAN_TIMES = [0, 100, 500, 1000];
+
+/** The ruined cells the event-plan section blasts in every state: two ranges, one cut short of a sprite. */
+const EVENT_PLAN_BLAST_CELLS = [
+  { level: 1, x0: 0, x1: 7 },
+  { level: 5, x0: 100, x1: 109 },
+];
+
+/**
+ * Every exported function of eventPlan.ts for event-showcase (a fire), vip-wedding (a wedding) and
+ * bomb-search (a bomb search), each stepped by the full tower engine until its event is active: the
+ * fire and the bomb are active in the fixtures, and vip-wedding runs until its first guest is in the
+ * tower. The looping drawings carry their frame at
+ * each EVENT_PLAN_TIMES; the transient plans are read at the same times. TransientEffects receives a
+ * fixed list of client events. The C# test loads the same state and compares.
+ */
+function eventPlanSection(): void {
+  const active: Record<string, (state: TowerState) => boolean> = {
+    'event-showcase': (state) => state.activeEvents.some((event) => event.kind === 'fire'),
+    // Pending with a guest in the tower, so the guest tint has someone to mark.
+    'vip-wedding': (state) =>
+      state.wedding !== null &&
+      state.wedding.outcome === 'pending' &&
+      (weddingOf(buildEventViews(state))?.guests.size ?? 0) > 0,
+    'bomb-search': (state) => state.activeEvents.some((event) => event.kind === 'bomb'),
+  };
+  const plans: Record<string, unknown> = {};
+  for (const [name, isActive] of Object.entries(active)) {
+    let state = loadState(name);
+    const fromStep = state.step;
+    while (!isActive(state)) {
+      if (state.step - fromStep > STEPS_PER_DAY)
+        throw new Error(`${name}: no active event within a day`);
+      state = engineStep(state, [], 1).state;
+    }
+    const views = buildEventViews(state);
+    const snapshot = buildSnapshot(state, null);
+    const units = snapshot.units.filter((unit) => unit.construction === undefined);
+    const fire = fireSpansOf(views);
+    const wedding = weddingOf(views);
+    let towerTop = 1;
+    for (const level of Object.keys(snapshot.grid.levels))
+      towerTop = Math.max(towerTop, Number(level));
+    const loops = [
+      ...planFire(fire),
+      ...planRoaches(units),
+      ...(wedding === null
+        ? []
+        : planCathedral(wedding.cathedral, new Map(units.map((unit) => [unit.id, unit])))),
+    ];
+    const water = waterTargetOf(fire);
+    const effects = new TransientEffects();
+    const bomb = {
+      type: 'disaster',
+      step: state.step,
+      kind: 'bomb',
+      cells: EVENT_PLAN_BLAST_CELLS,
+    } as const;
+    const news = (key: string, step: number) =>
+      ({ type: 'news', step, key, unitId: null, params: {} }) as const;
+    const received = [
+      effects.receive([bomb, { ...bomb, cells: [] }, { ...bomb, kind: 'fire' }]),
+      effects.receive([news('news.fireHelicopter', state.step), news('news.fireOut', state.step)]),
+      effects.receive([news('news.santa', state.step), news('news.santa', state.step)]),
+      effects.receive([news('news.santa', state.step + 1)]),
+    ].map((list) => list.map((effect) => effect.kind));
+    plans[name] = {
+      fromStep,
+      step: state.step,
+      hash: hashState(state),
+      fire,
+      wedding:
+        wedding === null
+          ? null
+          : { cathedral: wedding.cathedral, guests: [...wedding.guests].sort() },
+      towerTop,
+      loops: loops.map((drawing) => ({
+        ...drawing,
+        at: EVENT_PLAN_TIMES.map((time) => frameAt(drawing, time)),
+      })),
+      water,
+      waterDropStartMs: water === null ? null : waterDropStartMs(water),
+      received,
+      times: EVENT_PLAN_TIMES,
+      blastCells: EVENT_PLAN_BLAST_CELLS,
+      blast: EVENT_PLAN_TIMES.map((time) => planBlast(EVENT_PLAN_BLAST_CELLS, time)),
+      helicopter: EVENT_PLAN_TIMES.map((time) => planHelicopter(time, water, towerTop)),
+      helicopterWithoutFire: EVENT_PLAN_TIMES.map((time) => planHelicopter(time, null, towerTop)),
+      santa: EVENT_PLAN_TIMES.map((time) => planSanta(time, towerTop)),
+    };
+  }
+  write('event-plan.json', plans, true);
+}
+
 const SECTIONS: Record<string, () => void> = {
   layout: layoutSection,
   'structure-plan': structurePlanSection,
@@ -935,6 +1045,7 @@ const SECTIONS: Record<string, () => void> = {
   'site-views': siteViewsSection,
   'heat-view': heatViewSection,
   'venue-views': venueViewsSection,
+  'event-plan': eventPlanSection,
 };
 
 function main(): void {
