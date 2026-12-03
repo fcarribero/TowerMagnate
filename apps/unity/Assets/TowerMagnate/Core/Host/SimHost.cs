@@ -155,6 +155,9 @@ namespace TowerMagnate.Client.Core
         bool layoutDirty = true;
         /// <summary>The chunks of the drawn tower, kept across towers; made in the constructor.</summary>
         readonly ChunkRefresher chunkRefresher;
+        /// <summary>The server session's saves, or null. Used only while the tower is not local-only.</summary>
+        readonly SaveCoordinator? saves;
+        SaveStatus publishedSave;
 
         public SimHost(SimHostOptions options)
         {
@@ -163,6 +166,7 @@ namespace TowerMagnate.Client.Core
             if (options.Ticks == null) throw new ArgumentException("SimHostOptions.Ticks is required", nameof(options));
             clock = new GameClock(options.Ticks, options.InitialSpeed);
             chunkRefresher = new ChunkRefresher(options.Ticks);
+            saves = options.Saves;
             requestedSpeed = options.InitialSpeed;
             buffer = new TripleBuffer<RenderFrame>(new RenderFrame(), new RenderFrame(), new RenderFrame());
             dev = new DevContext(log, callback => outbound.Enqueue(new Outbound(null, null, null, callback)));
@@ -300,9 +304,10 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>
-        /// Stops the simulation thread and waits up to saveTimeout for it to end; the quit save runs
-        /// on it in that time (QuitSave, Task 18). Only the first call does anything. Requests still
-        /// queued are answered with HOST_STOPPED.
+        /// Stops the simulation thread and waits up to saveTimeout for it to end; the quit save of a
+        /// server tower (SaveCoordinator.SaveNowAndWait with saveTimeout as its limit) runs on it in
+        /// that time. Only the first call does anything. Requests still queued are answered with
+        /// HOST_STOPPED.
         /// </summary>
         public void Shutdown(TimeSpan saveTimeout)
         {
@@ -412,10 +417,22 @@ namespace TowerMagnate.Client.Core
             }
         }
 
-        /// <summary>The quit save hook. TODO(Task 18): SaveCoordinator.SaveNowAndWait(state, limit) goes here.</summary>
+        /// <summary>The quit save: one last save of a server tower, waiting at most the limit.</summary>
         void QuitSave(TimeSpan limit)
         {
+            if (saves == null || state == null || localOnly) return;
+            saves.SaveNowAndWait(state, limit);
         }
+
+        /// <summary>Lets the coordinator take in finished uploads and start a due save, between steps.</summary>
+        void TickSaves()
+        {
+            if (saves == null || state == null || localOnly) return;
+            saves.Tick(state, dev.RealMoney);
+            if (saves.Status != publishedSave) dirty = true;
+        }
+
+        SaveStatus CurrentSaveStatus() => localOnly ? SaveStatus.LocalOnly : saves?.Status ?? SaveStatus.Idle;
 
         void Iterate()
         {
@@ -440,6 +457,7 @@ namespace TowerMagnate.Client.Core
                         stepped = true;
                     }
                     RefreshLayout();
+                    TickSaves();
                 }
                 if (dirty && buffer.CanPublish)
                 {
@@ -590,6 +608,7 @@ namespace TowerMagnate.Client.Core
             }
 
             var next = 0;
+            var accepted = false;
             for (var index = 0; index < pending.Count; index++)
             {
                 var entry = pending[index];
@@ -601,11 +620,13 @@ namespace TowerMagnate.Client.Core
                 }
                 // The same rule as tower-runner.ts: an accepted build, resize, demolish or stop command changes the layout.
                 if (commandResult.Ok && entry.Rejected == null && LayoutChanges.IsLayoutCommand(entry.Queued.Command.Type)) layoutDirty = true;
+                if (commandResult.Ok && entry.Rejected == null) accepted = true;
                 if (entry.OnResult != null) outbound.Enqueue(new Outbound(entry.OnResult, commandResult, null, null));
                 pendingAnswered = index + 1;
             }
             pending.Clear();
             pendingAnswered = 0;
+            if (accepted && saves != null && !localOnly) saves.Changed();
             if (result != null) PushEvents(result.Events);
             populationStep = double.NaN;
             dirty = true;
@@ -772,7 +793,7 @@ namespace TowerMagnate.Client.Core
             frame.TowerEpoch = towerEpoch;
             frame.Phase = phase;
             frame.Speed = Volatile.Read(ref requestedSpeed);
-            frame.Save = localOnly ? SaveStatus.LocalOnly : SaveStatus.Idle;
+            frame.Save = publishedSave = CurrentSaveStatus();
             var current = state;
             if (current != null)
             {

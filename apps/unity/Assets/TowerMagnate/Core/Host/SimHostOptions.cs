@@ -13,5 +13,7 @@ namespace TowerMagnate.Client.Core
         public int InitialSpeed = 1;
         /// <summary>The art catalog the layout builder reads. Null is allowed: layouts do not need it yet.</summary>
         public AtlasCatalog? Catalog;
+        /// <summary>The saves of a server session, or null when nothing is saved. Local-only towers never use it.</summary>
+        public SaveCoordinator? Saves;
     }
 }

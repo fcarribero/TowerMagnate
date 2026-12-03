@@ -33,6 +33,13 @@ namespace TowerMagnate.Client.Core
 
         public static DevRequest InfiniteMoney(bool on) => new InfiniteMoneyRequest(on);
 
+        /// <summary>
+        /// The gzip save of the tower, made on the simulation thread through SavePipeline (with the
+        /// real money while infinite money is on). onBytes runs in DrainResults.
+        /// </summary>
+        public static DevRequest SaveToBytes(Action<byte[]> onBytes) =>
+            new SaveToBytesRequest(onBytes ?? throw new ArgumentNullException(nameof(onBytes)));
+
         sealed class RunStepsRequest : DevRequest
         {
             readonly int steps;
@@ -66,6 +73,23 @@ namespace TowerMagnate.Client.Core
                 var target = Math.Floor(step / Clock.StepsPerDay) * Clock.StepsPerDay + Math.Round(hour * stepsPerHour);
                 if (target <= step) target += Clock.StepsPerDay;
                 context.StepBudget = (int)(target - step);
+            }
+        }
+
+        sealed class SaveToBytesRequest : DevRequest
+        {
+            readonly Action<byte[]> onBytes;
+
+            public SaveToBytesRequest(Action<byte[]> onBytes)
+            {
+                this.onBytes = onBytes;
+            }
+
+            internal override void Apply(DevContext context)
+            {
+                var clone = SavePipeline.CloneForSave(context.State, context.RealMoney);
+                var bytes = SavePipeline.SerializeAsync(clone, onWorker: false).GetAwaiter().GetResult();
+                context.Answer(() => onBytes(bytes));
             }
         }
 
