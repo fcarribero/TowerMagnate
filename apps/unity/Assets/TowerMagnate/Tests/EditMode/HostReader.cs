@@ -23,6 +23,8 @@ namespace TowerMagnate.Client.Tests.EditMode
             public readonly int Speed;
             public readonly double Money;
             public readonly int Population;
+            public readonly int LayoutVersion;
+            public readonly int UnitStateVersion;
 
             public Snapshot(RenderFrame frame)
             {
@@ -34,6 +36,8 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Speed = frame.Speed;
                 Money = frame.Money;
                 Population = frame.Population;
+                LayoutVersion = frame.LayoutVersion;
+                UnitStateVersion = frame.UnitStateVersion;
             }
 
             public override string ToString() =>

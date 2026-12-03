@@ -11,5 +11,7 @@ namespace TowerMagnate.Client.Core
         public int MaxIdleWaitMs = 100;
         /// <summary>The speed index (into GameClock.Multipliers) the clock starts at.</summary>
         public int InitialSpeed = 1;
+        /// <summary>The art catalog the layout builder reads. Null is allowed: layouts do not need it yet.</summary>
+        public AtlasCatalog? Catalog;
     }
 }

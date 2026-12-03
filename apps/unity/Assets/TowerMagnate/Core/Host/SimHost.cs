@@ -144,6 +144,15 @@ namespace TowerMagnate.Client.Core
         double lastPublishedStep;
         int population;
         double populationStep = double.NaN;
+        readonly UnitStateTracker unitState = new UnitStateTracker();
+        readonly List<string> refreshedIds = new List<string>();
+        /// <summary>Ids that changed since the last published frame, once each.</summary>
+        readonly List<string> changedPending = new List<string>();
+        readonly HashSet<string> changedPendingSet = new HashSet<string>(StringComparer.Ordinal);
+        LayoutSnapshot? layout;
+        int layoutVersion;
+        int unitStateVersion;
+        bool layoutDirty = true;
 
         public SimHost(SimHostOptions options)
         {
@@ -427,6 +436,7 @@ namespace TowerMagnate.Client.Core
                         StepOnce();
                         stepped = true;
                     }
+                    RefreshLayout();
                 }
                 if (dirty && buffer.CanPublish)
                 {
@@ -586,6 +596,8 @@ namespace TowerMagnate.Client.Core
                     commandResult = result!.Results[next++];
                     commandLog.Add(new AppliedCommand(entry.Queued.Id, step, JsonConvert.SerializeObject(entry.Queued.Command, Serialization.Settings)));
                 }
+                // The same rule as tower-runner.ts: an accepted build, resize, demolish or stop command changes the layout.
+                if (commandResult.Ok && entry.Rejected == null && LayoutChanges.IsLayoutCommand(entry.Queued.Command.Type)) layoutDirty = true;
                 if (entry.OnResult != null) outbound.Enqueue(new Outbound(entry.OnResult, commandResult, null, null));
                 pendingAnswered = index + 1;
             }
@@ -629,7 +641,40 @@ namespace TowerMagnate.Client.Core
 
         void PushEvents(List<EngineEvent> events)
         {
-            foreach (var engineEvent in events) outbound.Enqueue(new Outbound(null, null, engineEvent, null));
+            foreach (var engineEvent in events)
+            {
+                if (LayoutChanges.IsLayoutEvent(engineEvent)) layoutDirty = true;
+                outbound.Enqueue(new Outbound(null, null, engineEvent, null));
+            }
+        }
+
+        /// <summary>
+        /// Rebuilds the layout when its version is due (a layout command or event since the last
+        /// build, or a new tower) and brings the unit state up to date, at most once per game minute.
+        /// Runs after the step, outside Publish, so the publish stays short.
+        /// </summary>
+        void RefreshLayout()
+        {
+            var current = state!;
+            if (layoutDirty || layout == null)
+            {
+                layout = LayoutBuilder.Build(current, ++layoutVersion, options.Catalog);
+                layoutDirty = false;
+                // A new layout is read whole, so ids of the old one mean nothing.
+                changedPending.Clear();
+                changedPendingSet.Clear();
+            }
+            refreshedIds.Clear();
+            var version = unitState.Refresh(current, layout, refreshedIds);
+            foreach (var id in refreshedIds)
+            {
+                if (changedPendingSet.Add(id)) changedPending.Add(id);
+            }
+            if (version != unitStateVersion)
+            {
+                unitStateVersion = version;
+                dirty = true;
+            }
         }
 
         /// <summary>Loads a tower. The clock stands still while it loads and runs at the speed last set once the tower is ready.</summary>
@@ -639,6 +684,7 @@ namespace TowerMagnate.Client.Core
             RejectPending(HostErrors.NoTower);
             state = null;
             graph = null;
+            ClearLayout();
             commandLog.Clear();
             dev.TowerUnloaded();
             if (replacing)
@@ -676,12 +722,23 @@ namespace TowerMagnate.Client.Core
             log.Info("Loaded " + source.Label + " at step " + loaded.Step);
         }
 
+        /// <summary>Drops the layout and the unit state, so the next tower starts with a new layout version.</summary>
+        void ClearLayout()
+        {
+            layout = null;
+            layoutDirty = true;
+            unitState.Reset();
+            changedPending.Clear();
+            changedPendingSet.Clear();
+        }
+
         void Fail(string message)
         {
             log.Error(message);
             RejectPending(HostErrors.HostFailed);
             state = null;
             graph = null;
+            ClearLayout();
             dev.TowerUnloaded();
             clock.SetSpeed(0, 0);
             phase = HostPhase.Failed;
@@ -715,6 +772,11 @@ namespace TowerMagnate.Client.Core
                 frame.Population = population;
                 frame.LagSteps = Math.Max(0, target - step);
                 lastPublishedStep = step;
+                var published = unitState.Layout;
+                frame.Layout = published;
+                frame.LayoutVersion = published?.Version ?? 0;
+                frame.UnitStateVersion = unitStateVersion;
+                CopyChangedIds(frame);
             }
             else
             {
@@ -726,6 +788,10 @@ namespace TowerMagnate.Client.Core
                 frame.Money = 0;
                 frame.Population = 0;
                 frame.LagSteps = 0;
+                frame.Layout = null;
+                frame.LayoutVersion = 0;
+                frame.UnitStateVersion = 0;
+                frame.ChangedUnitCount = 0;
             }
             frame.StepMsLast = stats.Last;
             frame.StepMsMedian = stats.Median;
@@ -733,6 +799,22 @@ namespace TowerMagnate.Client.Core
             frame.PublishMs = (float)((Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency);
             buffer.Publish();
             dirty = false;
+        }
+
+        /// <summary>Copies the ids that changed since the last publish into the frame, growing its array by doubling, and starts the next list.</summary>
+        void CopyChangedIds(RenderFrame frame)
+        {
+            var count = changedPending.Count;
+            if (frame.ChangedUnitIds.Length < count)
+            {
+                var size = frame.ChangedUnitIds.Length;
+                while (size < count) size *= 2;
+                frame.ChangedUnitIds = new string[size];
+            }
+            changedPending.CopyTo(frame.ChangedUnitIds);
+            frame.ChangedUnitCount = count;
+            changedPending.Clear();
+            changedPendingSet.Clear();
         }
 
         static byte WeatherCode(string condition) => condition == "rain" ? (byte)2 : condition == "cloudy" ? (byte)1 : (byte)0;

@@ -67,7 +67,7 @@ namespace TowerMagnate.Client.Scene
         void Start()
         {
             StartupHook?.Invoke(this);
-            host = new SimHost(new SimHostOptions { Log = new UnityLog(), InitialSpeed = InitialSpeed });
+            host = new SimHost(new SimHostOptions { Log = new UnityLog(), InitialSpeed = InitialSpeed, Catalog = Atlases.Catalog });
             Application.quitting += ShutDownHost;
             host.Start(StartSource ?? DefaultStart());
         }

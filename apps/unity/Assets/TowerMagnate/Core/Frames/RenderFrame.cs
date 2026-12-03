@@ -23,6 +23,19 @@ namespace TowerMagnate.Client.Core
         public HostPhase Phase;
         public SaveStatus Save;
 
+        /// <summary>
+        /// The tower's structure and units; null while no tower is loaded. A new object when the
+        /// layout or the unit state changed, so it is safe to keep: nothing writes to it afterwards.
+        /// </summary>
+        public LayoutSnapshot? Layout;
+        /// <summary>Layout.Version, 0 without a layout. Bumped when the structure changes.</summary>
+        public int LayoutVersion;
+        /// <summary>Bumped each time unit or site state changes. A gap since the last version the main thread saw means it missed a frame, so it reads every unit again.</summary>
+        public int UnitStateVersion;
+        /// <summary>The first ChangedUnitCount entries are the ids of the units and sites whose state changed since the previous published frame. Grown by doubling on the simulation thread only.</summary>
+        public string[] ChangedUnitIds = new string[16];
+        public int ChangedUnitCount;
+
         public double LagSteps;
         public float StepMsLast;
         public float StepMsMedian;
