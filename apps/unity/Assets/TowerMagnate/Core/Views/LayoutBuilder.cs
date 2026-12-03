@@ -117,12 +117,34 @@ namespace TowerMagnate.Client.Core
         /// when the layout is built and by the unit state tracker; the disconnected set comes from the
         /// layout.
         /// </summary>
-        internal static void ComputeUnits(TowerState state, HashSet<string> disconnected, out UnitVisual[] units, out SiteVisual[] sites)
+        internal static void ComputeUnits(TowerState state, HashSet<string> disconnected, out UnitVisual[] units, out SiteVisual[] sites) =>
+            ComputeUnits(state, disconnected, null, null, out units, out sites);
+
+        // Working sets of ComputeUnits, cleared on each call. It runs on the simulation thread; ThreadStatic
+        // keeps a test thread that calls it from sharing them.
+        [ThreadStatic] static HashSet<double>? homesScratch;
+        [ThreadStatic] static HashSet<double>? sleepingScratch;
+        [ThreadStatic] static HashSet<double>? insideScratch;
+        [ThreadStatic] static HashSet<double>? parkedScratch;
+
+        static HashSet<double> Cleared(ref HashSet<double>? set)
+        {
+            set ??= new HashSet<double>();
+            set.Clear();
+            return set;
+        }
+
+        /// <summary>
+        /// ComputeUnits that writes into spareUnits and spareSites when they have the right length, so a
+        /// caller that keeps the arrays of a refresh that changed nothing does not allocate new ones.
+        /// </summary>
+        internal static void ComputeUnits(TowerState state, HashSet<string> disconnected, UnitVisual[]? spareUnits, SiteVisual[]? spareSites,
+            out UnitVisual[] units, out SiteVisual[] sites)
         {
             var pool = state.People;
-            var homes = new HashSet<double>();
-            var sleeping = new HashSet<double>();
-            var inside = new HashSet<double>();
+            var homes = Cleared(ref homesScratch);
+            var sleeping = Cleared(ref sleepingScratch);
+            var inside = Cleared(ref insideScratch);
             for (var slot = 0; slot < pool.Id.Count; slot++)
             {
                 var home = pool.HomeUnit[slot];
@@ -141,13 +163,13 @@ namespace TowerMagnate.Client.Core
                     && (room.Hotel.State != "occupied" || home != unitNumber.Value)) continue;
                 inside.Add(unitNumber.Value);
             }
-            var parked = new HashSet<double>();
+            var parked = Cleared(ref parkedScratch);
             foreach (var space in state.Parking.Spaces.Values)
             {
                 if (space > 0) parked.Add(space);
             }
 
-            units = new UnitVisual[state.Units.Count];
+            units = spareUnits != null && spareUnits.Length == state.Units.Count ? spareUnits : new UnitVisual[state.Units.Count];
             var next = 0;
             foreach (var unit in state.Units.Values)
             {
@@ -180,7 +202,7 @@ namespace TowerMagnate.Client.Core
                 });
             }
 
-            sites = new SiteVisual[state.Sites.Count];
+            sites = spareSites != null && spareSites.Length == state.Sites.Count ? spareSites : new SiteVisual[state.Sites.Count];
             next = 0;
             foreach (var site in state.Sites.Values)
             {

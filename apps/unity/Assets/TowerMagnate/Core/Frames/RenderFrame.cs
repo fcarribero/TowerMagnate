@@ -108,5 +108,16 @@ namespace TowerMagnate.Client.Core
         public float StepMsMax;
         /// <summary>Milliseconds the simulation thread took to fill this frame, people included.</summary>
         public float PublishMs;
+        /// <summary>
+        /// With SimHostOptions.MeasureAllocations, running totals since the host started over the loop
+        /// iterations that stepped and saw no collection: their steps, the heap growth inside Engine.Step
+        /// and the heap growth of the whole iterations (step, publish, layout refresh, saves). Zero otherwise.
+        /// </summary>
+        public long AllocSteps;
+        public long EngineAllocBytes;
+        public long SimAllocBytes;
+        /// <summary>Of SimAllocBytes: the heap growth of the layout and unit state refresh, and of the publishes.</summary>
+        public long RefreshAllocBytes;
+        public long PublishAllocBytes;
     }
 }

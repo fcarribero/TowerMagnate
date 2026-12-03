@@ -15,7 +15,16 @@ namespace TowerMagnate.Client.Dev
         [JsonProperty("speed")] public int Speed;
         [JsonProperty("seconds")] public double Seconds;
         [JsonProperty("frames")] public int Frames;
+        /// <summary>Time between frames (Time.unscaledDeltaTime). With VSync on it reads about 16.7 ms at best.</summary>
         [JsonProperty("frameMs")] public Spread FrameMs = new Spread();
+        /// <summary>
+        /// The CPU work of each frame: the larger of FrameTiming's cpuMainThreadFrameTime (which leaves out
+        /// the wait for present) and cpuRenderThreadFrameTime. The frame budget (99th percentile under
+        /// 12 ms with VSync on) is read from it, since frameMs cannot go under the VSync interval.
+        /// </summary>
+        [JsonProperty("frameWorkMs")] public Spread FrameWorkMs = new Spread();
+        /// <summary>FrameTiming cpuRenderThreadFrameTime of every recorded frame.</summary>
+        [JsonProperty("renderThreadMs")] public Spread RenderThreadMs = new Spread();
         /// <summary>Main-thread work of steady frames: FrameTiming cpuMainThreadFrameTime, which leaves out the wait for present.</summary>
         [JsonProperty("mainMs")] public Spread MainMs = new Spread();
         [JsonProperty("rebuildFrameMainMs")] public Tail RebuildFrameMainMs = new Tail();
@@ -24,15 +33,15 @@ namespace TowerMagnate.Client.Dev
         [JsonProperty("gpuFrames")] public int GpuFrames;
         /// <summary>The people drawn when the GPU window started.</summary>
         [JsonProperty("gpuPeople")] public int GpuPeople;
-        /// <summary>Not measured yet (Task 28 adds post-processing).</summary>
+        /// <summary>Null as written by the player. perf.ps1 -Budgets full writes it into the night-rain report: its gpuMs.p50 minus the post-off pass's (and postP99Ms, the same for p99).</summary>
         [JsonProperty("postMs")] public double? PostMs;
         [JsonProperty("loadSeconds")] public double LoadSeconds;
-        /// <summary>The Draw Calls Count counter, all draws URP made. It reads 0 in a player without a connected profiler, and then it is null: not measured.</summary>
+        /// <summary>The Draw Calls Count counter, all draws of the frame. The player lists no Render counters (ProfilerRecorderHandle.GetAvailable has none, with or without -profiler-enable or Profiler.enabled), so it reads 0 and is written as null: not measured.</summary>
         [JsonProperty("drawCalls")] public Maximum? DrawCalls;
         /// <summary>
-        /// The indirect draws ChunkRenderer and PeopleRenderer issued for the tower camera. It leaves out
-        /// URP's own draws (the ground's two, the sky, post-processing, any UI), so it is a lower bound on
-        /// the frame's draw calls. The draw-call budget is read from it while drawCalls is not measured.
+        /// The draws the client's renderers issued (chunks, people, cars, effects, sky, city, rain). It leaves
+        /// out URP's own draws (the ground's two, post-processing, any UI), so it is a lower bound on the
+        /// frame's draw calls. The draw-call budget is read from it, since drawCalls cannot be measured in a player.
         /// </summary>
         [JsonProperty("rendererDrawCalls")] public Maximum RendererDrawCalls = new Maximum();
         /// <summary>GC Allocated In Frame of steady frames. The counter covers every thread, the simulation thread too.</summary>
@@ -56,6 +65,8 @@ namespace TowerMagnate.Client.Dev
         [JsonProperty("lagSteps")] public Maximum LagSteps = new Maximum();
         /// <summary>Steps the tower advanced per recorded second; the clock asks 120 at speed 5.</summary>
         [JsonProperty("simStepsPerSecond")] public double SimStepsPerSecond;
+        /// <summary>Heap growth on the simulation thread per step (SimHostOptions.MeasureAllocations). Null when no step was measured.</summary>
+        [JsonProperty("simThreadHeapGrowth")] public HeapGrowth? SimThreadHeapGrowth;
         [JsonProperty("save")] public SaveNumbers? Save;
         [JsonProperty("atlasLoadMs")] public double AtlasLoadMs;
         [JsonProperty("atlasEdgeColorsMs")] public double AtlasEdgeColorsMs;
@@ -101,6 +112,15 @@ namespace TowerMagnate.Client.Dev
             [JsonProperty("framesAboveBaseline")] public int? FramesAboveBaseline;
             /// <summary>The mean minus the baseline's mean; an allocation of the client in every frame adds about 1. Null without a baseline.</summary>
             [JsonProperty("meanAboveBaseline")] public double? MeanAboveBaseline;
+            /// <summary>Of framesAboveBaseline: those with a collection, a newly taken host frame, a look upload, or inside the save probe.</summary>
+            [JsonProperty("aboveBaselineWithCollection")] public int AboveBaselineWithCollection;
+            [JsonProperty("aboveBaselineWithNewFrame")] public int AboveBaselineWithNewFrame;
+            [JsonProperty("aboveBaselineWithLookUpload")] public int AboveBaselineWithLookUpload;
+            [JsonProperty("aboveBaselineDuringSave")] public int AboveBaselineDuringSave;
+            /// <summary>Of framesAboveBaseline: those in which the host raised an engine event.</summary>
+            [JsonProperty("aboveBaselineWithEvent")] public int AboveBaselineWithEvent;
+            /// <summary>Of framesAboveBaseline: those in which an engine event of a type not raised before in the run came.</summary>
+            [JsonProperty("aboveBaselineWithNewEventType")] public int AboveBaselineWithNewEventType;
         }
 
         public sealed class Baseline
@@ -111,6 +131,21 @@ namespace TowerMagnate.Client.Dev
             [JsonProperty("min")] public long Min;
             [JsonProperty("max")] public long Max;
             [JsonProperty("mean")] public double Mean;
+        }
+
+        /// <summary>
+        /// GC.GetTotalMemory growth over the loop iterations that stepped without a collection: inside
+        /// Engine.Step, and in the rest of the iteration (publish, layout refresh, saves). Under Unity's
+        /// Boehm GC it moves in whole heap blocks, so it is an average, not an exact count.
+        /// </summary>
+        public sealed class HeapGrowth
+        {
+            [JsonProperty("steps")] public long Steps;
+            [JsonProperty("engineBytesPerStep")] public double EngineBytesPerStep;
+            [JsonProperty("clientBytesPerStep")] public double ClientBytesPerStep;
+            /// <summary>Of clientBytesPerStep: the layout and unit state refresh, and the publish.</summary>
+            [JsonProperty("refreshBytesPerStep")] public double RefreshBytesPerStep;
+            [JsonProperty("publishBytesPerStep")] public double PublishBytesPerStep;
         }
 
         public sealed class SaveNumbers

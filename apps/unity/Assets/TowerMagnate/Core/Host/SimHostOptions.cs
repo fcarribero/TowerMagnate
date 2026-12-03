@@ -15,5 +15,11 @@ namespace TowerMagnate.Client.Core
         public AtlasCatalog? Catalog;
         /// <summary>The saves of a server session, or null when nothing is saved. Local-only towers never use it.</summary>
         public SaveCoordinator? Saves;
+        /// <summary>
+        /// Dev measurement: the heap growth (GC.GetTotalMemory) of each Engine.Step and of each loop
+        /// iteration around it, skipping any that saw a collection, goes into RenderFrame.AllocSteps,
+        /// EngineAllocBytes and SimAllocBytes. Off in a normal run.
+        /// </summary>
+        public bool MeasureAllocations;
     }
 }

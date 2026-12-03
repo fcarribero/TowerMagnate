@@ -221,6 +221,38 @@ namespace TowerMagnate.Client.Tests.EditMode
             CollectionAssert.IsEmpty(changed);
         }
 
+        [Test]
+        public void RefreshNeverWritesIntoALayoutItPublished()
+        {
+            var (state, layout) = Baseline("every-unit");
+            var tracker = new UnitStateTracker();
+            var changed = new List<string>();
+            tracker.Refresh(state, layout, changed);
+            var vacant = layout.Units.First(unit => unit.Variant == UnitVariant.Empty);
+
+            // An unchanged refresh keeps its arrays for the next one; the changed refresh after it hands them to its layout.
+            state.Step += 6;
+            tracker.Refresh(state, layout, changed);
+            state.Step += 6;
+            state.Units[vacant.Id].Lease = new Lease { Rent = 100 };
+            tracker.Refresh(state, layout, changed);
+            var leased = tracker.Layout!;
+            Assert.IsTrue(leased.Units.Single(u => u.Id == vacant.Id).Occupied);
+
+            // Later refreshes, unchanged and changed, must not touch the arrays of the published layout.
+            state.Step += 6;
+            tracker.Refresh(state, layout, changed);
+            state.Step += 6;
+            state.Units[vacant.Id].Lease = null;
+            tracker.Refresh(state, layout, changed);
+            state.Step += 6;
+            tracker.Refresh(state, layout, changed);
+
+            Assert.IsFalse(tracker.Layout!.Units.Single(u => u.Id == vacant.Id).Occupied);
+            Assert.IsTrue(leased.Units.Single(u => u.Id == vacant.Id).Occupied, "the published layout kept its unit state");
+            Assert.AreNotSame(leased.Units, tracker.Layout.Units);
+        }
+
         [TestCase("every-unit")]
         [TestCase("vertical-slice")]
         public void VenueAndLeaseStateMatchTheUnitViewsOfTheHost(string name)

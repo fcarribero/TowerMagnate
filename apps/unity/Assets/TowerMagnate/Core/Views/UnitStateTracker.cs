@@ -22,6 +22,9 @@ namespace TowerMagnate.Client.Core
         int layoutVersion = -1;
         double lastRefreshStep;
         int version;
+        // The arrays of the last refresh that changed nothing, written over by the next one.
+        UnitVisual[]? spareUnits;
+        SiteVisual[]? spareSites;
 
         /// <summary>The layout with the newest unit and site state; null before the first Refresh.</summary>
         public LayoutSnapshot? Layout => current;
@@ -64,10 +67,18 @@ namespace TowerMagnate.Client.Core
 
             lastRefreshStep = state.Step;
             RefreshCount++;
-            LayoutBuilder.ComputeUnits(state, current.DisconnectedIds, out var units, out var sites);
+            LayoutBuilder.ComputeUnits(state, current.DisconnectedIds, spareUnits, spareSites, out var units, out var sites);
             var changed = Diff(current.Units, units, unit => unit.Id, SameUnit, changedIds)
                 | Diff(current.Sites, sites, site => site.Id, SameSite, changedIds);
-            if (!changed) return version;
+            if (!changed)
+            {
+                spareUnits = units;
+                spareSites = sites;
+                return version;
+            }
+            // The new layout owns both arrays now.
+            spareUnits = null;
+            spareSites = null;
             SiteStageCrossed = StageCrossed(current.Sites, sites);
             current = current.WithUnits(units, sites);
             return ++version;

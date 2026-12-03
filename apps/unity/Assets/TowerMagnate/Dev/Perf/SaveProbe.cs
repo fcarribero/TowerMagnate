@@ -26,6 +26,9 @@ namespace TowerMagnate.Client.Dev
 
         public SaveTimings Timings { get; private set; }
 
+        /// <summary>The frame the answer came in.</summary>
+        public int AnswerFrame { get; private set; } = -1;
+
         /// <summary>The longest frame (Time.unscaledDeltaTime) from the request to the answer, in milliseconds.</summary>
         public float MaxFrameMsDuringSave => worstFrameMs;
 
@@ -51,6 +54,7 @@ namespace TowerMagnate.Client.Dev
         void Answered(SaveTimings timings)
         {
             Timings = timings;
+            AnswerFrame = Time.frameCount;
             // This frame's delta is the last frame of the save; LateUpdate will not see it.
             var ms = Time.unscaledDeltaTime * 1000f;
             if (ms > worstFrameMs) worstFrameMs = ms;

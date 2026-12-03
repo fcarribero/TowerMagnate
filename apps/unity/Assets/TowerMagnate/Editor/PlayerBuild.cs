@@ -9,14 +9,17 @@ using UnityEngine.Rendering;
 namespace TowerMagnate.Client.Editor
 {
     /// <summary>
-    /// Builds the development player: Mono, Windows x86-64, Tower.unity, into apps/unity/Build/Dev.
+    /// Builds the player: Mono, Windows x86-64, Tower.unity. BuildDevelopment writes a development
+    /// player to apps/unity/Build/Dev, BuildRelease a non-development one (without the Dev assembly,
+    /// whose define constraint needs UNITY_EDITOR or DEVELOPMENT_BUILD) to apps/unity/Build/Release.
     /// Run: Unity.exe -batchmode -nographics -projectPath apps/unity -executeMethod TowerMagnate.Client.Editor.PlayerBuild.BuildDevelopment -logFile apps/unity/Logs/build.log -quit
-    /// Exits with 1 when the build fails.
+    /// (scripts/unity/build.ps1 runs either). Exits with 1 when the build fails.
     /// </summary>
     public static class PlayerBuild
     {
         const string ScenePath = "Assets/TowerMagnate/Scenes/Tower.unity";
-        const string OutputPath = "Build/Dev/TowerMagnate.exe";
+        const string DevelopmentPath = "Build/Dev/TowerMagnate.exe";
+        const string ReleasePath = "Build/Release/TowerMagnate.exe";
 
         /// <summary>
         /// The shaders the client finds by name at run time (Shader.Find). Nothing references them
@@ -36,7 +39,11 @@ namespace TowerMagnate.Client.Editor
             "Universal Render Pipeline/Unlit",
         };
 
-        public static void BuildDevelopment()
+        public static void BuildDevelopment() => Build(DevelopmentPath, BuildOptions.Development);
+
+        public static void BuildRelease() => Build(ReleasePath, BuildOptions.None);
+
+        static void Build(string outputPath, BuildOptions buildOptions)
         {
             try
             {
@@ -45,15 +52,15 @@ namespace TowerMagnate.Client.Editor
                 var options = new BuildPlayerOptions
                 {
                     scenes = new[] { ScenePath },
-                    locationPathName = OutputPath,
+                    locationPathName = outputPath,
                     target = BuildTarget.StandaloneWindows64,
                     targetGroup = BuildTargetGroup.Standalone,
-                    options = BuildOptions.Development,
+                    options = buildOptions,
                 };
                 var report = BuildPipeline.BuildPlayer(options);
                 var summary = report.summary;
                 Debug.Log("PlayerBuild: " + summary.result + " in " + summary.totalTime.TotalSeconds.ToString("0.0") + " s, " +
-                          summary.totalErrors + " errors, " + Path.GetFullPath(OutputPath));
+                          summary.totalErrors + " errors, " + Path.GetFullPath(outputPath));
                 if (summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
             }
             catch (Exception error)

@@ -269,6 +269,40 @@ Reference machines: the dev PC (Ryzen 7 5800X, RTX 3060 Ti), where everything is
 
 The performance report (`scripts/unity/perf.ps1`) builds a development Mono player, runs it with `-tmTower full-15k -tmSpeed 5 -tmPerf 300`, and writes `apps/unity/Perf/<date>.json` with frame time percentiles, main thread and GPU times, GC allocation per frame, GC count, step time percentiles and lag. Budgets are checked by the script, which exits non-zero on a miss.
 
+### Measured
+
+Measured on 2026-12-03 on the dev PC (Ryzen 7 5800X, RTX 3060 Ti), Unity 6000.6.3f1, Mono development player, incremental GC, `perf.ps1 -Budgets full` (run stamp `2026-12-03-1435`). The 15k tower at speed 5, 1920 by 1080, zoom 2. The noon and night-rain passes run 300 seconds each, the zoom pass 30 seconds at zoom 1, and the post-off pass 60 seconds at night with rain and post-processing off.
+
+Two measures differ from the text above. With VSync on, the frame time Unity reports cannot go under 16.7 ms, so the 12 ms frame budget is checked on the frame's work: the larger of the main thread and render thread CPU times from `FrameTimingManager`. And the `Draw Calls Count` profiler counter, like every Render counter, is not available in a player, so draw calls are the sum of the draws the client's renderers submit. That sum leaves out URP's own fixed passes (ground meshes, post-processing blits).
+
+| Budget | Noon | Night with rain | Limit |
+| --- | --- | --- | --- |
+| Frame work p99 | 1.48 ms | 1.40 ms | under 12 ms |
+| Main thread p99, steady | 1.48 ms | 1.39 ms | under 4 ms |
+| Main thread p99, rebuild frame | 1.39 ms | 1.50 ms | under 8 ms |
+| GPU p50 / p99 | 0.57 / 1.04 ms | 0.56 / 0.98 ms | under 6 ms |
+| Post-processing (night GPU p50 minus post off) | | 0.19 ms | under 1.5 ms |
+| Client draw calls | 26 | 26 | under 300 at zoom 1 (25 measured there) |
+| Step p50 | 10.69 ms | 10.58 ms | at most 5.8 ms |
+| Publish p50 | 0.29 ms | 0.29 ms | under 0.5 ms |
+| Main thread frames over the allocation baseline | 2 of about 18,000 | 5 of about 18,000 | 0 |
+| GC frames over 25 ms | 0 | 0 | 0 |
+| GC frames over 16.7 ms a minute | 0.6 | 0.6 | at most 1 |
+| Save clone | 29.3 ms | 31.6 ms | under 10 ms |
+| Serialize and gzip | 2.08 s | 1.23 s | under 3 s |
+| Largest frame during a save | 16.7 ms | 16.7 ms | under 25 ms |
+| Load | 2.11 s | 2.07 s | under 5 s |
+
+The simulation thread grows the heap by about 53 KB a step in the engine and 27 KB in the client at noon (623 KB and 63 KB before this milestone's fixes), with 39 collections in the 5 minutes (228 before).
+
+Three budgets are missed.
+
+The step median is 10.6 to 10.7 ms against 5.8. A standalone Mono run of the same tower puts about 11.5 ms of a 13 ms step in the trek (people's route planning) and 1.5 to 2 ms in heat. The allocation cuts lowered the GC count but not the step time. Meeting this budget needs a faster trek or a faster runtime (IL2CPP, which is the user's call).
+
+The save clone is 28 to 32 ms against 10. The same clone takes 6 to 7 ms in the standalone Mono run and about 21 ms in the player with no collection during it, and switching incremental GC off did not change it, so the cause is in how the player's Mono runs this code. It was not isolated. The clone runs on the simulation thread, and no frame went over 16.7 ms during a save.
+
+The main thread allocation gate counts the `GC.Alloc` samples in each frame against a 20 second baseline taken with the client off, where Unity's own allocations give 2 or 3 samples a frame. In 2 frames at noon and 5 at night a frame had 4. Every such frame had a new render frame and an engine event, none had a collection, and the client's path from an engine event to an effect allocates nothing that was found. Making the effect buffers and the placement list larger did not change the count. The source is not found.
+
 ## Testing
 
 - EditMode tests in `TowerMagnate.Client.Tests.EditMode`, for everything in `Client.Core`: clock math (speeds, pause, catch-up cap, stars hold), the triple buffer under two threads, the command queue and result order, the render frame builder and the people merge, the coordinate mapping and picking, the person look port, the view builder ports, the save scheduler with a fake clock and a fake HTTP handler (every status code of the server spec, retries, stale, offline, conflict), and the console command parser. The look and view ports are checked against JSON fixtures written by the TypeScript code (a script in `scripts/engine-cs/` next to the existing fixture scripts), as the engine port did.

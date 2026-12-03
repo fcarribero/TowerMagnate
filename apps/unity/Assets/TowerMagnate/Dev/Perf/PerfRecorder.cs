@@ -47,7 +47,7 @@ namespace TowerMagnate.Client.Dev
         /// (ClientComponents) and the main thread's samples per frame are the baseline; the recorded
         /// frames are then compared with it (mainGcAllocsBaseline, mainGcAllocsPerFrame).
         /// </summary>
-        public const float BaselineSeconds = 5f;
+        public const float BaselineSeconds = 20f;
         const int BaselineSettleFrames = 3;
 
         /// <summary>realtimeSinceStartup when the scene started loading, set by DevAttach before the scene loads.</summary>
@@ -78,6 +78,20 @@ namespace TowerMagnate.Client.Dev
         int[] gcCountRaw = null!;
         float[] cpuFrameRaw = null!;
         float[] mainRaw = null!;
+        float[] renderRaw = null!;
+        bool[] publishedRaw = null!;
+        bool[] looksRaw = null!;
+        int[] frameCountRaw = null!;
+        bool[] eventRaw = null!;
+        bool[] newEventTypeRaw = null!;
+        int eventsSeen;
+        int newEventTypes;
+        int newEventTypesAtLastRecord;
+        // Sized up front, so adding a type does not allocate on the main thread.
+        readonly System.Collections.Generic.HashSet<Type> eventTypes = new System.Collections.Generic.HashSet<Type>(256);
+        int eventsAtLastRecord;
+        bool eventsHooked;
+        long allocStepsStart, engineAllocStart, simAllocStart, refreshAllocStart, publishAllocStart;
         float[] gpuWindow = null!;
         int gpuFrames;
         float gpuWindowLeft = -1;
@@ -128,6 +142,12 @@ namespace TowerMagnate.Client.Dev
             gcCountRaw = new int[room];
             cpuFrameRaw = new float[room];
             mainRaw = new float[room];
+            renderRaw = new float[room];
+            publishedRaw = new bool[room];
+            looksRaw = new bool[room];
+            frameCountRaw = new int[room];
+            eventRaw = new bool[room];
+            newEventTypeRaw = new bool[room];
             gpuWindow = new float[(int)(GpuWindowSeconds * FramesPerSecondRoom * 4)];
             baselineRaw = new long[(int)(BaselineSeconds * FramesPerSecondRoom * 4)];
             stepMs = new float[room];
@@ -177,6 +197,15 @@ namespace TowerMagnate.Client.Dev
             var frame = bootstrap.Frame;
             var running = frame != null && frame.Phase == HostPhase.Running;
             if (loadSeconds < 0 && running) loadSeconds = Time.realtimeSinceStartupAsDouble - SceneStartSeconds;
+            if (running && !eventsHooked)
+            {
+                eventsHooked = true;
+                bootstrap.Host.EventRaised += raised =>
+                {
+                    eventsSeen++;
+                    if (eventTypes.Add(raised.GetType())) newEventTypes++;
+                };
+            }
             FrameTimingManager.CaptureFrameTimings();
             if (!recording)
             {
@@ -207,6 +236,11 @@ namespace TowerMagnate.Client.Dev
                 startCollections = GC.CollectionCount(0);
                 lastSequence = frame!.Sequence;
                 firstStep = frame.Step;
+                allocStepsStart = frame.AllocSteps;
+                engineAllocStart = frame.EngineAllocBytes;
+                simAllocStart = frame.SimAllocBytes;
+                refreshAllocStart = frame.RefreshAllocBytes;
+                publishAllocStart = frame.PublishAllocBytes;
                 return;
             }
             if (frame == null) return;
@@ -272,14 +306,24 @@ namespace TowerMagnate.Client.Dev
             allocatedRaw[k] = allocated.Valid ? allocated.LastValue : 0;
             mainAllocsRaw[k] = MainAllocations();
             drawCallsRaw[k] = drawCalls.Valid ? drawCalls.LastValue : 0;
-            rendererDrawsRaw[k] = bootstrap.ChunkRenderer.LastDrawCalls + bootstrap.People.LastDrawCalls;
+            rendererDrawsRaw[k] = bootstrap.ChunkRenderer.LastDrawCalls + bootstrap.People.LastDrawCalls + bootstrap.Cars.LastDrawCalls +
+                                  bootstrap.Effects.LastDrawCalls + bootstrap.Sky.LastDrawCalls + bootstrap.City.LastDrawCalls + bootstrap.Rain.LastDrawCalls;
             gcCollectRaw[k] = gcCollect.Valid ? gcCollect.LastValue : 0;
             gcCountRaw[k] = GC.CollectionCount(0);
+            looksRaw[k] = bootstrap.People.LooksAppendedThisFrame;
+            frameCountRaw[k] = Time.frameCount;
+            publishedRaw[k] = frame.Sequence != lastSequence;
+            // Engine events are raised in TowerBootstrap.Update, before this LateUpdate.
+            eventRaw[k] = eventsSeen != eventsAtLastRecord;
+            eventsAtLastRecord = eventsSeen;
+            newEventTypeRaw[k] = newEventTypes != newEventTypesAtLastRecord;
+            newEventTypesAtLastRecord = newEventTypes;
             if (FrameTimingManager.GetLatestTimings(1, timing) > 0)
             {
                 var latest = timing[0];
                 cpuFrameRaw[k] = (float)latest.cpuFrameTime;
                 mainRaw[k] = (float)latest.cpuMainThreadFrameTime;
+                renderRaw[k] = (float)latest.cpuRenderThreadFrameTime;
             }
             if (frame.Sequence != lastSequence)
             {
@@ -317,6 +361,8 @@ namespace TowerMagnate.Client.Dev
             var last = frames - Math.Max(1, delay);
             var count = Math.Max(0, last);
             var all = new float[count];
+            var work = new float[count];
+            var render = new float[count];
             var steady = new float[count];
             var rebuild = new float[count];
             int steadyCount = 0, rebuildCount = 0;
@@ -338,6 +384,8 @@ namespace TowerMagnate.Client.Dev
             {
                 var duration = frameMs[j + 1];
                 all[j] = duration;
+                render[j] = renderRaw[j + delay];
+                work[j] = Math.Max(mainRaw[j + delay], renderRaw[j + delay]);
                 if (uploaded[j]) rebuild[rebuildCount++] = mainRaw[j + delay];
                 else steady[steadyCount++] = mainRaw[j + delay];
                 drawMax = Math.Max(drawMax, drawCallsRaw[j + 1]);
@@ -350,7 +398,17 @@ namespace TowerMagnate.Client.Dev
                     mainSum += main;
                     if (main > 0) report.MainGcAllocsPerFrame.FramesNonZero++;
                     if (main > report.MainGcAllocsPerFrame.Max) report.MainGcAllocsPerFrame.Max = main;
-                    if (baselineFrames > 0 && main > baselineMax) mainAbove++;
+                    if (baselineFrames > 0 && main > baselineMax)
+                    {
+                        mainAbove++;
+                        // What else happened in that frame (the counter of entry j + 1 describes frame j).
+                        if (gcCollectRaw[j + 1] > 0 || (j > 0 && gcCountRaw[j] != gcCountRaw[j - 1])) report.MainGcAllocsPerFrame.AboveBaselineWithCollection++;
+                        if (publishedRaw[j]) report.MainGcAllocsPerFrame.AboveBaselineWithNewFrame++;
+                        if (looksRaw[j]) report.MainGcAllocsPerFrame.AboveBaselineWithLookUpload++;
+                        if (eventRaw[j]) report.MainGcAllocsPerFrame.AboveBaselineWithEvent++;
+                        if (newEventTypeRaw[j]) report.MainGcAllocsPerFrame.AboveBaselineWithNewEventType++;
+                        if (probe.RequestFrame >= 0 && frameCountRaw[j] >= probe.RequestFrame && probe.Done && frameCountRaw[j] <= probe.AnswerFrame) report.MainGcAllocsPerFrame.AboveBaselineDuringSave++;
+                    }
                 }
                 var collected = gcCollectRaw[j + 1] > 0 || (j > 0 && gcCountRaw[j] != gcCountRaw[j - 1]);
                 if (collected && duration > 25f) over25++;
@@ -364,6 +422,8 @@ namespace TowerMagnate.Client.Dev
             report.Seconds = Math.Round(recorded, 2);
             report.Frames = count;
             report.FrameMs = PerfReport.SpreadOf(all, count);
+            report.FrameWorkMs = PerfReport.SpreadOf(work, count);
+            report.RenderThreadMs = PerfReport.SpreadOf(render, count);
             report.MainMs = PerfReport.SpreadOf(steady, steadyCount);
             report.RebuildFrameMainMs = PerfReport.TailOf(rebuild, rebuildCount);
             report.GpuMs = gpuFrames > 0 ? PerfReport.SpreadOf(gpuWindow, gpuFrames) : null;
@@ -397,6 +457,19 @@ namespace TowerMagnate.Client.Dev
             report.PublishMs = PerfReport.SpreadOf(publishMs, publishes);
             report.Publishes = publishes;
             report.LagSteps.Max = lagMax;
+            var allocSteps = frame.AllocSteps - allocStepsStart;
+            if (allocSteps > 0)
+            {
+                var engineBytes = frame.EngineAllocBytes - engineAllocStart;
+                report.SimThreadHeapGrowth = new PerfReport.HeapGrowth
+                {
+                    Steps = allocSteps,
+                    EngineBytesPerStep = Math.Round((double)engineBytes / allocSteps),
+                    ClientBytesPerStep = Math.Round((double)(frame.SimAllocBytes - simAllocStart - engineBytes) / allocSteps),
+                    RefreshBytesPerStep = Math.Round((double)(frame.RefreshAllocBytes - refreshAllocStart) / allocSteps),
+                    PublishBytesPerStep = Math.Round((double)(frame.PublishAllocBytes - publishAllocStart) / allocSteps),
+                };
+            }
             if (probe.Done)
             {
                 report.Save = new PerfReport.SaveNumbers

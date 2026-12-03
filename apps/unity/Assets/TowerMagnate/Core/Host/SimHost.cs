@@ -147,6 +147,16 @@ namespace TowerMagnate.Client.Core
 
         // Simulation thread only.
         readonly StepStats stats = new StepStats();
+        // SimHostOptions.MeasureAllocations: the heap growth of the last Engine.Step (-1 when a collection ran
+        // in it) and the running totals published in RenderFrame.
+        long stepHeapGrowth;
+        long allocSteps;
+        long engineAllocBytes;
+        long simAllocBytes;
+        long refreshHeapGrowth;
+        long publishHeapGrowth;
+        long refreshAllocBytes;
+        long publishAllocBytes;
         readonly DevContext dev;
         readonly List<PendingCommand> pending = new List<PendingCommand>();
         int pendingAnswered;
@@ -165,6 +175,8 @@ namespace TowerMagnate.Client.Core
         double lastPublishedStep;
         int population;
         double populationStep = double.NaN;
+        /// <summary>Steps between two counts of the published population (one game minute is 6 steps).</summary>
+        const int PopulationSteps = 6;
         readonly UnitStateTracker unitState = new UnitStateTracker();
         readonly List<string> refreshedIds = new List<string>();
         /// <summary>Ids that changed since the last published frame, once each.</summary>
@@ -520,7 +532,11 @@ namespace TowerMagnate.Client.Core
             {
                 engine = options.Engine ?? EngineApi.CreateEngine(new EngineRules(EngineApi.TowerCommandHandlers, EngineApi.TowerSystems));
                 Load(startSource!, false);
-                while (!stopping) Iterate();
+                while (!stopping)
+                {
+                    if (options.MeasureAllocations) IterateMeasured();
+                    else Iterate();
+                }
                 QuitSave(quitSaveLimit);
             }
             catch (Exception error)
@@ -561,6 +577,24 @@ namespace TowerMagnate.Client.Core
 
         SaveStatus CurrentSaveStatus() => localOnly ? SaveStatus.LocalOnly : saves?.Status ?? SaveStatus.Idle;
 
+        /// <summary>Iterate with the heap growth of the iteration and of its step added to the published totals.</summary>
+        void IterateMeasured()
+        {
+            var collections = GC.CollectionCount(0);
+            var before = GC.GetTotalMemory(false);
+            stepHeapGrowth = long.MinValue;
+            refreshHeapGrowth = 0;
+            publishHeapGrowth = 0;
+            Iterate();
+            var growth = GC.GetTotalMemory(false) - before;
+            if (stepHeapGrowth == long.MinValue || stepHeapGrowth < 0 || GC.CollectionCount(0) != collections) return;
+            allocSteps++;
+            engineAllocBytes += stepHeapGrowth;
+            simAllocBytes += growth;
+            refreshAllocBytes += refreshHeapGrowth;
+            publishAllocBytes += publishHeapGrowth;
+        }
+
         void Iterate()
         {
             var stepped = false;
@@ -583,13 +617,17 @@ namespace TowerMagnate.Client.Core
                         StepOnce();
                         stepped = true;
                     }
+                    var refreshHeap = options.MeasureAllocations ? GC.GetTotalMemory(false) : 0;
                     RefreshLayout();
+                    if (options.MeasureAllocations) refreshHeapGrowth = GC.GetTotalMemory(false) - refreshHeap;
                     TickSaves();
                 }
                 AnswerIdle();
                 if (dirty && buffer.CanPublish)
                 {
+                    var publishHeap = options.MeasureAllocations ? GC.GetTotalMemory(false) : 0;
                     Publish();
+                    if (options.MeasureAllocations) publishHeapGrowth = GC.GetTotalMemory(false) - publishHeap;
                     Interlocked.Exchange(ref publishWanted, 0);
                     return;
                 }
@@ -819,9 +857,13 @@ namespace TowerMagnate.Client.Core
         void StepOnce()
         {
             var current = state!;
+            var measure = options.MeasureAllocations;
+            var collections = measure ? GC.CollectionCount(0) : 0;
+            var heapBefore = measure ? GC.GetTotalMemory(false) : 0;
             var started = Stopwatch.GetTimestamp();
             var result = engine!.Step(current, Array.Empty<QueuedCommand>(), 1, graph);
             stats.Add((float)((Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency));
+            if (measure) stepHeapGrowth = GC.CollectionCount(0) == collections ? GC.GetTotalMemory(false) - heapBefore : -1;
             graph = result.Graph;
             dev.TopUpMoney();
             PushEvents(result.Events);
@@ -1025,7 +1067,10 @@ namespace TowerMagnate.Client.Core
                 frame.Weather = WeatherCode(Weather.ConditionAt(step));
                 frame.StarsPending = held;
                 frame.Money = current.Money;
-                if (populationStep != step)
+                // The population is a count for display, worked out again every PopulationSteps steps (and at once
+                // after a command, a new tower or a step that went back) instead of on every publish.
+                var sincePopulation = step - populationStep;
+                if (double.IsNaN(sincePopulation) || sincePopulation < 0 || sincePopulation >= PopulationSteps)
                 {
                     population = (int)Population.PopulationOf(current).Total;
                     populationStep = step;
@@ -1085,6 +1130,11 @@ namespace TowerMagnate.Client.Core
             frame.StepMsMedian = stats.Median;
             frame.StepMsMax = stats.Max;
             frame.PublishMs = (float)((Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency);
+            frame.AllocSteps = allocSteps;
+            frame.EngineAllocBytes = engineAllocBytes;
+            frame.SimAllocBytes = simAllocBytes;
+            frame.RefreshAllocBytes = refreshAllocBytes;
+            frame.PublishAllocBytes = publishAllocBytes;
             buffer.Publish();
             // The main thread may read this frame from now on; the simulation thread only reads it.
             lastPublishedFrame = frame;

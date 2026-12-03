@@ -152,6 +152,9 @@ namespace TowerMagnate.Client.Scene
         /// <summary>The speed index the host starts at.</summary>
         public int InitialSpeed { get; set; } = 1;
 
+        /// <summary>SimHostOptions.MeasureAllocations for the host. Set by the Dev assembly for a measured run.</summary>
+        public bool MeasureAllocations { get; set; }
+
         /// <summary>True while StartFlow runs.</summary>
         public bool Starting { get; private set; }
 
@@ -223,7 +226,7 @@ namespace TowerMagnate.Client.Scene
         void Start()
         {
             StartupHook?.Invoke(this);
-            host = new SimHost(new SimHostOptions { Log = log, InitialSpeed = InitialSpeed, Catalog = Atlases.Catalog });
+            host = new SimHost(new SimHostOptions { Log = log, InitialSpeed = InitialSpeed, Catalog = Atlases.Catalog, MeasureAllocations = MeasureAllocations });
             animationClock = new AnimationClock(host.Ticks);
             // Sites stamp their stage reveals with it on the simulation thread.
             host.Animation = animationClock;

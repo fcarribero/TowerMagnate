@@ -50,6 +50,7 @@ namespace TowerMagnate.Client.Dev
             {
                 var path = args.PerfOut ?? Path.Combine(Application.persistentDataPath, "perf.json");
                 if (args.PerfOut == null) Debug.LogWarning("DevAttach: -tmPerf without -tmPerfOut writes " + path);
+                bootstrap.MeasureAllocations = true;
                 target.AddComponent<PerfRecorder>().Configure(args.PerfSeconds.Value, path, args.Tower ?? "default");
             }
         }
