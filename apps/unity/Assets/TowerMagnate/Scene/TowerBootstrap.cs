@@ -251,9 +251,9 @@ namespace TowerMagnate.Client.Scene
             _ = PlayAsync();
         }
 
-        void StartEffect(TowerMagnate.Engine.Shared.EngineEvent engineEvent)
+        void StartEffect(TowerMagnate.Engine.Shared.EngineEvent engineEvent, int towerEpoch)
         {
-            if (animationClock != null) Effects.Receive(engineEvent, animationClock.NowMs);
+            if (animationClock != null) Effects.Receive(engineEvent, towerEpoch, animationClock.NowMs);
         }
 
         /// <summary>The local copy of a user's tower: persistentDataPath/towers/&lt;userId&gt;.</summary>

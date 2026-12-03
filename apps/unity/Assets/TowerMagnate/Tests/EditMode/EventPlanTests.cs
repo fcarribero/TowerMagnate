@@ -177,6 +177,36 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void EventsOfAnOlderTowerStartNothing()
+        {
+            var effects = new TransientEffects();
+            Assert.IsTrue(effects.StartTower(0));
+            Assert.AreEqual(TransientKind.Blast, effects.Receive(Bomb(Cells(2, 0, 3)), 0, 0, null));
+            Assert.AreEqual(1, effects.Count);
+
+            // The new tower's first frame ends the old tower's effects.
+            Assert.IsTrue(effects.StartTower(1));
+            Assert.AreEqual(0, effects.Count);
+            Assert.IsFalse(effects.StartTower(1), "the same tower again changes nothing");
+            Assert.IsFalse(effects.StartTower(0), "an older tower changes nothing");
+
+            // Events the old tower raised before the Replace, drained after that frame.
+            Assert.IsNull(effects.Receive(Bomb(Cells(2, 0, 3)), 0, 10, null));
+            Assert.IsNull(effects.Receive(News("news.fireHelicopter", 4), 0, 10, null));
+            Assert.IsNull(effects.Receive(News("news.santa", 10), 0, 10, null));
+            Assert.AreEqual(0, effects.Count);
+
+            // The new tower's own events play.
+            Assert.AreEqual(TransientKind.Santa, effects.Receive(News("news.santa", 10), 1, 10, null));
+            // An event of a newer tower than the last frame ends the effects of the one before.
+            Assert.AreEqual(TransientKind.Blast, effects.Receive(Bomb(Cells(2, 0, 3)), 2, 20, null));
+            Assert.AreEqual(2, effects.Epoch);
+            Assert.AreEqual(1, effects.Count);
+            // A new tower forgets the Santa step seen on the one before.
+            Assert.AreEqual(TransientKind.Santa, effects.Receive(News("news.santa", 10), 2, 20, null));
+        }
+
+        [Test]
         public void IgnoresADisasterWithNoCellsAndAFireDisaster()
         {
             var effects = new TransientEffects();

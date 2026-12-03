@@ -95,13 +95,16 @@ namespace TowerMagnate.Client.Core
             public readonly CommandResult? Result;
             public readonly EngineEvent? Event;
             public readonly Action? Callback;
+            /// <summary>For an event: the TowerEpoch of the tower that raised it.</summary>
+            public readonly int Epoch;
 
-            public Outbound(Action<CommandResult>? onResult, CommandResult? result, EngineEvent? engineEvent, Action? callback)
+            public Outbound(Action<CommandResult>? onResult, CommandResult? result, EngineEvent? engineEvent, Action? callback, int epoch = 0)
             {
                 OnResult = onResult;
                 Result = result;
                 Event = engineEvent;
                 Callback = callback;
+                Epoch = epoch;
             }
         }
 
@@ -237,8 +240,12 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public int Speed => Volatile.Read(ref requestedSpeed);
 
-        /// <summary>Raised by DrainResults on the main thread for every engine event, in order.</summary>
-        public event Action<EngineEvent>? EventRaised;
+        /// <summary>
+        /// Raised by DrainResults on the main thread for every engine event, in order, with the TowerEpoch
+        /// of the tower that raised it. Events of a tower raised just before a Replace can come after the
+        /// new tower's first frame was taken.
+        /// </summary>
+        public event Action<EngineEvent, int>? EventRaised;
 
         /// <summary>Test hook: runs on the simulation thread after every one-step engine call. Set before Start.</summary>
         internal Action<TowerState>? AfterStep;
@@ -411,7 +418,7 @@ namespace TowerMagnate.Client.Core
             while (outbound.TryDequeue(out var item))
             {
                 if (item.OnResult != null) item.OnResult(item.Result!);
-                else if (item.Event != null) EventRaised?.Invoke(item.Event);
+                else if (item.Event != null) EventRaised?.Invoke(item.Event, item.Epoch);
                 else item.Callback?.Invoke();
             }
         }
@@ -881,7 +888,7 @@ namespace TowerMagnate.Client.Core
             foreach (var engineEvent in events)
             {
                 if (LayoutChanges.IsLayoutEvent(engineEvent)) layoutDirty = true;
-                outbound.Enqueue(new Outbound(null, null, engineEvent, null));
+                outbound.Enqueue(new Outbound(null, null, engineEvent, null, towerEpoch));
             }
         }
 

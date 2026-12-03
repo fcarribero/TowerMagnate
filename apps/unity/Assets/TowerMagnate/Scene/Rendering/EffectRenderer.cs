@@ -159,14 +159,11 @@ namespace TowerMagnate.Client.Scene
         /// <summary>Takes the frame's looping effects when they are a new fill, and its water target and tower top. Main thread, once per taken frame.</summary>
         public void Apply(RenderFrame frame)
         {
-            if (frame.TowerEpoch != uploadedEpoch)
-            {
-                // A new tower: nothing of the old one goes on.
-                running.Clear();
-                lastWater = null;
-            }
+            // A new tower: nothing of the old one goes on. A frame of an older tower than the events
+            // already received (taken after them) leaves the running effects alone.
+            if (running.StartTower(frame.TowerEpoch)) lastWater = null;
             towerTopLevel = frame.TowerTopLevel;
-            if (frame.Water.HasValue) lastWater = frame.Water;
+            if (frame.Water.HasValue && frame.TowerEpoch == running.Epoch) lastWater = frame.Water;
             if (frame.PeopleFill == uploadedFill && frame.TowerEpoch == uploadedEpoch && frame.EffectCount == LoopCount) return;
             uploadedFill = frame.PeopleFill;
             uploadedEpoch = frame.TowerEpoch;
@@ -174,8 +171,15 @@ namespace TowerMagnate.Client.Scene
             eventLoops.Upload(frame.Effects, frame.EffectSplit, frame.EffectCount - frame.EffectSplit);
         }
 
-        /// <summary>Starts the one-off effect an engine event asks for, at nowMs on the animation clock. Main thread, from SimHost.EventRaised.</summary>
-        public void Receive(EngineEvent engineEvent, double nowMs) => running.Receive(engineEvent, nowMs, lastWater);
+        /// <summary>
+        /// Starts the one-off effect an engine event of the tower with this TowerEpoch asks for, at nowMs on
+        /// the animation clock; an event of an older tower starts nothing. Main thread, from SimHost.EventRaised.
+        /// </summary>
+        public void Receive(EngineEvent engineEvent, int towerEpoch, double nowMs)
+        {
+            if (towerEpoch > running.Epoch) lastWater = null;
+            running.Receive(engineEvent, towerEpoch, nowMs, lastWater);
+        }
 
         /// <summary>
         /// Starts a one-off effect that began elapsedMs before nowMs, for the dev console and the shots: a

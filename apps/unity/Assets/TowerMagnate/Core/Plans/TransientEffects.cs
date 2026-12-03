@@ -52,6 +52,35 @@ namespace TowerMagnate.Client.Core
             }
         }
 
+        /// <summary>The TowerEpoch of the tower the effects belong to; -1 before the first.</summary>
+        public int Epoch { get; private set; } = -1;
+
+        /// <summary>
+        /// Ends every effect when a newer tower than <see cref="Epoch"/> starts, and returns true then.
+        /// Epochs only grow, so an older or equal one changes nothing.
+        /// </summary>
+        public bool StartTower(int towerEpoch)
+        {
+            if (towerEpoch <= Epoch) return false;
+            Epoch = towerEpoch;
+            Clear();
+            lastSantaStep = null;
+            return true;
+        }
+
+        /// <summary>
+        /// Receive for an event of the tower with this TowerEpoch. An event of an older tower starts
+        /// nothing: the old tower can raise events just before a Replace that are drained after the new
+        /// tower's first frame. An event of a newer tower starts it first (StartTower), and its helicopter
+        /// gets no water, since `water` came from the older tower.
+        /// </summary>
+        public TransientKind? Receive(EngineEvent engineEvent, int towerEpoch, double nowMs, WaterTarget? water)
+        {
+            if (towerEpoch < Epoch) return null;
+            if (StartTower(towerEpoch)) water = null;
+            return Receive(engineEvent, nowMs, water);
+        }
+
         /// <summary>
         /// Starts the effect an engine event asks for, if any, at nowMs, and returns its kind. A helicopter
         /// drops its water on `water`, the fire's target as last known; null flies it without water.

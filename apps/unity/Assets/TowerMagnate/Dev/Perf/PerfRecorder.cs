@@ -200,7 +200,7 @@ namespace TowerMagnate.Client.Dev
             if (running && !eventsHooked)
             {
                 eventsHooked = true;
-                bootstrap.Host.EventRaised += raised =>
+                bootstrap.Host.EventRaised += (raised, _) =>
                 {
                     eventsSeen++;
                     if (eventTypes.Add(raised.GetType())) newEventTypes++;
