@@ -16,6 +16,12 @@ namespace TowerMagnate.Client.Core
 
         static readonly char[] Blanks = { ' ', '\t' };
 
+        /// <summary>The most steps one `step` line runs.</summary>
+        public const int MaxSteps = 1000000;
+
+        /// <summary>The most days one `days` line runs.</summary>
+        public const int MaxDays = 365;
+
         public static ConsoleAction Parse(string line)
         {
             var text = (line ?? "").Trim();
@@ -37,8 +43,8 @@ namespace TowerMagnate.Client.Core
                 case "reset-local": return NoArgs(args, word, new ConsoleAction.ResetLocal());
                 case "hash": return NoArgs(args, word, new ConsoleAction.Hash());
                 case "speed": return Speed(args);
-                case "step": return Positive(args, word, n => new ConsoleAction.Step(n));
-                case "days": return Positive(args, word, n => new ConsoleAction.Days(n));
+                case "step": return Positive(args, word, MaxSteps, n => new ConsoleAction.Step(n));
+                case "days": return Positive(args, word, MaxDays, n => new ConsoleAction.Days(n));
                 case "goto": return Goto(args);
                 case "zoom": return Zoom(args);
                 case "hour": return Hour(args);
@@ -65,6 +71,9 @@ namespace TowerMagnate.Client.Core
 
         static bool TryInt(string s, out int value) =>
             int.TryParse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value);
+
+        /// <summary>An integer as JSON writes it, whatever the current culture.</summary>
+        static string N(int value) => value.ToString(CultureInfo.InvariantCulture);
 
         // Words that end up inside generated JSON stay plain so they cannot break out of a string.
         static bool IsWord(string s)
@@ -104,10 +113,11 @@ namespace TowerMagnate.Client.Core
             return speed >= 0 && speed <= 5 ? new ConsoleAction.Speed(speed) : Fail("speed must be 0 to 5");
         }
 
-        static ConsoleAction Positive(string[] args, string word, Func<int, ConsoleAction> make)
+        static ConsoleAction Positive(string[] args, string word, int max, Func<int, ConsoleAction> make)
         {
             if (args.Length != 1 || !TryInt(args[0], out var n)) return Usage(word + " <count>");
-            return n > 0 ? make(n) : Fail(word + " needs a count above 0");
+            if (n <= 0) return Fail(word + " needs a count above 0");
+            return n <= max ? make(n) : Fail(word + " takes at most " + N(max));
         }
 
         static ConsoleAction Goto(string[] args)
@@ -159,21 +169,21 @@ namespace TowerMagnate.Client.Core
         {
             if (args.Length != 3 || !TryInt(args[0], out var level) || !TryInt(args[1], out var x0) || !TryInt(args[2], out var x1))
                 return Usage("floor <level> <x0> <x1>");
-            return Json("{\"type\":\"buildFloor\",\"level\":" + level + ",\"x0\":" + x0 + ",\"x1\":" + x1 + "}");
+            return Json("{\"type\":\"buildFloor\",\"level\":" + N(level) + ",\"x0\":" + N(x0) + ",\"x1\":" + N(x1) + "}");
         }
 
         static ConsoleAction Unit(string[] args)
         {
             if (args.Length != 3 || !IsWord(args[0]) || !TryInt(args[1], out var x) || !TryInt(args[2], out var level))
                 return Usage("unit <type> <column> <level>");
-            return Json("{\"type\":\"buildUnit\",\"unitType\":\"" + args[0] + "\",\"x\":" + x + ",\"level\":" + level + "}");
+            return Json("{\"type\":\"buildUnit\",\"unitType\":\"" + args[0] + "\",\"x\":" + N(x) + ",\"level\":" + N(level) + "}");
         }
 
         static ConsoleAction Shaft(string[] args)
         {
             if (args.Length != 4 || !IsWord(args[0]) || !TryInt(args[1], out var x) || !TryInt(args[2], out var bottom) || !TryInt(args[3], out var top))
                 return Usage("shaft <type> <column> <bottom> <top>");
-            return Json("{\"type\":\"buildShaft\",\"shaftType\":\"" + args[0] + "\",\"x\":" + x + ",\"bottom\":" + bottom + ",\"top\":" + top + "}");
+            return Json("{\"type\":\"buildShaft\",\"shaftType\":\"" + args[0] + "\",\"x\":" + N(x) + ",\"bottom\":" + N(bottom) + ",\"top\":" + N(top) + "}");
         }
 
         static ConsoleAction Car(string[] args)
@@ -186,7 +196,7 @@ namespace TowerMagnate.Client.Core
         {
             if (args.Length != 2 || !TryInt(args[0], out var x) || !TryInt(args[1], out var level))
                 return Usage("stairs <column> <level>");
-            return Json("{\"type\":\"buildTransport\",\"transportType\":\"stairs\",\"x\":" + x + ",\"level\":" + level + "}");
+            return Json("{\"type\":\"buildTransport\",\"transportType\":\"stairs\",\"x\":" + N(x) + ",\"level\":" + N(level) + "}");
         }
 
         static ConsoleAction Demolish(string[] args)

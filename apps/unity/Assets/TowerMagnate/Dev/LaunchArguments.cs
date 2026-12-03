@@ -1,0 +1,121 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using UnityEngine;
+
+namespace TowerMagnate.Client.Dev
+{
+    /// <summary>
+    /// The -tm arguments of a dev run. Other arguments (Unity's own) are ignored. An argument with a
+    /// missing or bad value is ignored with a warning.
+    /// </summary>
+    public sealed class LaunchArguments
+    {
+        LaunchArguments() { }
+
+        /// <summary>-tmTower &lt;name&gt;: the dev tower to start with.</summary>
+        public string? Tower { get; private set; }
+
+        /// <summary>-tmSpeed &lt;0-5&gt;: the speed to start at.</summary>
+        public int? Speed { get; private set; }
+
+        /// <summary>-tmHour &lt;h&gt;: run to this hour once the tower is running (dev towers only).</summary>
+        public double? Hour { get; private set; }
+
+        /// <summary>-tmShots &lt;plan.json&gt;: the screenshot plan (Task 28).</summary>
+        public string? ShotsPlan { get; private set; }
+
+        /// <summary>-tmPerf &lt;seconds&gt;: the length of a measured run.</summary>
+        public double? PerfSeconds { get; private set; }
+
+        /// <summary>-tmPerfOut &lt;path&gt;: where the performance recorder writes (Task 23).</summary>
+        public string? PerfOut { get; private set; }
+
+        /// <summary>-tmQuit: quit when the run is over.</summary>
+        public bool Quit { get; private set; }
+
+        /// <summary>-tmConsole "&lt;commands separated by ;&gt;": console lines to run once the tower is running.</summary>
+        public string? ConsoleScript { get; private set; }
+
+        /// <summary>-tmOverlayLog: the overlay also writes its lines to the log every second.</summary>
+        public bool OverlayLog { get; private set; }
+
+        /// <summary>The console script split at ';', trimmed, without empty lines.</summary>
+        public string[] ConsoleLines =>
+            ConsoleScript == null
+                ? Array.Empty<string>()
+                : ConsoleScript.Split(';').Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
+
+        public static LaunchArguments Parse(string[] args)
+        {
+            var parsed = new LaunchArguments();
+            if (args == null) return parsed;
+            for (var index = 0; index < args.Length; index++)
+            {
+                var name = args[index];
+                switch (name)
+                {
+                    case "-tmQuit":
+                        parsed.Quit = true;
+                        continue;
+                    case "-tmOverlayLog":
+                        parsed.OverlayLog = true;
+                        continue;
+                    case "-tmTower":
+                    case "-tmSpeed":
+                    case "-tmHour":
+                    case "-tmShots":
+                    case "-tmPerf":
+                    case "-tmPerfOut":
+                    case "-tmConsole":
+                        break;
+                    default:
+                        if (name.StartsWith("-tm", StringComparison.Ordinal)) Warn("unknown argument " + name + "; ignored");
+                        continue;
+                }
+
+                if (index + 1 >= args.Length || args[index + 1].StartsWith("-", StringComparison.Ordinal))
+                {
+                    Warn(name + " needs a value; ignored");
+                    continue;
+                }
+                var value = args[++index];
+                parsed.Set(name, value);
+            }
+            return parsed;
+        }
+
+        void Set(string name, string value)
+        {
+            switch (name)
+            {
+                case "-tmTower":
+                    Tower = value;
+                    return;
+                case "-tmSpeed":
+                    if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var speed) && speed <= 5) Speed = speed;
+                    else Warn("-tmSpeed must be 0 to 5, got " + value + "; ignored");
+                    return;
+                case "-tmHour":
+                    if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var hour) && hour >= 0 && hour < 24) Hour = hour;
+                    else Warn("-tmHour must be at least 0 and below 24, got " + value + "; ignored");
+                    return;
+                case "-tmShots":
+                    ShotsPlan = value;
+                    return;
+                case "-tmPerf":
+                    if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) && seconds > 0) PerfSeconds = seconds;
+                    else Warn("-tmPerf must be a number of seconds above 0, got " + value + "; ignored");
+                    return;
+                case "-tmPerfOut":
+                    PerfOut = value;
+                    return;
+                case "-tmConsole":
+                    ConsoleScript = value;
+                    return;
+            }
+        }
+
+        static void Warn(string message) => Debug.LogWarning("LaunchArguments: " + message);
+    }
+}

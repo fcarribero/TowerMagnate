@@ -1,5 +1,7 @@
+using TowerMagnate.Client.Scene;
 using UnityEditor;
 using UnityEditor.Build;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -15,6 +17,8 @@ namespace TowerMagnate.Client.Editor
         private const string SettingsFolder = "Assets/TowerMagnate/Settings";
         private const string PipelinePath = SettingsFolder + "/URP.asset";
         private const string RendererPath = SettingsFolder + "/URP_Renderer.asset";
+        private const string ScenesFolder = "Assets/TowerMagnate/Scenes";
+        private const string TowerScenePath = ScenesFolder + "/Tower.unity";
         private const string DefaultPostProcessDataPath = "Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset";
 
         /// <summary>Assets URP creates at the root of Assets the first time a URP asset is assigned.</summary>
@@ -31,6 +35,8 @@ namespace TowerMagnate.Client.Editor
             ApplyQualityLevels(pipeline);
             ApplyPlayerSettings();
             foreach (var path in UrpRootAssets) MoveIntoSettings(path);
+            EnsureTowerScene();
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(TowerScenePath, true) };
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows64)
             {
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
@@ -66,6 +72,16 @@ namespace TowerMagnate.Client.Editor
             pipeline.msaaSampleCount = 1;
             EditorUtility.SetDirty(pipeline);
             return pipeline;
+        }
+
+        /// <summary>Creates Tower.unity when it is missing: one object, Bootstrap, with TowerBootstrap. Everything else is made from code.</summary>
+        private static void EnsureTowerScene()
+        {
+            if (AssetDatabase.LoadMainAssetAtPath(TowerScenePath) != null) return;
+            if (!AssetDatabase.IsValidFolder(ScenesFolder)) AssetDatabase.CreateFolder("Assets/TowerMagnate", "Scenes");
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            new GameObject("Bootstrap", typeof(TowerBootstrap));
+            if (!EditorSceneManager.SaveScene(scene, TowerScenePath)) Debug.LogError("ProjectSetup: cannot save " + TowerScenePath);
         }
 
         /// <summary>Moves an asset into Assets/TowerMagnate/Settings, keeping its GUID and the references to it.</summary>

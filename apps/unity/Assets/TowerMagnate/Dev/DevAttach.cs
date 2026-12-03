@@ -1,0 +1,41 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using TowerMagnate.Client.Scene;
+using UnityEngine;
+
+namespace TowerMagnate.Client.Dev
+{
+    /// <summary>
+    /// Attaches the dev tools to the bootstrap before the scene loads. A release player has no Dev
+    /// assembly, so there the hook stays null and the bootstrap runs on its own.
+    /// </summary>
+    public static class DevAttach
+    {
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Install() => TowerBootstrap.StartupHook = Attach;
+
+        static void Attach(TowerBootstrap bootstrap)
+        {
+            var args = LaunchArguments.Parse(Environment.GetCommandLineArgs());
+            if (args.Tower != null)
+            {
+                if (Array.IndexOf(DevTowers.Names, args.Tower) >= 0) bootstrap.StartSource = DevTowers.Load(args.Tower);
+                else Debug.LogWarning("DevAttach: -tmTower " + args.Tower + " is not a dev tower; ignored");
+            }
+            if (args.Speed != null) bootstrap.InitialSpeed = args.Speed.Value;
+
+            var target = bootstrap.gameObject;
+            var overlay = target.AddComponent<DebugOverlay>();
+            overlay.LogLines = args.OverlayLog;
+            target.AddComponent<DevKeys>();
+            var runner = target.AddComponent<ConsoleRunner>();
+            target.AddComponent<DevConsole>();
+
+            var startup = new List<string>();
+            if (args.Hour != null) startup.Add("hour " + args.Hour.Value.ToString(CultureInfo.InvariantCulture));
+            startup.AddRange(args.ConsoleLines);
+            if (startup.Count > 0) runner.EnqueueAfterStart(startup);
+        }
+    }
+}

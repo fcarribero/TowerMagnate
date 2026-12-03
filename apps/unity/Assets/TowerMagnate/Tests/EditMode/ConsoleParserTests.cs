@@ -210,6 +210,19 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
-        public void ShortcutWordsCannotInjectJson() => AssertError("car s1\",\"x");
+        public void ShortcutWordsCannotInjectJson()
+        {
+            AssertError("car s1\",\"x");
+            AssertError("unit of\"fice 1 1");
+        }
+
+        [Test]
+        public void StepAndDaysAreCapped()
+        {
+            Assert.AreEqual(1000000, Parse<ConsoleAction.Step>("step 1000000").Steps);
+            AssertError("step 1000001");
+            Assert.AreEqual(365, Parse<ConsoleAction.Days>("days 365").Count);
+            AssertError("days 366");
+        }
     }
 }

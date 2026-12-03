@@ -4,5 +4,8 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/TowerMagnate/Scenes/Tower.unity
+    guid: 097f2321e5b5bbb4fbbbd061813a4267
   m_configObjects: {}

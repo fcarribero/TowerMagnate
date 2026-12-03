@@ -1,0 +1,75 @@
+using System;
+using TowerMagnate.Client.Core;
+using UnityEngine;
+
+namespace TowerMagnate.Client.Scene
+{
+    /// <summary>
+    /// The one object in Tower.unity. Starts the simulation host, takes its frames and runs its
+    /// results on the main thread, and shuts it down on quit. Dev code attaches itself through
+    /// StartupHook; this class never names a Dev type.
+    /// </summary>
+    public sealed class TowerBootstrap : MonoBehaviour
+    {
+        static readonly TimeSpan QuitSaveLimit = TimeSpan.FromSeconds(5);
+
+        /// <summary>
+        /// Runs at the start of Start, before the host exists. It may set StartSource and
+        /// InitialSpeed and add components. Set by the Dev assembly before the scene loads.
+        /// </summary>
+        public static Action<TowerBootstrap>? StartupHook;
+
+        SimHost? host;
+
+        /// <summary>The host. It exists from Start on; reading it earlier throws.</summary>
+        public SimHost Host => host ?? throw new InvalidOperationException("The host is created in TowerBootstrap.Start");
+
+        /// <summary>The newest frame taken from the host, null until the first one.</summary>
+        public RenderFrame? Frame { get; private set; }
+
+        /// <summary>Raised on the main thread each time Update takes a new frame.</summary>
+        public event Action<RenderFrame>? FrameTaken;
+
+        /// <summary>The tower to start with. Null means the default start.</summary>
+        public TowerSource? StartSource { get; set; }
+
+        /// <summary>The speed index the host starts at.</summary>
+        public int InitialSpeed { get; set; } = 1;
+
+        void Start()
+        {
+            StartupHook?.Invoke(this);
+            host = new SimHost(new SimHostOptions { Log = new UnityLog(), InitialSpeed = InitialSpeed });
+            Application.quitting += ShutDownHost;
+            host.Start(StartSource ?? DefaultStart());
+        }
+
+        /// <summary>TODO(Task 19): StartFlow decides the start. Until then a new local-only tower.</summary>
+        static TowerSource DefaultStart()
+        {
+            var source = TowerSource.New(1);
+            source.LocalOnly = true;
+            return source;
+        }
+
+        void Update()
+        {
+            if (host == null) return;
+            if (host.TryTakeFrame(out var frame))
+            {
+                Frame = frame;
+                FrameTaken?.Invoke(frame);
+            }
+            host.DrainResults();
+        }
+
+        void ShutDownHost() => host?.Shutdown(QuitSaveLimit);
+
+        void OnDestroy()
+        {
+            Application.quitting -= ShutDownHost;
+            ShutDownHost();
+            host?.Dispose();
+        }
+    }
+}
