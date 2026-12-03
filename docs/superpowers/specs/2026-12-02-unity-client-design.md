@@ -51,7 +51,7 @@ What the C# engine offers (`packages/engine-cs`): `EngineApi.NewTower(seed)`, `S
 
 ## Project location and setup
 
-- `apps/unity`, Unity 6000.6.3f1, created from the URP template and trimmed. Build target Windows x86-64, Direct3D 11, linear color space, API compatibility level .NET Standard 2.1.
+- `apps/unity`, Unity 6000.6.3f1, created as an empty project with the packages below and set up from code (see "Calls made by the author"). Build target Windows x86-64, Direct3D 11, linear color space, API compatibility level .NET Standard 2.1.
 - Packages: Universal RP (the version bound to the editor), Input System, Test Framework, and `com.unity.nuget.newtonsoft-json` 3.2.1 for the engine's Newtonsoft dependency, as `unity-check` uses today. Burst, Collections and Mathematics only if a milestone shows a need.
 - Code lives under `Assets/TowerMagnate/` in four assembly definitions:
   - `TowerMagnate.Client.Core`: host, clock, command queue, render frames, view building, person looks, save client. `noEngineReferences: true`, so it cannot touch `UnityEngine` and its tests are plain C#.
@@ -73,7 +73,7 @@ What the C# engine offers (`packages/engine-cs`): `EngineApi.NewTower(seed)`, `S
 
 Every test, screenshot and performance script calls `sync.ps1` first.
 
-Atlases load at startup from StreamingAssets with `Texture2D.LoadImage`: sRGB, point filter, clamp, no mipmaps, then made non-readable. The JSON frames become an in-memory table from sprite id to a UV rectangle and pixel size. Unity `Sprite` objects are not created. Loading the art at runtime means the copied files need no `.meta` files and no import settings, and their GUIDs cannot drift between clones.
+Atlases load at startup from StreamingAssets with `Texture2D.LoadImage`: sRGB, bilinear filter with texel snapping in the shader (see "Camera"), clamp, no mipmaps, then made non-readable. The JSON frames become an in-memory table from sprite id to a UV rectangle and pixel size. Unity `Sprite` objects are not created. Loading the art at runtime means the copied files need no `.meta` files and no import settings, and their GUIDs cannot drift between clones.
 
 ## Host architecture
 
@@ -135,7 +135,7 @@ Animation that does not come from the simulation (walk and idle frames, people m
 
 The client talks to the server with `System.Net.Http.HttpClient` from `Client.Core`, so the whole save flow is testable without Unity through a fake handler.
 
-- Server address: `TM_SERVER_URL` from the environment, then `StreamingAssets/server.json`, then `http://localhost:3000` in the editor and development builds. The production address is project 5 work.
+- Server address: `TM_SERVER_URL` from the environment, then `StreamingAssets/server.json`, then `http://localhost:4101` in the editor and development builds. 4101 is where `pnpm stack` publishes the server (`PORT_BASE + 1`, mapped to the container's port 3000), so the default reaches the local stack. The production address is project 5 work.
 - Session: project 3 logs in through the console (`login <user> <password>`), with `POST /api/auth/login` and `x-session-mode: token`, or reads `TM_SESSION_TOKEN`. The token is kept in `Application.persistentDataPath/session.json`. Project 4 adds the login screen and may wrap the file with DPAPI.
 - Start: `POST /api/v2/tower/play` gives the play token, the seed and the save details. With a save, `GET /api/v2/tower/save` and `EngineApi.FromGzip` on the simulation thread before the clock starts, with a loading message on screen. Without one, `EngineApi.NewTower(seed)`.
 - Upload: the simulation thread clones the state between two steps (`TowerState.Clone`, about 5 ms on CoreCLR) and hands the clone to the save worker, which runs `EngineApi.ToGzip` and `PUT /api/v2/tower/save` with `x-play-token` and `x-save-schema-version: 1`. One upload in flight at a time; a save that comes due meanwhile waits for it and then sends the newest state.
@@ -228,7 +228,7 @@ The buffer is uploaded once per published frame (about 480 KB for 15,000 people)
 - Clip planes: near at the camera distance minus 60, far at the camera distance plus 4,000.
 - Edge slivers: at the screen edge, the side walls of boxes show a few art pixels. That is the intended 3D look. The 10 degrees is a constant the builder may move between 6 and 15 after looking at screenshots.
 
-Sprites off the focus plane are not at a whole-number pixel scale. All sprite shaders use pixel-art sampling with a one-pixel smooth step at texel edges (computed with `fwidth`) instead of plain point sampling, so back walls and props do not shimmer when the camera pans.
+Sprites off the focus plane are not at a whole-number pixel scale. All sprite shaders use pixel-art sampling with a one-pixel smooth step at texel edges (computed with `fwidth`) instead of plain point sampling, so back walls and props do not shimmer when the camera pans. The smooth step needs hardware filtering, so the atlases use bilinear filtering with texel snapping: the shader moves each UV to its texel center except within one screen pixel of a texel edge, and each frame's UV rectangle is inset by half a texel so no tap reaches a neighbor frame.
 
 ## Post-processing
 
@@ -245,7 +245,7 @@ Project 3 needs to drive the game before project 4 exists. All of this lives in 
 
 - Speed: keys 1 to 5 pick x1, x2, x5, x10, x20 as the web client does; Space pauses and resumes.
 - Dev towers: F1 to F8 load the fixture towers (hundred-floor, vertical-slice, ten-floor-office, every-unit, the events fixture, vip-wedding, bomb-search; names as in `packages/engine-cs/fixtures/states`) and the 15k tower, in a local-only session.
-- Overlay (F3 toggles): step, date and hour, speed, simulation step time (last, median, max), lag in steps, frame time, GC allocations this frame, people count, money, save status.
+- Overlay (F9 toggles; F1 to F8 are the dev towers): step, date and hour, speed, simulation step time (last, median, max), lag in steps, frame time, GC allocations this frame, people count, money, save status.
 - Console (backquote toggles), an IMGUI window with history. Commands:
   - `load <dev tower>`, `new [seed]`, `play` (server tower), `login <user> <password>`, `logout`, `save`, `reset-local`;
   - `speed <0-5>`, `step <n>`, `days <n>`, `goto <level> [column]`, `zoom <1-4>`, `hour <h>` (dev towers only: steps forward to that hour);
@@ -333,7 +333,10 @@ These were settled by the author, not the user, and can be changed.
 - Hand-written HLSL shaders and a scene built from code. An agent can read and edit text; Shader Graph assets and scene YAML are hard to change without the editor.
 - One world unit per grid column and 4 per floor. Grid math stays integer at cell edges, and the tower fits in a few hundred units, far from float precision limits.
 - Fixed 10 degree field of view, zoom by dolly, the web's four zoom stops. Narrow enough to read as the old flat view, wide enough that side walls show at the screen edges. Keeping the web stops keeps the camera behavior the user asked to keep in the web rework.
-- Pixel-art sampling with smoothed texel edges instead of pure point sampling. Only the tower front sits at a whole-number scale; everything behind it would shimmer otherwise.
+- Pixel-art sampling with smoothed texel edges instead of pure point sampling. Only the tower front sits at a whole-number scale; everything behind it would shimmer otherwise. The smoothing needs bilinear filtering, so the atlases load bilinear and the shader snaps UVs to texel centers away from the edges; this replaces the point filter an earlier draft named.
+- An empty Unity project with the manifest written by hand and settings applied by an editor script (`ProjectSetup.Apply`), instead of the URP template trimmed down. The only URP template installed with 6000.6.3f1 pins an older URP and brings sample assets; the empty project reaches the same end state with nothing to remove.
+- The debug overlay toggles on F9, not F3. F1 to F8 load the eight dev towers, so F3 was taken twice.
+- Stressed people get the stress tint (35% toward `STRESS_PINK` or `STRESS_RED`), as the people section above says, although the web's people layer draws none today (only the person window uses those colors). It is kept so the user can judge it on the M4 screenshots; removing it is a one-line shader change. Flagged for the user.
 - No tonemapping. The art's own colors stay exact at noon; HDR is there for bloom only.
 - Gaussian depth of field first, Bokeh only if it earns its cost. Gaussian's far range maps directly to "behind the tower front", and it is the cheaper mode.
 - No sun shadows and no per-room lights in this project. The lateral view gives shadows little to fall on, and lit windows come from the night sprites at no cost.
