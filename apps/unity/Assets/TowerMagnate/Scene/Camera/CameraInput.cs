@@ -13,7 +13,8 @@ namespace TowerMagnate.Client.Scene
     [RequireComponent(typeof(TowerCamera))]
     public sealed class CameraInput : MonoBehaviour
     {
-        const float WheelLinePixels = 16f;
+        /// <summary>Screen pixels one wheel notch scrolls (Chrome reports about 100 px per notch in pixel mode).</summary>
+        public const float WheelNotchPixels = 100f;
         const float WheelZoomThreshold = 100f;
         const float WheelNotchDelta = 120f;
         const float KeyRepeatDelay = 0.3f;
@@ -76,10 +77,19 @@ namespace TowerMagnate.Client.Scene
                 cam.StepZoom(direction, pointer);
                 return;
             }
-            var unitsPerPixel = cam.UnitsPerPixel;
+            var move = WheelMove(notches, sideways, shift, cam.UnitsPerPixel);
+            cam.MoveBy(move.X, move.Y);
+        }
+
+        /// <summary>
+        /// World units the view moves for wheel notches (positive y is wheel up). Shift turns the vertical wheel
+        /// into sideways scrolling, and wheel down then moves the view right, as in the web.
+        /// </summary>
+        public static Vec2 WheelMove(float notches, float sidewaysNotches, bool shift, float unitsPerPixel)
+        {
             var vertical = shift ? 0f : notches;
-            var horizontal = shift ? notches : sideways;
-            cam.MoveBy(horizontal * WheelLinePixels * unitsPerPixel, vertical * WheelLinePixels * unitsPerPixel);
+            var horizontal = shift ? -notches : sidewaysNotches;
+            return new Vec2(horizontal * WheelNotchPixels * unitsPerPixel, vertical * WheelNotchPixels * unitsPerPixel);
         }
 
         void HandleKeys(TowerCamera cam, Keyboard keyboard)
