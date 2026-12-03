@@ -12,22 +12,145 @@ namespace TowerMagnate.Client.Core
     {
         [ThreadStatic] static ChunkAccumulator? accumulator;
         [ThreadStatic] static CoveredCache? coveredCache;
+        [ThreadStatic] static StateScratch? stateScratch;
+        [ThreadStatic] static List<(int from, int to)>[]? slabGaps;
 
         /// <summary>
         /// The set for the current layout, given the set built from an earlier layout. A new layout
         /// version rebuilds the chunks it touches (every chunk when there is no earlier set). A new
-        /// layout object with the same version carries only new unit state for the units with
-        /// changedIds. The structure draws no unit state: covered cells come from placements, which
-        /// change only with the version. So a state-only refresh returns chunks itself and nothing is
-        /// rebuilt or uploaded. A task that draws unit state rebuilds the chunks of changedIds here.
+        /// layout object with the same version carries new unit and site state for changedIds only:
+        /// it rebuilds the chunks of those units and sites, and returns chunks itself when there are
+        /// none.
         /// </summary>
         public static ChunkSet Update(ChunkSet? chunks, LayoutSnapshot? built, LayoutSnapshot current, IReadOnlyList<string> changedIds, AtlasCatalog catalog)
         {
-            if (chunks != null && built != null && current.Version == built.Version) return chunks;
+            if (chunks != null && built != null && current.Version == built.Version)
+            {
+                var scratch = stateScratch ??= new StateScratch();
+                Array.Clear(scratch.Dirty, 0, scratch.Dirty.Length);
+                StateDirtyChunks(built, current, changedIds, scratch);
+                var count = 0;
+                for (var chunk = 0; chunk < scratch.Dirty.Length; chunk++)
+                {
+                    if (scratch.Dirty[chunk]) scratch.Chunks[count++] = chunk;
+                }
+                return count == 0 ? chunks : Build(current, chunks, new ReadOnlySpan<int>(scratch.Chunks, 0, count), catalog);
+            }
             var dirty = new List<int>();
             DirtyChunks(chunks == null ? null : built, current, dirty);
             if (chunks != null && dirty.Count == 0) return chunks;
             return Build(current, chunks, dirty.ToArray(), catalog);
+        }
+
+        /// <summary>
+        /// The column spans, sorted, where the slabs of each planned level stop: the levels of a unit
+        /// above its lowest one, and every level of a shaft. Both are drawn as one box over those
+        /// levels, which a slab would cut across. The lists are reused between builds on a thread.
+        /// </summary>
+        static List<(int from, int to)>[] SlabGaps(LayoutSnapshot layout, bool[] plan)
+        {
+            var gaps = slabGaps ??= NewGapLists();
+            for (var index = 0; index < gaps.Length; index++) gaps[index].Clear();
+            foreach (var unit in layout.Units)
+            {
+                if (unit.Height <= 1 || !UnitPlan.IsPlacedUnit(unit.Type)) continue;
+                var bottom = WorldMap.LevelIndex(unit.Level);
+                AddGap(gaps, plan, bottom + 1, bottom + unit.Height - 1, unit.X, unit.X + unit.Width);
+            }
+            foreach (var shaft in layout.Shafts)
+            {
+                var width = shaft.Type == ShaftGeometry.ExpressType ? ShaftGeometry.ExpressWidth : ShaftGeometry.Width;
+                AddGap(gaps, plan, WorldMap.LevelIndex(shaft.Bottom), WorldMap.LevelIndex(shaft.Top), shaft.X, shaft.X + width);
+            }
+            foreach (var list in gaps)
+            {
+                if (list.Count > 1) list.Sort((a, b) => a.from.CompareTo(b.from));
+            }
+            return gaps;
+        }
+
+        static void AddGap(List<(int from, int to)>[] gaps, bool[] plan, int firstIndex, int lastIndex, int from, int to)
+        {
+            for (var index = Math.Max(firstIndex, 0); index <= lastIndex && index < gaps.Length; index++)
+            {
+                if (plan[index]) gaps[index].Add((from, to));
+            }
+        }
+
+        static List<(int from, int to)>[] NewGapLists()
+        {
+            var lists = new List<(int from, int to)>[LayoutSnapshot.LevelCount];
+            for (var index = 0; index < lists.Length; index++) lists[index] = new List<(int, int)>();
+            return lists;
+        }
+
+        /// <summary>
+        /// Marks the chunks a state-only refresh touches. A unit or site that is still there marks the
+        /// chunk its box is drawn in, the chunk of its lowest level. One that came or went (a finished
+        /// site turns into a unit with the same id) marks every level it stands over, since the cells
+        /// under units changed there. When no unit came or went the covered rows are the same as
+        /// before, and the new layout shares them.
+        /// </summary>
+        static void StateDirtyChunks(LayoutSnapshot built, LayoutSnapshot current, IReadOnlyList<string> changedIds, StateScratch scratch)
+        {
+            if (changedIds.Count == 0)
+            {
+                ShareCovered(built, current);
+                return;
+            }
+            var ids = scratch.Ids;
+            ids.Clear();
+            for (var i = 0; i < changedIds.Count; i++) ids.Add(changedIds[i]);
+
+            var before = scratch.Before;
+            before.Clear();
+            foreach (var unit in built.Units)
+            {
+                if (ids.Contains(unit.Id)) before[unit.Id] = (unit.Level, unit.Height);
+            }
+            var unitsCameOrWent = false;
+            foreach (var unit in current.Units)
+            {
+                if (!ids.Contains(unit.Id)) continue;
+                if (before.Remove(unit.Id))
+                {
+                    MarkBottom(unit.Level, scratch.Dirty);
+                }
+                else
+                {
+                    MarkLevels(unit.Level, unit.Height, scratch.Dirty);
+                    unitsCameOrWent = true;
+                }
+            }
+            foreach (var gone in before.Values)
+            {
+                MarkLevels(gone.level, gone.height, scratch.Dirty);
+                unitsCameOrWent = true;
+            }
+
+            before.Clear();
+            foreach (var site in built.Sites)
+            {
+                if (ids.Contains(site.Id)) before[site.Id] = (site.Level, site.Height);
+            }
+            foreach (var site in current.Sites)
+            {
+                if (!ids.Contains(site.Id)) continue;
+                if (before.Remove(site.Id)) MarkBottom(site.Level, scratch.Dirty);
+                else MarkLevels(site.Level, site.Height, scratch.Dirty);
+            }
+            foreach (var gone in before.Values) MarkLevels(gone.level, gone.height, scratch.Dirty);
+
+            if (!unitsCameOrWent) ShareCovered(built, current);
+        }
+
+        /// <summary>What a state-only refresh reuses between calls on one thread.</summary>
+        sealed class StateScratch
+        {
+            public readonly bool[] Dirty = new bool[ChunkSet.ChunkCount];
+            public readonly int[] Chunks = new int[ChunkSet.ChunkCount];
+            public readonly HashSet<string> Ids = new HashSet<string>(StringComparer.Ordinal);
+            public readonly Dictionary<string, (int level, int height)> Before = new Dictionary<string, (int, int)>(StringComparer.Ordinal);
         }
 
         /// <summary>
@@ -51,10 +174,9 @@ namespace TowerMagnate.Client.Core
                 foreach (var chunk in dirtyChunks) rebuild[chunk] = true;
             }
 
-            // A chunk takes the levels inside it and the level just under it, whose roof and parapet rise
-            // into it. A box that rises more than one level above its row would lose its piece in a chunk
-            // rebuilt without its row: geometry like that (shafts, tall rooms in later tasks) must be
-            // added per chunk or widen this range.
+            // A chunk takes the structure of the levels inside it and of the level just under it, whose
+            // roof and parapet rise into it. Units and shafts are not tied to rows: a unit goes whole into
+            // the chunk of its lowest level, and a shaft is cut into a piece per chunk it crosses.
             var plan = new bool[LayoutSnapshot.LevelCount];
             for (var chunk = 0; chunk < rebuild.Length; chunk++)
             {
@@ -66,11 +188,32 @@ namespace TowerMagnate.Client.Core
             }
 
             var source = SourceOf(layout, CoveredOf(layout));
+            var gaps = SlabGaps(layout, plan);
             for (var index = 0; index < plan.Length; index++)
             {
                 if (!plan[index]) continue;
                 var level = WorldMap.LevelOfIndex(index);
-                StructureGeometry.AddRow(level, StructurePlan.PlanRow(level, source), into);
+                var levelGaps = gaps[index];
+                StructureGeometry.AddRow(level, StructurePlan.PlanRow(level, source), into, levelGaps.Count == 0 ? null : levelGaps);
+            }
+            foreach (var unit in layout.Units)
+            {
+                var bottom = WorldMap.LevelIndex(unit.Level);
+                if (bottom < 0 || bottom >= LayoutSnapshot.LevelCount || !rebuild[ChunkSet.ChunkOfLevelIndex(bottom)]) continue;
+                if (!UnitPlan.IsPlacedUnit(unit.Type)) continue;
+                UnitGeometry.Add(unit, UnitPlan.SpritesOf(unit, catalog), into);
+            }
+            foreach (var shaft in layout.Shafts)
+            {
+                var first = ChunkSet.ChunkOfLevelIndex(Math.Max(0, WorldMap.LevelIndex(shaft.Bottom)));
+                var last = ChunkSet.ChunkOfLevelIndex(Math.Min(LayoutSnapshot.LevelCount - 1, WorldMap.LevelIndex(shaft.Top)));
+                for (var chunk = first; chunk <= last; chunk++)
+                {
+                    if (!rebuild[chunk]) continue;
+                    // The accumulator keeps the pieces in the open chunks only.
+                    ShaftGeometry.AddPlain(shaft, into);
+                    break;
+                }
             }
 
             var chunks = new ChunkData[ChunkSet.ChunkCount];
@@ -86,9 +229,10 @@ namespace TowerMagnate.Client.Core
         /// <summary>
         /// Adds to into, in order and once each, the chunks whose drawing differs between two layouts:
         /// the levels whose row changed and the levels that depend on them (StructurePlan.LevelsAffectedBy),
-        /// the levels whose cells under units changed, the main lobby rows when its height changed, and
-        /// the levels of every unit and site that was added, removed or moved. With no before layout
-        /// every chunk is added.
+        /// the levels whose cells under units changed, the main lobby rows when its height changed, the
+        /// levels of every unit and site that was added, removed or moved or whose state changed, and
+        /// the levels of every shaft that was added, removed or changed. With no before layout every
+        /// chunk is added.
         /// </summary>
         public static void DirtyChunks(LayoutSnapshot? before, LayoutSnapshot after, List<int> into)
         {
@@ -118,24 +262,44 @@ namespace TowerMagnate.Client.Core
                     }
                 }
                 MarkPlacements(Placements(before), Placements(after), dirty);
+                MarkPlacements(ShaftPlacements(before), ShaftPlacements(after), dirty);
             }
             Collect(dirty, into);
         }
 
-        /// <summary>Where each unit and site stands, by id: what the chunks will draw for it.</summary>
-        static Dictionary<string, (string type, int x, int level, int height)> Placements(LayoutSnapshot layout)
+        /// <summary>Where each unit and site stands and the state its drawing depends on, by id: what the chunks will draw for it.</summary>
+        static Dictionary<string, (string type, int x, int level, int height, long state)> Placements(LayoutSnapshot layout)
         {
-            var placements = new Dictionary<string, (string, int, int, int)>(layout.Units.Length + layout.Sites.Length, StringComparer.Ordinal);
-            foreach (var unit in layout.Units) placements[unit.Id] = (unit.Type, unit.X, unit.Level, unit.Height);
+            var placements = new Dictionary<string, (string, int, int, int, long)>(layout.Units.Length + layout.Sites.Length, StringComparer.Ordinal);
+            foreach (var unit in layout.Units)
+            {
+                var state = (long)unit.Variant | (unit.Occupied ? 1L << 8 : 0L) | (unit.Inside ? 1L << 9 : 0L) | ((long)(uint)unit.InteriorSeed << 16);
+                placements[unit.Id] = (unit.Type, unit.X, unit.Level, unit.Height, state);
+            }
             // A site and the unit it becomes share an id; the prefix keeps them apart, so finishing a site redraws it.
-            foreach (var site in layout.Sites) placements["site:" + site.Id] = (site.Type, site.X, site.Level, site.Height);
+            foreach (var site in layout.Sites)
+            {
+                placements["site:" + site.Id] = (site.Type, site.X, site.Level, site.Height, (long)site.Variant | ((long)site.Percent << 8));
+            }
             return placements;
         }
 
-        /// <summary>Marks the levels of every unit or site that was added, removed or moved.</summary>
+        /// <summary>Where each shaft stands, by id: its type, column, bottom level and levels up to its top.</summary>
+        static Dictionary<string, (string type, int x, int level, int height, long state)> ShaftPlacements(LayoutSnapshot layout)
+        {
+            var placements = new Dictionary<string, (string, int, int, int, long)>(layout.Shafts.Length, StringComparer.Ordinal);
+            foreach (var shaft in layout.Shafts)
+            {
+                var height = WorldMap.LevelIndex(shaft.Top) - WorldMap.LevelIndex(shaft.Bottom) + 1;
+                placements[shaft.Id] = ("shaft", shaft.X, shaft.Bottom, height, shaft.Type);
+            }
+            return placements;
+        }
+
+        /// <summary>Marks the levels of every placement that was added, removed or changed.</summary>
         static void MarkPlacements(
-            Dictionary<string, (string type, int x, int level, int height)> before,
-            Dictionary<string, (string type, int x, int level, int height)> after,
+            Dictionary<string, (string type, int x, int level, int height, long state)> before,
+            Dictionary<string, (string type, int x, int level, int height, long state)> after,
             bool[] dirty)
         {
             foreach (var entry in after)
@@ -186,28 +350,43 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>
         /// The covered rows of a layout, from a cache of the last two layouts (a diff reads the old and
-        /// the new one). Placements change only with the layout version, and the unit state tracker
-        /// keeps the same Rows array for a state-only refresh, so the Rows array identifies them.
+        /// the new one), keyed by the Units array. Every layout whose units changed has a new Units
+        /// array: a new layout version, a finished site, and also a state-only refresh, which shares
+        /// the rows of the layout before (ShareCovered) when no unit came or went.
         /// </summary>
         static string?[] CoveredOf(LayoutSnapshot layout)
         {
             var cache = coveredCache ??= new CoveredCache();
-            if (ReferenceEquals(cache.KeyA, layout.Rows) && cache.KeyA != null) return cache.RowsA!;
-            if (ReferenceEquals(cache.KeyB, layout.Rows) && cache.KeyB != null) return cache.RowsB!;
+            if (cache.KeyA != null && ReferenceEquals(cache.KeyA, layout.Units)) return cache.RowsA!;
+            if (cache.KeyB != null && ReferenceEquals(cache.KeyB, layout.Units)) return cache.RowsB!;
             var rows = CoveredRows(layout.Units);
-            cache.KeyB = cache.KeyA;
-            cache.RowsB = cache.RowsA;
-            cache.KeyA = layout.Rows;
-            cache.RowsA = rows;
+            cache.Push(layout.Units, rows);
             return rows;
+        }
+
+        /// <summary>Caches the covered rows of from for to, whose units stand where the units of from do.</summary>
+        static void ShareCovered(LayoutSnapshot from, LayoutSnapshot to)
+        {
+            var rows = CoveredOf(from);
+            var cache = coveredCache!;
+            if (ReferenceEquals(cache.KeyA, to.Units) || ReferenceEquals(cache.KeyB, to.Units)) return;
+            cache.Push(to.Units, rows);
         }
 
         sealed class CoveredCache
         {
-            public StructureRow?[]? KeyA;
+            public UnitVisual[]? KeyA;
             public string?[]? RowsA;
-            public StructureRow?[]? KeyB;
+            public UnitVisual[]? KeyB;
             public string?[]? RowsB;
+
+            public void Push(UnitVisual[] key, string?[] rows)
+            {
+                KeyB = KeyA;
+                RowsB = RowsA;
+                KeyA = key;
+                RowsA = rows;
+            }
         }
 
         static StructureSource SourceOf(LayoutSnapshot layout, string?[] covered) => new StructureSource
@@ -224,6 +403,13 @@ namespace TowerMagnate.Client.Core
             {
                 if (index >= 0 && index < LayoutSnapshot.LevelCount) MarkLevel(index, dirty);
             }
+        }
+
+        /// <summary>The chunk of a level, where a unit or site standing on it is drawn.</summary>
+        static void MarkBottom(int level, bool[] dirty)
+        {
+            var index = WorldMap.LevelIndex(level);
+            if (index >= 0 && index < LayoutSnapshot.LevelCount) dirty[ChunkSet.ChunkOfLevelIndex(index)] = true;
         }
 
         /// <summary>A level's chunk, and the chunk above when the level is the top of its chunk: its roof and parapet rise into it.</summary>

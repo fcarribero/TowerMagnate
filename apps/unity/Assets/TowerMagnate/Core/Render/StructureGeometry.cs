@@ -45,10 +45,15 @@ namespace TowerMagnate.Client.Core
             Soil,
         }
 
-        public static void AddRow(int level, IReadOnlyList<StructurePiece> pieces, ChunkAccumulator into)
+        /// <summary>
+        /// Adds the pieces of one level row. slabGaps are column spans, sorted by start, where something
+        /// taller than the floor stands across it (a unit of several floors above its lowest level, or
+        /// a shaft): the slabs leave them out, so they do not cut through it.
+        /// </summary>
+        public static void AddRow(int level, IReadOnlyList<StructurePiece> pieces, ChunkAccumulator into, IReadOnlyList<(int from, int to)>? slabGaps = null)
         {
             if (level == 0 || level < WorldMap.LowestLevel || level > WorldMap.HighestLevel) return;
-            var row = new Row(level, into);
+            var row = new Row(level, into, slabGaps);
             float? leftEdge = null;
             string? soil = null;
             var openings = level < 0 ? new List<(float from, float to)>() : null;
@@ -142,9 +147,11 @@ namespace TowerMagnate.Client.Core
             readonly ChunkAccumulator into;
             readonly AtlasCatalog catalog;
             readonly int atlas;
+            readonly IReadOnlyList<(int from, int to)>? slabGaps;
 
-            public Row(int level, ChunkAccumulator into)
+            public Row(int level, ChunkAccumulator into, IReadOnlyList<(int from, int to)>? slabGaps)
             {
+                this.slabGaps = slabGaps;
                 index = WorldMap.LevelIndex(level);
                 floorY = WorldMap.FloorY(level);
                 topY = floorY + WorldMap.FloorHeight;
@@ -177,6 +184,16 @@ namespace TowerMagnate.Client.Core
             public void Slab(float fromX, float toX, string subject)
             {
                 var (day, night) = Sprites(subject);
+                if (slabGaps != null)
+                {
+                    foreach (var (gapFrom, gapTo) in slabGaps)
+                    {
+                        if (gapTo <= fromX || gapFrom >= toX) continue;
+                        if (gapFrom > fromX) Add(new Vec3(fromX, floorY, FrontZ), new Vec3(gapFrom, floorY + SlabThickness, BackZ), day, night, SlabSide);
+                        fromX = Math.Max(fromX, gapTo);
+                    }
+                    if (toX <= fromX) return;
+                }
                 Add(new Vec3(fromX, floorY, FrontZ), new Vec3(toX, floorY + SlabThickness, BackZ), day, night, SlabSide);
             }
 

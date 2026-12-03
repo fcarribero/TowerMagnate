@@ -97,6 +97,62 @@
       "waitSteps": 0,
       "commands": [],
       "sequence": null
+    },
+    {
+      "name": "m2-every-unit-a",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [60, 10],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null
+    },
+    {
+      "name": "m2-every-unit-b",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [180, 10],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null
+    },
+    {
+      "name": "m2-every-unit-c",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [300, 10],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null
+    },
+    {
+      "name": "m2-vertical-slice",
+      "tower": "vertical-slice",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [145, 18],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null
     }
   ]
 }

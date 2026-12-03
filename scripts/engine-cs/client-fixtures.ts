@@ -13,6 +13,7 @@ import { buildSnapshot } from '../../packages/host/src';
 import { interiorSpecOf } from '../../apps/web/src/render/interior';
 import { coveredRows } from '../../apps/web/src/render/unitCover';
 import { HIGHEST_LEVEL, LOWEST_LEVEL } from '../../apps/web/src/render/levels';
+import { isPlacedUnit, planUnit } from '../../apps/web/src/render/unitPlan';
 import {
   levelsAffectedBy,
   planStructureRow,
@@ -142,9 +143,44 @@ function structurePlanSection(): void {
   write('structure-plan.json', { plans, affected });
 }
 
+/**
+ * The sprite subject and state planUnit picks for every built unit of each state fixture, by day,
+ * beside the unit fields the Unity layout carries. The layout has no venue hours, crews or
+ * customers yet, so every venue counts as open and staffed: staffed, serving and hours are left
+ * out of what planUnit sees, and no hour is given.
+ */
+function unitPlanSection(): void {
+  const fixtures: Record<string, unknown> = {};
+  for (const name of ALL_STATES) {
+    const snapshot = buildSnapshot(loadState(name), null);
+    fixtures[name] = snapshot.units
+      .filter((unit) => unit.construction === undefined && isPlacedUnit(unit.type))
+      .map((unit) => {
+        const { staffed: _staffed, serving: _serving, hours: _hours, ...source } = unit;
+        const drawing = planUnit(source, 'day');
+        if (drawing === null) throw new Error(`planUnit drew nothing for ${unit.id}`);
+        return {
+          id: unit.id,
+          type: unit.type,
+          x: unit.x,
+          level: unit.level,
+          occupied: unit.occupied,
+          variant: unit.variant,
+          inside: unit.inside === true,
+          look: unit.look ?? interiorSpecOf(unit.type)?.fixedSeed ?? null,
+          subject: drawing.subject,
+          state: drawing.variant.state,
+          bareRoom: drawing.interior !== undefined,
+        };
+      });
+  }
+  write('unit-plan.json', fixtures);
+}
+
 const SECTIONS: Record<string, () => void> = {
   layout: layoutSection,
   'structure-plan': structurePlanSection,
+  'unit-plan': unitPlanSection,
 };
 
 function main(): void {

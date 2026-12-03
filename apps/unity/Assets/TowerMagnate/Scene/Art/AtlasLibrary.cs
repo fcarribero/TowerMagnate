@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 using TowerMagnate.Client.Core;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -10,6 +11,8 @@ namespace TowerMagnate.Client.Scene
     /// <summary>
     /// The art atlases loaded from StreamingAssets/Art: one non-readable sRGB bilinear clamped texture and one
     /// StructuredBuffer of frame UV rects (float4 u0, v0, u1, v1) per atlas. No Unity Sprite objects.
+    /// The catalog carries the edge color of every frame, read from the pixels before the textures
+    /// are made non-readable.
     /// </summary>
     public sealed class AtlasLibrary : IDisposable
     {
@@ -54,12 +57,22 @@ namespace TowerMagnate.Client.Scene
                         filterMode = FilterMode.Bilinear
                     };
                     textures.Add(texture);
-                    if (!texture.LoadImage(File.ReadAllBytes(png), true))
+                    // Kept readable until the edge colors are read below.
+                    if (!texture.LoadImage(File.ReadAllBytes(png), false))
                         throw new InvalidDataException("Could not decode " + png);
                     sources.Add((texture.name, File.ReadAllText(jsonPath), texture.width, texture.height));
                 }
 
-                var catalog = AtlasCatalog.Parse(sources);
+                var parsed = AtlasCatalog.Parse(sources);
+                var edgeColors = new uint[parsed.AtlasCount][];
+                for (var a = 0; a < edgeColors.Length; a++)
+                {
+                    var pixels = textures[a].GetPixels32();
+                    edgeColors[a] = parsed.EdgeColorsOf(a, MemoryMarshal.Cast<Color32, uint>(pixels.AsSpan()));
+                    // Uploads the pixels again and drops the CPU copy, so the texture is non-readable.
+                    textures[a].Apply(false, true);
+                }
+                var catalog = parsed.WithEdgeColors(edgeColors);
                 for (var a = 0; a < catalog.AtlasCount; a++) buffers.Add(CreateUvBuffer(catalog, a));
                 return new AtlasLibrary(catalog, textures.ToArray(), buffers.ToArray());
             }

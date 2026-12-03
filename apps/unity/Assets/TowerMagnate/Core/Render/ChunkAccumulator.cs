@@ -77,6 +77,10 @@ namespace TowerMagnate.Client.Core
             }
         }
 
+        /// <summary>Adds a box, uncut, to the chunk of its level, even where it rises into the chunks above.</summary>
+        public void AddWhole(int levelIndex, int atlas, int layer, in BoxInstance box) =>
+            AddCut(ChunkSet.ChunkOfLevelIndex(levelIndex), atlas, layer, box);
+
         /// <summary>Adds a quad, whole, to the chunk of its level.</summary>
         public void AddQuad(int levelIndex, int atlas, int layer, in QuadInstance quad)
         {

@@ -688,8 +688,8 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>
         /// Rebuilds the chunks the last change touched: on a new layout the chunks whose structure or
-        /// covered cells differ (every chunk for a new tower). New unit state alone rebuilds nothing,
-        /// since the chunks draw only the structure. Chunks that did not change are shared with the
+        /// covered cells differ (every chunk for a new tower); on new unit state alone the chunks of
+        /// the units and sites whose state changed. Chunks that did not change are shared with the
         /// previous set.
         /// </summary>
         void RefreshChunks(AtlasCatalog catalog)

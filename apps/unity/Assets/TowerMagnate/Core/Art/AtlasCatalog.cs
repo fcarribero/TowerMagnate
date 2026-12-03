@@ -19,11 +19,16 @@ namespace TowerMagnate.Client.Core
 
         readonly AtlasFrames[] atlases;
         readonly Dictionary<string, SpriteRef> byId;
+        readonly uint[][]? edgeColors;
 
-        AtlasCatalog(AtlasFrames[] atlases, Dictionary<string, SpriteRef> byId)
+        /// <summary>The edge color of a sprite with no opaque pixel, or of any sprite before edge colors are read: mid gray.</summary>
+        public static readonly uint NoEdgeColor = BoxInstance.Rgba(0x80, 0x80, 0x80);
+
+        AtlasCatalog(AtlasFrames[] atlases, Dictionary<string, SpriteRef> byId, uint[][]? edgeColors = null)
         {
             this.atlases = atlases;
             this.byId = byId;
+            this.edgeColors = edgeColors;
         }
 
         public int AtlasCount => atlases.Length;
@@ -107,6 +112,75 @@ namespace TowerMagnate.Client.Core
         /// walk_01, walk_02, idle_01 and idle_02.
         /// </summary>
         public SpriteRef PeopleFrames(string subject) => Find(subject + "/stand");
+
+        /// <summary>
+        /// The edge color of every frame of an atlas, by frame index, from the atlas pixels as RGBA8
+        /// (red in the low byte, sRGB) in rows from the bottom up, as Texture2D.GetPixels32 gives them.
+        /// A frame's edge color is the average of the opaque pixels (alpha at least 128) in its leftmost
+        /// and rightmost columns that hold any; NoEdgeColor for a frame with none.
+        /// </summary>
+        public uint[] EdgeColorsOf(int atlas, ReadOnlySpan<uint> pixels)
+        {
+            var frames = atlases[atlas];
+            if (pixels.Length < frames.Width * frames.Height) throw new ArgumentException("Atlas " + frames.Name + " needs " + frames.Width * frames.Height + " pixels", nameof(pixels));
+            var colors = new uint[frames.Pixels.Length];
+            for (var i = 0; i < colors.Length; i++)
+            {
+                var frame = frames.Pixels[i];
+                long r = 0, g = 0, b = 0, count = 0;
+                var left = -1;
+                for (var column = 0; column < frame.W && left < 0; column++)
+                {
+                    if (SumColumn(pixels, frames, frame, column, ref r, ref g, ref b, ref count)) left = column;
+                }
+                for (var column = frame.W - 1; column > left && left >= 0; column--)
+                {
+                    if (SumColumn(pixels, frames, frame, column, ref r, ref g, ref b, ref count)) break;
+                }
+                colors[i] = count == 0
+                    ? NoEdgeColor
+                    : BoxInstance.Rgba((byte)((r + count / 2) / count), (byte)((g + count / 2) / count), (byte)((b + count / 2) / count));
+            }
+            return colors;
+        }
+
+        /// <summary>Adds the opaque pixels of one frame column to the sums; whether it had any.</summary>
+        static bool SumColumn(ReadOnlySpan<uint> pixels, AtlasFrames atlas, PixelRect frame, int column, ref long r, ref long g, ref long b, ref long count)
+        {
+            var found = false;
+            var x = frame.X + column;
+            for (var row = 0; row < frame.H; row++)
+            {
+                // Frame rows count down from the top; the pixel rows count up from the bottom.
+                var pixel = pixels[(atlas.Height - 1 - (frame.Y + row)) * atlas.Width + x];
+                if ((pixel >> 24) < 128) continue;
+                r += pixel & 0xFF;
+                g += (pixel >> 8) & 0xFF;
+                b += (pixel >> 16) & 0xFF;
+                count++;
+                found = true;
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// The same catalog with the edge colors of each atlas (EdgeColorsOf), by atlas then frame
+        /// index. Made once at load, before the host starts, so the catalog stays immutable.
+        /// </summary>
+        public AtlasCatalog WithEdgeColors(uint[][] perAtlas)
+        {
+            if (perAtlas == null) throw new ArgumentNullException(nameof(perAtlas));
+            if (perAtlas.Length != atlases.Length) throw new ArgumentException("Need edge colors for " + atlases.Length + " atlases", nameof(perAtlas));
+            for (var a = 0; a < perAtlas.Length; a++)
+            {
+                if (perAtlas[a].Length != atlases[a].Ids.Length) throw new ArgumentException("Atlas " + atlases[a].Name + " needs " + atlases[a].Ids.Length + " edge colors", nameof(perAtlas));
+            }
+            return new AtlasCatalog(atlases, byId, perAtlas);
+        }
+
+        /// <summary>The color of a sprite's edge columns (EdgeColorsOf); NoEdgeColor without edge colors or for SpriteRef.None.</summary>
+        public uint EdgeColor(SpriteRef sprite) =>
+            edgeColors == null || sprite.IsNone ? NoEdgeColor : edgeColors[sprite.Atlas][sprite.Index];
 
         public PixelRect PixelsOf(SpriteRef sprite) => atlases[sprite.Atlas].Pixels[sprite.Index];
 

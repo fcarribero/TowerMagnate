@@ -124,26 +124,130 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(Boxes(set.Chunks[2]).Count(), Boxes(again.Chunks[2]).Count());
         }
 
-        [Test]
-        public void AStateOnlyRefreshKeepsEveryChunk()
+        static LayoutSnapshot EveryUnit(AtlasCatalog catalog)
         {
-            var catalog = TestCatalog.Instance;
             var state = EngineApi.DeserializeState(File.ReadAllText(Path.Combine(FixturePaths.Root, "states", "state-every-unit.json")));
-            var layout = LayoutBuilder.Build(state, 1, catalog);
-            var set = ChunkBuilder.Update(null, null, layout, Array.Empty<string>(), catalog);
-            Assert.IsNotEmpty(layout.Units);
+            return LayoutBuilder.Build(state, 1, catalog);
+        }
 
-            // The unit state tracker gives a new layout object with the same Version when only state changed.
-            var units = (UnitVisual[])layout.Units.Clone();
-            units[0].Occupied = !units[0].Occupied;
-            units[0].Variant = units[0].Variant == UnitVariant.Occupied ? UnitVariant.Empty : UnitVariant.Occupied;
-            var refreshed = layout.WithUnits(units, layout.Sites);
-            var after = ChunkBuilder.Update(set, layout, refreshed, new[] { units[0].Id }, catalog);
-
+        static void AssertOnlyRebuilt(ChunkSet before, ChunkSet after, params int[] rebuilt)
+        {
             for (var chunk = 0; chunk < ChunkSet.ChunkCount; chunk++)
             {
-                Assert.AreSame(set.Chunks[chunk], after.Chunks[chunk], "chunk " + chunk + " is kept");
+                if (rebuilt.Contains(chunk))
+                {
+                    Assert.AreNotSame(before.Chunks[chunk], after.Chunks[chunk], "chunk " + chunk + " is rebuilt");
+                    Assert.AreEqual(before.Chunks[chunk].Version + 1, after.Chunks[chunk].Version, "chunk " + chunk + " version");
+                }
+                else
+                {
+                    Assert.AreSame(before.Chunks[chunk], after.Chunks[chunk], "chunk " + chunk + " is kept");
+                }
             }
+        }
+
+        [Test]
+        public void AStateRefreshRebuildsOnlyTheChunkOfTheChangedUnit()
+        {
+            var catalog = TestCatalog.Instance;
+            var layout = EveryUnit(catalog);
+            var set = ChunkBuilder.Update(null, null, layout, Array.Empty<string>(), catalog);
+
+            // A housekeeping room drawn from its own sprites: occupied, then closed when nobody is in.
+            var units = (UnitVisual[])layout.Units.Clone();
+            var index = Array.FindIndex(units, unit => unit.Type == "housekeeping" && unit.Occupied);
+            Assert.GreaterOrEqual(index, 0, "an occupied housekeeping room");
+            var chunk = ChunkSet.ChunkOfLevelIndex(WorldMap.LevelIndex(units[index].Level));
+            Assert.AreNotEqual(ChunkSet.LevelsPerChunk - 1, WorldMap.LevelIndex(units[index].Level) % ChunkSet.LevelsPerChunk, "not on a chunk edge");
+            var before = catalog.Find("units/housekeeping/occupied_day").Index;
+            var after = catalog.Find("units/housekeeping/closed_day").Index;
+            Assert.IsTrue(Boxes(set.Chunks[chunk]).Any(box => box.Min.X == units[index].X && box.BackSprite == before), "drawn occupied");
+
+            units[index].Occupied = false;
+            units[index].Inside = false;
+            units[index].Variant = UnitVariant.Empty;
+            // The unit state tracker gives a new layout object with the same Version when only state changed.
+            var refreshed = layout.WithUnits(units, layout.Sites);
+            var next = ChunkBuilder.Update(set, layout, refreshed, new[] { units[index].Id }, catalog);
+
+            AssertOnlyRebuilt(set, next, chunk);
+            Assert.IsTrue(Boxes(next.Chunks[chunk]).Any(box => box.Min.X == units[index].X && box.BackSprite == after), "drawn closed");
+            Assert.AreEqual(Boxes(set.Chunks[chunk]).Count(), Boxes(next.Chunks[chunk]).Count(), "same boxes");
+        }
+
+        [Test]
+        public void ARefreshWithNoChangedIdsKeepsEveryChunk()
+        {
+            var catalog = TestCatalog.Instance;
+            var layout = EveryUnit(catalog);
+            var set = ChunkBuilder.Update(null, null, layout, Array.Empty<string>(), catalog);
+            var refreshed = layout.WithUnits((UnitVisual[])layout.Units.Clone(), (SiteVisual[])layout.Sites.Clone());
+            Assert.AreSame(set, ChunkBuilder.Update(set, layout, refreshed, Array.Empty<string>(), catalog));
+        }
+
+        [Test]
+        public void ASiteThatCompletesRebuildsItsChunkWithoutTheFloorWall()
+        {
+            var catalog = TestCatalog.Instance;
+            var layout = EveryUnit(catalog);
+            var set = ChunkBuilder.Update(null, null, layout, Array.Empty<string>(), catalog);
+            Assert.AreEqual(1, layout.Sites.Length, "every-unit has one site");
+            var site = layout.Sites[0];
+            var chunk = ChunkSet.ChunkOfLevelIndex(WorldMap.LevelIndex(site.Level));
+            var floorWall = catalog.Find("structure/floor/day").Index;
+            bool FloorWallBehindSite(ChunkData data) => Boxes(data).Any(box =>
+                box.BackSprite == floorWall && box.Min.Z == 3f && box.Max.Z == 3f
+                && box.Min.Y == WorldMap.FloorY(site.Level)
+                && box.Min.X < site.X + site.Width && box.Max.X > site.X);
+            Assert.IsTrue(FloorWallBehindSite(set.Chunks[chunk]), "the floor wall shows behind the site");
+
+            // The site is finished: it leaves Sites and a unit with its id joins Units, under the same layout Version.
+            var units = layout.Units.Append(new UnitVisual
+            {
+                Id = site.Id,
+                Type = site.Type,
+                X = site.X,
+                Level = site.Level,
+                Width = site.Width,
+                Height = site.Height,
+                Variant = UnitVariant.Empty,
+                Category = 2,
+            }).ToArray();
+            var refreshed = layout.WithUnits(units, Array.Empty<SiteVisual>());
+            var next = ChunkBuilder.Update(set, layout, refreshed, new[] { site.Id }, catalog);
+
+            AssertOnlyRebuilt(set, next, chunk);
+            Assert.IsFalse(FloorWallBehindSite(next.Chunks[chunk]), "no floor wall behind the new unit");
+            var office = catalog.Find("units/office/empty_day").Index;
+            Assert.IsTrue(Boxes(next.Chunks[chunk]).Any(box => box.Min.X == site.X && box.BackSprite == office), "the new office is drawn");
+        }
+
+        [Test]
+        public void TallUnitsAndShaftsCutTheSlabsInsideThem()
+        {
+            var catalog = TestCatalog.Instance;
+            var layout = EveryUnit(catalog);
+            var set = ChunkBuilder.Update(null, null, layout, Array.Empty<string>(), catalog);
+            var boxes = set.Chunks.SelectMany(Boxes).ToList();
+            bool SlabAcross(int level, float fromX, float toX) => boxes.Any(box =>
+                box.Min.Y == WorldMap.FloorY(level) && Math.Abs(box.Max.Y - box.Min.Y - 3 * WorldMap.ArtPixel) < 1e-4f
+                && box.Min.Z == 0f && box.Max.Z == 3f && box.Min.X < toX && box.Max.X > fromX);
+
+            var cathedral = layout.Units.First(unit => unit.Type == "cathedral");
+            Assert.AreEqual(4, cathedral.Height);
+            Assert.IsTrue(SlabAcross(cathedral.Level, cathedral.X, cathedral.X + cathedral.Width), "the cathedral stands on its slab");
+            for (var level = cathedral.Level + 1; level < cathedral.Level + cathedral.Height; level++)
+            {
+                Assert.IsFalse(SlabAcross(level, cathedral.X, cathedral.X + cathedral.Width), "no slab through the cathedral at level " + level);
+            }
+
+            var shaft = layout.Shafts.First(item => item.X == 360);
+            for (var level = shaft.Bottom; level <= shaft.Top; level++)
+            {
+                if (level == 0) continue;
+                Assert.IsFalse(SlabAcross(level, shaft.X, shaft.X + ShaftGeometry.Width), "no slab through the shaft at level " + level);
+            }
+            Assert.IsTrue(SlabAcross(2, shaft.X - 10, shaft.X), "the slab beside the shaft");
         }
 
         [Test]
