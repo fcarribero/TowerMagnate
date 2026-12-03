@@ -1,10 +1,12 @@
 # Builds the C# engine, copies it and the fixtures into packages/engine-cs/unity-check, and runs
 # TraceCheck.Run in Unity batch mode (Mono). Exit code 0 only when every check passes.
-# Usage: powershell -ExecutionPolicy Bypass -File scripts/engine-cs/unity-check.ps1 [-Editor <path to Unity.exe>] [-Timing | -Player]
+# Usage: powershell -ExecutionPolicy Bypass -File scripts/engine-cs/unity-check.ps1 [-Editor <path to Unity.exe>] [-Timing | -Player | -Stripping]
 #   -Timing  writes the 15,000-person tower with the bench, then runs MonoTiming.Run in the editor.
 #   -Player  builds the Windows x64 Mono development player and runs the checks and the timing in it.
+#   -Stripping  builds the Mono development player with High managed stripping twice, without and with Assets/link.xml,
+#            runs each, and passes when the run with link.xml prints the checks and 'bigint ok'. The run without is only reported.
 # The editor is -Editor, then $env:UNITY_EDITOR, then Z:\Apps\6000.6.3f1\Editor\Unity.exe, then the unity CLI list.
-param([string]$Editor = $env:UNITY_EDITOR, [switch]$Timing, [switch]$Player)
+param([string]$Editor = $env:UNITY_EDITOR, [switch]$Timing, [switch]$Player, [switch]$Stripping)
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -68,6 +70,45 @@ if ($Timing) {
     exit $code
 }
 
+if ($Stripping) {
+    Write-FullTower
+    $linkXml = Join-Path $project 'Assets\link.xml'
+    $linkMeta = "$linkXml.meta"
+    $aside = Join-Path $project 'link.xml.aside'
+    $asideMeta = Join-Path $project 'link.xml.meta.aside'
+    $exe = Join-Path $project 'Build\MonoStripped\UnityCheck.exe'
+    $stripKeys = @('TraceCheck: all checks passed', 'bigint ok')
+    function Invoke-StrippedRun([string]$Label) {
+        $buildLog = Join-Path $project "unity-check-stripped-build-$Label.log"
+        $buildCode = Invoke-Unity @('-executeMethod', 'PlayerCheck.BuildStripped', '-quit') $buildLog
+        Write-Host "[$Label] Unity build exit code: $buildCode"
+        if (Test-Path $buildLog) { Select-String -Path $buildLog -Pattern 'PlayerCheck|error CS|Build Finished|Build failed|UnityLinker|Exception' | Where-Object { $_.Line -notmatch '^\S+:\S+ \(|^\(Filename:' } | ForEach-Object { $_.Line } | Out-Host }
+        if ($buildCode -ne 0) { return $false }
+        $log = Join-Path $project "unity-check-stripped-player-$Label.log"
+        if (Test-Path $log) { Remove-Item $log }
+        $proc = Start-Process -FilePath $exe -Wait -PassThru -NoNewWindow -ArgumentList @('-batchmode', '-nographics', '-logFile', "`"$log`"", '-checkFixtures', "`"$fix`"")
+        if (Test-Path $log) { Select-String -Path $log -Pattern 'runtime:|TraceCheck|bigint|MISMATCH|Exception|NotSupported|MissingMethod|TypeLoad' | Where-Object { $_.Line -notmatch '^\S+:\S+ \(|^\(Filename:' } | ForEach-Object { $_.Line } | Out-Host }
+        Write-Host "[$Label] Player exit code: $($proc.ExitCode)"
+        $keysOk = Test-LogKeys $log $stripKeys
+        return ($keysOk -and $proc.ExitCode -eq 0)
+    }
+    try {
+        Write-Host '--- High stripping without link.xml ---'
+        Move-Item $linkXml $aside -Force
+        Move-Item $linkMeta $asideMeta -Force -ErrorAction SilentlyContinue
+        $without = Invoke-StrippedRun 'without-link-xml'
+    }
+    finally {
+        if (Test-Path $aside) { Move-Item $aside $linkXml -Force }
+        if (Test-Path $asideMeta) { Move-Item $asideMeta $linkMeta -Force }
+    }
+    Write-Host '--- High stripping with link.xml ---'
+    $with = Invoke-StrippedRun 'with-link-xml'
+    Write-Host ("Without link.xml: " + $(if ($without) { 'passed' } else { 'failed' }))
+    Write-Host ("With link.xml: " + $(if ($with) { 'passed' } else { 'failed' }))
+    exit $(if ($with) { 0 } else { 1 })
+}
+
 if ($Player) {
     Write-FullTower
     $buildLog = Join-Path $project 'unity-check-build.log'
@@ -89,10 +130,10 @@ if ($Player) {
 $log = Join-Path $project 'unity-check.log'
 $code = Invoke-Unity @('-executeMethod', 'TraceCheck.Run') $log
 if (Test-Path $log) {
-    Select-String -Path $log -Pattern 'runtime:|detmath|jsnumbers|parsing|parse mismatch|save and load|trace ok|MISMATCH|expected |actual |TraceCheck|error CS' | Where-Object { $_.Line -notmatch '^\S+:\S+ \(|^\(Filename:' } | ForEach-Object { $_.Line }
+    Select-String -Path $log -Pattern 'runtime:|detmath|jsnumbers|parsing|bigint|parse mismatch|save and load|trace ok|MISMATCH|expected |actual |TraceCheck|error CS' | Where-Object { $_.Line -notmatch '^\S+:\S+ \(|^\(Filename:' } | ForEach-Object { $_.Line }
 }
 Write-Host "Unity exit code: $code"
-foreach ($needed in @('detmath ok', 'jsnumbers ok', 'parsing ok', 'save and load ok: ten-floor-office', 'trace ok: ten-floor-office', 'save and load ok: vertical-slice', 'trace ok: vertical-slice', 'trace ok: command-tour')) {
+foreach ($needed in @('detmath ok', 'jsnumbers ok', 'parsing ok', 'bigint ok', 'save and load ok: ten-floor-office', 'trace ok: ten-floor-office', 'save and load ok: vertical-slice', 'trace ok: vertical-slice', 'trace ok: command-tour')) {
     if (-not ((Test-Path $log) -and (Select-String -Path $log -SimpleMatch -Quiet $needed))) {
         Write-Host "Missing from the Unity log: $needed"
         $code = 1

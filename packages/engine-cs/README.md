@@ -71,6 +71,22 @@ Measured on 2026-12-02, AMD Ryzen 7 5800X, Windows 10, Unity 6000.6.3f1, Mono 6.
 
 The player's median step of 2.46 ms is under the 5.8 ms budget, with 3.3 ms to spare. The 600 steps are the first of the day after the warm-up. The editor's 79.75 ms max and 18.4 ms save pause vary from run to run (an earlier editor run gave 81.27 ms and 16.9 ms), and the player did not show them.
 
+## IL2CPP
+
+IL2CPP not available on this machine; Mono stays. The user was away, so nothing was installed.
+
+Checked on 2026-12-02. `Z:\Appsƀ0.6.3f1\Editor\Data\PlaybackEngines\windowsstandalonesupport\Variations` lists `mono`, `win32_player_development_mono`, `win32_player_nondevelopment_mono`, `win64_player_development_mono`, `win64_player_nondevelopment_mono`, `win_arm64_player_development_mono` and `win_arm64_player_nondevelopment_mono`: no `il2cpp` variation. `vswhere.exe -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64` prints only its version banner and finds no instance, so there are no Visual C++ tools either.
+
+Stripping. Unity runs the same UnityLinker for Mono and IL2CPP, so `unity-check.ps1 -Stripping` builds the Mono development player with `ManagedStrippingLevel.High` (`PlayerCheck.BuildStripped`, into `unity-check/Build/MonoStripped/`) twice and runs it each time. With `Assets/link.xml` (`System.Numerics` and `TowerMagnate.Engine`, both `preserve="all"`) the player prints `TraceCheck: all checks passed` and `bigint ok`. Without it the player prints `bigint ok` and then fails on the first trace: `Newtonsoft.Json.JsonException: Error creating 'TowerMagnate.Engine.Shared.CommandConverter'. No parameterless constructor defined`. The linker removed the constructor, which only Newtonsoft's attribute reflection calls. `BigInteger` itself survived, because the engine calls its members directly. The `bigint` check parses texts above 2^64 and the ends of the double range through `ExactJson` and writes the smallest and largest doubles through `JsNumber.ToJsString`. It uses those texts because `js-numbers.json` has none with 400 digits. `link.xml` stays in the project.
+
+`MakeGenericMethod`. `JsRecordConverter` in `Js/JsRecord.cs` closes a private generic method over each record's value type at line 193 (`write.MakeGenericMethod(...)`, `WriteTyped<T>`) and line 200 (`read.MakeGenericMethod(...)`, `ReadTyped<T>`). A search for `JsRecord<` in `src/` finds these closed types: `double`, `string`, `List<double>`, `IncomeBracket[]`, `UpgradeDefinition[]`, `WindowPart[]`, `BurningLevel`, `CategoryTotals`, `ComfortAuraRule`, `ConstructionSite`, `FireGuard`, `LevelRow` (also `LevelRow?`), `LobbyUpgrades`, `NewsRule`, `NoiseRule`, `OpensPays`, `PriceTable`, `SearchingGuard`, `Shaft`, `StopQueues`, `Transport`, `Unit`, `UnitDefinition`, `UpkeepRule`, `VenueHours`, `VenueStaffEntry` and `WeekdayWeekend`. Only `double` is a value type; the rest are classes or arrays. IL2CPP shares one native body between all reference-type instantiations but needs the instantiation `WriteTyped<double>` and `ReadTyped<double>` generated ahead of time, and a call from reflection does not make the compiler generate it. The hint would have to live in the engine because both methods are private (a call to `WriteTyped<double>` and `ReadTyped<double>` that never runs). The engine is unchanged.
+
+`FrameworkDescription`. The `timing: runtime` line of the Mono player log reads `Mono 6.13.0 (Visual Studio built mono)`. It does not start with `.NET `, so `JsNumber.NativeIsShortest` returns false and number text takes the exact `BigInteger` path. Under IL2CPP the value is not known here.
+
+Determinism under a C++ compiler (the det-math fixture, fused multiply-adds): not checked, needs IL2CPP.
+
+Switch rule. The spec's rule switches to IL2CPP when the Mono player's median step for the 15k tower is above 5.8 ms. The Mono development player's median step is 2.46 ms, 3.3 ms under 5.8 ms. Mono stays. The rule is open for the user: the IL2CPP side cannot be measured here.
+
 ## JavaScript compatibility
 
 The TypeScript engine relies on JavaScript behavior that .NET does not share. The `Js/` folder holds the replacements:

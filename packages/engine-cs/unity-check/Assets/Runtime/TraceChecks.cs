@@ -34,6 +34,7 @@ public static class TraceChecks
             failures += CheckDetMath();
             failures += CheckJsNumbers();
             failures += CheckNumberParsing();
+            failures += CheckBigInteger();
             failures += CheckTrace("ten-floor-office", 3);
             failures += CheckTrace("vertical-slice", 7);
             failures += CheckTrace("command-tour", null);
@@ -145,6 +146,63 @@ public static class TraceChecks
             }
         }
         if (bad == 0) Log("parsing ok (" + total + " values)");
+        return bad == 0 ? 0 : 1;
+    }
+
+    /// <summary>
+    /// Goes through the engine's BigInteger paths: ExactJson reading a number text above 2^64 and
+    /// the extremes of the double range (the text has more than 15 digits or an exponent outside
+    /// the fast path), and JsNumber writing the exact shortest text of the smallest and largest
+    /// doubles. A linker that strips BigInteger members shows up here.
+    /// </summary>
+    private static int CheckBigInteger()
+    {
+        var cases = new (string Text, double Value)[]
+        {
+            ("18446744073709551617", 18446744073709551616.0),
+            ("1180591620717411303424", 1180591620717411303424.0),
+            ("5e-324", double.Epsilon),
+            ("1.7976931348623157e+308", double.MaxValue),
+            ("1.7976931348623158e+308", double.MaxValue),
+            ("1e400", double.PositiveInfinity),
+            ("1e-400", 0.0),
+        };
+        var bad = 0;
+        foreach (var entry in cases)
+        {
+            double parsed;
+            try
+            {
+                parsed = ExactJson.ParseDouble(entry.Text);
+            }
+            catch (Exception error)
+            {
+                LogError("bigint parse of " + entry.Text + " threw " + error.GetType().Name + ": " + error.Message);
+                bad++;
+                continue;
+            }
+            if (BitConverter.DoubleToInt64Bits(parsed) != BitConverter.DoubleToInt64Bits(entry.Value))
+            {
+                LogError("bigint parse mismatch text=" + entry.Text + " expected " + entry.Value.ToString("R", CultureInfo.InvariantCulture) + " actual " + parsed.ToString("R", CultureInfo.InvariantCulture));
+                bad++;
+            }
+        }
+        try
+        {
+            var smallest = JsNumber.ToJsString(double.Epsilon);
+            var largest = JsNumber.ToJsString(double.MaxValue);
+            if (smallest != "5e-324" || largest != "1.7976931348623157e+308")
+            {
+                LogError("bigint write mismatch: " + smallest + " and " + largest);
+                bad++;
+            }
+        }
+        catch (Exception error)
+        {
+            LogError("bigint write threw " + error.GetType().Name + ": " + error.Message);
+            bad++;
+        }
+        if (bad == 0) Log("bigint ok");
         return bad == 0 ? 0 : 1;
     }
 
