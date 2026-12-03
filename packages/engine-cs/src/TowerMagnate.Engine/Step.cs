@@ -195,6 +195,9 @@ namespace TowerMagnate.Engine
             AssertNonNegative(steps, "Step count", nameof(steps));
             // TS checks the kept graph against the state before the commands run.
             var kept = graph != null ? null : GraphKeptFor(state);
+            // A caller that passes the graph still gets the inputs recorded for the state reused when
+            // they match at the end, instead of a new list of every row's values on each call.
+            var recorded = kept ?? (graph != null && _graphsByState.TryGetValue(state, out var entry) ? entry : null);
             var known = graph ?? kept?.Graph;
             var context = new StepContext(state);
             // TS starts every step call on fresh copies of the state and its people, so the police memos start empty.
@@ -219,9 +222,12 @@ namespace TowerMagnate.Engine
                     if (context.State.StarsPending == true) break;
                     AdvanceOneStep(context);
                 }
-                var inputsBefore = kept != null && !AnyAccepted(results) ? kept.Inputs : null;
+                var inputsBefore = recorded != null && !AnyAccepted(results) ? recorded.Inputs : null;
                 var inputs = GraphInputsAfter(context.State, inputsBefore);
-                _graphsByState.AddOrUpdate(context.State, new KeptGraph(currentGraph, inputs));
+                if (recorded == null || !ReferenceEquals(recorded.Graph, currentGraph) || !ReferenceEquals(recorded.Inputs, inputs))
+                {
+                    _graphsByState.AddOrUpdate(context.State, new KeptGraph(currentGraph, inputs));
+                }
                 Notices.RecordNotices(context.State, context.Events);
                 return new StepResult(context.State, results, context.Events, currentGraph);
             }
