@@ -40,7 +40,7 @@ describe('initial schema', () => {
     }
     expect(columnsByTable).toEqual({
       users: ['id', 'username', 'password_hash', 'created_at'],
-      sessions: ['token', 'user_id', 'created_at'],
+      sessions: ['token_hash', 'user_id', 'created_at'],
       towers: ['id', 'user_id', 'seed', 'created_at', 'play_token'],
       tower_snapshots: ['tower_id', 'step', 'state', 'saved_at', 'state_gz'],
       towers_v2: ['user_id', 'seed', 'play_token', 'created_at'],
@@ -97,7 +97,7 @@ describe('initial schema', () => {
   it('deletes sessions, towers and snapshots with their user', async () => {
     const userId = await insertUser(pool, 'ana');
     const towerId = await insertTower(pool, userId);
-    await pool.query(`insert into sessions (token, user_id) values ('token-ana', $1)`, [userId]);
+    await pool.query(`insert into sessions (token_hash, user_id) values (repeat('a', 64), $1)`, [userId]);
     await pool.query(`insert into tower_snapshots (tower_id, step, state) values ($1, 0, '{}')`, [
       towerId,
     ]);
@@ -133,7 +133,7 @@ describe('initial schema', () => {
 
   it('refuses a session for a user that does not exist', async () => {
     await expect(
-      pool.query(`insert into sessions (token, user_id) values ('orphan', -1)`),
+      pool.query(`insert into sessions (token_hash, user_id) values (repeat('b', 64), -1)`),
     ).rejects.toThrow(/sessions_user_id_fkey/);
   });
 });

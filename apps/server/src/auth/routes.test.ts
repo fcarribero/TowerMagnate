@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../app';
 import { startTestDatabase, type TestDatabase } from '../testing/database';
 import { SESSION_COOKIE } from './routes';
+import { hashSessionToken } from './sessions';
 
 const PASSWORD = 'torre-alta-1';
 
@@ -55,8 +56,8 @@ describe('auth routes', () => {
 
   async function countSessions(token: string): Promise<number> {
     const result = await pool.query<{ count: string }>(
-      'select count(*) from sessions where token = $1',
-      [token],
+      'select count(*) from sessions where token_hash = $1',
+      [hashSessionToken(token)],
     );
     return Number(result.rows[0]?.count);
   }
@@ -242,6 +243,23 @@ describe('auth routes', () => {
       expect(await countSessions(body.token)).toBe(1);
     });
 
+    it('stores only the sha256 of the token, never the token', async () => {
+      const response = await postWithToken('/api/auth/register', {
+        username: 'hilda',
+        password: PASSWORD,
+      });
+      const { token } = response.json<{ token: string }>();
+
+      const rows = await pool.query<{ token_hash: string }>(
+        'select token_hash from sessions where user_id = $1',
+        [response.json().user.id],
+      );
+
+      expect(rows.rows).toEqual([{ token_hash: hashSessionToken(token) }]);
+      expect(rows.rows[0]?.token_hash).toMatch(/^[0-9a-f]{64}$/);
+      expect(rows.rows[0]?.token_hash).not.toBe(token);
+    });
+
     it('login returns the token in the body and sets no cookie', async () => {
       const registered = await register('ulises');
       const response = await postWithToken('/api/auth/login', {
@@ -349,6 +367,31 @@ describe('auth routes', () => {
 
       expect(response.json()).toEqual({ user: { id: expect.any(Number), username: 'cami' } });
       expect(sessionCookie(response).value).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    });
+  });
+
+  describe('rate limit in token mode', () => {
+    it('limits token-mode login like cookie login, per route', async () => {
+      const limited = buildApp({ version: 'test', databaseUrl: database.url, authAttemptsPerMinute: 3 });
+      try {
+        const attempt = (headers: Record<string, string>) =>
+          limited.inject({
+            method: 'POST',
+            url: '/api/auth/login',
+            payload: { username: 'nadie_aqui', password: PASSWORD },
+            headers,
+          });
+        for (let count = 1; count <= 3; count += 1) {
+          expect((await attempt({ 'x-session-mode': 'token' })).statusCode).toBe(401);
+        }
+
+        const blocked = await attempt({ 'x-session-mode': 'token' });
+        expect(blocked.statusCode).toBe(429);
+        expect(blocked.headers['retry-after']).toBe('60');
+        expect((await attempt({})).statusCode).toBe(429);
+      } finally {
+        await limited.close();
+      }
     });
   });
 });
