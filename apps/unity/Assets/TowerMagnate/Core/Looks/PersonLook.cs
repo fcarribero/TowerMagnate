@@ -151,6 +151,16 @@ namespace TowerMagnate.Client.Core
             }
         }
 
+        /// <summary>The person kinds, in PERSON_KINDS order. Any other kind is drawn as a customer.</summary>
+        public static readonly string[] Kinds =
+        {
+            "officeWorker", "resident", "hotelGuest", "customer", "audience", "partyGuest", "maid", "police", "vip",
+            "weddingGuest", "prospect", "builder", "staff", "courier", "child", "cleaner", "doctor",
+        };
+
+        /// <summary>The index of a kind in Kinds, or -1 for an unknown kind.</summary>
+        public static int KindIndex(string kind) => Array.IndexOf(Kinds, kind);
+
         static string SpriteNameOfKind(string kind)
         {
             switch (kind)
@@ -172,7 +182,7 @@ namespace TowerMagnate.Client.Core
                 case "child": return "customer";
                 case "cleaner": return "maid";
                 case "doctor": return "worker";
-                default: throw new ArgumentException("Unknown person kind " + kind, nameof(kind));
+                default: return "customer";
             }
         }
 
