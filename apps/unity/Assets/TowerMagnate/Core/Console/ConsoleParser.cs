@@ -132,10 +132,14 @@ namespace TowerMagnate.Client.Core
         static ConsoleAction Goto(string[] args)
         {
             if (args.Length < 1 || args.Length > 2 || !TryInt(args[0], out var level)) return Usage("goto <level> [column]");
+            // There is no level 0: level -1 sits directly under level 1.
+            if (level == 0 || level < WorldMap.LowestLevel || level > WorldMap.HighestLevel)
+                return Fail("level must be " + WorldMap.LowestLevel + " to -1 or 1 to " + WorldMap.HighestLevel);
             if (args.Length == 1) return new ConsoleAction.Goto(level, null);
-            return TryInt(args[1], out var column)
+            if (!TryInt(args[1], out var column)) return Fail("column must be an integer: " + args[1]);
+            return column >= 0 && column < WorldMap.Columns
                 ? new ConsoleAction.Goto(level, column)
-                : Fail("column must be an integer: " + args[1]);
+                : Fail("column must be 0 to " + (WorldMap.Columns - 1));
         }
 
         static ConsoleAction Zoom(string[] args)

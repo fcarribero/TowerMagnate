@@ -90,6 +90,11 @@ namespace TowerMagnate.Client.Tests.EditMode
             var both = Parse<ConsoleAction.Goto>("goto 12 340");
             Assert.AreEqual(12, both.Level);
             Assert.AreEqual(340, both.Column);
+            AssertError("goto 0");
+            AssertError("goto -11");
+            AssertError("goto 105");
+            AssertError("goto 5 -1");
+            AssertError("goto 5 375");
         }
 
         [Test]

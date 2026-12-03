@@ -220,10 +220,19 @@ namespace TowerMagnate.Client.Dev
                     bootstrap.Post.PostProcessing = post.On;
                     Done("post " + (post.On ? "on" : "off"));
                     return;
-                case ConsoleAction.Goto _:
-                case ConsoleAction.Zoom _:
-                    // TODO(Task 12): the camera takes these.
-                    Done(FirstWord(line) + " is not available until the camera lands");
+                case ConsoleAction.Goto go:
+                {
+                    // The middle of the level at the middle of the view; without a column the view keeps its x.
+                    var camera = bootstrap.TowerCamera;
+                    var x = go.Column.HasValue ? go.Column.Value + 0.5f : camera.Center.X;
+                    camera.CenterOn(x, WorldMap.FloorY(go.Level) + WorldMap.FloorHeight / 2f);
+                    Done(string.Format(CultureInfo.InvariantCulture, "goto level {0}, view center x {1:0.#} y {2:0.#}", go.Level, camera.Center.X, camera.Center.Y));
+                    return;
+                }
+                case ConsoleAction.Zoom zoom:
+                    // Eases over 150 ms around the middle of the view, as keyboard zoom does.
+                    bootstrap.TowerCamera.SetZoom(zoom.Value, null);
+                    Done("zoom " + zoom.Value.ToString(CultureInfo.InvariantCulture));
                     return;
                 case ConsoleAction.Shot shot:
                     var name = shot.Name ?? DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
