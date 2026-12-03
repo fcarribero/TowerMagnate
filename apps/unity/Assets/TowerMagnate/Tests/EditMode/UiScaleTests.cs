@@ -40,6 +40,19 @@ namespace TowerMagnate.Client.Tests.EditMode
             CollectionAssert.AreEqual(new[] { 0.85f, 1.0f, 1.15f, 1.3f }, UiScale.SizeSettings);
         }
 
+        // Heights where autoScale x size / 0.5 lands on a .5 midpoint, which rounds up as in JavaScript.
+        // 1.0 never does (autoScale x 2 is whole); 0.85 and 1.15 do only above the 4.5 clamp.
+        [TestCase(1620, 1.3f, 3.5f)]
+        [TestCase(1800, 1.3f, 3.5f)]
+        [TestCase(1979, 1.3f, 3.5f)]
+        [TestCase(3600, 0.85f, 4.5f)]
+        [TestCase(3600, 1.15f, 4.5f)]
+        [TestCase(1620, 1.0f, 2.5f)]
+        public void EverySizeStepRoundsHalvesUp(int height, float size, float scale)
+        {
+            Assert.AreEqual(scale, UiScale.Compute(height, size));
+        }
+
         [Test]
         public void ScaleStaysBetweenOneAndAHalfAndFourAndAHalf()
         {

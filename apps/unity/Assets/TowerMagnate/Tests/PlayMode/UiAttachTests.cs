@@ -174,6 +174,9 @@ namespace TowerMagnate.Client.Tests.PlayMode
 
                 ui.ScreenSizeOverride = new Vector2Int(2560, 1440);
                 Assert.AreEqual(2.0f, ui.Scale);
+                var before = changes;
+                ui.ScreenSizeOverride = new Vector2Int(2560, 1440);
+                Assert.AreEqual(before, changes, "a refresh at the same size raises no ScaleChanged");
                 Assert.AreEqual(2.0f, ui.Panel.scale);
                 Assert.AreEqual(new Vector2(1280, 720), ui.SizeUi);
                 Assert.AreEqual(270f, camera.BottomInsetPixels);

@@ -37,7 +37,8 @@ namespace TowerMagnate.Client.Core.Ui
 
         public static float Compute(int screenHeight, float sizeSetting)
         {
-            var steps = Round(Auto(screenHeight) * (double)sizeSetting / Step);
+            // Through decimal, so 1.3f is 1.3 and not 1.29999995: 2.5 x 1.3 / 0.5 must land on 6.5 and round up.
+            var steps = Round(Auto(screenHeight) * (double)(decimal)sizeSetting / Step);
             return (float)Math.Min(Max, Math.Max(Min, steps * Step));
         }
 

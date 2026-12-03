@@ -243,6 +243,8 @@ namespace TowerMagnate.Client.Ui
             lastWidth = width;
             lastHeight = height;
 
+            var previousScale = Scale;
+            var previousSize = SizeUi;
             Scale = UiScale.Compute(height, sizeSetting);
             SizeUi = new Vector2(width / Scale, height / Scale);
             Panel.scale = Scale;
@@ -250,7 +252,7 @@ namespace TowerMagnate.Client.Ui
             rootElement.EnableInClassList(HalfScaleClass, UiScale.IsHalf(Scale));
             TooSmall = forcedTooSmall || UiScale.TooSmall(width, height);
             rootElement.EnableInClassList(TooSmallClass, TooSmall);
-            ScaleChanged?.Invoke();
+            if (Scale != previousScale || SizeUi != previousSize) ScaleChanged?.Invoke();
         }
 
         void ApplyInset()
