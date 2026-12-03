@@ -230,6 +230,19 @@ describe('v2 tower routes', () => {
       expect(Buffer.compare(response.rawPayload, bytes)).toBe(0);
     });
 
+    it('answers the upload with x-saved-at, the savedAt that GET and play report for it', async () => {
+      const player = await newPlayer();
+      const { token } = await playBody(player);
+
+      const response = await put(player, token, saveOf(42));
+
+      expect(response.statusCode).toBe(204);
+      const savedAt = String(response.headers['x-saved-at']);
+      expect(new Date(savedAt).toISOString()).toBe(savedAt);
+      expect((await getSave(player)).headers['x-saved-at']).toBe(savedAt);
+      expect((await playBody(player)).save?.savedAt).toBe(savedAt);
+    });
+
     it('accepts a save made by the C# EngineApi and returns it byte for byte', async () => {
       const fixture = await readFile(FIXTURE_URL);
       expect(fixture.subarray(0, 2)).toEqual(Buffer.from([0x1f, 0x8b]));

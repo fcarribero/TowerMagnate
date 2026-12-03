@@ -120,7 +120,8 @@ export const v2TowerRoutes: FastifyPluginAsync<V2TowerRoutesOptions> = async (ap
         if (outcome === 'stale') {
           return sendError(reply, 409, 'staleToken');
         }
-        return reply.code(204).send();
+        // The time stored for this save, as GET reports it, so the client needs no second request.
+        return reply.code(204).header(SAVED_AT_HEADER, outcome.savedAt).send();
       },
     );
   });

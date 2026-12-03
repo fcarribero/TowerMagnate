@@ -27,7 +27,8 @@ export interface StoredSave {
 
 export type LatestSave = StoredSave | 'noTower' | 'noSave';
 
-export type StoreOutcome = 'saved' | 'stale' | 'noTower';
+/** A stored save gives the savedAt it was stored with, in the format GET and play report. */
+export type StoreOutcome = { savedAt: string } | 'stale' | 'noTower';
 
 /**
  * Creates the user's v2 tower with a random seed on first use, then issues a new play token,
@@ -123,8 +124,8 @@ export async function storeSave(
     if (tower.play_token === null || tower.play_token !== token) {
       return 'stale';
     }
-    await client.query(
-      'insert into tower_saves_v2 (user_id, schema_version, save_gz) values ($1, $2, $3)',
+    const inserted = await client.query<{ saved_at: Date }>(
+      'insert into tower_saves_v2 (user_id, schema_version, save_gz) values ($1, $2, $3) returning saved_at',
       [userId, schemaVersion, gzipped],
     );
     await client.query(
@@ -133,7 +134,7 @@ export async function storeSave(
        )`,
       [userId, KEPT_SAVES],
     );
-    return 'saved';
+    return { savedAt: firstRow(inserted, 'Storing a v2 save').saved_at.toISOString() };
   });
 }
 
