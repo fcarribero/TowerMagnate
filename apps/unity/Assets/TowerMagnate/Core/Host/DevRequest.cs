@@ -10,7 +10,14 @@ namespace TowerMagnate.Client.Core
 
         internal abstract void Apply(DevContext context);
 
-        /// <summary>Runs this many steps now, whatever the speed.</summary>
+        /// <summary>
+        /// Runs this many steps now, whatever the speed. The steps add to the host's step budget.
+        /// Every step the host takes counts one off the budget, including steps the clock asked for,
+        /// so at a running speed the tower is this many steps on from now as soon as possible, not
+        /// this many steps past the clock. When the budget runs out the clock is reanchored at the
+        /// current step, so it goes on from there without catching up. While stars are pending the
+        /// budget waits.
+        /// </summary>
         public static DevRequest RunSteps(int steps)
         {
             if (steps < 0) throw new ArgumentOutOfRangeException(nameof(steps));

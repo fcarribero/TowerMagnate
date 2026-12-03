@@ -18,8 +18,21 @@ namespace TowerMagnate.Client.Core
     /// events come back and run on the main thread in DrainResults. Frames go out through a triple
     /// buffer. Neither thread waits for the other, except Shutdown on quit.
     /// </summary>
+    /// <remarks>
+    /// Every Submit and SubmitJson callback runs exactly once, and every Ask and Dev either answers
+    /// or calls its onFailed: a request the host cannot run is rejected with a HostErrors code
+    /// (no tower, host failed, host stopped) instead of being dropped. After Shutdown, requests are
+    /// answered at once with HOST_STOPPED through DrainResults. After Dispose, every request method
+    /// throws ObjectDisposedException; TryTakeFrame, DrainResults, Shutdown and Dispose stay safe.
+    /// </remarks>
     public sealed class SimHost : IDisposable
     {
+        /// <summary>The quit-save limit of the constraints, used by Dispose when Shutdown was not called.</summary>
+        public static readonly TimeSpan QuitSaveLimit = TimeSpan.FromSeconds(5);
+
+        /// <summary>How long a Replace waits for the old frame to be taken, so its Loading frame can be published.</summary>
+        const double ReplaceWaitSeconds = 1;
+
         enum InboundKind
         {
             Command,
@@ -42,10 +55,11 @@ namespace TowerMagnate.Client.Core
             public readonly Action<TowerState>? Query;
             public readonly DevRequest? Dev;
             public readonly TowerSource? Source;
+            public readonly Action<string>? OnFailed;
 
             public Inbound(InboundKind kind, string id = "", Command? command = null, string? json = null,
                 Action<CommandResult>? onResult = null, double value = 0, Action<TowerState>? query = null,
-                DevRequest? dev = null, TowerSource? source = null)
+                DevRequest? dev = null, TowerSource? source = null, Action<string>? onFailed = null)
             {
                 Kind = kind;
                 Id = id;
@@ -56,6 +70,7 @@ namespace TowerMagnate.Client.Core
                 Query = query;
                 Dev = dev;
                 Source = source;
+                OnFailed = onFailed;
             }
         }
 
@@ -103,13 +118,18 @@ namespace TowerMagnate.Client.Core
         Thread? thread;
         TowerSource? startSource;
         volatile bool stopping;
-        volatile bool publishWanted;
+        /// <summary>1 while the simulation thread waits for a take to publish. Interlocked on both sides.</summary>
+        int publishWanted;
+        int requestedSpeed;
         bool shutDown;
+        bool disposed;
+        TimeSpan quitSaveLimit;
 
         // Simulation thread only.
         readonly StepStats stats = new StepStats();
         readonly DevContext dev;
         readonly List<PendingCommand> pending = new List<PendingCommand>();
+        int pendingAnswered;
         readonly List<QueuedCommand> engineCommands = new List<QueuedCommand>();
         readonly List<KeyValuePair<double, QueuedCommand>> scheduled = new List<KeyValuePair<double, QueuedCommand>>();
         readonly List<AppliedCommand> commandLog = new List<AppliedCommand>();
@@ -120,6 +140,8 @@ namespace TowerMagnate.Client.Core
         bool localOnly;
         bool held;
         bool dirty = true;
+        bool replaceDeferred;
+        long replaceWaitStarted;
         double target;
         int towerEpoch;
         long sequence;
@@ -133,16 +155,25 @@ namespace TowerMagnate.Client.Core
             log = options.Log ?? throw new ArgumentException("SimHostOptions.Log is required", nameof(options));
             if (options.Ticks == null) throw new ArgumentException("SimHostOptions.Ticks is required", nameof(options));
             clock = new GameClock(options.Ticks, options.InitialSpeed);
+            requestedSpeed = options.InitialSpeed;
             buffer = new TripleBuffer<RenderFrame>(new RenderFrame(), new RenderFrame(), new RenderFrame());
             dev = new DevContext(log, callback => outbound.Enqueue(new Outbound(null, null, null, callback)));
         }
 
+        /// <summary>
+        /// The clock, for the main thread's render clock (Task 22). The main thread reads only
+        /// Anchor, NominalStep and StepsPerSecond; SetSpeed, Hold and TargetStep belong to the
+        /// simulation thread. Change the speed with SimHost.SetSpeed.
+        /// </summary>
         public GameClock Clock => clock;
 
         public ITickSource Ticks => options.Ticks;
 
-        /// <summary>The speed the clock runs at now. A SetSpeed shows here once the simulation thread took it.</summary>
-        public int Speed => clock.Speed;
+        /// <summary>
+        /// The speed last set, once the simulation thread took it. It stays the same while a tower
+        /// loads or after a load failed, though the clock itself stands still then.
+        /// </summary>
+        public int Speed => Volatile.Read(ref requestedSpeed);
 
         /// <summary>Raised by DrainResults on the main thread for every engine event, in order.</summary>
         public event Action<EngineEvent>? EventRaised;
@@ -158,6 +189,7 @@ namespace TowerMagnate.Client.Core
             if (source == null) throw new ArgumentNullException(nameof(source));
             lock (lifecycle)
             {
+                if (disposed) throw new ObjectDisposedException(nameof(SimHost));
                 if (thread != null) throw new InvalidOperationException("The host was already started");
                 if (shutDown) throw new InvalidOperationException("The host was shut down");
                 startSource = source;
@@ -166,7 +198,10 @@ namespace TowerMagnate.Client.Core
             }
         }
 
-        /// <summary>Loads another tower on the simulation thread. The clock stops while it loads and then runs at the speed it had.</summary>
+        /// <summary>
+        /// Loads another tower on the simulation thread. The clock stops while it loads and then runs
+        /// at the speed last set. Commands queued before it go to the old tower.
+        /// </summary>
         public void Replace(TowerSource source)
         {
             if (source == null) throw new ArgumentNullException(nameof(source));
@@ -179,7 +214,7 @@ namespace TowerMagnate.Client.Core
             Send(new Inbound(InboundKind.Speed, value: speed));
         }
 
-        /// <summary>Queues a command. Returns its id: c1, c2, ...</summary>
+        /// <summary>Queues a command. Returns its id: c1, c2, ... onResult runs exactly once, in DrainResults.</summary>
         public string Submit(Command command, Action<CommandResult> onResult)
         {
             if (command == null) throw new ArgumentNullException(nameof(command));
@@ -197,7 +232,11 @@ namespace TowerMagnate.Client.Core
             return id;
         }
 
-        public void Ask<T>(SimQuery<T> query, Action<T> onAnswer)
+        /// <summary>
+        /// Runs the query on the simulation thread. Either onAnswer or onFailed runs, once, in
+        /// DrainResults. onFailed gets a HostErrors code or the error of a query that threw.
+        /// </summary>
+        public void Ask<T>(SimQuery<T> query, Action<T> onAnswer, Action<string>? onFailed = null)
         {
             if (query == null) throw new ArgumentNullException(nameof(query));
             if (onAnswer == null) throw new ArgumentNullException(nameof(onAnswer));
@@ -205,13 +244,14 @@ namespace TowerMagnate.Client.Core
             {
                 var answer = query.RunInHost(this, current);
                 outbound.Enqueue(new Outbound(null, null, null, () => onAnswer(answer)));
-            }));
+            }, onFailed: onFailed));
         }
 
-        public void Dev(DevRequest request)
+        /// <summary>Applies the request on the simulation thread. onFailed runs in DrainResults if it could not.</summary>
+        public void Dev(DevRequest request, Action<string>? onFailed = null)
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
-            Send(new Inbound(InboundKind.Dev, dev: request));
+            Send(new Inbound(InboundKind.Dev, dev: request, onFailed: onFailed));
         }
 
         /// <summary>Test hook: queues a command that the simulation thread applies when the tower reaches this step.</summary>
@@ -225,7 +265,8 @@ namespace TowerMagnate.Client.Core
         public bool TryTakeFrame(out RenderFrame frame)
         {
             var took = buffer.TryTake(out frame);
-            if (took && publishWanted) wake.Set();
+            // The exchange is a full fence after the take, paired with the one in Iterate.
+            if (took && Interlocked.CompareExchange(ref publishWanted, 0, 1) == 1) wake.Set();
             return took;
         }
 
@@ -241,8 +282,9 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>
-        /// Stops the simulation thread and waits up to saveTimeout for it to end (the quit save of
-        /// Task 18 runs on it in that time). Only the first call does anything.
+        /// Stops the simulation thread and waits up to saveTimeout for it to end; the quit save runs
+        /// on it in that time (QuitSave, Task 18). Only the first call does anything. Requests still
+        /// queued are answered with HOST_STOPPED.
         /// </summary>
         public void Shutdown(TimeSpan saveTimeout)
         {
@@ -251,16 +293,24 @@ namespace TowerMagnate.Client.Core
             {
                 if (shutDown) return;
                 shutDown = true;
+                quitSaveLimit = saveTimeout;
                 running = thread;
+                stopping = true;
             }
-            stopping = true;
+            if (running == null)
+            {
+                FailInbound(HostErrors.HostStopped, 0);
+                return;
+            }
             wake.Set();
-            running?.Join(saveTimeout);
+            running.Join(saveTimeout);
         }
 
+        /// <summary>Shuts down with the 5 s quit-save limit if Shutdown was not called, then waits up to 2 s more for the thread.</summary>
         public void Dispose()
         {
-            Shutdown(TimeSpan.Zero);
+            Shutdown(QuitSaveLimit);
+            lock (lifecycle) disposed = true;
             var running = thread;
             if (running == null) return;
             if (!running.Join(TimeSpan.FromSeconds(2)))
@@ -273,10 +323,50 @@ namespace TowerMagnate.Client.Core
 
         string NextCommandId() => "c" + Interlocked.Increment(ref nextCommandId);
 
+        /// <summary>
+        /// Queues a request. Under the lifecycle lock, so a request queued before Shutdown is always
+        /// seen by the thread's last drain, and one after it is answered at once.
+        /// </summary>
         void Send(Inbound item)
         {
-            inbound.Enqueue(item);
-            wake.Set();
+            lock (lifecycle)
+            {
+                if (disposed) throw new ObjectDisposedException(nameof(SimHost));
+                if (!shutDown)
+                {
+                    inbound.Enqueue(item);
+                    wake.Set();
+                    return;
+                }
+            }
+            Refuse(item, HostErrors.HostStopped, 0);
+        }
+
+        /// <summary>Answers a request the host will not run: a rejected result at `step`, or onFailed. Any thread.</summary>
+        void Refuse(Inbound item, string code, double step)
+        {
+            switch (item.Kind)
+            {
+                case InboundKind.Command:
+                case InboundKind.CommandJson:
+                    if (item.OnResult != null)
+                        outbound.Enqueue(new Outbound(item.OnResult, CommandResult.Rejected(item.Id, step, code), null, null));
+                    return;
+                case InboundKind.Query:
+                case InboundKind.Dev:
+                    Failed(item.OnFailed, code);
+                    return;
+            }
+        }
+
+        void Failed(Action<string>? onFailed, string message)
+        {
+            if (onFailed != null) outbound.Enqueue(new Outbound(null, null, null, () => onFailed(message)));
+        }
+
+        void FailInbound(string code, double step)
+        {
+            while (inbound.TryDequeue(out var item)) Refuse(item, code, step);
         }
 
         /// <summary>Simulation thread: a copy of the command log, for CommandLogQuery.</summary>
@@ -289,13 +379,24 @@ namespace TowerMagnate.Client.Core
             try
             {
                 engine = options.Engine ?? EngineApi.CreateEngine(new EngineRules(EngineApi.TowerCommandHandlers, EngineApi.TowerSystems));
-                Load(startSource!, options.InitialSpeed, false);
+                Load(startSource!, false);
                 while (!stopping) Iterate();
+                QuitSave(quitSaveLimit);
             }
             catch (Exception error)
             {
                 log.Error("The simulation thread stopped: " + error);
             }
+            finally
+            {
+                RejectPending(HostErrors.HostStopped);
+                FailInbound(HostErrors.HostStopped, state?.Step ?? 0);
+            }
+        }
+
+        /// <summary>The quit save hook. TODO(Task 18): SaveCoordinator.SaveNowAndWait(state, limit) goes here.</summary>
+        void QuitSave(TimeSpan limit)
+        {
         }
 
         void Iterate()
@@ -321,23 +422,26 @@ namespace TowerMagnate.Client.Core
                         stepped = true;
                     }
                 }
+                if (dirty && buffer.CanPublish)
+                {
+                    Publish();
+                    Interlocked.Exchange(ref publishWanted, 0);
+                    return;
+                }
             }
             catch (Exception error)
             {
                 Fail("The tower stopped at step " + (state?.Step ?? 0) + ": " + error);
+                return;
             }
 
-            if (dirty && buffer.CanPublish)
+            if (!stepped && (inbound.IsEmpty || replaceDeferred))
             {
-                Publish();
-                publishWanted = false;
-            }
-            else if (!stepped && inbound.IsEmpty)
-            {
-                // TryTakeFrame wakes the thread when a frame waits to be published. Checking CanPublish
-                // after setting the flag closes the gap where the take came just before it.
-                publishWanted = dirty;
-                if (dirty && buffer.CanPublish) return;
+                // TryTakeFrame wakes the thread when a frame waits to be published. The exchange is a
+                // full fence, so the CanPublish read after it sees a take that came before it.
+                var wanted = dirty || replaceDeferred;
+                Interlocked.Exchange(ref publishWanted, wanted ? 1 : 0);
+                if (wanted && buffer.CanPublish) return;
                 wake.Wait(WaitMs());
                 wake.Reset();
             }
@@ -345,13 +449,40 @@ namespace TowerMagnate.Client.Core
 
         void DrainInbound()
         {
+            replaceDeferred = false;
             while (inbound.TryPeek(out var item))
             {
-                // Commands queued before a Replace go to the tower they were meant for.
-                if (item.Kind == InboundKind.Replace && pending.Count > 0) return;
+                if (item.Kind == InboundKind.Replace)
+                {
+                    // Commands queued before a Replace go to the tower they were meant for.
+                    if (pending.Count > 0) return;
+                    if (!ReplaceCanStart()) return;
+                }
                 inbound.TryDequeue(out item);
                 Handle(item);
             }
+        }
+
+        /// <summary>
+        /// A Replace waits until the old frame was taken, so the Loading frame goes out before the
+        /// load blocks this thread. It waits at most ReplaceWaitSeconds, in case nothing takes frames.
+        /// </summary>
+        bool ReplaceCanStart()
+        {
+            if (buffer.CanPublish)
+            {
+                replaceWaitStarted = 0;
+                return true;
+            }
+            var now = Stopwatch.GetTimestamp();
+            if (replaceWaitStarted == 0) replaceWaitStarted = now;
+            if ((now - replaceWaitStarted) / (double)Stopwatch.Frequency >= ReplaceWaitSeconds)
+            {
+                replaceWaitStarted = 0;
+                return true;
+            }
+            replaceDeferred = true;
+            return false;
         }
 
         void Handle(Inbound item)
@@ -359,11 +490,12 @@ namespace TowerMagnate.Client.Core
             switch (item.Kind)
             {
                 case InboundKind.Speed:
-                    clock.SetSpeed((int)item.Value, state?.Step ?? 0);
+                    Volatile.Write(ref requestedSpeed, (int)item.Value);
+                    if (state != null) clock.SetSpeed((int)item.Value, state.Step);
                     dirty = true;
                     return;
                 case InboundKind.Replace:
-                    Load(item.Source!, clock.Speed, true);
+                    Load(item.Source!, true);
                     return;
                 case InboundKind.CommandAt:
                     Schedule(item.Value, new QueuedCommand { Id = item.Id, Command = item.Command! });
@@ -372,7 +504,9 @@ namespace TowerMagnate.Client.Core
 
             if (state == null)
             {
-                log.Warning("No tower is loaded; dropped a " + item.Kind + " request" + (item.Id.Length > 0 ? " (" + item.Id + ")" : ""));
+                var code = phase == HostPhase.Failed ? HostErrors.HostFailed : HostErrors.NoTower;
+                log.Warning("No tower is loaded; refused a " + item.Kind + " request" + (item.Id.Length > 0 ? " (" + item.Id + ")" : "") + " with " + code);
+                Refuse(item, code, 0);
                 return;
             }
 
@@ -395,6 +529,7 @@ namespace TowerMagnate.Client.Core
                     catch (Exception error)
                     {
                         log.Error("A query failed: " + error);
+                        Failed(item.OnFailed, error.GetType().Name + ": " + error.Message);
                     }
                     return;
                 case InboundKind.Dev:
@@ -405,6 +540,7 @@ namespace TowerMagnate.Client.Core
                     catch (Exception error)
                     {
                         log.Error("A dev request failed: " + error);
+                        Failed(item.OnFailed, error.GetType().Name + ": " + error.Message);
                     }
                     dirty = true;
                     return;
@@ -463,8 +599,9 @@ namespace TowerMagnate.Client.Core
             }
 
             var next = 0;
-            foreach (var entry in pending)
+            for (var index = 0; index < pending.Count; index++)
             {
+                var entry = pending[index];
                 var commandResult = entry.Rejected;
                 if (commandResult == null)
                 {
@@ -472,11 +609,26 @@ namespace TowerMagnate.Client.Core
                     commandLog.Add(new AppliedCommand(entry.Queued.Id, step, JsonConvert.SerializeObject(entry.Queued.Command, Serialization.Settings)));
                 }
                 if (entry.OnResult != null) outbound.Enqueue(new Outbound(entry.OnResult, commandResult, null, null));
+                pendingAnswered = index + 1;
             }
             pending.Clear();
+            pendingAnswered = 0;
             if (result != null) PushEvents(result.Events);
             populationStep = double.NaN;
             dirty = true;
+        }
+
+        /// <summary>Rejects the pending commands that have no result yet, so each callback still runs once.</summary>
+        void RejectPending(string code)
+        {
+            for (var index = pendingAnswered; index < pending.Count; index++)
+            {
+                var entry = pending[index];
+                if (entry.OnResult != null)
+                    outbound.Enqueue(new Outbound(entry.OnResult, CommandResult.Rejected(entry.Queued.Id, state?.Step ?? 0, code), null, null));
+            }
+            pending.Clear();
+            pendingAnswered = 0;
         }
 
         void StepOnce()
@@ -502,16 +654,20 @@ namespace TowerMagnate.Client.Core
             foreach (var engineEvent in events) outbound.Enqueue(new Outbound(null, null, engineEvent, null));
         }
 
-        /// <summary>Loads a tower. The clock is stopped while it loads and set to `speed` once the tower is ready.</summary>
-        void Load(TowerSource source, int speed, bool replacing)
+        /// <summary>Loads a tower. The clock stands still while it loads and runs at the speed last set once the tower is ready.</summary>
+        void Load(TowerSource source, bool replacing)
         {
             clock.SetSpeed(0, state?.Step ?? 0);
+            RejectPending(HostErrors.NoTower);
             state = null;
             graph = null;
-            pending.Clear();
             commandLog.Clear();
             dev.TowerUnloaded();
-            if (replacing) towerEpoch++;
+            if (replacing)
+            {
+                towerEpoch++;
+                scheduled.Clear();
+            }
             localOnly = source.LocalOnly;
             phase = HostPhase.Loading;
             dirty = true;
@@ -536,17 +692,18 @@ namespace TowerMagnate.Client.Core
             target = loaded.Step;
             phase = HostPhase.Running;
             dirty = true;
-            clock.SetSpeed(speed, loaded.Step);
+            clock.SetSpeed(Volatile.Read(ref requestedSpeed), loaded.Step);
             log.Info("Loaded " + source.Label + " at step " + loaded.Step);
         }
 
         void Fail(string message)
         {
             log.Error(message);
+            RejectPending(HostErrors.HostFailed);
             state = null;
             graph = null;
-            pending.Clear();
             dev.TowerUnloaded();
+            clock.SetSpeed(0, 0);
             phase = HostPhase.Failed;
             dirty = true;
         }
@@ -558,7 +715,7 @@ namespace TowerMagnate.Client.Core
             frame.Sequence = ++sequence;
             frame.TowerEpoch = towerEpoch;
             frame.Phase = phase;
-            frame.Speed = clock.Speed;
+            frame.Speed = Volatile.Read(ref requestedSpeed);
             frame.Save = localOnly ? SaveStatus.LocalOnly : SaveStatus.Idle;
             var current = state;
             if (current != null)
@@ -604,7 +761,7 @@ namespace TowerMagnate.Client.Core
         int WaitMs()
         {
             var anchor = clock.Anchor;
-            if (state == null || held || anchor.Multiplier == 0) return Math.Max(1, options.MaxIdleWaitMs);
+            if (state == null || held || anchor.Multiplier == 0 || replaceDeferred) return Math.Max(1, options.MaxIdleWaitMs);
             var ticksPerSecond = (double)options.Ticks.TicksPerSecond;
             var stepsPerSecond = GameClock.StepsPerRealSecond * anchor.Multiplier;
             var dueTicks = anchor.Ticks + (state.Step + 1 - anchor.Step) / stepsPerSecond * ticksPerSecond;

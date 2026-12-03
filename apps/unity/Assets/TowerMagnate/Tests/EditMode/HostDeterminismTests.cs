@@ -83,6 +83,7 @@ namespace TowerMagnate.Client.Tests.EditMode
 
             string[] got;
             lock (hashes) got = hashes.Take(expected.Count).ToArray();
+            Assert.AreEqual(expected.Count, got.Length, caseName + ": daily hashes recorded");
             for (var day = 0; day < expected.Count; day++)
             {
                 Assert.AreEqual(expected[day], got[day], caseName + " day " + day);

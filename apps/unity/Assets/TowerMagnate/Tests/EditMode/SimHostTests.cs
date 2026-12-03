@@ -16,6 +16,11 @@ namespace TowerMagnate.Client.Tests.EditMode
             internal override double Run(TowerState state) => state.Step;
         }
 
+        sealed class ThrowingQuery : SimQuery<int>
+        {
+            internal override int Run(TowerState state) => throw new InvalidOperationException("query broke");
+        }
+
         static SimHost NewHost(ITickSource ticks, TestLog log, int initialSpeed = 1) =>
             new SimHost(new SimHostOptions { Ticks = ticks, Log = log, InitialSpeed = initialSpeed });
 
@@ -226,6 +231,95 @@ namespace TowerMagnate.Client.Tests.EditMode
             var replaced = reader.WaitFor(frame => frame.Phase == HostPhase.Running && frame.TowerEpoch == first.TowerEpoch + 1);
             Assert.AreEqual(2, replaced.Speed);
             Assert.AreEqual(replaced.Step, replaced.FromStep);
+            CollectionAssert.IsEmpty(log.Errors);
+        }
+
+        [Test]
+        public void FailedLoadAnswersEveryRequestWithAFailure()
+        {
+            var log = new TestLog();
+            using var host = NewHost(new FakeTicks(), log, 1);
+            using var reader = new HostReader(host);
+            host.Start(TowerSource.FromJson("{bad"));
+            reader.WaitFor(frame => frame.Phase == HostPhase.Failed);
+
+            var results = new ConcurrentQueue<CommandResult>();
+            var failures = new ConcurrentQueue<string>();
+            var answers = new ConcurrentQueue<string>();
+            host.Submit(Floor(2, 10, 40), results.Enqueue);
+            host.SubmitJson("{\"type\":\"acceptStars\"}", results.Enqueue);
+            host.Ask(new HashQuery(), answers.Enqueue, failures.Enqueue);
+            host.Dev(DevRequest.RunSteps(1), failures.Enqueue);
+            HostReader.Until(() => results.Count == 2 && failures.Count == 2, "two results and two failures");
+
+            foreach (var result in results)
+            {
+                Assert.IsFalse(result.Ok);
+                Assert.AreEqual(HostErrors.HostFailed, result.Error);
+            }
+            CollectionAssert.AreEqual(new[] { HostErrors.HostFailed, HostErrors.HostFailed }, failures.ToArray());
+            CollectionAssert.IsEmpty(answers);
+            Assert.AreEqual(1, host.Speed);
+        }
+
+        [Test]
+        public void AQueryThatThrowsCallsItsFailure()
+        {
+            var log = new TestLog();
+            using var host = NewHost(new FakeTicks(), log, 0);
+            using var reader = new HostReader(host);
+            host.Start(TowerSource.New(1));
+            var failures = new ConcurrentQueue<string>();
+            host.Ask(new ThrowingQuery(), _ => Assert.Fail("answered"), failures.Enqueue);
+            HostReader.Until(() => failures.Count == 1, "the failure");
+            failures.TryPeek(out var message);
+            StringAssert.Contains("query broke", message);
+            // The tower keeps running after a query fails.
+            Assert.IsNotNull(AskAndWait(host, new HashQuery()));
+        }
+
+        [Test]
+        public void ReplaceAfterAFailedLoadRunsAtTheSpeedThatWasSet()
+        {
+            var log = new TestLog();
+            using var host = NewHost(new FakeTicks(), log, 3);
+            using var reader = new HostReader(host);
+            host.Start(TowerSource.New(1));
+            reader.WaitFor(frame => frame.Phase == HostPhase.Running);
+            host.Replace(TowerSource.FromJson("{bad"));
+            reader.WaitFor(frame => frame.Phase == HostPhase.Failed);
+            Assert.AreEqual(3, host.Speed);
+            host.Replace(TowerSource.New(2));
+            var running = reader.WaitFor(frame => frame.Phase == HostPhase.Running && frame.TowerEpoch == 2);
+            Assert.AreEqual(3, running.Speed);
+            Assert.AreEqual(GameClock.Multipliers[3], host.Clock.Anchor.Multiplier);
+        }
+
+        [Test]
+        public void RequestsAfterShutdownAreAnsweredAndDisposeIsSafe()
+        {
+            var log = new TestLog();
+            var host = NewHost(new FakeTicks(), log, 0);
+            host.Start(TowerSource.New(1));
+            host.Shutdown(TimeSpan.FromSeconds(5));
+            Assert.IsFalse(host.IsThreadAlive);
+            host.Shutdown(TimeSpan.FromSeconds(5));
+
+            var results = new ConcurrentQueue<CommandResult>();
+            var failures = new ConcurrentQueue<string>();
+            host.Submit(Floor(2, 10, 40), results.Enqueue);
+            host.Ask(new HashQuery(), _ => Assert.Fail("answered"), failures.Enqueue);
+            host.DrainResults();
+            Assert.AreEqual(1, results.Count);
+            results.TryPeek(out var result);
+            Assert.AreEqual(HostErrors.HostStopped, result.Error);
+            CollectionAssert.AreEqual(new[] { HostErrors.HostStopped }, failures.ToArray());
+
+            host.Dispose();
+            host.Dispose();
+            Assert.Throws<ObjectDisposedException>(() => host.Submit(Floor(2, 10, 40), _ => { }));
+            host.TryTakeFrame(out _);
+            host.DrainResults();
             CollectionAssert.IsEmpty(log.Errors);
         }
 
