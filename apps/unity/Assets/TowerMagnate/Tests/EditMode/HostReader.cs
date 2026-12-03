@@ -30,6 +30,20 @@ namespace TowerMagnate.Client.Tests.EditMode
             public readonly int CarCount;
             public readonly int LookCount;
             public readonly float PublishMs;
+            public readonly long AllocSteps;
+            public readonly long PublishAllocBytes;
+            // The UI state blocks: their versions and the values the tests check.
+            public readonly int StatusVersion;
+            public readonly int ForecastVersion;
+            public readonly int FinanceVersion;
+            public readonly int FollowedVersion;
+            public readonly int GoalsVersion;
+            public readonly int RequestersVersion;
+            public readonly int MinuteIndex;
+            public readonly int DayIndex;
+            public readonly int ForecastFirstDay;
+            public readonly double LoanOwed;
+            public readonly bool InfiniteMoney;
 
             public Snapshot(RenderFrame frame)
             {
@@ -48,6 +62,20 @@ namespace TowerMagnate.Client.Tests.EditMode
                 CarCount = frame.CarCount;
                 LookCount = frame.LookCount;
                 PublishMs = frame.PublishMs;
+                AllocSteps = frame.AllocSteps;
+                PublishAllocBytes = frame.PublishAllocBytes;
+                var ui = frame.Ui;
+                StatusVersion = ui.Status.Version;
+                ForecastVersion = ui.Forecast.Version;
+                FinanceVersion = ui.Finance.Version;
+                FollowedVersion = ui.Followed.Version;
+                GoalsVersion = ui.Goals.Version;
+                RequestersVersion = ui.Requesters.Version;
+                MinuteIndex = ui.Status.MinuteIndex;
+                DayIndex = ui.Status.DayIndex;
+                ForecastFirstDay = ui.Forecast.Days.Count > 0 ? ui.Forecast.Days[0].DayIndex : -1;
+                LoanOwed = ui.Status.LoanOwed;
+                InfiniteMoney = ui.Status.InfiniteMoney;
             }
 
             public override string ToString() =>

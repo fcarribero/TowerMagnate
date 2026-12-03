@@ -1,0 +1,82 @@
+{
+ "milestones": [
+  {
+   "group": "office",
+   "count": 2,
+   "tier": 0
+  },
+  {
+   "group": "condo",
+   "count": 2,
+   "tier": 0
+  },
+  {
+   "group": "hotel",
+   "count": 6,
+   "tier": 0
+  },
+  {
+   "group": "food",
+   "count": 4,
+   "tier": 0
+  },
+  {
+   "group": "shop",
+   "count": 2,
+   "tier": 0
+  }
+ ],
+ "reputation": [
+  {
+   "segment": "hotel",
+   "value": 72
+  },
+  {
+   "segment": "business",
+   "value": 67
+  },
+  {
+   "segment": "residential",
+   "value": 69
+  }
+ ],
+ "contracts": [
+  {
+   "kind": "units",
+   "unitType": "restaurant",
+   "target": 7,
+   "segment": null,
+   "id": 1,
+   "reward": 1500000,
+   "deadlineStep": 69120,
+   "current": 2
+  },
+  {
+   "kind": "population",
+   "target": 250,
+   "segment": null,
+   "id": 4,
+   "reward": 1500000,
+   "deadlineStep": 86400,
+   "current": 71
+  },
+  {
+   "kind": "goodGrades",
+   "target": 6,
+   "segment": "business",
+   "id": 5,
+   "reward": 1500000,
+   "deadlineStep": 95040,
+   "current": 0
+  }
+ ],
+ "contractsDone": 2,
+ "awardsWon": 0,
+ "loan": {
+  "owed": 500000,
+  "limit": 16000000
+ },
+ "requests": [],
+ "requestsDone": 0,
+ "storiesDone": 0
+}

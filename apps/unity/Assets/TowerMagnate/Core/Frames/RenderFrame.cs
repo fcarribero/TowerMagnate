@@ -118,5 +118,11 @@ namespace TowerMagnate.Client.Core
         /// <summary>Of SimAllocBytes: the heap growth of the layout and unit state refresh, and of the publishes.</summary>
         public long RefreshAllocBytes;
         public long PublishAllocBytes;
+
+        /// <summary>
+        /// What the UI reads of the tower (UiStateRefresher). Each of the three frames owns one; its blocks
+        /// are copied into only while the frame is the buffer's Back, and only when a block's version is behind.
+        /// </summary>
+        public UiState Ui = new UiState();
     }
 }

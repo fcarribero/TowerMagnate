@@ -23,6 +23,8 @@ import { constructionPointsFor } from '../../packages/engine/src/construction';
 import { buildStageFor, siteRects } from '../../apps/web/src/render/constructionStages';
 import { isVenue, openVenuesAt } from '../../apps/web/src/render/venueHours';
 import { peopleViews } from '../../packages/host/src/views/snapshot';
+import { progressView } from '../../packages/host/src/views/progress-view';
+import { populationOf } from '../../packages/engine/src/population';
 import { step as engineStep } from '../../packages/engine/src/step';
 import { listPeople } from '../../packages/engine/src/people';
 import { hashState } from '../../packages/engine/src/hash';
@@ -1083,6 +1085,17 @@ function eventPlanSection(): void {
   write('event-plan.json', plans, true);
 }
 
+/**
+ * What the inspection and goals windows show. First part: progressView of the host for every-unit and
+ * vertical-slice at the step their fixture is saved at, with the population buildSnapshot passes it.
+ */
+function inspectSection(): void {
+  for (const name of ['every-unit', 'vertical-slice']) {
+    const state = loadState(name);
+    write(`progress-${name}.json`, progressView(state, populationOf(state).total));
+  }
+}
+
 const SECTIONS: Record<string, () => void> = {
   layout: layoutSection,
   'structure-plan': structurePlanSection,
@@ -1103,6 +1116,7 @@ const SECTIONS: Record<string, () => void> = {
   'venue-views': venueViewsSection,
   'event-plan': eventPlanSection,
   sky: skySection,
+  inspect: inspectSection,
 };
 
 function main(): void {

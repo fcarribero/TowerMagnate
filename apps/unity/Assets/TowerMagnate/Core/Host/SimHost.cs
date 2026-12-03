@@ -206,6 +206,13 @@ namespace TowerMagnate.Client.Core
         readonly PeopleRefill peopleRefill;
         /// <summary>The fires and the wedding of the state, read at each people fill. Simulation thread only.</summary>
         readonly EventViews eventViews = new EventViews();
+        /// <summary>Fills the UI state blocks of each published frame. Simulation thread only.</summary>
+        readonly UiStateRefresher uiRefresher = new UiStateRefresher();
+        /// <summary>
+        /// Set by a command result, an engine event that may change a UI block or a new tower; the next
+        /// publish refreshes the UI blocks at once and clears it.
+        /// </summary>
+        bool uiChanged = true;
 
         public SimHost(SimHostOptions options)
         {
@@ -395,6 +402,9 @@ namespace TowerMagnate.Client.Core
             if (request == null) throw new ArgumentNullException(nameof(request));
             Send(new Inbound(InboundKind.Dev, dev: request, onFailed: onFailed));
         }
+
+        /// <summary>Turns infinite money on or off (DevRequest.InfiniteMoney); the UI state's status block shows the flag.</summary>
+        public void SetInfiniteMoney(bool on) => Dev(DevRequest.InfiniteMoney(on));
 
         /// <summary>Test hook: queues a command that the simulation thread applies when the tower reaches this step.</summary>
         internal void SubmitAt(double step, QueuedCommand queued)
@@ -850,6 +860,7 @@ namespace TowerMagnate.Client.Core
                 if (commandResult.Ok && entry.Rejected == null) accepted = true;
                 if (entry.OnResult != null) outbound.Enqueue(new Outbound(entry.OnResult, commandResult, null, null));
                 pendingAnswered = index + 1;
+                uiChanged = true;
             }
             pending.Clear();
             pendingAnswered = 0;
@@ -899,7 +910,30 @@ namespace TowerMagnate.Client.Core
             foreach (var engineEvent in events)
             {
                 if (LayoutChanges.IsLayoutEvent(engineEvent)) layoutDirty = true;
+                if (ChangesUiState(engineEvent)) uiChanged = true;
                 outbound.Enqueue(new Outbound(null, null, engineEvent, null, towerEpoch));
+            }
+        }
+
+        /// <summary>
+        /// The events after which the UI blocks refresh at once instead of at the next game minute:
+        /// stars, decisions, disasters, treasure, news (contracts, requests, visits and awards) and the
+        /// wedding. Rides, trips and money moves are left to the minute's refresh.
+        /// </summary>
+        static bool ChangesUiState(EngineEvent engineEvent)
+        {
+            switch (engineEvent.Type)
+            {
+                case "starsChanged":
+                case "decisionOpened":
+                case "decisionClosed":
+                case "disaster":
+                case "treasureFound":
+                case "news":
+                case "weddingCompleted":
+                    return true;
+                default:
+                    return false;
             }
         }
 
@@ -1035,6 +1069,7 @@ namespace TowerMagnate.Client.Core
             target = loaded.Step;
             phase = HostPhase.Running;
             dirty = true;
+            uiChanged = true;
             clock.SetSpeed(Volatile.Read(ref requestedSpeed), loaded.Step);
             log.Info("Loaded " + source.Label + " at step " + loaded.Step);
         }
@@ -1078,7 +1113,7 @@ namespace TowerMagnate.Client.Core
                 frame.FromStep = lastPublishedStep;
                 frame.Step = step;
                 frame.HourOfDay = step % EngineClock.StepsPerDay / (EngineClock.StepsPerDay / 24);
-                frame.Weather = WeatherCode(Weather.ConditionAt(step));
+                frame.Weather = UiStateRefresher.WeatherCode(Weather.ConditionAt(step));
                 frame.StarsPending = held;
                 frame.Money = current.Money;
                 // The population is a count for display, worked out again every PopulationSteps steps (and at once
@@ -1090,6 +1125,9 @@ namespace TowerMagnate.Client.Core
                     populationStep = step;
                 }
                 frame.Population = population;
+                // The UI blocks first, so the people fill reads the newest ones (Task 18).
+                uiRefresher.Refresh(current, options.Ticks.Now * 1000.0 / options.Ticks.TicksPerSecond, uiChanged, dev.InfiniteMoney, frame.Ui);
+                uiChanged = false;
                 frame.LagSteps = Math.Max(0, target - step);
                 lastPublishedStep = step;
                 var published = unitState.Layout;
@@ -1172,8 +1210,6 @@ namespace TowerMagnate.Client.Core
             Buffer.BlockCopy(heatGrid, 0, frame.Heat, 0, heatGrid.Length);
             frame.HeatVersion = heatVersion;
         }
-
-        static byte WeatherCode(string condition) => condition == "rain" ? (byte)2 : condition == "cloudy" ? (byte)1 : (byte)0;
 
         /// <summary>Milliseconds until the clock has the next step due, between 1 and MaxIdleWaitMs. Reads no ticks.</summary>
         int WaitMs()

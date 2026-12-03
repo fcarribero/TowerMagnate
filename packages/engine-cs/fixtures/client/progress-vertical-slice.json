@@ -1,0 +1,87 @@
+{
+ "milestones": [
+  {
+   "group": "office",
+   "count": 90,
+   "tier": 3
+  },
+  {
+   "group": "condo",
+   "count": 0,
+   "tier": 0
+  },
+  {
+   "group": "hotel",
+   "count": 0,
+   "tier": 0
+  },
+  {
+   "group": "food",
+   "count": 0,
+   "tier": 0
+  },
+  {
+   "group": "shop",
+   "count": 0,
+   "tier": 0
+  }
+ ],
+ "reputation": [
+  {
+   "segment": "hotel",
+   "value": 54
+  },
+  {
+   "segment": "business",
+   "value": 68
+  },
+  {
+   "segment": "residential",
+   "value": 50
+  }
+ ],
+ "contracts": [
+  {
+   "kind": "units",
+   "unitType": "suite",
+   "target": 2,
+   "segment": "hotel",
+   "id": 2,
+   "reward": 150000,
+   "deadlineStep": 69120,
+   "current": 0
+  },
+  {
+   "kind": "units",
+   "unitType": "fast-food",
+   "target": 2,
+   "segment": null,
+   "id": 3,
+   "reward": 150000,
+   "deadlineStep": 69120,
+   "current": 0
+  }
+ ],
+ "contractsDone": 2,
+ "awardsWon": 0,
+ "loan": {
+  "owed": 0,
+  "limit": 2000000
+ },
+ "requests": [
+  {
+   "id": 1,
+   "wants": "fast-food",
+   "asker": "p181",
+   "deadlineStep": 46080
+  },
+  {
+   "id": 2,
+   "wants": "coworking",
+   "asker": "p189",
+   "deadlineStep": 54720
+  }
+ ],
+ "requestsDone": 0,
+ "storiesDone": 0
+}
