@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.Threading.Tasks;
 using TowerMagnate.Engine;
 
 namespace TowerMagnate.Client.Core
@@ -39,6 +41,15 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public static DevRequest SaveToBytes(Action<byte[]> onBytes) =>
             new SaveToBytesRequest(onBytes ?? throw new ArgumentNullException(nameof(onBytes)));
+
+        /// <summary>
+        /// Times a save without keeping it: SavePipeline.CloneForSave on the simulation thread, then
+        /// SavePipeline.SerializeAsync of the clone with the coordinator's SerializeOnWorker, so the
+        /// gzip runs on the save worker as a real save's does. Nothing is uploaded or written.
+        /// done runs in DrainResults; onFailed of Dev runs instead if the clone or the gzip threw.
+        /// </summary>
+        public static DevRequest ProbeSave(Action<SaveTimings> done) =>
+            new ProbeSaveRequest(done ?? throw new ArgumentNullException(nameof(done)));
 
         sealed class RunStepsRequest : DevRequest
         {
@@ -91,6 +102,38 @@ namespace TowerMagnate.Client.Core
                 var bytes = SavePipeline.SerializeAsync(clone, onWorker: false).GetAwaiter().GetResult();
                 context.Answer(() => onBytes(bytes));
             }
+        }
+
+        sealed class ProbeSaveRequest : DevRequest
+        {
+            readonly Action<SaveTimings> done;
+
+            public ProbeSaveRequest(Action<SaveTimings> done)
+            {
+                this.done = done;
+            }
+
+            internal override void Apply(DevContext context)
+            {
+                var started = Stopwatch.GetTimestamp();
+                var clone = SavePipeline.CloneForSave(context.State, context.RealMoney);
+                var cloned = Stopwatch.GetTimestamp();
+                var cloneMs = MillisBetween(started, cloned);
+                // A failed gzip on the worker cannot reach Dev's onFailed, so it is logged and answers NaN.
+                SavePipeline.SerializeAsync(clone, SavePipeline.SerializeOnWorker).ContinueWith(task =>
+                {
+                    var gzipMs = MillisBetween(cloned, Stopwatch.GetTimestamp());
+                    if (task.IsFaulted)
+                    {
+                        context.Log.Error("ProbeSave: the gzip failed: " + task.Exception);
+                        gzipMs = double.NaN;
+                    }
+                    var timings = new SaveTimings(cloneMs, gzipMs);
+                    context.Answer(() => done(timings));
+                }, TaskContinuationOptions.ExecuteSynchronously);
+            }
+
+            static double MillisBetween(long from, long to) => (to - from) * 1000.0 / Stopwatch.Frequency;
         }
 
         sealed class InfiniteMoneyRequest : DevRequest

@@ -186,6 +186,7 @@ namespace TowerMagnate.Client.Core
         readonly LookTable? looks;
         /// <summary>The frame last handed to the main thread, which the next people fill merges against. Read only.</summary>
         RenderFrame? lastPublishedFrame;
+        readonly PeopleRefill peopleRefill;
 
         public SimHost(SimHostOptions options)
         {
@@ -195,6 +196,7 @@ namespace TowerMagnate.Client.Core
             clock = new GameClock(options.Ticks, options.InitialSpeed);
             chunkRefresher = new ChunkRefresher(options.Ticks);
             if (options.Catalog != null) looks = new LookTable(options.Catalog);
+            peopleRefill = new PeopleRefill(options.Ticks.TicksPerSecond);
             saves = options.Saves;
             requestedSpeed = options.InitialSpeed;
             buffer = new TripleBuffer<RenderFrame>(new RenderFrame(), new RenderFrame(), new RenderFrame());
@@ -984,11 +986,14 @@ namespace TowerMagnate.Client.Core
                 {
                     // After a Replace nobody lerps from a person of the old tower.
                     var last = lastPublishedFrame != null && lastPublishedFrame.TowerEpoch == frame.TowerEpoch ? lastPublishedFrame : null;
-                    PeopleFrameBuilder.Fill(current, frame, last, looks, published);
+                    if (peopleRefill.Due(options.Ticks.Now, last != null, last != null && !ReferenceEquals(last.Layout, published)))
+                        PeopleFrameBuilder.Fill(current, frame, last, looks, published);
+                    else
+                        PeopleFrameBuilder.Reuse(frame, last!);
                 }
                 else
                 {
-                    frame.PeopleCount = 0;
+                    NoPeople(frame);
                 }
             }
             else
@@ -1006,7 +1011,7 @@ namespace TowerMagnate.Client.Core
                 frame.UnitStateVersion = 0;
                 frame.ChangedUnitCount = 0;
                 frame.Chunks = null;
-                frame.PeopleCount = 0;
+                NoPeople(frame);
             }
             frame.StepMsLast = stats.Last;
             frame.StepMsMedian = stats.Median;
@@ -1016,6 +1021,13 @@ namespace TowerMagnate.Client.Core
             // The main thread may read this frame from now on; the simulation thread only reads it.
             lastPublishedFrame = frame;
             dirty = false;
+        }
+
+        static void NoPeople(RenderFrame frame)
+        {
+            frame.PeopleCount = 0;
+            frame.PeopleFromStep = frame.FromStep;
+            frame.PeopleStep = frame.Step;
         }
 
         /// <summary>Copies the ids that changed since the last publish into the frame, growing its array by doubling, and starts the next list.</summary>

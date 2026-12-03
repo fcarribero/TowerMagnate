@@ -34,8 +34,19 @@ namespace TowerMagnate.Client.Scene
         /// <summary>Test hook: the chunks drawn the last time the tower camera rendered, for the screen or a shot.</summary>
         public int LastDrawnChunks { get; private set; }
 
+        /// <summary>The batch draws issued the last time the tower camera rendered.</summary>
+        public int LastDrawCalls { get; private set; }
+
         /// <summary>Test hook: how many chunks the last Apply uploaded.</summary>
         public int LastAppliedUploads { get; private set; }
+
+        /// <summary>
+        /// True in a frame in which Apply uploaded a changed chunk: a rebuild frame for the performance
+        /// recorder and the allocation test.
+        /// </summary>
+        public bool UploadedThisFrame => uploadFrame == Time.frameCount;
+
+        int uploadFrame = -1;
 
         /// <summary>Test hook: the Version of the chunk now on the GPU, -1 before any.</summary>
         public int UploadedVersion(int chunk) => versions[chunk];
@@ -84,6 +95,7 @@ namespace TowerMagnate.Client.Scene
                 uploads++;
             }
             LastAppliedUploads = uploads;
+            if (uploads > 0) uploadFrame = Time.frameCount;
         }
 
         void Upload(int chunk, ChunkData data)
@@ -122,6 +134,7 @@ namespace TowerMagnate.Client.Scene
             if (boxMaterial == null || quadMaterial == null || cube == null || quad == null) return;
             GeometryUtility.CalculateFrustumPlanes(camera, planes);
             var drawn = 0;
+            var draws = 0;
             for (var chunk = 0; chunk < ChunkSet.ChunkCount; chunk++)
             {
                 if (!hasGeometry[chunk] || !GeometryUtility.TestPlanesAABB(planes, bounds[chunk])) continue;
@@ -130,11 +143,13 @@ namespace TowerMagnate.Client.Scene
                 for (var i = 0; i < usedBatches[chunk]; i++)
                 {
                     var batch = list[i];
+                    if (batch.Count > 0) draws++;
                     if (batch.Kind == MeshKind.Box) batch.Draw(boxMaterial, cube, bounds[chunk], camera);
                     else batch.Draw(quadMaterial, quad, bounds[chunk], camera);
                 }
             }
             LastDrawnChunks = drawn;
+            LastDrawCalls = draws;
         }
 
         void OnDestroy()

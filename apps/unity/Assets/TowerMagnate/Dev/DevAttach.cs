@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using TowerMagnate.Client.Scene;
 using UnityEngine;
 
@@ -13,7 +14,11 @@ namespace TowerMagnate.Client.Dev
     public static class DevAttach
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Install() => TowerBootstrap.StartupHook = Attach;
+        static void Install()
+        {
+            PerfRecorder.SceneStartSeconds = Time.realtimeSinceStartupAsDouble;
+            TowerBootstrap.StartupHook = Attach;
+        }
 
         static void Attach(TowerBootstrap bootstrap)
         {
@@ -29,7 +34,7 @@ namespace TowerMagnate.Client.Dev
             var overlay = target.AddComponent<DebugOverlay>();
             overlay.LogLines = args.OverlayLog;
             // Screenshot and measured runs start without it; F9 still shows it.
-            if (args.NoOverlay || args.ShotsPlan != null || args.PerfOut != null) overlay.Visible = false;
+            if (args.NoOverlay || args.ShotsPlan != null || args.PerfOut != null || args.PerfSeconds != null) overlay.Visible = false;
             target.AddComponent<DevKeys>();
             var runner = target.AddComponent<ConsoleRunner>();
             var console = target.AddComponent<DevConsole>();
@@ -39,6 +44,14 @@ namespace TowerMagnate.Client.Dev
             if (args.Hour != null) startup.Add("hour " + args.Hour.Value.ToString(CultureInfo.InvariantCulture));
             startup.AddRange(args.ConsoleLines);
             if (startup.Count > 0) runner.EnqueueAfterStart(startup);
+
+            // In the editor -tmPerf alone is BatchPlay's run length, so the recorder also needs -tmPerfOut there.
+            if (args.PerfSeconds != null && (!Application.isEditor || args.PerfOut != null))
+            {
+                var path = args.PerfOut ?? Path.Combine(Application.persistentDataPath, "perf.json");
+                if (args.PerfOut == null) Debug.LogWarning("DevAttach: -tmPerf without -tmPerfOut writes " + path);
+                target.AddComponent<PerfRecorder>().Configure(args.PerfSeconds.Value, path, args.Tower ?? "default");
+            }
         }
     }
 }

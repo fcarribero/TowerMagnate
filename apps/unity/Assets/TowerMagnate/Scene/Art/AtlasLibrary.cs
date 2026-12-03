@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using TowerMagnate.Client.Core;
@@ -29,6 +30,12 @@ namespace TowerMagnate.Client.Scene
 
         public AtlasCatalog Catalog { get; }
 
+        /// <summary>Milliseconds LoadFromStreamingAssets took in all.</summary>
+        public double LoadMs { get; private set; }
+
+        /// <summary>Of LoadMs, the milliseconds spent reading the edge colors (GetPixels32) and making the textures non-readable.</summary>
+        public double EdgeColorsMs { get; private set; }
+
         public Texture2D Texture(int atlas) => textures[atlas];
 
         /// <summary>The frame UV rects of an atlas, indexed by SpriteRef.Index.</summary>
@@ -37,6 +44,7 @@ namespace TowerMagnate.Client.Scene
         /// <summary>Loads every .png in StreamingAssets/Art that has a .json beside it.</summary>
         public static AtlasLibrary LoadFromStreamingAssets()
         {
+            var started = Stopwatch.GetTimestamp();
             var directory = Path.Combine(Application.streamingAssetsPath, "Art");
             var pngs = Directory.GetFiles(directory, "*.png");
             Array.Sort(pngs, StringComparer.Ordinal);
@@ -64,6 +72,7 @@ namespace TowerMagnate.Client.Scene
                 }
 
                 var parsed = AtlasCatalog.Parse(sources);
+                var edgeStarted = Stopwatch.GetTimestamp();
                 var edgeColors = new uint[parsed.AtlasCount][];
                 for (var a = 0; a < edgeColors.Length; a++)
                 {
@@ -72,9 +81,14 @@ namespace TowerMagnate.Client.Scene
                     // Uploads the pixels again and drops the CPU copy, so the texture is non-readable.
                     textures[a].Apply(false, true);
                 }
+                var edgeEnded = Stopwatch.GetTimestamp();
                 var catalog = parsed.WithEdgeColors(edgeColors);
                 for (var a = 0; a < catalog.AtlasCount; a++) buffers.Add(CreateUvBuffer(catalog, a));
-                return new AtlasLibrary(catalog, textures.ToArray(), buffers.ToArray());
+                return new AtlasLibrary(catalog, textures.ToArray(), buffers.ToArray())
+                {
+                    LoadMs = Millis(Stopwatch.GetTimestamp() - started),
+                    EdgeColorsMs = Millis(edgeEnded - edgeStarted),
+                };
             }
             catch
             {
@@ -83,6 +97,8 @@ namespace TowerMagnate.Client.Scene
                 throw;
             }
         }
+
+        static double Millis(long ticks) => ticks * 1000.0 / Stopwatch.Frequency;
 
         static GraphicsBuffer CreateUvBuffer(AtlasCatalog catalog, int atlas)
         {

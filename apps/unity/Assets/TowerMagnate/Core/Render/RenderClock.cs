@@ -4,7 +4,7 @@ namespace TowerMagnate.Client.Core
 {
     /// <summary>
     /// The step the main thread draws, one publish behind the simulation, and the lerp factor T
-    /// between a frame's FromStep and Step. Main thread, updated once per rendered frame. Within a
+    /// between a frame's PeopleFromStep and PeopleStep (the span its people records lerp over). Main thread, updated once per rendered frame. Within a
     /// tower the render step never goes backwards; a new TowerEpoch starts it again at the frame's
     /// step.
     /// </summary>
@@ -18,14 +18,14 @@ namespace TowerMagnate.Client.Core
 
         public double RenderStep { get; private set; }
 
-        /// <summary>0 at the frame's FromStep, 1 at its Step.</summary>
+        /// <summary>0 at the frame's PeopleFromStep, 1 at its PeopleStep.</summary>
         public float T { get; private set; } = 1f;
 
         /// <param name="towerEpoch">The taken frame's TowerEpoch.</param>
         /// <param name="nominalStep">GameClock.NominalStep of now.</param>
         /// <param name="stepsPerSecond">GameClock.StepsPerSecond: 0 while paused or held.</param>
-        /// <param name="fromStep">The taken frame's FromStep.</param>
-        /// <param name="step">The taken frame's Step.</param>
+        /// <param name="fromStep">The taken frame's PeopleFromStep.</param>
+        /// <param name="step">The taken frame's PeopleStep.</param>
         /// <param name="dtSeconds">Real seconds since the last update.</param>
         /// <param name="speed">The game speed multiplier (1, 2, 5, 10 or 20; 0 when paused).</param>
         public void Update(int towerEpoch, double nominalStep, double stepsPerSecond, double fromStep, double step, double dtSeconds, int speed)

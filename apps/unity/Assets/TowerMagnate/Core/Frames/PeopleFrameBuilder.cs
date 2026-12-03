@@ -18,6 +18,7 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>Lists reused across calls. One per thread, so tests on the main thread never share the simulation thread's.</summary>
         [ThreadStatic] static Scratch? scratch;
+        static long fills;
 
         /// <summary>
         /// One record per person `peopleViews` draws over the whole tower, in id order, into
@@ -25,6 +26,8 @@ namespace TowerMagnate.Client.Core
         /// when the tower was replaced since (its TowerEpoch differs), so nobody lerps from a person
         /// of the old tower. Resets the look table first when it has grown past its limit, so every
         /// record of this frame indexes the fresh table. Grows `back.People` by doubling only.
+        /// The records lerp from `lastPublished.PeopleStep` (the step of the fill it carries) to
+        /// `back.Step`, and the frame's people span says so.
         /// </summary>
         public static void Fill(TowerState state, RenderFrame back, RenderFrame? lastPublished, LookTable looks, LayoutSnapshot layout)
         {
@@ -47,13 +50,41 @@ namespace TowerMagnate.Client.Core
                 var person = work.Drawn[index];
                 people[index] = RecordOf(person, work.LookOf(person, looks, kinds[person.Slot]), work);
             }
-            Merge(people, count, lastPublished, back.Step - back.FromStep);
+            back.PeopleFromStep = lastPublished?.PeopleStep ?? back.Step;
+            back.PeopleStep = back.Step;
+            Merge(people, count, lastPublished, back.PeopleStep - back.PeopleFromStep);
 
             back.PeopleCount = count;
+            back.PeopleFill = System.Threading.Interlocked.Increment(ref fills);
             back.Looks = looks.Entries;
             back.LookCount = looks.Count;
             back.LookVersion = looks.Version;
             back.LookGeneration = looks.Generation;
+        }
+
+        /// <summary>
+        /// Copies the people of `last` (records, looks and span) into `back` instead of filling
+        /// them, for a publish between two fills. The records keep lerping over the last fill's span.
+        /// Grows `back.People` by doubling only.
+        /// </summary>
+        public static void Reuse(RenderFrame back, RenderFrame last)
+        {
+            var count = last.PeopleCount;
+            if (back.People.Length < count)
+            {
+                var size = Math.Max(FirstCapacity, back.People.Length);
+                while (size < count) size *= 2;
+                back.People = new PersonRecord[size];
+            }
+            Array.Copy(last.People, back.People, count);
+            back.PeopleCount = count;
+            back.PeopleFromStep = last.PeopleFromStep;
+            back.PeopleStep = last.PeopleStep;
+            back.PeopleFill = last.PeopleFill;
+            back.Looks = last.Looks;
+            back.LookCount = last.LookCount;
+            back.LookVersion = last.LookVersion;
+            back.LookGeneration = last.LookGeneration;
         }
 
         /// <summary>

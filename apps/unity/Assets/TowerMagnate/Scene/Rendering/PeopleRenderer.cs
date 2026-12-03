@@ -41,12 +41,18 @@ namespace TowerMagnate.Client.Scene
         Material? material;
         Mesh? quad;
         int lookGeneration = -1;
+        long uploadedFill = -1;
 
         /// <summary>Test hook: the people on the GPU, from the last frame applied.</summary>
         public int UploadedPeople { get; private set; }
 
         /// <summary>Test hook: the looks on the GPU.</summary>
         public int UploadedLooks { get; private set; }
+
+        /// <summary>Test hook: true in a frame in which Apply uploaded looks (appended or all of them).</summary>
+        public bool LooksAppendedThisFrame => lookUploadFrame == Time.frameCount;
+
+        int lookUploadFrame = -1;
 
         /// <summary>Test hook: the people draws issued the last time the tower camera rendered (0 or 1).</summary>
         public int LastDrawCalls { get; private set; }
@@ -91,8 +97,12 @@ namespace TowerMagnate.Client.Scene
             if (count > 0 && source != null)
             {
                 UploadLooks(frame, source);
-                EnsurePeople(count);
-                people!.SetData(frame.People, 0, 0, count);
+                // A publish between two people fills copies the last fill (PeopleFrameBuilder.Reuse): nothing new to upload.
+                if (EnsurePeople(count) || frame.PeopleFill != uploadedFill || count != UploadedPeople)
+                {
+                    people!.SetData(frame.People, 0, 0, count);
+                    uploadedFill = frame.PeopleFill;
+                }
             }
             else
             {
@@ -112,19 +122,25 @@ namespace TowerMagnate.Client.Scene
             var newBuffer = EnsureLooks(lookCount);
             // Appends are found by count (see LookUpload), so LookVersion is not read.
             var first = LookUpload.FirstToUpload(lookGeneration, UploadedLooks, frame.LookGeneration, lookCount, newBuffer);
-            if (first < lookCount) looks!.SetData(source, first, first, lookCount - first);
+            if (first < lookCount)
+            {
+                looks!.SetData(source, first, first, lookCount - first);
+                lookUploadFrame = Time.frameCount;
+            }
             lookGeneration = frame.LookGeneration;
             UploadedLooks = lookCount;
         }
 
-        void EnsurePeople(int count)
+        /// <summary>Grows the people buffer to hold count records; true when it made a new (empty) buffer.</summary>
+        bool EnsurePeople(int count)
         {
-            if (people != null && people.count >= count) return;
+            if (people != null && people.count >= count) return false;
             var capacity = Math.Max(people?.count ?? FirstCapacity, FirstCapacity);
             while (capacity < count) capacity *= 2;
             people?.Dispose();
             people = new GraphicsBuffer(GraphicsBuffer.Target.Structured, capacity, PersonStride);
             block.SetBuffer(PeopleId, people);
+            return true;
         }
 
         /// <summary>Grows the look buffer to hold count entries; true when it made a new (empty) buffer.</summary>

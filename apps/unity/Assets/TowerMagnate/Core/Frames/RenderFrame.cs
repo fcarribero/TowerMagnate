@@ -49,6 +49,15 @@ namespace TowerMagnate.Client.Core
         public PersonRecord[] People = new PersonRecord[0];
         public int PeopleCount;
         /// <summary>
+        /// The steps the people records lerp between: from the fill before theirs to their own fill.
+        /// A publish fills the people only at PeopleRefill's rate and otherwise copies the last fill,
+        /// so these can lag FromStep and Step. Without people they equal FromStep and Step.
+        /// </summary>
+        public double PeopleFromStep;
+        public double PeopleStep;
+        /// <summary>A number per people fill; a copied fill keeps it, so the renderer uploads the records only when it changes.</summary>
+        public long PeopleFill;
+        /// <summary>
         /// The look table's entries, shared with the simulation thread, which only appends past
         /// LookCount; a reset swaps in a new array. Read the first LookCount entries. Null before
         /// the first people fill.

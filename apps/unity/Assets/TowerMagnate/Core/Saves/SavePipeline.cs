@@ -16,6 +16,12 @@ namespace TowerMagnate.Client.Core
         /// <summary>The clone budget of the constraints, in milliseconds.</summary>
         public const double CloneBudgetMs = 10;
 
+        /// <summary>
+        /// Whether the coordinator serializes on the save worker. packages/engine-cs/README.md,
+        /// "Threads", allows ToGzip of a clone off the simulation thread (Task 2).
+        /// </summary>
+        public const bool SerializeOnWorker = true;
+
         static long lastCloneTicks;
 
         /// <summary>How long the last CloneForSave took, in milliseconds.</summary>

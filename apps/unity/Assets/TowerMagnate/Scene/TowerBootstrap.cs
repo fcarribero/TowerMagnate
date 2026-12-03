@@ -303,7 +303,7 @@ namespace TowerMagnate.Client.Scene
         SaveCoordinator MakeSaves(SaveSession owner, string? playToken, DateTimeOffset? serverSavedAt)
         {
             var simulation = Host;
-            var saves = new SaveCoordinator(new SaveScheduler(new TickMillisClock(simulation.Ticks)), owner.Api, owner.Local, true, log)
+            var saves = new SaveCoordinator(new SaveScheduler(new TickMillisClock(simulation.Ticks)), owner.Api, owner.Local, SavePipeline.SerializeOnWorker, log)
             {
                 PlayToken = playToken,
                 ServerSavedAt = serverSavedAt,
@@ -357,7 +357,10 @@ namespace TowerMagnate.Client.Scene
             UpdateLabel();
         }
 
-        /// <summary>The render step, the animation clock and the frame's shader globals, from the host's clock.</summary>
+        /// <summary>
+        /// The render step, the animation clock and the frame's shader globals, from the host's clock.
+        /// The lerp runs over the people's span, which is the span of their last fill (PeopleRefill).
+        /// </summary>
         void UpdateClocks()
         {
             var frame = Frame;
@@ -365,7 +368,7 @@ namespace TowerMagnate.Client.Scene
             var clock = host.Clock;
             var stepsPerSecond = clock.StepsPerSecond;
             var multiplier = GameClock.Multipliers[host.Speed];
-            renderClock.Update(frame.TowerEpoch, clock.NominalStep(host.Ticks.Now), stepsPerSecond, frame.FromStep, frame.Step, Time.unscaledDeltaTime, multiplier);
+            renderClock.Update(frame.TowerEpoch, clock.NominalStep(host.Ticks.Now), stepsPerSecond, frame.PeopleFromStep, frame.PeopleStep, Time.unscaledDeltaTime, multiplier);
             // Paused or held (stars pending): the animations stop with the game.
             animationClock.SetPaused(stepsPerSecond == 0);
             animationClock.SetSpeed(multiplier);
