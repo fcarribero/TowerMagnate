@@ -59,18 +59,66 @@ type Rows = Record<string, number[]>;
 /** A flag per cell, by level, for the cells that have floor or lobby; heat only lives on these. */
 type Built = Map<number, Uint8Array>;
 
-const builtMemo = new WeakMap<TowerState['grid'], { minute: number; built: Built }>();
-const BUILT_REFRESH_MINUTES = 10;
+/**
+ * The last built cells worked out, with the floor layout they were made from and the tower and step
+ * they were last checked for.
+ */
+let builtMemo: {
+  state: TowerState;
+  step: number;
+  signature: number;
+  spans: number[];
+  built: Built;
+} | null = null;
+/** The flat `level, x0, x1` list of the last layout looked at, refilled on every check. */
+const layoutSpans: number[] = [];
 
 /**
- * The built cells of the tower. They are worked out again when the grid record is a new one and
- * every few game minutes, which catches a floor placed in a record that was already copied.
+ * FNV-1a over the level and the span ends of every level with structure, in record order. It also
+ * refills `layoutSpans` with the same values, so a match can be checked span by span.
+ */
+function structureSignature(levels: TowerState['grid']['levels']): number {
+  let hash = 2166136261;
+  const fold = (value: number) => {
+    hash = Math.imul(hash ^ (value | 0), 16777619);
+  };
+  layoutSpans.length = 0;
+  // `for...in` visits keys in the order of `Object.entries` without making the pairs.
+  for (const key in levels) {
+    const row = levels[key];
+    if (!row || row.structure.length === 0) continue;
+    const level = Number(key);
+    fold(level);
+    layoutSpans.push(level);
+    for (const span of row.structure) {
+      fold(span.x0);
+      fold(span.x1);
+      layoutSpans.push(span.x0, span.x1);
+    }
+  }
+  return hash >>> 0;
+}
+
+function sameSpans(a: number[], b: number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let at = 0; at < a.length; at++) if (a[at] !== b[at]) return false;
+  return true;
+}
+
+/**
+ * The built cells of the tower. The floor layout is checked on the first call of each step, span by
+ * span, and the cells are worked out again only when it changed. A floor placed during a step, in a
+ * record that was already copied, is seen from the next step, whatever the save timing.
  */
 function builtOf(state: TowerState): Built {
-  const minute = Math.floor(state.step / STEPS_PER_MINUTE);
-  const kept = builtMemo.get(state.grid);
-  if (kept && minute - kept.minute < BUILT_REFRESH_MINUTES && minute >= kept.minute)
+  const kept = builtMemo;
+  if (kept && kept.state === state && kept.step === state.step) return kept.built;
+  const signature = structureSignature(state.grid.levels);
+  if (kept && kept.signature === signature && sameSpans(kept.spans, layoutSpans)) {
+    kept.state = state;
+    kept.step = state.step;
     return kept.built;
+  }
   const built: Built = new Map();
   for (const [level, row] of Object.entries(state.grid.levels)) {
     if (!row || row.structure.length === 0) continue;
@@ -78,7 +126,7 @@ function builtOf(state: TowerState): Built {
     for (const span of row.structure) flags.fill(1, Math.max(0, span.x0), span.x1 + 1);
     built.set(Number(level), flags);
   }
-  builtMemo.set(state.grid, { minute, built });
+  builtMemo = { state, step: state.step, signature, spans: layoutSpans.slice(), built };
   return built;
 }
 

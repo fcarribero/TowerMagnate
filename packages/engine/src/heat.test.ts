@@ -11,6 +11,7 @@ import { encodeBuilderTask } from './construction';
 import { isCarryingBag } from './venue-staff';
 import {
   addCarRider,
+  addPersonNoise,
   addToCell,
   addWithFade,
   carLevels,
@@ -236,6 +237,21 @@ describe('heat maps', () => {
       heatSystem({ state });
     }
     expect((state.heat?.dirt['2'] as number[])[52]).toBe(first);
+  });
+
+  it('sees a floor added to the same grid record from the next step', () => {
+    const state = {
+      step: 6,
+      units: {},
+      grid: { levels: { '2': { structure: [{ kind: 'floor', x0: 0, x1: 60 }], occupants: [] } } },
+      sites: {},
+      people: { id: [], level: [], column: [], trip: [], kind: [] },
+    } as unknown as TowerState;
+    heatSystem({ state });
+    state.grid.levels['2']?.structure.push({ kind: 'floor', x0: 100, x1: 150 });
+    state.step += 1;
+    addPersonNoise(state, 2, 120, 1);
+    expect(valueAt(state.heat?.noise ?? {}, 2, 120)).toBe(1);
   });
 });
 
