@@ -17,6 +17,42 @@ namespace TowerMagnate.Client.Core.Ui
         public const string StressScore = "window.stressScore";
         public const string WindowTooSmall = "ui.windowTooSmall";
 
+        // Named by the UI gallery (Dev/UiGallery), which shows each control with a text of the game.
+        public const string Accept = "ui.accept";
+        public const string Apply = "ui.apply";
+        public const string Cancel = "ui.cancel";
+        public const string Discard = "ui.discard";
+        public const string See = "ui.see";
+        public const string ShaftDemolish = "ui.shaftDemolish";
+        public const string ShaftRemoveCar = "ui.shaftRemoveCar";
+        public const string MainLobby = "ui.mainLobby";
+        public const string SkyLobby = "ui.skyLobby";
+        public const string ShaftAllStops = "ui.shaftAllStops";
+        public const string ShaftTabRoute = "ui.shaftTabRoute";
+        public const string ShaftTabCars = "ui.shaftTabCars";
+        public const string ShaftTabSchedule = "ui.shaftTabSchedule";
+        public const string ElevatorWeekdays = "window.elevator.weekdays";
+        public const string ElevatorWeekend = "window.elevator.weekend";
+        public const string ListedRent = "window.unit.listedRent";
+        public const string ListedSale = "window.unit.listedSale";
+        public const string PriceHigh = "value.price.high";
+        public const string PriceNormal = "value.price.normal";
+        public const string PriceLow = "value.price.low";
+        public const string PriceMinimum = "value.price.minimum";
+        public const string WindowMap = "ui.windowMap";
+        public const string WindowFinance = "ui.windowFinance";
+        public const string WindowGoals = "ui.windowGoals";
+        public const string GameNameTop = "ui.gameNameTop";
+        public const string GameNameBottom = "ui.gameNameBottom";
+        public const string NewsTag = "ui.newsTag";
+        public const string GoneFromTower = "ui.goneFromTower";
+        public const string CategoryStructure = "category.structure";
+        public const string CategoryTransport = "category.transport";
+        public const string CategoryOfficesAndHousing = "category.offices-and-housing";
+        public const string CategoryHotel = "category.hotel";
+        public const string CategoryCommerce = "category.commerce-and-entertainment";
+        public const string CategoryServices = "category.services";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {

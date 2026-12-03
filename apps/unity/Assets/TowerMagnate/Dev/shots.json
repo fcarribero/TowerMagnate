@@ -1274,6 +1274,66 @@
       "commands": [],
       "sequence": null,
       "ui": { "screen": "tooSmall" }
+    },
+    {
+      "name": "u1-gallery-720",
+      "tower": "new:1",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [187.5, 20],
+      "zoom": 2,
+      "width": 1280,
+      "height": 720,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "screen": "gallery" }
+    },
+    {
+      "name": "u1-gallery-1080",
+      "tower": "new:1",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [187.5, 20],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "screen": "gallery" }
+    },
+    {
+      "name": "u1-gallery-1440",
+      "tower": "new:1",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [187.5, 20],
+      "zoom": 2,
+      "width": 2560,
+      "height": 1440,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "screen": "gallery" }
+    },
+    {
+      "name": "u1-gallery-2160",
+      "tower": "new:1",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [187.5, 20],
+      "zoom": 2,
+      "width": 3840,
+      "height": 2160,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "screen": "gallery" }
     }
   ]
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using TowerMagnate.Client.Scene;
+using TowerMagnate.Client.Ui;
 using UnityEngine;
 
 namespace TowerMagnate.Client.Dev
@@ -29,6 +30,7 @@ namespace TowerMagnate.Client.Dev
         public static void Attach(TowerBootstrap bootstrap, LaunchArguments args)
         {
             if (args.NoUi) TowerBootstrap.UiHook = null;
+            else AttachGallery(bootstrap, args.UiGallery);
             if (args.Tower != null)
             {
                 if (Array.IndexOf(DevTowers.Names, args.Tower) >= 0) bootstrap.StartSource = DevTowers.Load(args.Tower);
@@ -59,6 +61,25 @@ namespace TowerMagnate.Client.Dev
                 bootstrap.MeasureAllocations = true;
                 target.AddComponent<PerfRecorder>().Configure(args.PerfSeconds.Value, path, args.Tower ?? "default");
             }
+        }
+
+        /// <summary>
+        /// The UI attaches after this hook, so the gallery waits for UiRoot.Attached of this
+        /// bootstrap: it registers the shot screen <c>gallery</c>, and with -tmUiGallery opens it.
+        /// The handler removes itself once that bootstrap's UI attached or the bootstrap is gone.
+        /// </summary>
+        static void AttachGallery(TowerBootstrap bootstrap, bool open)
+        {
+            Action<UiRoot>? handler = null;
+            handler = root =>
+            {
+                if (bootstrap != null && root.Bootstrap != bootstrap) return;
+                UiRoot.Attached -= handler;
+                if (bootstrap == null) return;
+                UiGallery.Register(root);
+                if (open) UiGallery.Open(root);
+            };
+            UiRoot.Attached += handler;
         }
     }
 }
