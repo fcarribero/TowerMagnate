@@ -1,0 +1,215 @@
+using Newtonsoft.Json;
+using NUnit.Framework;
+using TowerMagnate.Client.Core;
+using TowerMagnate.Engine.Shared;
+
+namespace TowerMagnate.Client.Tests.EditMode
+{
+    public sealed class ConsoleParserTests
+    {
+        static T Parse<T>(string line) where T : ConsoleAction
+        {
+            var action = ConsoleParser.Parse(line);
+            if (action is ConsoleAction.Error error) Assert.Fail("error: " + error.Message);
+            Assert.IsInstanceOf<T>(action);
+            return (T)action;
+        }
+
+        static void AssertError(string line) => Assert.IsInstanceOf<ConsoleAction.Error>(ConsoleParser.Parse(line));
+
+        static T RoundTrip<T>(string line) where T : Command
+        {
+            var cmd = Parse<ConsoleAction.Cmd>(line);
+            var command = JsonConvert.DeserializeObject<Command>(cmd.Json);
+            Assert.IsInstanceOf<T>(command);
+            return (T)command!;
+        }
+
+        [Test]
+        public void LoadTakesADevTowerName()
+        {
+            Assert.AreEqual("hundred-floor", Parse<ConsoleAction.Load>("load hundred-floor").Tower);
+            Assert.AreEqual("full-15k", Parse<ConsoleAction.Load>("load full-15k").Tower);
+        }
+
+        [Test]
+        public void UnknownDevTowerIsAnError() => AssertError("load nowhere");
+
+        [Test]
+        public void NewTakesAnOptionalSeed()
+        {
+            Assert.IsNull(Parse<ConsoleAction.NewTower>("new").Seed);
+            Assert.AreEqual(42u, Parse<ConsoleAction.NewTower>("new 42").Seed);
+            AssertError("new -1");
+        }
+
+        [Test]
+        public void PlayLogoutSaveResetLocalAndHashTakeNoArguments()
+        {
+            Parse<ConsoleAction.Play>("play");
+            Parse<ConsoleAction.Logout>("logout");
+            Parse<ConsoleAction.Save>("save");
+            Parse<ConsoleAction.ResetLocal>("reset-local");
+            Parse<ConsoleAction.Hash>("hash");
+            AssertError("play now");
+        }
+
+        [Test]
+        public void LoginTakesUserAndPassword()
+        {
+            var login = Parse<ConsoleAction.Login>("login ana secret");
+            Assert.AreEqual("ana", login.User);
+            Assert.AreEqual("secret", login.Password);
+        }
+
+        [Test]
+        public void SpeedTakesZeroToFive() => Assert.AreEqual(5, Parse<ConsoleAction.Speed>("speed 5").Value);
+
+        [Test]
+        public void SpeedOutOfRangeIsAnError()
+        {
+            AssertError("speed 6");
+            AssertError("speed -1");
+            AssertError("speed fast");
+        }
+
+        [Test]
+        public void StepAndDaysTakeACount()
+        {
+            Assert.AreEqual(100, Parse<ConsoleAction.Step>("step 100").Steps);
+            Assert.AreEqual(3, Parse<ConsoleAction.Days>("days 3").Count);
+            AssertError("step 0");
+        }
+
+        [Test]
+        public void GotoTakesALevelAndAnOptionalColumn()
+        {
+            var level = Parse<ConsoleAction.Goto>("goto -1");
+            Assert.AreEqual(-1, level.Level);
+            Assert.IsNull(level.Column);
+            var both = Parse<ConsoleAction.Goto>("goto 12 340");
+            Assert.AreEqual(12, both.Level);
+            Assert.AreEqual(340, both.Column);
+        }
+
+        [Test]
+        public void ZoomTakesOneToFour()
+        {
+            Assert.AreEqual(4, Parse<ConsoleAction.Zoom>("zoom 4").Value);
+            AssertError("zoom 0");
+            AssertError("zoom 5");
+        }
+
+        [Test]
+        public void HourAcceptsDecimals()
+        {
+            Assert.AreEqual(7.5, Parse<ConsoleAction.Hour>("hour 7.5").Value);
+            Assert.AreEqual(0.0, Parse<ConsoleAction.Hour>("hour 0").Value);
+            AssertError("hour 24");
+            AssertError("hour -0.5");
+        }
+
+        [Test]
+        public void MoneyTakesInfOrOff()
+        {
+            Assert.IsTrue(Parse<ConsoleAction.Money>("money inf").Infinite);
+            Assert.IsFalse(Parse<ConsoleAction.Money>("money off").Infinite);
+            AssertError("money lots");
+        }
+
+        [Test]
+        public void CmdKeepsTheJsonAsTyped()
+        {
+            const string json = "{\"type\":\"buildFloor\",\"level\":2,\"x0\":10,\"x1\":40}";
+            Assert.AreEqual(json, Parse<ConsoleAction.Cmd>("cmd " + json).Json);
+        }
+
+        [Test]
+        public void FloorShortcutExpandsToBuildFloorJson()
+        {
+            Assert.AreEqual("{\"type\":\"buildFloor\",\"level\":2,\"x0\":10,\"x1\":40}",
+                Parse<ConsoleAction.Cmd>("floor 2 10 40").Json);
+            var floor = RoundTrip<BuildFloorCommand>("floor 2 10 40");
+            Assert.AreEqual(2, floor.Level);
+            Assert.AreEqual(10, floor.X0);
+            Assert.AreEqual(40, floor.X1);
+        }
+
+        [Test]
+        public void UnitShortcutExpandsToBuildUnitJson()
+        {
+            Assert.AreEqual("{\"type\":\"buildUnit\",\"unitType\":\"office\",\"x\":12,\"level\":3}",
+                Parse<ConsoleAction.Cmd>("unit office 12 3").Json);
+            var unit = RoundTrip<BuildUnitCommand>("unit office 12 3");
+            Assert.AreEqual("office", unit.UnitType);
+            Assert.AreEqual(12, unit.X);
+            Assert.AreEqual(3, unit.Level);
+        }
+
+        [Test]
+        public void ShaftShortcutExpandsToBuildShaftJson()
+        {
+            Assert.AreEqual("{\"type\":\"buildShaft\",\"shaftType\":\"standard\",\"x\":5,\"bottom\":1,\"top\":9}",
+                Parse<ConsoleAction.Cmd>("shaft standard 5 1 9").Json);
+            var shaft = RoundTrip<BuildShaftCommand>("shaft standard 5 1 9");
+            Assert.AreEqual("standard", shaft.ShaftType);
+            Assert.AreEqual(9, shaft.Top);
+        }
+
+        [Test]
+        public void CarShortcutExpandsToAddCarJson()
+        {
+            Assert.AreEqual("{\"type\":\"addCar\",\"shaftId\":\"s1\"}", Parse<ConsoleAction.Cmd>("car s1").Json);
+            Assert.AreEqual("s1", RoundTrip<AddCarCommand>("car s1").ShaftId);
+        }
+
+        [Test]
+        public void StairsShortcutExpandsToBuildTransportJson()
+        {
+            Assert.AreEqual("{\"type\":\"buildTransport\",\"transportType\":\"stairs\",\"x\":7,\"level\":2}",
+                Parse<ConsoleAction.Cmd>("stairs 7 2").Json);
+            Assert.AreEqual("stairs", RoundTrip<BuildTransportCommand>("stairs 7 2").TransportType);
+        }
+
+        [Test]
+        public void DemolishPicksTheTargetKindFromTheIdPrefix()
+        {
+            Assert.IsInstanceOf<DemolishUnit>(RoundTrip<DemolishCommand>("demolish u12").Target);
+            Assert.IsInstanceOf<DemolishTransport>(RoundTrip<DemolishCommand>("demolish t3").Target);
+            Assert.IsInstanceOf<DemolishShaft>(RoundTrip<DemolishCommand>("demolish s4").Target);
+            Assert.AreEqual("{\"type\":\"demolish\",\"target\":{\"kind\":\"unit\",\"id\":\"u12\"}}",
+                Parse<ConsoleAction.Cmd>("demolish u12").Json);
+            AssertError("demolish x9");
+        }
+
+        [Test]
+        public void WeatherTakesAKnownKind()
+        {
+            Assert.AreEqual("rain", Parse<ConsoleAction.Weather>("weather rain").Kind);
+            AssertError("weather snow");
+        }
+
+        [Test]
+        public void ShotTakesAnOptionalName()
+        {
+            Assert.IsNull(Parse<ConsoleAction.Shot>("shot").Name);
+            Assert.AreEqual("lobby", Parse<ConsoleAction.Shot>("shot lobby").Name);
+        }
+
+        [Test]
+        public void UnknownCommandIsAnError() => AssertError("dance");
+
+        [Test]
+        public void MissingArgumentIsAnError()
+        {
+            AssertError("load");
+            AssertError("login ana");
+            AssertError("floor 2 10");
+            AssertError("cmd");
+            AssertError("");
+        }
+
+        [Test]
+        public void ShortcutWordsCannotInjectJson() => AssertError("car s1\",\"x");
+    }
+}

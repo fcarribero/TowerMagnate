@@ -1,0 +1,104 @@
+namespace TowerMagnate.Client.Core
+{
+    /// <summary>What a console line asks the host to do. Parsing only; nothing here runs a command.</summary>
+    public abstract class ConsoleAction
+    {
+        ConsoleAction() { }
+
+        public sealed class Error : ConsoleAction
+        {
+            public string Message { get; }
+            public Error(string message) { Message = message; }
+        }
+
+        public sealed class Load : ConsoleAction
+        {
+            public string Tower { get; }
+            public Load(string tower) { Tower = tower; }
+        }
+
+        public sealed class NewTower : ConsoleAction
+        {
+            public uint? Seed { get; }
+            public NewTower(uint? seed) { Seed = seed; }
+        }
+
+        public sealed class Play : ConsoleAction { }
+
+        public sealed class Login : ConsoleAction
+        {
+            public string User { get; }
+            public string Password { get; }
+            public Login(string user, string password) { User = user; Password = password; }
+        }
+
+        public sealed class Logout : ConsoleAction { }
+
+        public sealed class Save : ConsoleAction { }
+
+        public sealed class ResetLocal : ConsoleAction { }
+
+        public sealed class Speed : ConsoleAction
+        {
+            public int Value { get; }
+            public Speed(int speed) { Value = speed; }
+        }
+
+        public sealed class Step : ConsoleAction
+        {
+            public int Steps { get; }
+            public Step(int steps) { Steps = steps; }
+        }
+
+        public sealed class Days : ConsoleAction
+        {
+            public int Count { get; }
+            public Days(int days) { Count = days; }
+        }
+
+        public sealed class Goto : ConsoleAction
+        {
+            public int Level { get; }
+            public int? Column { get; }
+            public Goto(int level, int? column) { Level = level; Column = column; }
+        }
+
+        public sealed class Zoom : ConsoleAction
+        {
+            public int Value { get; }
+            public Zoom(int zoom) { Value = zoom; }
+        }
+
+        public sealed class Hour : ConsoleAction
+        {
+            public double Value { get; }
+            public Hour(double hour) { Value = hour; }
+        }
+
+        public sealed class Money : ConsoleAction
+        {
+            public bool Infinite { get; }
+            public Money(bool infinite) { Infinite = infinite; }
+        }
+
+        public sealed class Cmd : ConsoleAction
+        {
+            public string Json { get; }
+            public Cmd(string json) { Json = json; }
+        }
+
+        public sealed class Weather : ConsoleAction
+        {
+            public string Kind { get; }
+            public Weather(string kind) { Kind = kind; }
+        }
+
+        public sealed class Shot : ConsoleAction
+        {
+            public string? Name { get; }
+            public Shot(string? name) { Name = name; }
+        }
+
+        public sealed class Hash : ConsoleAction { }
+    }
+}

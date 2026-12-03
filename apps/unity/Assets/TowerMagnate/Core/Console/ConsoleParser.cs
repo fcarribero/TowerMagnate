@@ -1,0 +1,209 @@
+using System;
+using System.Globalization;
+
+namespace TowerMagnate.Client.Core
+{
+    /// <summary>Turns a dev console line into a <see cref="ConsoleAction"/>. Never throws.</summary>
+    public static class ConsoleParser
+    {
+        static readonly string[] DevTowers =
+        {
+            "hundred-floor", "vertical-slice", "ten-floor-office", "every-unit",
+            "event-showcase", "vip-wedding", "bomb-search", "full-15k",
+        };
+
+        static readonly string[] WeatherKinds = { "sunny", "cloudy", "rain" };
+
+        static readonly char[] Blanks = { ' ', '\t' };
+
+        public static ConsoleAction Parse(string line)
+        {
+            var text = (line ?? "").Trim();
+            if (text.Length == 0) return Fail("empty line");
+
+            var split = text.IndexOfAny(Blanks);
+            var word = (split < 0 ? text : text.Substring(0, split)).ToLowerInvariant();
+            var rest = split < 0 ? "" : text.Substring(split + 1).Trim();
+            var args = rest.Length == 0 ? new string[0] : rest.Split(Blanks, StringSplitOptions.RemoveEmptyEntries);
+
+            switch (word)
+            {
+                case "load": return Load(args);
+                case "new": return NewTower(args);
+                case "play": return NoArgs(args, word, new ConsoleAction.Play());
+                case "login": return Login(args);
+                case "logout": return NoArgs(args, word, new ConsoleAction.Logout());
+                case "save": return NoArgs(args, word, new ConsoleAction.Save());
+                case "reset-local": return NoArgs(args, word, new ConsoleAction.ResetLocal());
+                case "hash": return NoArgs(args, word, new ConsoleAction.Hash());
+                case "speed": return Speed(args);
+                case "step": return Positive(args, word, n => new ConsoleAction.Step(n));
+                case "days": return Positive(args, word, n => new ConsoleAction.Days(n));
+                case "goto": return Goto(args);
+                case "zoom": return Zoom(args);
+                case "hour": return Hour(args);
+                case "money": return Money(args);
+                case "cmd": return rest.Length == 0 ? Fail("cmd needs a JSON command") : new ConsoleAction.Cmd(rest);
+                case "weather": return Weather(args);
+                case "shot": return Shot(args);
+                case "floor": return Floor(args);
+                case "unit": return Unit(args);
+                case "shaft": return Shaft(args);
+                case "car": return Car(args);
+                case "stairs": return Stairs(args);
+                case "demolish": return Demolish(args);
+                default: return Fail("unknown command: " + word);
+            }
+        }
+
+        static ConsoleAction Fail(string message) => new ConsoleAction.Error(message);
+
+        static ConsoleAction NoArgs(string[] args, string word, ConsoleAction action) =>
+            args.Length == 0 ? action : Fail(word + " takes no arguments");
+
+        static ConsoleAction Usage(string usage) => Fail("usage: " + usage);
+
+        static bool TryInt(string s, out int value) =>
+            int.TryParse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out value);
+
+        // Words that end up inside generated JSON stay plain so they cannot break out of a string.
+        static bool IsWord(string s)
+        {
+            if (s.Length == 0) return false;
+            foreach (var c in s)
+            {
+                if (!(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') && !(c >= '0' && c <= '9') && c != '-' && c != '_')
+                    return false;
+            }
+            return true;
+        }
+
+        static ConsoleAction Load(string[] args)
+        {
+            if (args.Length != 1) return Usage("load <tower>");
+            return Array.IndexOf(DevTowers, args[0]) >= 0
+                ? new ConsoleAction.Load(args[0])
+                : Fail("unknown dev tower: " + args[0]);
+        }
+
+        static ConsoleAction NewTower(string[] args)
+        {
+            if (args.Length == 0) return new ConsoleAction.NewTower(null);
+            if (args.Length > 1) return Usage("new [seed]");
+            return uint.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out var seed)
+                ? new ConsoleAction.NewTower(seed)
+                : Fail("seed must be a non-negative integer: " + args[0]);
+        }
+
+        static ConsoleAction Login(string[] args) =>
+            args.Length == 2 ? new ConsoleAction.Login(args[0], args[1]) : Usage("login <user> <password>");
+
+        static ConsoleAction Speed(string[] args)
+        {
+            if (args.Length != 1 || !TryInt(args[0], out var speed)) return Usage("speed <0-5>");
+            return speed >= 0 && speed <= 5 ? new ConsoleAction.Speed(speed) : Fail("speed must be 0 to 5");
+        }
+
+        static ConsoleAction Positive(string[] args, string word, Func<int, ConsoleAction> make)
+        {
+            if (args.Length != 1 || !TryInt(args[0], out var n)) return Usage(word + " <count>");
+            return n > 0 ? make(n) : Fail(word + " needs a count above 0");
+        }
+
+        static ConsoleAction Goto(string[] args)
+        {
+            if (args.Length < 1 || args.Length > 2 || !TryInt(args[0], out var level)) return Usage("goto <level> [column]");
+            if (args.Length == 1) return new ConsoleAction.Goto(level, null);
+            return TryInt(args[1], out var column)
+                ? new ConsoleAction.Goto(level, column)
+                : Fail("column must be an integer: " + args[1]);
+        }
+
+        static ConsoleAction Zoom(string[] args)
+        {
+            if (args.Length != 1 || !TryInt(args[0], out var zoom)) return Usage("zoom <1-4>");
+            return zoom >= 1 && zoom <= 4 ? new ConsoleAction.Zoom(zoom) : Fail("zoom must be 1 to 4");
+        }
+
+        static ConsoleAction Hour(string[] args)
+        {
+            if (args.Length != 1 ||
+                !double.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var hour) ||
+                double.IsNaN(hour))
+                return Usage("hour <0-24)");
+            return hour >= 0 && hour < 24 ? new ConsoleAction.Hour(hour) : Fail("hour must be at least 0 and below 24");
+        }
+
+        static ConsoleAction Money(string[] args)
+        {
+            if (args.Length == 1 && args[0] == "inf") return new ConsoleAction.Money(true);
+            if (args.Length == 1 && args[0] == "off") return new ConsoleAction.Money(false);
+            return Usage("money inf|off");
+        }
+
+        static ConsoleAction Weather(string[] args)
+        {
+            if (args.Length != 1) return Usage("weather sunny|cloudy|rain");
+            var kind = args[0].ToLowerInvariant();
+            return Array.IndexOf(WeatherKinds, kind) >= 0 ? new ConsoleAction.Weather(kind) : Fail("unknown weather: " + args[0]);
+        }
+
+        static ConsoleAction Shot(string[] args)
+        {
+            if (args.Length == 0) return new ConsoleAction.Shot(null);
+            if (args.Length == 1) return new ConsoleAction.Shot(args[0]);
+            return Usage("shot [name]");
+        }
+
+        static ConsoleAction Floor(string[] args)
+        {
+            if (args.Length != 3 || !TryInt(args[0], out var level) || !TryInt(args[1], out var x0) || !TryInt(args[2], out var x1))
+                return Usage("floor <level> <x0> <x1>");
+            return Json("{\"type\":\"buildFloor\",\"level\":" + level + ",\"x0\":" + x0 + ",\"x1\":" + x1 + "}");
+        }
+
+        static ConsoleAction Unit(string[] args)
+        {
+            if (args.Length != 3 || !IsWord(args[0]) || !TryInt(args[1], out var x) || !TryInt(args[2], out var level))
+                return Usage("unit <type> <column> <level>");
+            return Json("{\"type\":\"buildUnit\",\"unitType\":\"" + args[0] + "\",\"x\":" + x + ",\"level\":" + level + "}");
+        }
+
+        static ConsoleAction Shaft(string[] args)
+        {
+            if (args.Length != 4 || !IsWord(args[0]) || !TryInt(args[1], out var x) || !TryInt(args[2], out var bottom) || !TryInt(args[3], out var top))
+                return Usage("shaft <type> <column> <bottom> <top>");
+            return Json("{\"type\":\"buildShaft\",\"shaftType\":\"" + args[0] + "\",\"x\":" + x + ",\"bottom\":" + bottom + ",\"top\":" + top + "}");
+        }
+
+        static ConsoleAction Car(string[] args)
+        {
+            if (args.Length != 1 || !IsWord(args[0])) return Usage("car <shaft>");
+            return Json("{\"type\":\"addCar\",\"shaftId\":\"" + args[0] + "\"}");
+        }
+
+        static ConsoleAction Stairs(string[] args)
+        {
+            if (args.Length != 2 || !TryInt(args[0], out var x) || !TryInt(args[1], out var level))
+                return Usage("stairs <column> <level>");
+            return Json("{\"type\":\"buildTransport\",\"transportType\":\"stairs\",\"x\":" + x + ",\"level\":" + level + "}");
+        }
+
+        static ConsoleAction Demolish(string[] args)
+        {
+            if (args.Length != 1 || !IsWord(args[0])) return Usage("demolish <id>");
+            var id = args[0];
+            string kind;
+            switch (id[0])
+            {
+                case 'u': kind = "unit"; break;
+                case 't': kind = "transport"; break;
+                case 's': kind = "shaft"; break;
+                default: return Fail("id must start with u, t or s: " + id);
+            }
+            return Json("{\"type\":\"demolish\",\"target\":{\"kind\":\"" + kind + "\",\"id\":\"" + id + "\"}}");
+        }
+
+        static ConsoleAction Json(string json) => new ConsoleAction.Cmd(json);
+    }
+}
