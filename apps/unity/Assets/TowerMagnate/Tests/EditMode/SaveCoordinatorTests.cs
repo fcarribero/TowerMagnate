@@ -475,6 +475,238 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(2, meta.Step, "its meta was not overwritten by the second save's");
         }
 
+        static DateTimeOffset Time(string text) => DateTimeOffset.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>A reconnect that answers from a list, one per call, and records the clock at each call.</summary>
+        static Func<LocalSaveMeta, CancellationToken, Task<ReconnectOutcome>> Answers(Rig rig, ConcurrentQueue<double> calls, params ReconnectOutcome[] outcomes)
+        {
+            var queue = new ConcurrentQueue<ReconnectOutcome>(outcomes);
+            return (meta, ct) =>
+            {
+                calls.Enqueue(rig.Clock.NowMs);
+                return Task.FromResult(queue.TryDequeue(out var next) ? next : new ReconnectOutcome.Failed(ApiStatus.Unreachable));
+            };
+        }
+
+        [Test]
+        public void OfflineReconnectsAndGoesOnline([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            var release = new TaskCompletionSource<HttpResponseMessage>();
+            rig.Server.OnPut = (put, ct) => release.Task;
+            var calls = new ConcurrentQueue<double>();
+            rig.Saves.PlayToken = null;
+            rig.Saves.Reconnect = Answers(rig, calls,
+                new ReconnectOutcome.Failed(ApiStatus.Unreachable),
+                new ReconnectOutcome.Failed(ApiStatus.Unreachable),
+                new ReconnectOutcome.UploadLocal("play-new"));
+            StepTower(rig.State, 4);
+            rig.Clock.NowMs = 0;
+            rig.Saves.GoOffline(new LocalSaveMeta { Step = 4, BasedOnServerSavedAt = Time(ServerSavedAt) });
+            Assert.AreEqual(Time(ServerSavedAt), rig.Saves.ServerSavedAt, "the local copy's base is the session's base");
+
+            rig.At(0);
+            Assert.AreEqual(SaveStatus.Offline, rig.Saves.Status);
+            rig.At(4999);
+            rig.TickFor(50);
+            Assert.AreEqual(0, calls.Count, "no reconnect before 5 s");
+
+            rig.At(5000);
+            rig.TickUntil(() => calls.Count == 1, "the first reconnect");
+            rig.TickFor(50);
+            Assert.AreEqual(SaveStatus.Offline, rig.Saves.Status);
+            rig.At(19_999);
+            rig.TickFor(50);
+            Assert.AreEqual(1, calls.Count, "the second reconnect waits 15 s");
+
+            rig.At(20_000);
+            rig.TickUntil(() => calls.Count == 2, "the second reconnect");
+            rig.TickFor(50);
+            Assert.AreEqual(SaveStatus.Offline, rig.Saves.Status);
+            rig.At(49_999);
+            rig.TickFor(50);
+            Assert.AreEqual(2, calls.Count, "the third reconnect waits 30 s");
+            Assert.AreEqual(0, rig.Server.Puts.Length, "nothing uploads while offline");
+
+            rig.At(50_000);
+            rig.TickUntil(() => rig.Server.Puts.Length == 1, "the upload after the reconnect");
+            Assert.AreEqual(SaveStatus.Saving, rig.Saves.Status);
+            CollectionAssert.AreEqual(new[] { 5000.0, 20_000.0, 50_000.0 }, calls.ToArray());
+            var put = rig.Server.Puts.Single();
+            Assert.AreEqual("play-new", put.PlayToken);
+            Assert.AreEqual(4, EngineApi.FromGzip(put.Body).Step, "the live tower");
+
+            release.SetResult(new HttpResponseMessage(HttpStatusCode.NoContent));
+            rig.TickUntil(() => rig.Saves.Status == SaveStatus.Saved, "the save");
+            Assert.AreEqual("play-new", rig.Saves.PlayToken);
+        }
+
+        [Test]
+        public void OfflineServerWinsRaisesServerWon([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            var calls = new ConcurrentQueue<double>();
+            var fromServer = TowerSource.New(9);
+            rig.Saves.PlayToken = null;
+            rig.Saves.Reconnect = Answers(rig, calls,
+                new ReconnectOutcome.ServerWins(fromServer, "play-won", "C:/towers/7/conflict-20261203-101500.tmsave", Time("2026-12-03T11:00:00.000Z")));
+            var won = new ConcurrentQueue<(TowerSource Source, string Path)>();
+            rig.Saves.ServerWon += (source, path) => won.Enqueue((source, path));
+            rig.Clock.NowMs = 0;
+            rig.Saves.GoOffline(new LocalSaveMeta { Step = 0, BasedOnServerSavedAt = Time(ServerSavedAt) });
+
+            rig.At(5000);
+            rig.TickUntil(() => won.Count == 1, "ServerWon");
+
+            var (source, path) = won.Single();
+            Assert.AreSame(fromServer, source);
+            Assert.AreEqual("C:/towers/7/conflict-20261203-101500.tmsave", path);
+            // The tower that lost is never saved again, not even on quit: a new session saves the server's tower.
+            rig.Saves.Changed();
+            rig.At(400_000);
+            rig.TickFor(50);
+            rig.Saves.SaveNowAndWait(rig.State, TimeSpan.FromSeconds(1));
+            Assert.AreEqual(0, rig.Server.Puts.Length);
+            Assert.IsFalse(rig.Local.TryRead(out _, out _), "nothing written where the conflict file was");
+            Assert.AreEqual(1, won.Count);
+        }
+
+        [Test]
+        public void OfflineWithoutTokenShowsOfflineNotFailing([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            var calls = new ConcurrentQueue<double>();
+            rig.Saves.PlayToken = null;
+            rig.Saves.Reconnect = Answers(rig, calls);
+            rig.Clock.NowMs = 0;
+            rig.Saves.GoOffline(new LocalSaveMeta { Step = 0, BasedOnServerSavedAt = null });
+
+            for (var ms = 0; ms <= 300_000; ms += 5000)
+            {
+                rig.At(ms);
+                rig.TickFor(5);
+                Assert.AreEqual(SaveStatus.Offline, rig.Saves.Status, "at " + ms + " ms");
+            }
+            rig.TickUntil(() => !rig.Saves.InFlight, "the last local save");
+            Assert.AreEqual(0, rig.Server.Puts.Length);
+            Assert.IsTrue(rig.Local.TryRead(out _, out var meta), "offline saves write the local copy");
+            Assert.IsFalse(meta.Uploaded);
+            Assert.That(calls.Count, Is.InRange(5, 9), "reconnects at 5, 15, 30, 60, 60... s");
+        }
+
+        [Test]
+        public void ReconnectRefusedEndsTheSession([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            var calls = new ConcurrentQueue<double>();
+            var lost = 0;
+            rig.Saves.Unauthenticated += () => lost++;
+            rig.Saves.PlayToken = null;
+            rig.Saves.Reconnect = Answers(rig, calls, new ReconnectOutcome.Failed(ApiStatus.NotLoggedIn));
+            rig.Clock.NowMs = 0;
+            rig.Saves.GoOffline(new LocalSaveMeta { Step = 0 });
+
+            rig.At(5000);
+            rig.TickUntil(() => lost == 1, "Unauthenticated");
+            Assert.AreEqual(SaveStatus.LoggedOut, rig.Saves.Status);
+            rig.At(400_000);
+            rig.TickFor(50);
+            Assert.AreEqual(1, calls.Count, "no more reconnects");
+        }
+
+        [Test]
+        public void QuitAfterStaleStillWritesTheLocalCopy([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            var stale = 0;
+            rig.Saves.Stale += () => stale++;
+            rig.Server.OnPut = (put, ct) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict)
+            {
+                Content = new StringContent("{\"error\":\"x\",\"code\":\"staleToken\"}", Encoding.UTF8, "application/json"),
+            });
+            rig.At(0);
+            rig.At(30_000);
+            rig.TickUntil(() => stale == 1, "Stale");
+            StepTower(rig.State, 5);
+
+            rig.Saves.SaveNowAndWait(rig.State, TimeSpan.FromSeconds(5));
+
+            Assert.AreEqual(1, rig.Server.Puts.Length, "no upload after Stale");
+            Assert.IsTrue(rig.Local.TryRead(out var local, out var meta));
+            Assert.AreEqual(5, EngineApi.FromGzip(local).Step, "the quit state is kept locally");
+            Assert.IsFalse(meta.Uploaded);
+        }
+
+        [Test]
+        public void QuitSkipsItsUploadWhenTheCancelledUploadDoesNotStop([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            var first = 1;
+            rig.Server.OnPut = async (put, ct) =>
+            {
+                // The first upload ignores its cancellation and ends 2 s later.
+                if (Interlocked.Exchange(ref first, 0) == 1) await Task.Delay(2000).ConfigureAwait(false);
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            };
+            rig.At(0);
+            rig.At(30_000);
+            rig.TickUntil(() => rig.Server.Puts.Length == 1, "the slow autosave");
+            StepTower(rig.State, 6);
+
+            var watch = Stopwatch.StartNew();
+            rig.Saves.SaveNowAndWait(rig.State, TimeSpan.FromSeconds(5));
+            watch.Stop();
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(1.5), "gave up after the cancel wait");
+            Assert.AreEqual(1, rig.Server.Puts.Length, "the quit skipped its own upload");
+            Assert.IsTrue(rig.Local.TryRead(out var local, out var meta));
+            Assert.AreEqual(6, EngineApi.FromGzip(local).Step);
+            Assert.IsFalse(meta.Uploaded);
+
+            // The slow upload ends later: it must not mark the newer local copy uploaded.
+            Thread.Sleep(2500);
+            Assert.IsTrue(rig.Local.TryRead(out local, out meta));
+            Assert.AreEqual(6, EngineApi.FromGzip(local).Step);
+            Assert.IsFalse(meta.Uploaded);
+        }
+
+        [Test]
+        public void SavedAtFromThePutSkipsTheGet([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            const string fromPut = "2026-12-03T12:34:56.789Z";
+            rig.Server.OnPut = (put, ct) =>
+            {
+                var response = new HttpResponseMessage(HttpStatusCode.NoContent);
+                response.Headers.TryAddWithoutValidation(TowerApi.SavedAtHeader, fromPut);
+                return Task.FromResult(response);
+            };
+            StepTower(rig.State, 3);
+            rig.At(0);
+            rig.Saves.Changed();
+            rig.At(5000);
+            rig.TickUntil(() => rig.Saves.Status == SaveStatus.Saved, "the save");
+
+            Assert.AreEqual(0, rig.Server.Gets, "no follow-up GET");
+            Assert.IsTrue(rig.Local.TryRead(out _, out var meta));
+            Assert.IsTrue(meta.Uploaded);
+            Assert.AreEqual(Time(fromPut), meta.BasedOnServerSavedAt);
+            Assert.AreEqual(Time(fromPut), rig.Saves.ServerSavedAt);
+        }
+
+        [Test]
+        public void SaveNowReportsHowTheSaveEnded([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            rig.At(0);
+            var ended = new ConcurrentQueue<SaveStatus>();
+            rig.Saves.SaveNow(ended.Enqueue);
+            rig.TickUntil(() => ended.Count == 1, "the save to end");
+
+            Assert.AreEqual(SaveStatus.Saved, ended.Single());
+            Assert.AreEqual(1, rig.Server.Puts.Length);
+        }
+
         [Test]
         public void NoPlayTokenWritesOnlyTheLocalCopy([Values(true, false)] bool serializeOnWorker)
         {

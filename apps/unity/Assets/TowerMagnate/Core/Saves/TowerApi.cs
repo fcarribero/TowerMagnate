@@ -98,16 +98,24 @@ namespace TowerMagnate.Client.Core
             return result;
         }
 
-        public async Task<UploadOutcome> PutSaveAsync(byte[] gzip, string playToken, CancellationToken ct)
+        public async Task<UploadOutcome> PutSaveAsync(byte[] gzip, string playToken, CancellationToken ct) =>
+            (await PutSaveWithTimeAsync(gzip, playToken, ct).ConfigureAwait(false)).Outcome;
+
+        /// <summary>
+        /// The upload, with the savedAt the server stored it under when the 204 carries x-saved-at.
+        /// SavedAt is null for any other outcome, and when the header is missing or unreadable (an
+        /// older server); the caller then reads it with LatestSavedAtAsync.
+        /// </summary>
+        public async Task<(UploadOutcome Outcome, DateTimeOffset? SavedAt)> PutSaveWithTimeAsync(byte[] gzip, string playToken, CancellationToken ct)
         {
-            var result = await SendAsync<bool>(HttpMethod.Put, "/api/v2/tower/save",
+            var result = await SendAsync<DateTimeOffset?>(HttpMethod.Put, "/api/v2/tower/save",
                 () =>
                 {
                     var content = new ByteArrayContent(gzip);
                     content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
                     return content;
                 },
-                HttpCompletionOption.ResponseHeadersRead, _ => Task.FromResult(true), ct,
+                HttpCompletionOption.ResponseHeadersRead, response => Task.FromResult(OptionalTime(response, SavedAtHeader)), ct,
                 request =>
                 {
                     request.Headers.TryAddWithoutValidation(PlayTokenHeader, playToken);
@@ -116,13 +124,13 @@ namespace TowerMagnate.Client.Core
 
             switch (result.Status)
             {
-                case ApiStatus.Ok: return UploadOutcome.Saved;
-                case ApiStatus.Stale: return UploadOutcome.Stale;
-                case ApiStatus.NotLoggedIn: return UploadOutcome.Unauthenticated;
+                case ApiStatus.Ok: return (UploadOutcome.Saved, result.Value);
+                case ApiStatus.Stale: return (UploadOutcome.Stale, null);
+                case ApiStatus.NotLoggedIn: return (UploadOutcome.Unauthenticated, null);
                 case ApiStatus.Invalid:
                 case ApiStatus.Unsupported:
-                case ApiStatus.TooLarge: return UploadOutcome.Rejected;
-                default: return UploadOutcome.Failed;
+                case ApiStatus.TooLarge: return (UploadOutcome.Rejected, null);
+                default: return (UploadOutcome.Failed, null);
             }
         }
 
@@ -303,6 +311,15 @@ namespace TowerMagnate.Client.Core
                 if (value != null) return value;
             }
             throw new InvalidDataException("missing header " + name);
+        }
+
+        /// <summary>The header as a time, or null when it is missing or not a time.</summary>
+        static DateTimeOffset? OptionalTime(HttpResponseMessage response, string name)
+        {
+            if (!response.Headers.TryGetValues(name, out var values)) return null;
+            var value = values.FirstOrDefault();
+            if (value == null) return null;
+            return DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var time) ? time : (DateTimeOffset?)null;
         }
 
         static DateTimeOffset ParseTime(string text) =>

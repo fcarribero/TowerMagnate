@@ -113,7 +113,24 @@ namespace TowerMagnate.Client.Dev
             lines[3] = string.Format(Invariant, "frame ms {0:0.0}  gc alloc {1}", Time.unscaledDeltaTime * 1000f, gc);
             lines[4] = haveCounts ? string.Format(Invariant, "people {0}  money {1:0}", people, money) : "people -  money -";
             var phase = frame == null ? "" : frame.Phase == HostPhase.Running ? "" : "  (" + frame.Phase + ")";
-            lines[5] = "save " + (frame == null ? "-" : frame.Save.ToString()) + phase;
+            var frozen = bootstrap.Host.Frozen ? "  frozen" : "";
+            var user = bootstrap.UserId == 0 ? "" : "  user " + bootstrap.UserId.ToString(Invariant);
+            lines[5] = "save " + (frame == null ? "-" : SaveText(frame.Save)) + frozen + user + phase;
+        }
+
+        static string SaveText(SaveStatus status)
+        {
+            switch (status)
+            {
+                case SaveStatus.LocalOnly: return "local only";
+                case SaveStatus.Offline: return "offline, retrying";
+                case SaveStatus.Failing: return "failing";
+                case SaveStatus.Stopped: return "stopped";
+                case SaveStatus.LoggedOut: return "logged out";
+                case SaveStatus.Saving: return "saving";
+                case SaveStatus.Saved: return "saved";
+                default: return "idle";
+            }
         }
 
         void OnGUI()

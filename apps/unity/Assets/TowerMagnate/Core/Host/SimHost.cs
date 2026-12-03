@@ -39,6 +39,9 @@ namespace TowerMagnate.Client.Core
             Query,
             Dev,
             Replace,
+            Freeze,
+            SaveNow,
+            StopSaving,
         }
 
         readonly struct Inbound
@@ -53,10 +56,15 @@ namespace TowerMagnate.Client.Core
             public readonly DevRequest? Dev;
             public readonly TowerSource? Source;
             public readonly Action<string>? OnFailed;
+            /// <summary>Replace only: true to give the tower Saves in place of the current coordinator.</summary>
+            public readonly bool SwapSaves;
+            public readonly SaveCoordinator? Saves;
+            public readonly Action<SaveStatus>? OnSaved;
 
             public Inbound(InboundKind kind, string id = "", Command? command = null, string? json = null,
                 Action<CommandResult>? onResult = null, double value = 0, Action<TowerState>? query = null,
-                DevRequest? dev = null, TowerSource? source = null, Action<string>? onFailed = null)
+                DevRequest? dev = null, TowerSource? source = null, Action<string>? onFailed = null,
+                bool swapSaves = false, SaveCoordinator? saves = null, Action<SaveStatus>? onSaved = null)
             {
                 Kind = kind;
                 Id = id;
@@ -68,6 +76,9 @@ namespace TowerMagnate.Client.Core
                 Dev = dev;
                 Source = source;
                 OnFailed = onFailed;
+                SwapSaves = swapSaves;
+                Saves = saves;
+                OnSaved = onSaved;
             }
         }
 
@@ -118,6 +129,8 @@ namespace TowerMagnate.Client.Core
         /// <summary>1 while the simulation thread waits for a take to publish. Interlocked on both sides.</summary>
         int publishWanted;
         int requestedSpeed;
+        int replaceCount;
+        volatile bool frozen;
         bool shutDown;
         bool disposed;
         TimeSpan quitSaveLimit;
@@ -155,8 +168,11 @@ namespace TowerMagnate.Client.Core
         bool layoutDirty = true;
         /// <summary>The chunks of the drawn tower, kept across towers; made in the constructor.</summary>
         readonly ChunkRefresher chunkRefresher;
-        /// <summary>The server session's saves, or null. Used only while the tower is not local-only.</summary>
-        readonly SaveCoordinator? saves;
+        /// <summary>
+        /// The server session's saves, or null. Used only while the tower is not local-only. Set
+        /// before the thread starts, then only by the simulation thread (Replace with saves).
+        /// </summary>
+        SaveCoordinator? saves;
         SaveStatus publishedSave;
 
         public SimHost(SimHostOptions options)
@@ -206,7 +222,10 @@ namespace TowerMagnate.Client.Core
         internal bool IsThreadAlive => thread != null && thread.IsAlive;
 
         /// <summary>Starts the simulation thread, which loads the source and then runs at InitialSpeed.</summary>
-        public void Start(TowerSource source)
+        public void Start(TowerSource source) => Start(source, options.Saves);
+
+        /// <summary>Start, with these saves in place of SimHostOptions.Saves. The caller hands the coordinator over.</summary>
+        public void Start(TowerSource source, SaveCoordinator? saves)
         {
             if (source == null) throw new ArgumentNullException(nameof(source));
             lock (lifecycle)
@@ -215,6 +234,7 @@ namespace TowerMagnate.Client.Core
                 if (thread != null) throw new InvalidOperationException("The host was already started");
                 if (shutDown) throw new InvalidOperationException("The host was shut down");
                 startSource = source;
+                this.saves = saves;
                 thread = new Thread(Run) { IsBackground = true, Name = "TowerMagnate.Sim", Priority = ThreadPriority.Normal };
                 thread.Start();
             }
@@ -222,13 +242,52 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>
         /// Loads another tower on the simulation thread. The clock stops while it loads and then runs
-        /// at the speed last set. Commands queued before it go to the old tower.
+        /// at the speed last set. Commands queued before it go to the old tower. The tower keeps the
+        /// current saves; a coordinator that waits for the server's tower (ServerWon) takes it up.
+        /// Clears Frozen. Returns the TowerEpoch the new tower's frames carry.
         /// </summary>
-        public void Replace(TowerSource source)
+        public int Replace(TowerSource source)
         {
             if (source == null) throw new ArgumentNullException(nameof(source));
-            Send(new Inbound(InboundKind.Replace, source: source));
+            return SendReplace(new Inbound(InboundKind.Replace, source: source));
         }
+
+        /// <summary>
+        /// Replace, and the new tower is saved by saves (null: by nothing). The coordinator it had
+        /// is retired: it saves nothing more. The caller hands the new coordinator over.
+        /// </summary>
+        public int Replace(TowerSource source, SaveCoordinator? saves)
+        {
+            if (source == null) throw new ArgumentNullException(nameof(source));
+            return SendReplace(new Inbound(InboundKind.Replace, source: source, swapSaves: true, saves: saves));
+        }
+
+        int SendReplace(Inbound item)
+        {
+            int epoch;
+            lock (lifecycle) epoch = ++replaceCount;
+            Send(item);
+            return epoch;
+        }
+
+        /// <summary>
+        /// True once Freeze ran on the simulation thread: SetSpeed is ignored until a Replace. Set
+        /// when another computer took the tower over.
+        /// </summary>
+        public bool Frozen => frozen;
+
+        /// <summary>Freezes the speed, in order with the other requests. Call SetSpeed(0) first.</summary>
+        public void Freeze() => Send(new Inbound(InboundKind.Freeze));
+
+        /// <summary>
+        /// Saves the server tower now. onFinished runs in DrainResults with the status once that save
+        /// ended, or at once with the current status (LocalOnly for a local-only tower) when there is
+        /// nothing to save to.
+        /// </summary>
+        public void SaveNow(Action<SaveStatus>? onFinished = null) => Send(new Inbound(InboundKind.SaveNow, onSaved: onFinished));
+
+        /// <summary>Ends the server session (logout): its coordinator is retired and the tower plays on unsaved.</summary>
+        public void StopSaving() => Send(new Inbound(InboundKind.StopSaving));
 
         public void SetSpeed(int speed)
         {
@@ -379,7 +438,15 @@ namespace TowerMagnate.Client.Core
                 case InboundKind.Dev:
                     Failed(item.OnFailed, code);
                     return;
+                case InboundKind.SaveNow:
+                    Answer(item.OnSaved, SaveStatus.Stopped);
+                    return;
             }
+        }
+
+        void Answer(Action<SaveStatus>? onSaved, SaveStatus status)
+        {
+            if (onSaved != null) outbound.Enqueue(new Outbound(null, null, null, () => onSaved(status)));
         }
 
         void Failed(Action<string>? onFailed, string message)
@@ -499,12 +566,42 @@ namespace TowerMagnate.Client.Core
             switch (item.Kind)
             {
                 case InboundKind.Speed:
+                    if (frozen)
+                    {
+                        log.Info("Ignored speed " + item.Value + ": the tower is frozen");
+                        return;
+                    }
                     Volatile.Write(ref requestedSpeed, (int)item.Value);
                     if (state != null) clock.SetSpeed((int)item.Value, state.Step);
                     dirty = true;
                     return;
                 case InboundKind.Replace:
+                    if (item.SwapSaves)
+                    {
+                        if (saves != null && !ReferenceEquals(saves, item.Saves)) saves.Retire();
+                        saves = item.Saves;
+                    }
+                    frozen = false;
                     Load(item.Source!, true);
+                    if (!item.SwapSaves && state != null && !localOnly) saves?.TowerReplaced();
+                    return;
+                case InboundKind.Freeze:
+                    frozen = true;
+                    dirty = true;
+                    return;
+                case InboundKind.StopSaving:
+                    saves?.Retire();
+                    dirty = true;
+                    return;
+                case InboundKind.SaveNow:
+                    if (saves == null || state == null || localOnly)
+                    {
+                        Answer(item.OnSaved, CurrentSaveStatus());
+                        return;
+                    }
+                    var onSaved = item.OnSaved;
+                    saves.SaveNow(onSaved == null ? (Action<SaveStatus>?)null : status => Answer(onSaved, status));
+                    dirty = true;
                     return;
                 case InboundKind.CommandAt:
                     Schedule(item.Value, new QueuedCommand { Id = item.Id, Command = item.Command! });

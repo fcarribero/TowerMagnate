@@ -20,11 +20,28 @@ namespace TowerMagnate.Client.Tests.PlayMode
     {
         const string PlanPath = "Assets/TowerMagnate/Dev/shots.json";
 
+        Action<TowerBootstrap>? previousHook;
         TowerBootstrap? bootstrap;
+
+        [SetUp]
+        public void SetUp()
+        {
+            previousHook = TowerBootstrap.StartupHook;
+            var devHook = previousHook;
+            // The shot plan loads its own towers; the first one is a new local tower, not the server start.
+            TowerBootstrap.StartupHook = loaded =>
+            {
+                devHook?.Invoke(loaded);
+                var source = TowerSource.New(1);
+                source.LocalOnly = true;
+                loaded.StartSource = source;
+            };
+        }
 
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            TowerBootstrap.StartupHook = previousHook;
             if (bootstrap != null) Object.Destroy(bootstrap.gameObject);
             bootstrap = null;
             yield return null;

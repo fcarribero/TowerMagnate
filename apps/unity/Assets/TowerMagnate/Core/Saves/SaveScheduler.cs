@@ -47,6 +47,9 @@ namespace TowerMagnate.Client.Core
 
         internal bool InFlight => inFlight;
 
+        /// <summary>The clock the due times are read from. The coordinator times its reconnects with it.</summary>
+        internal IMillisClock Clock => clock;
+
         /// <summary>True when any save or failing check is still due. False once stopped.</summary>
         internal bool HasDueTimes => nowDue || pending || autosaveDue != null || changeDue != null || retryDue != null || failingDue != null;
 

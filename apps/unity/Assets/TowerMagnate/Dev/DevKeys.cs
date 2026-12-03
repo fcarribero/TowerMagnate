@@ -7,7 +7,8 @@ namespace TowerMagnate.Client.Dev
 {
     /// <summary>
     /// Dev keys: 1 to 5 set speeds 1 to 5, Space pauses and resumes at the last speed, F1 to F8 load
-    /// the dev towers, F9 toggles the overlay and backquote opens the console. Quiet while the console has focus.
+    /// the dev towers, F9 toggles the overlay and backquote opens the console. Quiet while the console has
+    /// focus. The speed keys do nothing while the host is frozen.
     /// </summary>
     [RequireComponent(typeof(TowerBootstrap))]
     public sealed class DevKeys : MonoBehaviour
@@ -38,11 +39,13 @@ namespace TowerMagnate.Client.Dev
             if (console != null && console.HasFocus) return;
 
             var host = bootstrap.Host;
+            // A frozen tower (opened on another computer) keeps speed 0.
+            var speedKeys = !host.Frozen;
             for (var index = 0; index < SpeedKeys.Length; index++)
             {
-                if (keyboard[SpeedKeys[index]].wasPressedThisFrame) host.SetSpeed(index + 1);
+                if (speedKeys && keyboard[SpeedKeys[index]].wasPressedThisFrame) host.SetSpeed(index + 1);
             }
-            if (keyboard.spaceKey.wasPressedThisFrame)
+            if (speedKeys && keyboard.spaceKey.wasPressedThisFrame)
             {
                 var speed = host.Speed;
                 if (speed > 0)

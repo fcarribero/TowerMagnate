@@ -25,6 +25,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             public readonly int Population;
             public readonly int LayoutVersion;
             public readonly int UnitStateVersion;
+            public readonly SaveStatus Save;
 
             public Snapshot(RenderFrame frame)
             {
@@ -38,10 +39,11 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Population = frame.Population;
                 LayoutVersion = frame.LayoutVersion;
                 UnitStateVersion = frame.UnitStateVersion;
+                Save = frame.Save;
             }
 
             public override string ToString() =>
-                "frame " + Sequence + " epoch " + TowerEpoch + " step " + Step + " phase " + Phase + " speed " + Speed;
+                "frame " + Sequence + " epoch " + TowerEpoch + " step " + Step + " phase " + Phase + " speed " + Speed + " save " + Save;
         }
 
         readonly SimHost host;

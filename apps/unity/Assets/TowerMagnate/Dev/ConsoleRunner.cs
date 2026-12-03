@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using TowerMagnate.Client.Core;
 using TowerMagnate.Client.Scene;
 using TowerMagnate.Engine.Shared;
@@ -13,12 +15,12 @@ namespace TowerMagnate.Client.Dev
     /// Runs console lines through the host, one at a time: each line waits for its result (a command
     /// result, a query answer, a loaded tower or the steps it asked for) before the next one starts.
     /// A line that has not finished after <see cref="LineTimeoutSeconds"/> fails, and a late answer is dropped.
+    /// The -tmConsole lines wait for the first tower, or for the start to end without one (a login is needed).
     /// </summary>
     [RequireComponent(typeof(TowerBootstrap))]
     public sealed class ConsoleRunner : MonoBehaviour
     {
         const double StepsPerDay = 8640;
-        const string NotUntilSaves = " is not available until saves land";
 
         readonly Queue<string> queue = new Queue<string>();
         TowerBootstrap bootstrap = null!;
@@ -47,6 +49,17 @@ namespace TowerMagnate.Client.Dev
         void Awake()
         {
             bootstrap = GetComponent<TowerBootstrap>();
+            // Subscribed here: a start without a session can end inside TowerBootstrap.Start.
+            bootstrap.LoginNeeded += OnLoginNeeded;
+        }
+
+        void OnDestroy() => bootstrap.LoginNeeded -= OnLoginNeeded;
+
+        void OnLoginNeeded(string text)
+        {
+            Print(text == TowerBootstrap.LoginNeededMessage ? text + " Type login <user> <password>" : text);
+            var console = GetComponent<DevConsole>();
+            if (console != null && !console.HasFocus) console.Toggle();
         }
 
         /// <summary>Queues a line. It runs once the lines before it finished.</summary>
@@ -69,7 +82,8 @@ namespace TowerMagnate.Client.Dev
             }
             if (holdUntilRunning)
             {
-                if (frame == null || frame.Phase != HostPhase.Running) return;
+                var running = frame != null && frame.Phase == HostPhase.Running;
+                if (!running && !(bootstrap.Blocked && !bootstrap.Starting)) return;
                 holdUntilRunning = false;
             }
             while (!busy && queue.Count > 0) Run(queue.Dequeue());
@@ -108,19 +122,36 @@ namespace TowerMagnate.Client.Dev
                 case ConsoleAction.NewTower newTower:
                     var seed = newTower.Seed ?? (uint)UnityEngine.Random.Range(1, int.MaxValue);
                     var source = TowerSource.New(seed);
-                    // TODO(Task 19): a new tower becomes a server session once saves land.
+                    // A local-only tower: the server session, if any, stops saving.
                     source.LocalOnly = true;
-                    Replace(source, "new tower " + seed.ToString(CultureInfo.InvariantCulture));
+                    Replace(source, "new local tower " + seed.ToString(CultureInfo.InvariantCulture), stopServerSaves: true);
                     return;
                 case ConsoleAction.Play _:
-                case ConsoleAction.Login _:
+                    Run(PlayAsync("play"));
+                    return;
+                case ConsoleAction.Login login:
+                    Run(LoginAsync(login.User, login.Password));
+                    return;
                 case ConsoleAction.Logout _:
+                    Run(LogoutAsync());
+                    return;
                 case ConsoleAction.Save _:
+                    host.SaveNow(status =>
+                    {
+                        if (status == SaveStatus.Saved || status == SaveStatus.Offline) done("save " + status);
+                        else if (status == SaveStatus.LocalOnly) done("nothing to save: the tower is local-only");
+                        else failed("save " + status);
+                    });
+                    return;
                 case ConsoleAction.ResetLocal _:
-                    // TODO(Task 19): StartFlow and the save coordinator take these.
-                    Done(FirstWord(line) + NotUntilSaves);
+                    ResetLocal();
                     return;
                 case ConsoleAction.Speed speed:
+                    if (host.Frozen)
+                    {
+                        Fail("the tower is frozen: it was opened on another computer");
+                        return;
+                    }
                     host.SetSpeed(speed.Value);
                     Done("speed " + speed.Value.ToString(CultureInfo.InvariantCulture));
                     return;
@@ -169,10 +200,15 @@ namespace TowerMagnate.Client.Dev
             }
         }
 
-        void Replace(TowerSource source, string label)
+        void Replace(TowerSource source, string label, bool stopServerSaves = false)
         {
-            var epoch = (bootstrap.Frame?.TowerEpoch ?? 0) + 1;
-            bootstrap.Host.Replace(source);
+            var epoch = stopServerSaves ? bootstrap.Host.Replace(source, null) : bootstrap.Host.Replace(source);
+            WaitForTower(epoch, label);
+        }
+
+        /// <summary>Finishes the line once the tower of this epoch (or a later one) runs or failed to load.</summary>
+        void WaitForTower(int epoch, string label)
+        {
             // A frame of the new tower may be skipped, or the tower replaced again, so any later epoch counts.
             waiting = frame =>
             {
@@ -180,6 +216,97 @@ namespace TowerMagnate.Client.Dev
                 if (frame.Phase == HostPhase.Running) Done("loaded " + label + " at step " + frame.Step.ToString("0", CultureInfo.InvariantCulture));
                 else if (frame.Phase == HostPhase.Failed) Fail("could not load " + label);
             };
+        }
+
+        /// <summary>Runs an async line; its continuations run on the main thread. A throw fails the line.</summary>
+        void Run(Task line)
+        {
+            var number = lineNumber;
+            line.ContinueWith(task =>
+            {
+                if (task.Exception != null && busy && number == lineNumber) Fail(task.Exception.GetBaseException().Message);
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        async Task LoginAsync(string user, string password)
+        {
+            var api = bootstrap.Api;
+            if (api == null)
+            {
+                Fail("no server is configured");
+                return;
+            }
+            var number = lineNumber;
+            var result = await api.LoginAsync(user, password, CancellationToken.None);
+            if (LineEnded(number)) return;
+            if (!result.IsOk)
+            {
+                Fail("login failed: " + result.Status + (result.Code == null ? "" : " (" + result.Code + ")"));
+                return;
+            }
+            if (!bootstrap.Sessions.Save(result.Value!))
+            {
+                Fail("logged in, but the session could not be stored");
+                return;
+            }
+            Print("logged in as " + (result.Value!.Username ?? user));
+            await PlayAsync("login");
+        }
+
+        async Task LogoutAsync()
+        {
+            var api = bootstrap.Api;
+            var number = lineNumber;
+            var status = "no server is configured";
+            if (api != null && api.Token != null)
+            {
+                var result = await api.LogoutAsync(CancellationToken.None);
+                if (LineEnded(number)) return;
+                status = "server answered " + result.Status;
+            }
+            var cleared = bootstrap.Sessions.Clear();
+            bootstrap.EndSession();
+            if (cleared) Done("logged out (" + status + "); saving stopped");
+            else Fail("logged out (" + status + "), but session.json could not be deleted");
+        }
+
+        /// <summary>Runs the start flow again and waits for the tower it gives.</summary>
+        async Task PlayAsync(string what)
+        {
+            var number = lineNumber;
+            var (outcome, epoch) = await bootstrap.PlayAsync();
+            if (LineEnded(number)) return;
+            switch (outcome)
+            {
+                case StartOutcome.Online online:
+                    WaitForTower(epoch, online.Source.Label + (online.FromLocalCopy ? " from the local copy" : "") + " online");
+                    return;
+                case StartOutcome.Offline offline:
+                    WaitForTower(epoch, offline.FromLocal.Label + " offline");
+                    return;
+                case StartOutcome.CannotPlay cannot:
+                    Fail(what + ": " + cannot.Reason);
+                    return;
+                default:
+                    Fail(what + ": a login is needed");
+                    return;
+            }
+        }
+
+        /// <summary>True when the line that started an async step has already finished (timed out) or another runs.</summary>
+        bool LineEnded(int number) => !busy || number != lineNumber;
+
+        void ResetLocal()
+        {
+            var user = bootstrap.UserId;
+            if (user == 0)
+            {
+                Fail("no user: log in first");
+                return;
+            }
+            var store = bootstrap.LocalFor(user);
+            store.Delete();
+            Done("deleted the local copy in " + store.Directory);
         }
 
         void RunSteps(int steps, Action<string> failed)

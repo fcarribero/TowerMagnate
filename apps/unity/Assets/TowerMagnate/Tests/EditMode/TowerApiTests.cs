@@ -215,6 +215,29 @@ namespace TowerMagnate.Client.Tests.EditMode
             CollectionAssert.AreEqual(gzip, request.Body);
         }
 
+        [Test]
+        public void PutSaveReadsTheSavedAtHeaderWhenTheServerSendsIt()
+        {
+            var withHeader = new HttpResponseMessage(HttpStatusCode.NoContent);
+            withHeader.Headers.TryAddWithoutValidation(TowerApi.SavedAtHeader, "2026-12-03T10:00:00.123Z");
+            var handler = new FakeHttpHandler()
+                .Enqueue(withHeader)
+                .Status(HttpStatusCode.NoContent)
+                .Json(HttpStatusCode.Conflict, ErrorBody("staleToken"));
+            var api = Make(handler);
+
+            var first = Run(api.PutSaveWithTimeAsync(new byte[] { 1 }, "t", None));
+            var second = Run(api.PutSaveWithTimeAsync(new byte[] { 1 }, "t", None));
+            var third = Run(api.PutSaveWithTimeAsync(new byte[] { 1 }, "t", None));
+
+            Assert.AreEqual(UploadOutcome.Saved, first.Outcome);
+            Assert.AreEqual(new DateTimeOffset(2026, 12, 3, 10, 0, 0, 123, TimeSpan.Zero), first.SavedAt);
+            Assert.AreEqual(UploadOutcome.Saved, second.Outcome);
+            Assert.IsNull(second.SavedAt, "an older server sends no header");
+            Assert.AreEqual(UploadOutcome.Stale, third.Outcome);
+            Assert.IsNull(third.SavedAt);
+        }
+
         static UploadOutcome Put(HttpStatusCode status, string? code)
         {
             var handler = new FakeHttpHandler();

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Threading;
@@ -13,7 +14,10 @@ namespace TowerMagnate.Client.Core
     /// between steps, and the save worker serializes the clone (when serializeOnWorker), writes the
     /// local copy and uploads it. Outcomes come back through a queue that Tick drains, so the
     /// simulation thread never waits on the network; only SaveNowAndWait, on quit, blocks, and for
-    /// at most its limit. Every public member except ServerSavedAt belongs to the simulation thread.
+    /// at most its limit. Offline (GoOffline), saves write the local copy only, and Tick calls
+    /// Reconnect at the retry delays until the server answers. Every public member except
+    /// ServerSavedAt belongs to the simulation thread; the caller may set PlayToken, ServerSavedAt,
+    /// Reconnect and the events and call GoOffline before it hands the coordinator to the host.
     /// </summary>
     public sealed class SaveCoordinator
     {
@@ -36,8 +40,26 @@ namespace TowerMagnate.Client.Core
         double? lastRealMoney;
         string? playToken;
         long saveSequence;
-        /// <summary>The thread that first ran Tick, Changed or SaveNowAndWait; 0 before that.</summary>
+        /// <summary>The thread that first ran Tick, Changed, SaveNow or SaveNowAndWait; 0 before that.</summary>
         int ownerThread;
+        /// <summary>SaveNow callbacks for the next save to start, and for the save in flight.</summary>
+        List<Action<SaveStatus>> nowWaiters = new List<Action<SaveStatus>>();
+        List<Action<SaveStatus>>? flightWaiters;
+
+        // Offline, simulation thread only.
+        bool offline;
+        LocalSaveMeta? offlineMeta;
+        double reconnectDue;
+        int reconnectIndex;
+        Task<ReconnectOutcome>? reconnecting;
+        CancellationTokenSource? reconnectCancel;
+        /// <summary>After ServerWins: no save at all until the host has loaded the server's tower.</summary>
+        bool held;
+        string? heldToken;
+        DateTimeOffset? heldSavedAt;
+
+        /// <summary>Set by Retire: this session saves nothing more, not even locally. The worker reads it.</summary>
+        volatile bool retired;
 
         // The local copy's order, under localGate. A save writes the local copy only when it is newer
         // than the last one written, and marks it uploaded only while its own write is the one on disk.
@@ -55,7 +77,28 @@ namespace TowerMagnate.Client.Core
             this.local = local ?? throw new ArgumentNullException(nameof(local));
             this.serializeOnWorker = serializeOnWorker;
             this.log = log ?? throw new ArgumentNullException(nameof(log));
+            scheduler.Stale += () => Stale?.Invoke();
+            scheduler.Unauthenticated += () => Unauthenticated?.Invoke();
         }
+
+        /// <summary>
+        /// Called on the save worker while offline, at the retry delays, with the meta of the local
+        /// copy the session started from. TowerBootstrap sets it to StartFlow.ReconnectAsync.
+        /// </summary>
+        public Func<LocalSaveMeta, CancellationToken, Task<ReconnectOutcome>>? Reconnect;
+
+        /// <summary>
+        /// Raised on the simulation thread when a reconnect found a newer server save: the source of
+        /// that save and the path the local copy was kept at. The handler replaces the tower with
+        /// SimHost.Replace(source); once it is loaded the coordinator saves it with the new play token.
+        /// </summary>
+        public event Action<TowerSource, string>? ServerWon;
+
+        /// <summary>Raised on the simulation thread when the play token was taken over. Saving has stopped.</summary>
+        public event Action? Stale;
+
+        /// <summary>Raised on the simulation thread when the server no longer accepts the session. Saving has stopped.</summary>
+        public event Action? Unauthenticated;
 
         /// <summary>
         /// The play token each upload sends, read when a save starts. Simulation thread only, like the
@@ -95,20 +138,41 @@ namespace TowerMagnate.Client.Core
             get
             {
                 if (scheduler.Dead) return lastOutcome == UploadOutcome.Unauthenticated ? SaveStatus.LoggedOut : SaveStatus.Stopped;
+                if (offline || held) return SaveStatus.Offline;
                 if (scheduler.InFlight) return SaveStatus.Saving;
                 if (scheduler.Failing || lastOutcome == UploadOutcome.Rejected) return SaveStatus.Failing;
                 return lastOutcome == UploadOutcome.Saved ? SaveStatus.Saved : SaveStatus.Idle;
             }
         }
 
-        /// <summary>Between two steps: takes in finished uploads and starts a save when one is due.</summary>
+        /// <summary>
+        /// The server could not be reached at start: the session plays the local copy described by
+        /// meta. Saves write the local copy only, based on meta's server savedAt, and Tick calls
+        /// Reconnect at the retry delays from now.
+        /// </summary>
+        public void GoOffline(LocalSaveMeta meta)
+        {
+            if (meta == null) throw new ArgumentNullException(nameof(meta));
+            CheckThread();
+            offline = true;
+            offlineMeta = meta.Copy();
+            playToken = null;
+            ServerSavedAt = meta.BasedOnServerSavedAt;
+            reconnectIndex = 0;
+            reconnectDue = scheduler.Clock.NowMs + SaveScheduler.RetryDelaysMs[0];
+        }
+
+        /// <summary>Between two steps: takes in finished uploads, handles a reconnect and starts a save when one is due.</summary>
         public void Tick(TowerState state, double? realMoney)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             Own();
+            if (retired || held) return;
             scheduler.Start();
             lastRealMoney = realMoney;
             Drain();
+            if (offline) TickOffline();
+            if (retired || held || reconnecting != null) return;
             if (scheduler.Tick()) Begin(state, realMoney);
         }
 
@@ -121,19 +185,69 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>
+        /// A save at the next Tick, or right after the one in flight. onFinished runs on the simulation
+        /// thread with the status once that save has ended, or at once when this session saves nothing.
+        /// </summary>
+        public void SaveNow(Action<SaveStatus>? onFinished = null)
+        {
+            Own();
+            if (retired || held || scheduler.Dead)
+            {
+                Notify(onFinished);
+                return;
+            }
+            scheduler.Start();
+            scheduler.SaveNow();
+            if (onFinished != null) nowWaiters.Add(onFinished);
+        }
+
+        /// <summary>
+        /// Simulation thread, when SimHost replaced the tower and kept this coordinator. After a
+        /// ServerWins it takes the server's play token and savedAt, so the server's tower is what it
+        /// saves from now on. Otherwise it does nothing.
+        /// </summary>
+        internal void TowerReplaced()
+        {
+            Own();
+            if (!held) return;
+            held = false;
+            playToken = heldToken;
+            ServerSavedAt = heldSavedAt;
+            heldToken = null;
+            log.Info("Saving the server's tower with the new play token");
+        }
+
+        /// <summary>
+        /// Simulation thread, when SimHost gives the tower another coordinator (or none): this
+        /// session saves nothing more, locally or to the server, and an upload in flight is cancelled.
+        /// </summary>
+        internal void Retire()
+        {
+            retired = true;
+            scheduler.Stop();
+            currentCancel?.Cancel();
+            reconnectCancel?.Cancel();
+            NotifyWaiters();
+        }
+
+        /// <summary>
         /// The quit save. First writes the newest state to the local copy, here on the simulation
-        /// thread, so it is kept whatever the network does. Then cancels a save in flight, waits for
-        /// it at most CancelWait, and uploads the newest state in the time that is left. When the
-        /// limit passes, the upload is cancelled. Never two uploads at once.
+        /// thread, so it is kept whatever the network does; this happens even when saving to the
+        /// server has stopped (Stale, Unauthenticated) or the session is offline, which then end
+        /// there. Then cancels a save in flight, waits for it at most CancelWait, and uploads the
+        /// newest state in the time that is left. When the limit passes, the upload is cancelled.
+        /// Never two uploads at once.
         /// </summary>
         public void SaveNowAndWait(TowerState state, TimeSpan limit)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             var watch = Stopwatch.StartNew();
             Own();
+            if (retired || held) return;
             scheduler.Start();
             Drain();
-            if (scheduler.Dead) return;
+            // A reconnect may rename the local copy; the quit save does not wait for it.
+            reconnectCancel?.Cancel();
 
             byte[] bytes;
             double step;
@@ -152,6 +266,11 @@ namespace TowerMagnate.Client.Core
             var meta = new LocalSaveMeta { Step = step, SavedLocalAt = WallClock(), BasedOnServerSavedAt = ServerSavedAt, Uploaded = false };
             var localWritten = WriteLocal(sequence, bytes, meta);
 
+            if (scheduler.Dead || offline || PlayToken == null)
+            {
+                log.Info("The quit save kept the tower in the local copy only (" + Status + ")");
+                return;
+            }
             if (scheduler.InFlight)
             {
                 currentCancel?.Cancel();
@@ -166,19 +285,21 @@ namespace TowerMagnate.Client.Core
             }
             scheduler.SaveNow();
             if (!scheduler.Tick()) return;
-            using (var cancel = new CancellationTokenSource())
+            var cancel = new CancellationTokenSource();
+            var remaining = limit - watch.Elapsed;
+            cancel.CancelAfter(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero);
+            // Read here: once the wait below gives up, the upload may outlive this method.
+            var ct = cancel.Token;
+            var token = PlayToken;
+            var upload = current = Task.Run(() => UploadAsync(Task.FromResult(bytes), sequence, meta, localWritten, token, ct));
+            if (!Wait(upload, limit - watch.Elapsed))
             {
-                var remaining = limit - watch.Elapsed;
-                cancel.CancelAfter(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero);
-                var token = PlayToken;
-                var upload = current = Task.Run(() => UploadAsync(Task.FromResult(bytes), sequence, meta, localWritten, token, cancel.Token));
-                if (!Wait(upload, limit - watch.Elapsed))
-                {
-                    cancel.Cancel();
-                    log.Warning("The quit save did not finish within " + limit.TotalSeconds + " s; the local copy holds the state");
-                    return;
-                }
+                // Not disposed: the upload still holds the token and ends on its own.
+                cancel.Cancel();
+                log.Warning("The quit save did not finish within " + limit.TotalSeconds + " s; the local copy holds the state");
+                return;
             }
+            cancel.Dispose();
             Drain();
             log.Info("The quit save ended: " + lastOutcome);
         }
@@ -214,11 +335,77 @@ namespace TowerMagnate.Client.Core
                         break;
                 }
                 scheduler.Finished(outcome);
+                NotifyFlight();
+            }
+            if (scheduler.Dead) NotifyWaiters();
+        }
+
+        /// <summary>Offline: takes in a finished reconnect, or starts one when its delay has passed and no save is in flight.</summary>
+        void TickOffline()
+        {
+            var now = scheduler.Clock.NowMs;
+            if (reconnecting != null)
+            {
+                if (!reconnecting.IsCompleted) return;
+                var task = reconnecting;
+                reconnecting = null;
+                reconnectCancel?.Dispose();
+                reconnectCancel = null;
+                ReconnectOutcome? outcome = null;
+                if (task.Status == TaskStatus.RanToCompletion) outcome = task.Result;
+                else log.Warning("The reconnect failed: " + (task.Exception?.GetBaseException().Message ?? "cancelled"));
+                Reconnected(outcome, now);
+                return;
+            }
+            var reconnect = Reconnect;
+            if (reconnect == null || scheduler.InFlight || scheduler.Dead || now < reconnectDue) return;
+            var meta = offlineMeta!.Copy();
+            var cancel = reconnectCancel = new CancellationTokenSource();
+            var ct = cancel.Token;
+            reconnecting = Task.Run(() => reconnect(meta, ct));
+        }
+
+        void Reconnected(ReconnectOutcome? outcome, double now)
+        {
+            switch (outcome)
+            {
+                case ReconnectOutcome.UploadLocal upload:
+                    offline = false;
+                    offlineMeta = null;
+                    playToken = upload.PlayToken;
+                    log.Info("Back online: uploading the tower");
+                    scheduler.SaveNow();
+                    return;
+                case ReconnectOutcome.ServerWins wins:
+                    offline = false;
+                    offlineMeta = null;
+                    held = true;
+                    heldToken = wins.PlayToken;
+                    heldSavedAt = wins.ServerSavedAt;
+                    log.Warning("Back online: the server had a newer save, which replaces the tower; the local copy was kept as " + wins.ConflictPath);
+                    RaiseServerWon(wins.FromServer, wins.ConflictPath);
+                    return;
+                case ReconnectOutcome.Failed failed when failed.Status == ApiStatus.NotLoggedIn:
+                    log.Warning("The server no longer accepts the session; saving stopped");
+                    lastOutcome = UploadOutcome.Unauthenticated;
+                    scheduler.Stop();
+                    NotifyWaiters();
+                    RaiseUnauthenticated();
+                    return;
+                default:
+                    reconnectIndex = Math.Min(reconnectIndex + 1, SaveScheduler.RetryDelaysMs.Length - 1);
+                    reconnectDue = now + SaveScheduler.RetryDelaysMs[reconnectIndex];
+                    return;
             }
         }
 
         void Begin(TowerState state, double? realMoney)
         {
+            if (nowWaiters.Count > 0)
+            {
+                flightWaiters = nowWaiters;
+                nowWaiters = new List<Action<SaveStatus>>();
+            }
             TowerState clone;
             try
             {
@@ -229,6 +416,7 @@ namespace TowerMagnate.Client.Core
                 log.Error("Could not clone the tower for a save: " + error);
                 lastOutcome = UploadOutcome.Failed;
                 scheduler.Finished(UploadOutcome.Failed);
+                NotifyFlight();
                 return;
             }
             LastCloneMs = SavePipeline.LastCloneMs;
@@ -243,19 +431,20 @@ namespace TowerMagnate.Client.Core
             // One upload in flight: the one before this has ended, so its source can go.
             currentCancel?.Dispose();
             var cancel = currentCancel = new CancellationTokenSource();
+            var ct = cancel.Token;
             current = Task.Run(() =>
             {
                 var meta = new LocalSaveMeta { Step = step, SavedLocalAt = WallClock(), BasedOnServerSavedAt = ServerSavedAt, Uploaded = false };
-                return UploadAsync(bytes, sequence, meta, null, token, cancel.Token);
+                return UploadAsync(bytes, sequence, meta, null, token, ct);
             });
         }
 
-        /// <summary>Writes the local copy unless a newer save already wrote one. Any thread.</summary>
+        /// <summary>Writes the local copy unless a newer save already wrote one or the session was retired. Any thread.</summary>
         bool WriteLocal(long sequence, byte[] bytes, LocalSaveMeta meta)
         {
             lock (localGate)
             {
-                if (sequence <= localSequence) return false;
+                if (retired || sequence <= localSequence) return false;
                 localSequence = sequence;
                 metaOwner = -1;
                 try
@@ -291,7 +480,8 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>
         /// Save worker: the local copy first, unless the caller already wrote it (localWritten is then
-        /// its result), then the upload. Always queues one outcome.
+        /// its result), then the upload. Without a play token the local copy is the whole save, and
+        /// it counts as Saved when it was written. Always queues one outcome.
         /// </summary>
         async Task UploadAsync(Task<byte[]> serialize, long sequence, LocalSaveMeta meta, bool? localWritten, string? token, CancellationToken ct)
         {
@@ -301,29 +491,42 @@ namespace TowerMagnate.Client.Core
                 var bytes = await serialize.ConfigureAwait(false);
                 ct.ThrowIfCancellationRequested();
                 var written = localWritten ?? WriteLocal(sequence, bytes, meta);
-                if (token == null) return;
+                if (token == null)
+                {
+                    outcome = written ? UploadOutcome.Saved : UploadOutcome.Failed;
+                    return;
+                }
 
-                outcome = await api.PutSaveAsync(bytes, token, ct).ConfigureAwait(false);
+                var (uploaded, savedAtFromPut) = await api.PutSaveWithTimeAsync(bytes, token, ct).ConfigureAwait(false);
+                outcome = uploaded;
                 if (outcome != UploadOutcome.Saved) return;
 
-                // The PUT answers 204 without savedAt, so this reads the latest save of any device.
-                var latest = await api.LatestSavedAtAsync(ct).ConfigureAwait(false);
                 var savedAt = meta.BasedOnServerSavedAt;
-                if (latest.IsOk)
+                if (savedAtFromPut != null)
                 {
-                    savedAt = latest.Value;
+                    savedAt = savedAtFromPut;
                     ServerSavedAt = savedAt;
                 }
                 else
                 {
-                    log.Warning("Saved, but could not read the server's savedAt (" + latest.Status + ")");
+                    // An older server answers 204 without savedAt: this reads the latest save of any device.
+                    var latest = await api.LatestSavedAtAsync(ct).ConfigureAwait(false);
+                    if (latest.IsOk)
+                    {
+                        savedAt = latest.Value;
+                        ServerSavedAt = savedAt;
+                    }
+                    else
+                    {
+                        log.Warning("Saved, but could not read the server's savedAt (" + latest.Status + ")");
+                    }
                 }
                 if (!written) return;
-                var uploaded = meta.Copy();
-                uploaded.Uploaded = true;
-                uploaded.BasedOnServerSavedAt = savedAt;
-                uploaded.Bytes = bytes.Length;
-                MarkUploaded(sequence, uploaded);
+                var marked = meta.Copy();
+                marked.Uploaded = true;
+                marked.BasedOnServerSavedAt = savedAt;
+                marked.Bytes = bytes.Length;
+                MarkUploaded(sequence, marked);
             }
             catch (OperationCanceledException)
             {
@@ -337,6 +540,61 @@ namespace TowerMagnate.Client.Core
             finally
             {
                 finished.Enqueue(outcome);
+            }
+        }
+
+        /// <summary>Tells the SaveNow callers of the save that just ended how it went.</summary>
+        void NotifyFlight()
+        {
+            var waiters = flightWaiters;
+            flightWaiters = null;
+            if (waiters == null) return;
+            foreach (var waiter in waiters) Notify(waiter);
+        }
+
+        /// <summary>Answers every SaveNow caller still waiting: saving has stopped.</summary>
+        void NotifyWaiters()
+        {
+            NotifyFlight();
+            var waiters = nowWaiters;
+            nowWaiters = new List<Action<SaveStatus>>();
+            foreach (var waiter in waiters) Notify(waiter);
+        }
+
+        void Notify(Action<SaveStatus>? waiter)
+        {
+            if (waiter == null) return;
+            try
+            {
+                waiter(Status);
+            }
+            catch (Exception error)
+            {
+                log.Error("A SaveNow callback failed: " + error);
+            }
+        }
+
+        void RaiseServerWon(TowerSource source, string path)
+        {
+            try
+            {
+                ServerWon?.Invoke(source, path);
+            }
+            catch (Exception error)
+            {
+                log.Error("A ServerWon handler failed: " + error);
+            }
+        }
+
+        void RaiseUnauthenticated()
+        {
+            try
+            {
+                Unauthenticated?.Invoke();
+            }
+            catch (Exception error)
+            {
+                log.Error("An Unauthenticated handler failed: " + error);
             }
         }
 
