@@ -33,7 +33,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                     fromStep = step;
                     step += random.NextDouble() < 0.02 ? random.Next(10, 300) : random.Next(0, 6);
                 }
-                clock.Update(0, nominal, stepsPerSecond, fromStep, step, dt, speed);
+                clock.Update(0, nominal, 0, stepsPerSecond, fromStep, step, dt, speed);
                 Assert.GreaterOrEqual(clock.RenderStep, previous, "frame " + frame);
                 Assert.That(clock.T, Is.InRange(0f, 1f), "frame " + frame);
                 previous = clock.RenderStep;
@@ -55,7 +55,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 seconds += Dt;
                 var nominal = 100 + seconds * 6;
                 var step = Math.Floor(nominal);
-                clock.Update(0, nominal, 6, step - 1, step, Dt, 1);
+                clock.Update(0, nominal, 0, 6, step - 1, step, Dt, 1);
                 if (frame < 60) continue;
                 if (step != lastStep)
                 {
@@ -79,22 +79,22 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void StallSnapsPastSixStepsTimesSpeed()
         {
             var clock = new RenderClock();
-            clock.Update(0, 100, 6, 99, 100, Dt, 1);
+            clock.Update(0, 100, 0, 6, 99, 100, Dt, 1);
             // Six steps at speed 1 still eases.
-            clock.Update(0, 106, 6, 100, 106, Dt, 1);
+            clock.Update(0, 106, 0, 6, 100, 106, Dt, 1);
             Assert.Less(clock.RenderStep, 106);
             Assert.Less(clock.T, 1f);
             // Seven snaps.
-            clock.Update(0, 113, 6, 106, 113, Dt, 1);
+            clock.Update(0, 113, 0, 6, 106, 113, Dt, 1);
             Assert.AreEqual(113, clock.RenderStep);
             Assert.AreEqual(1f, clock.T);
 
             // At x5 the limit is 30 steps.
             var fast = new RenderClock();
-            fast.Update(0, 100, 30, 99, 100, Dt, 5);
-            fast.Update(0, 130, 30, 100, 130, Dt, 5);
+            fast.Update(0, 100, 0, 30, 99, 100, Dt, 5);
+            fast.Update(0, 130, 0, 30, 100, 130, Dt, 5);
             Assert.Less(fast.RenderStep, 130);
-            fast.Update(0, 161, 30, 130, 161, Dt, 5);
+            fast.Update(0, 161, 0, 30, 130, 161, Dt, 5);
             Assert.AreEqual(161, fast.RenderStep);
             Assert.AreEqual(1f, fast.T);
         }
@@ -103,19 +103,74 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void EaseLimitsTheCatchUpRate()
         {
             var clock = new RenderClock();
-            clock.Update(0, 100, 6, 99, 100, Dt, 1);
+            clock.Update(0, 100, 0, 6, 99, 100, Dt, 1);
             var start = clock.RenderStep;
             // A publish of 5 steps while the nominal step is far ahead: the render step moves at
             // most twice the nominal rate a frame.
             for (var frame = 0; frame < 10; frame++)
             {
                 var before = clock.RenderStep;
-                clock.Update(0, 200, 6, 100, 105, Dt, 1);
+                clock.Update(0, 200, 0, 6, 100, 105, Dt, 1);
                 Assert.LessOrEqual(clock.RenderStep - before, 2 * 6 * Dt + 1e-9, "frame " + frame);
                 Assert.Greater(clock.RenderStep, before, "frame " + frame);
             }
             Assert.Greater(clock.RenderStep, start);
             Assert.Less(clock.RenderStep, 105);
+        }
+
+        /// <summary>
+        /// The 15k tower at x20: the nominal clock 1,000 steps ahead of the simulation, a publish before
+        /// every rendered frame and a people fill every third publish, as PeopleRefill does. The render
+        /// step must move on every frame by about what the simulation published, never jump to the
+        /// frame's step and hold there until the next fill. Whole steps per publish and fills of 5 or 6
+        /// steps leave 1 to 3 steps a frame when the simulation is slower than the clock.
+        /// </summary>
+        [TestCase(120.0, TestName = "LaggingSimulationStillGlidesAtTheClockRate")]
+        [TestCase(112.7, TestName = "LaggingSimulationStillGlidesWhenSlowerThanTheClock")]
+        public void LaggingSimulationStillGlides(double simulationStepsPerSecond)
+        {
+            const double StepsPerSecond = 120;
+            var clock = new RenderClock();
+            var publishes = 0;
+            var peopleFromStep = 0.0;
+            var peopleStep = 0.0;
+            var previous = 0.0;
+            var lowest = double.MaxValue;
+            var highest = 0.0;
+            var lagAtEnd = 0.0;
+            var moves = 0;
+            var start = 0.0;
+            for (var frame = 0; frame < 1200; frame++)
+            {
+                var now = frame * Dt;
+                // The simulation published 4 ms before this frame: its step then, and the lag it measured
+                // against the clock's whole-step target at that moment.
+                var published = now - 0.004;
+                var step = Math.Floor(10_000 + simulationStepsPerSecond * published);
+                var lag = Math.Floor(11_000 + StepsPerSecond * published) - step;
+                if (publishes++ % 3 == 0)
+                {
+                    peopleFromStep = frame == 0 ? step - 6 : peopleStep;
+                    peopleStep = step;
+                }
+                clock.Update(0, 11_000 + StepsPerSecond * now, lag, StepsPerSecond, peopleFromStep, peopleStep, Dt, 20);
+                lagAtEnd = lag;
+                if (frame == 59) start = clock.RenderStep;
+                if (frame >= 60)
+                {
+                    var moved = clock.RenderStep - previous;
+                    lowest = Math.Min(lowest, moved);
+                    highest = Math.Max(highest, moved);
+                    Assert.Greater(moved, 0, "frame " + frame + " holds");
+                    moves++;
+                }
+                previous = clock.RenderStep;
+            }
+            Assert.GreaterOrEqual(lagAtEnd, 1000, "the simulation stays behind the whole run");
+            Assert.GreaterOrEqual(lowest, 1 - 1e-9, "the slowest frame");
+            // The ease limit allows 4 a frame; a catch-up after a hold would use it.
+            Assert.LessOrEqual(highest, 3 + 1e-9, "the fastest frame");
+            Assert.AreEqual(simulationStepsPerSecond * Dt, (clock.RenderStep - start) / moves, 0.02, "the render step keeps the simulation's pace");
         }
 
         [Test]
@@ -125,17 +180,17 @@ namespace TowerMagnate.Client.Tests.EditMode
             for (var frame = 0; frame < 30; frame++)
             {
                 var nominal = 100 + frame * Dt * 6;
-                clock.Update(0, nominal, 6, Math.Floor(nominal) - 1, Math.Floor(nominal), Dt, 1);
+                clock.Update(0, nominal, 0, 6, Math.Floor(nominal) - 1, Math.Floor(nominal), Dt, 1);
             }
             var step = Math.Floor(100 + 29 * Dt * 6);
             Assert.Less(clock.T, 1f, "mid-publish before the pause");
 
-            clock.Update(0, step + 0.3, 0, step - 1, step, Dt, 0);
+            clock.Update(0, step + 0.3, 0, 0, step - 1, step, Dt, 0);
             Assert.AreEqual(step, clock.RenderStep);
             Assert.AreEqual(1f, clock.T);
             for (var frame = 0; frame < 20; frame++)
             {
-                clock.Update(0, step + 0.3, 0, step - 1, step, Dt, 0);
+                clock.Update(0, step + 0.3, 0, 0, step - 1, step, Dt, 0);
                 Assert.AreEqual(step, clock.RenderStep);
                 Assert.AreEqual(1f, clock.T);
             }
@@ -148,12 +203,12 @@ namespace TowerMagnate.Client.Tests.EditMode
             for (var frame = 0; frame < 30; frame++)
             {
                 var nominal = 5000 + frame * Dt * 6;
-                clock.Update(0, nominal, 6, Math.Floor(nominal) - 1, Math.Floor(nominal), Dt, 1);
+                clock.Update(0, nominal, 0, 6, Math.Floor(nominal) - 1, Math.Floor(nominal), Dt, 1);
             }
             Assert.Greater(clock.RenderStep, 4990);
 
             // A new tower at a lower step.
-            clock.Update(1, 300, 6, 299, 300, Dt, 1);
+            clock.Update(1, 300, 0, 6, 299, 300, Dt, 1);
             Assert.AreEqual(300, clock.RenderStep);
             Assert.AreEqual(1f, clock.T);
 
@@ -162,7 +217,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             for (var frame = 1; frame < 60; frame++)
             {
                 var nominal = 300 + frame * Dt * 6;
-                clock.Update(1, nominal, 6, Math.Floor(nominal) - 1, Math.Floor(nominal), Dt, 1);
+                clock.Update(1, nominal, 0, 6, Math.Floor(nominal) - 1, Math.Floor(nominal), Dt, 1);
                 Assert.GreaterOrEqual(clock.RenderStep, previous);
                 Assert.Less(clock.RenderStep, 320);
                 previous = clock.RenderStep;

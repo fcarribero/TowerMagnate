@@ -439,7 +439,7 @@ namespace TowerMagnate.Client.Scene
             var clock = host.Clock;
             var stepsPerSecond = clock.StepsPerSecond;
             var multiplier = GameClock.Multipliers[host.Speed];
-            renderClock.Update(frame.TowerEpoch, clock.NominalStep(host.Ticks.Now), stepsPerSecond, frame.PeopleFromStep, frame.PeopleStep, Time.unscaledDeltaTime, multiplier);
+            renderClock.Update(frame.TowerEpoch, clock.NominalStep(host.Ticks.Now), frame.LagSteps, stepsPerSecond, frame.PeopleFromStep, frame.PeopleStep, Time.unscaledDeltaTime, multiplier);
             // Paused or held (stars pending): the animations stop with the game.
             animationClock.SetPaused(stepsPerSecond == 0);
             animationClock.SetSpeed(multiplier);
