@@ -85,7 +85,8 @@ namespace TowerMagnate.Client.Scene
         public void Apply(LayoutSnapshot? layout)
         {
             var row = layout?.Rows[WorldMap.LevelIndex(-1)]?.Cells;
-            if (built && row == basementRow) return;
+            // By value: every layout version builds new row strings, and most builds leave this row alone.
+            if (built && string.Equals(row, basementRow, StringComparison.Ordinal)) return;
             Rebuild(row);
         }
 
