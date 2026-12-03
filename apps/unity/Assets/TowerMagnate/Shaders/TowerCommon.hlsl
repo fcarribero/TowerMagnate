@@ -53,6 +53,9 @@ SAMPLER(sampler_Atlas);
 float4 _AtlasTexel;
 // 0 by day, 1 by night; set by the sky in M7.
 float _NightWeight;
+// The least ambient light any face gets, so faces turned away from the sun keep their color.
+// SceneLighting sets it to 0.35. Task 28 replaces it with the real ambient of the sky.
+float _AmbientFloor;
 
 float4 UnpackRgba(uint packed)
 {
@@ -84,14 +87,14 @@ float4 SampleSprite(uint daySprite, uint nightSprite, float2 artPixels)
 
 // The main light and the ambient, with the diffuse term normalized to the back wall: a surface facing
 // the camera (normal -z) gets exactly the light's color, so at noon the art keeps its exact colors.
-// Side walls, floors and ceilings come out darker.
+// Side walls, floors and ceilings come out darker, down to _AmbientFloor times their color.
 float3 TowerLit(float3 albedo, float3 normalWS, float3 emission)
 {
     Light light = GetMainLight();
     float backWall = max(dot(float3(0.0, 0.0, -1.0), light.direction), 1e-3);
     float3 diffuse = light.color * saturate(dot(normalWS, light.direction)) / backWall;
     float3 ambient = SampleSH(normalWS);
-    return albedo * min(1.0, diffuse + ambient) + emission;
+    return albedo * min(1.0, diffuse + max(ambient, _AmbientFloor)) + emission;
 }
 
 #endif

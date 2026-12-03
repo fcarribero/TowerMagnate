@@ -178,6 +178,7 @@ namespace TowerMagnate.Client.Core
                     Occupied = occupied,
                     Inside = inside.Contains(number),
                     InteriorSeed = unchecked((int)(uint)(unit.Look ?? FixedSeedOf(unit.Type))),
+                    HasInteriorSeed = unit.Look.HasValue || FixedSeedOf(unit.Type) != 0,
                     Category = (byte)Math.Max(0, Array.IndexOf(Categories, definition.Category)),
                 };
             }

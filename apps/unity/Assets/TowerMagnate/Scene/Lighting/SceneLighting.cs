@@ -3,8 +3,9 @@ using UnityEngine;
 namespace TowerMagnate.Client.Scene
 {
     /// <summary>
-    /// The light until M7: one white directional light from the front left at intensity 1, no ambient,
-    /// no skybox, and a flat sky color behind everything (the camera's clear color).
+    /// The light until M7: one white directional light from the front left at intensity 1, no ambient
+    /// but the tower shaders' ambient floor, no skybox, and a flat sky color behind everything (the
+    /// camera's clear color).
     /// </summary>
     public sealed class SceneLighting : MonoBehaviour
     {
@@ -13,6 +14,11 @@ namespace TowerMagnate.Client.Scene
 
         /// <summary>Points the light toward +z, down and to the right, so it comes from the front left.</summary>
         public static readonly Quaternion Direction = Quaternion.Euler(25f, 35f, 0f);
+
+        /// <summary>The global _AmbientFloor of the tower shaders: faces away from the light keep 35% of their color.</summary>
+        public const float AmbientFloor = 0.35f;
+
+        static readonly int AmbientFloorId = Shader.PropertyToID("_AmbientFloor");
 
         Light? sun;
 
@@ -39,6 +45,8 @@ namespace TowerMagnate.Client.Scene
             RenderSettings.ambientIntensity = 0f;
             RenderSettings.reflectionIntensity = 0f;
             RenderSettings.fog = false;
+            // Task 28 replaces it with the ambient of the sky.
+            Shader.SetGlobalFloat(AmbientFloorId, AmbientFloor);
 
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = SkyColor;

@@ -187,8 +187,8 @@ namespace TowerMagnate.Client.Core
         public static (string Subject, string State, bool BareRoom, bool Buried) PickSprite(UnitVisual unit)
         {
             var state = UnitState(unit);
-            // InteriorSeed is the look, or the fixed seed of the hotel room types; 0 means the unit has neither.
-            var seeded = unit.InteriorSeed != 0 && InteriorSubject.TryGetValue(unit.Type, out _);
+            // As `unit.look ?? fixedSeed` in unitPlan.ts: a look of 0 is a seed like any other.
+            var seeded = unit.HasInteriorSeed && InteriorSubject.ContainsKey(unit.Type);
             string subject;
             if (seeded)
             {

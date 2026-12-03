@@ -186,8 +186,10 @@ namespace TowerMagnate.Client.Core
                 var (day, night) = Sprites(subject);
                 if (slabGaps != null)
                 {
-                    foreach (var (gapFrom, gapTo) in slabGaps)
+                    // An index loop: foreach over the interface would box the enumerator for every slab.
+                    for (var i = 0; i < slabGaps.Count; i++)
                     {
+                        var (gapFrom, gapTo) = slabGaps[i];
                         if (gapTo <= fromX || gapFrom >= toX) continue;
                         if (gapFrom > fromX) Add(new Vec3(fromX, floorY, FrontZ), new Vec3(gapFrom, floorY + SlabThickness, BackZ), day, night, SlabSide);
                         fromX = Math.Max(fromX, gapTo);

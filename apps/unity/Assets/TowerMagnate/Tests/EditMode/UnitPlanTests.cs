@@ -36,6 +36,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Occupied = (bool)unit["occupied"]!,
                 Inside = (bool)unit["inside"]!,
                 InteriorSeed = look.Type == JTokenType.Null ? 0 : unchecked((int)(uint)(long)look),
+                HasInteriorSeed = look.Type != JTokenType.Null,
             };
         }
 
@@ -99,6 +100,25 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual("occupied", UnitPlan.SpriteState("office", true));
             Assert.IsFalse(UnitPlan.IsPlacedUnit("stairs"));
             Assert.IsFalse(UnitPlan.IsPlacedUnit("floor"));
+        }
+
+        [Test]
+        public void ALookOfZeroIsStillALook()
+        {
+            // unitPlan.ts takes `unit.look ?? fixedSeed`, so a look of 0 seeds the room like any other.
+            var office = Unit("office", 2);
+            office.Occupied = true;
+            office.Inside = true;
+            office.Variant = UnitVariant.Occupied;
+            Assert.AreEqual(("units/office", "occupied", false), Picked(office), "no look: the state sprite");
+            office.HasInteriorSeed = true;
+            Assert.AreEqual(("units/office", "empty", true), Picked(office), "a look of 0: the bare room");
+        }
+
+        static (string, string, bool) Picked(UnitVisual unit)
+        {
+            var picked = UnitPlan.PickSprite(unit);
+            return (picked.Subject, picked.State, picked.BareRoom);
         }
 
         [Test]

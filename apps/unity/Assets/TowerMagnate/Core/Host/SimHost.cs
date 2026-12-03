@@ -153,14 +153,8 @@ namespace TowerMagnate.Client.Core
         int layoutVersion;
         int unitStateVersion;
         bool layoutDirty = true;
-        /// <summary>
-        /// The chunks of the drawn structure. Kept across towers, so chunk versions only go up and the
-        /// renderer never mistakes a new tower's chunk for one it holds.
-        /// </summary>
-        ChunkSet? chunks;
-        /// <summary>The layout the chunks were built from; null when the next build must rebuild every chunk.</summary>
-        LayoutSnapshot? chunkLayout;
-        static readonly int[] AllChunks = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 };
+        /// <summary>The chunks of the drawn tower, kept across towers; made in the constructor.</summary>
+        readonly ChunkRefresher chunkRefresher;
 
         public SimHost(SimHostOptions options)
         {
@@ -168,6 +162,7 @@ namespace TowerMagnate.Client.Core
             log = options.Log ?? throw new ArgumentException("SimHostOptions.Log is required", nameof(options));
             if (options.Ticks == null) throw new ArgumentException("SimHostOptions.Ticks is required", nameof(options));
             clock = new GameClock(options.Ticks, options.InitialSpeed);
+            chunkRefresher = new ChunkRefresher(options.Ticks);
             requestedSpeed = options.InitialSpeed;
             buffer = new TripleBuffer<RenderFrame>(new RenderFrame(), new RenderFrame(), new RenderFrame());
             dev = new DevContext(log, callback => outbound.Enqueue(new Outbound(null, null, null, callback)));
@@ -687,23 +682,17 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>
-        /// Rebuilds the chunks the last change touched: on a new layout the chunks whose structure or
-        /// covered cells differ (every chunk for a new tower); on new unit state alone the chunks of
-        /// the units and sites whose state changed. Chunks that did not change are shared with the
-        /// previous set.
+        /// Rebuilds the chunks the last change touched (ChunkRefresher): on a new layout at once the
+        /// chunks whose structure or covered cells differ (every chunk for a new tower); on new unit
+        /// state the chunks of the changed units, at most every ChunkRefresher.StateFlushSeconds of
+        /// real time. Runs on every iteration, so held-back chunks go out while the clock is paused.
+        /// Chunks that did not change are shared with the previous set.
         /// </summary>
         void RefreshChunks(AtlasCatalog catalog)
         {
             var current = unitState.Layout;
-            if (current == null || ReferenceEquals(current, chunkLayout)) return;
-            // A new tower rebuilds every chunk; a set kept from the tower before lets the versions go on from it.
-            var next = chunkLayout == null
-                ? ChunkBuilder.Build(current, chunks, AllChunks, catalog)
-                : ChunkBuilder.Update(chunks, chunkLayout, current, refreshedIds, catalog);
-            chunkLayout = current;
-            if (ReferenceEquals(next, chunks)) return;
-            chunks = next;
-            dirty = true;
+            if (current == null) return;
+            if (chunkRefresher.Refresh(current, refreshedIds, catalog)) dirty = true;
         }
 
         /// <summary>Loads a tower. The clock stands still while it loads and runs at the speed last set once the tower is ready.</summary>
@@ -757,7 +746,7 @@ namespace TowerMagnate.Client.Core
             layout = null;
             layoutDirty = true;
             unitState.Reset();
-            chunkLayout = null;
+            chunkRefresher.Forget();
             changedPending.Clear();
             changedPendingSet.Clear();
         }
@@ -806,7 +795,7 @@ namespace TowerMagnate.Client.Core
                 frame.Layout = published;
                 frame.LayoutVersion = published?.Version ?? 0;
                 frame.UnitStateVersion = unitStateVersion;
-                frame.Chunks = published == null ? null : chunks;
+                frame.Chunks = published == null ? null : chunkRefresher.Chunks;
                 CopyChangedIds(frame);
             }
             else

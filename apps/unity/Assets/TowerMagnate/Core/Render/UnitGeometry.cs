@@ -7,10 +7,14 @@ namespace TowerMagnate.Client.Core
     /// its floors and from z = 0 to 3. The back wall shows the unit sprite; the side walls, floor and
     /// ceiling take the color of the sprite's edges, or the category color when there is no sprite.
     /// The box goes whole into the chunk of its lowest level: a room cut at a chunk edge would show
-    /// the cut as a ceiling inside it.
+    /// the cut as a ceiling inside it. Its sides and top are pulled in by Inset, so its walls never
+    /// share a plane with a shaft or a neighbor, nor its ceiling with the slab above.
     /// </summary>
     public static class UnitGeometry
     {
+        /// <summary>World units the side walls and the ceiling are pulled in from the footprint.</summary>
+        public const float Inset = 0.01f;
+
         static readonly uint OpenRoom = BoxInstance.OpenFront | BoxInstance.SpriteOn(BoxInstance.FaceBack);
 
         public static void Add(UnitVisual unit, UnitSprites sprites, ChunkAccumulator into)
@@ -19,8 +23,8 @@ namespace TowerMagnate.Client.Core
             var floorY = WorldMap.FloorY(unit.Level);
             var box = new BoxInstance
             {
-                Min = new Vec3(unit.X, floorY, StructureGeometry.FrontZ),
-                Max = new Vec3(unit.X + unit.Width, floorY + WorldMap.FloorHeight * unit.Height, StructureGeometry.BackZ),
+                Min = new Vec3(unit.X + Inset, floorY, StructureGeometry.FrontZ),
+                Max = new Vec3(unit.X + unit.Width - Inset, floorY + WorldMap.FloorHeight * unit.Height - Inset, StructureGeometry.BackZ),
             };
             int atlas;
             if (sprites.Day.IsNone)

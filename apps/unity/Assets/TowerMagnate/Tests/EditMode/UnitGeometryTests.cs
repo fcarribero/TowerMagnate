@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
@@ -7,6 +8,8 @@ namespace TowerMagnate.Client.Tests.EditMode
 {
     public sealed class UnitGeometryTests
     {
+        const float Tolerance = 1e-4f;
+
         static List<List<BoxInstance>> BoxesByChunk(ChunkAccumulator into) =>
             Enumerable.Range(0, ChunkSet.ChunkCount).Select(chunk => ChunkBuilderTests.Boxes(into.Finish(chunk, 1)).ToList()).ToList();
 
@@ -28,6 +31,13 @@ namespace TowerMagnate.Client.Tests.EditMode
             Variant = UnitVariant.Empty,
         };
 
+        static BoxInstance OnlyBox(UnitVisual unit, AtlasCatalog catalog)
+        {
+            var into = OpenAll(catalog);
+            UnitGeometry.Add(unit, UnitPlan.SpritesOf(unit, catalog), into);
+            return BoxesByChunk(into).SelectMany(list => list).Single();
+        }
+
         [Test]
         public void BoxSpansFootprintAndFloors()
         {
@@ -42,8 +52,13 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(1, boxes.Count, "one box per unit");
             var box = boxes[0];
             var floorY = WorldMap.FloorY(5);
-            Assert.AreEqual(new Vec3(40f, floorY, 0f), box.Min);
-            Assert.AreEqual(new Vec3(56f, floorY + 4f, 3f), box.Max);
+            // The footprint and floors, pulled in by UnitGeometry.Inset at the sides and the top.
+            Assert.AreEqual(40f, box.Min.X, UnitGeometry.Inset + Tolerance);
+            Assert.AreEqual(56f, box.Max.X, UnitGeometry.Inset + Tolerance);
+            Assert.AreEqual(floorY, box.Min.Y);
+            Assert.AreEqual(floorY + 4f, box.Max.Y, UnitGeometry.Inset + Tolerance);
+            Assert.AreEqual(0f, box.Min.Z);
+            Assert.AreEqual(3f, box.Max.Z);
             Assert.AreEqual(sprites.Day.Index, box.BackSprite);
             Assert.AreEqual(sprites.Night.Index, box.NightSprite);
             Assert.AreNotEqual(0u, box.Flags & BoxInstance.OpenFront, "open front");
@@ -51,56 +66,72 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void BoxIsInsetSoItSharesNoPlaneWithTheSlabAboveOrItsNeighbours()
+        {
+            var box = OnlyBox(Unit("security", 40, 5, 16, 1), TestCatalog.Instance);
+            Assert.AreEqual(0.01f, UnitGeometry.Inset);
+            Assert.AreEqual(40f + UnitGeometry.Inset, box.Min.X, Tolerance, "left wall inside the footprint");
+            Assert.AreEqual(56f - UnitGeometry.Inset, box.Max.X, Tolerance, "right wall inside the footprint");
+            Assert.AreEqual(WorldMap.FloorY(6) - UnitGeometry.Inset, box.Max.Y, Tolerance, "ceiling under the slab of level 6");
+            Assert.AreEqual(WorldMap.FloorY(5), box.Min.Y, "the floor stays on the slab");
+        }
+
+        [Test]
         public void TwoFloorUnitIsEightUnitsTall()
         {
             var catalog = TestCatalog.Instance;
-            var unit = Unit("cinema", 100, 2, 31, 2);
-            var into = OpenAll(catalog);
-            UnitGeometry.Add(unit, UnitPlan.SpritesOf(unit, catalog), into);
-            var box = BoxesByChunk(into).SelectMany(list => list).Single();
+            var box = OnlyBox(Unit("cinema", 100, 2, 31, 2), catalog);
             Assert.AreEqual(WorldMap.FloorY(2), box.Min.Y);
-            Assert.AreEqual(WorldMap.FloorY(2) + 8f, box.Max.Y);
-            Assert.AreEqual(131f, box.Max.X);
+            Assert.AreEqual(WorldMap.FloorY(2) + 8f, box.Max.Y, UnitGeometry.Inset + Tolerance);
+            Assert.AreEqual(131f, box.Max.X, UnitGeometry.Inset + Tolerance);
 
             // Level -3 is the top of chunk 0 and level -2 the bottom of chunk 1: the room stays whole, in the chunk of its floor.
             var straddling = Unit("cinema", 100, -3, 31, 2);
-            into = OpenAll(catalog);
+            var into = OpenAll(catalog);
             UnitGeometry.Add(straddling, UnitPlan.SpritesOf(straddling, catalog), into);
             var chunks = BoxesByChunk(into);
             Assert.AreEqual(1, chunks[0].Count, "whole in chunk 0");
             Assert.IsTrue(chunks.Skip(1).All(list => list.Count == 0), "nothing in the chunks above");
-            Assert.AreEqual(WorldMap.FloorY(-3) + 8f, chunks[0][0].Max.Y);
+            Assert.AreEqual(WorldMap.FloorY(-3) + 8f, chunks[0][0].Max.Y, UnitGeometry.Inset + Tolerance);
         }
 
         [Test]
         public void SideColorComesFromTheSpriteEdges()
         {
-            // A 6 by 2 frame at (1, 1) of an 8 by 4 atlas. Frame column 0 is clear, so the leftmost opaque
-            // column is frame column 1; the rightmost is frame column 5. The columns between are another color.
+            // A 10 by 8 frame filling a 10 by 8 atlas. Column 0 is clear and columns 1 and 8 are a black
+            // outline, so the sampled columns are 3 and 6 (two in from the first and last opaque column).
+            // Rows 2 to 5 are sampled (25% to 75% of the height); rows 0, 1, 6 and 7 are a band of another
+            // color. Column 3 holds one prop pixel, column 6 one dark pixel that is skipped: the median is the wall.
             const string json = "{\"frames\":{"
                 + "\"structure/floor/day\":{\"frame\":{\"x\":0,\"y\":0,\"w\":1,\"h\":1}},"
-                + "\"units/security/occupied_day\":{\"frame\":{\"x\":1,\"y\":1,\"w\":6,\"h\":2}}}}";
-            var catalog = AtlasCatalog.Parse(new[] { ("units", json, 8, 4) });
+                + "\"units/security/occupied_day\":{\"frame\":{\"x\":0,\"y\":0,\"w\":10,\"h\":8}}}}";
+            var catalog = AtlasCatalog.Parse(new[] { ("units", json, 10, 8) });
             var clear = BoxInstance.Rgba(0, 0, 0, 0);
-            var middle = BoxInstance.Rgba(255, 255, 255);
-            var left = BoxInstance.Rgba(100, 20, 0);
-            var leftTop = BoxInstance.Rgba(120, 40, 0);
-            var right = BoxInstance.Rgba(0, 60, 200);
-            var pixels = new uint[8 * 4];
-            for (var i = 0; i < pixels.Length; i++) pixels[i] = clear;
-            // Rows bottom-up as Texture2D.GetPixels32 gives them: frame rows y 1 and 2 from the top are rows 2 and 1.
-            for (var row = 1; row <= 2; row++)
+            var outline = BoxInstance.Rgba(0, 0, 0);
+            var wall = BoxInstance.Rgba(150, 120, 90);
+            var band = BoxInstance.Rgba(250, 250, 250);
+            var prop = BoxInstance.Rgba(20, 200, 20);
+            var dark = BoxInstance.Rgba(10, 10, 10);
+            var pixels = new uint[10 * 8];
+            // Frame rows count from the top; Texture2D.GetPixels32 rows count from the bottom.
+            void Set(int column, int frameRow, uint color) => pixels[(7 - frameRow) * 10 + column] = color;
+            for (var row = 0; row < 8; row++)
             {
-                for (var column = 3; column <= 5; column++) pixels[row * 8 + column] = middle;
-                pixels[row * 8 + 6] = right;
+                Set(0, row, clear);
+                Set(1, row, outline);
+                Set(8, row, outline);
+                Set(9, row, clear);
+                for (var column = 2; column <= 7; column++) Set(column, row, row >= 2 && row <= 5 ? wall : band);
             }
-            pixels[1 * 8 + 2] = left;
-            pixels[2 * 8 + 2] = leftTop;
+            Set(3, 4, prop);
+            Set(6, 3, dark);
 
-            var edged = catalog.WithEdgeColors(new[] { catalog.EdgeColorsOf(0, pixels) });
+            var colors = new[] { catalog.EdgeColorsOf(0, pixels) };
+            var edged = catalog.WithEdgeColors(colors);
             var sprite = edged.Find("units/security/occupied_day");
-            // (100 + 120 + 0 + 0) / 4, (20 + 40 + 60 + 60) / 4, (0 + 0 + 200 + 200) / 4.
-            Assert.AreEqual(BoxInstance.Rgba(55, 45, 100).ToString("x8"), edged.EdgeColor(sprite).ToString("x8"));
+            Assert.AreEqual(wall.ToString("x8"), edged.EdgeColor(sprite).ToString("x8"));
+            colors[0][sprite.Index] = 0;
+            Assert.AreEqual(wall, edged.EdgeColor(sprite), "the catalog keeps its own copy");
 
             var unit = Unit("security", 10, 3, 16, 1);
             unit.Occupied = true;
@@ -111,6 +142,21 @@ namespace TowerMagnate.Client.Tests.EditMode
             UnitGeometry.Add(unit, sprites, into);
             var box = BoxesByChunk(into).SelectMany(list => list).Single();
             Assert.AreEqual(edged.EdgeColor(sprite), box.SideColor, "side walls, floor and ceiling take the edge color");
+        }
+
+        [Test]
+        public void EdgeColorFallsBackToTheAverageOpaqueColorOfTheSprite()
+        {
+            // A 4 by 4 frame of dark pixels: every sampled pixel is under the luminance cut, so the edge
+            // color is the average of the opaque pixels of the whole frame.
+            const string json = "{\"frames\":{\"units/a/empty_day\":{\"frame\":{\"x\":0,\"y\":0,\"w\":4,\"h\":4}}}}";
+            var catalog = AtlasCatalog.Parse(new[] { ("units", json, 4, 4) });
+            var pixels = new uint[16];
+            for (var i = 0; i < pixels.Length; i++) pixels[i] = i % 2 == 0 ? BoxInstance.Rgba(20, 30, 10) : BoxInstance.Rgba(30, 10, 20);
+            pixels[0] = BoxInstance.Rgba(255, 255, 255, 0);
+            var edged = catalog.WithEdgeColors(new[] { catalog.EdgeColorsOf(0, pixels) });
+            // 7 pixels of (20, 30, 10) and 8 of (30, 10, 20): (25.3, 19.3, 15.3) rounded.
+            Assert.AreEqual(BoxInstance.Rgba(25, 19, 15).ToString("x8"), edged.EdgeColor(edged.Find("units/a/empty_day")).ToString("x8"));
         }
     }
 }

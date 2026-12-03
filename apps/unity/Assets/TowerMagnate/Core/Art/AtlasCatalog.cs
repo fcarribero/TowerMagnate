@@ -113,54 +113,113 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public SpriteRef PeopleFrames(string subject) => Find(subject + "/stand");
 
+        /// <summary>Pixels with alpha under this are clear.</summary>
+        const uint OpaqueAlpha = 128;
+        /// <summary>Pixels darker than this (Rec. 601 luma, 0 to 255) are outline, not wall.</summary>
+        const int DarkLuma = 40;
+        /// <summary>How far in from the first and last opaque column the wall is read, past the outline.</summary>
+        const int EdgeInset = 2;
+
         /// <summary>
         /// The edge color of every frame of an atlas, by frame index, from the atlas pixels as RGBA8
         /// (red in the low byte, sRGB) in rows from the bottom up, as Texture2D.GetPixels32 gives them.
-        /// A frame's edge color is the average of the opaque pixels (alpha at least 128) in its leftmost
-        /// and rightmost columns that hold any; NoEdgeColor for a frame with none.
+        /// It is the color of the room's walls, read where the art shows them: the column 2 in from
+        /// the first opaque column and the one 2 in from the last, over the rows from 25% to 75% of
+        /// the frame height (past the floor and ceiling bands), leaving out clear pixels and pixels
+        /// with a luma under 40. The color is the per-channel median of those pixels, so a prop or a
+        /// window in the column does not tint it. When none is left it is the average of the frame's
+        /// opaque pixels, and NoEdgeColor for a frame with no opaque pixel. Load time only.
         /// </summary>
         public uint[] EdgeColorsOf(int atlas, ReadOnlySpan<uint> pixels)
         {
             var frames = atlases[atlas];
             if (pixels.Length < frames.Width * frames.Height) throw new ArgumentException("Atlas " + frames.Name + " needs " + frames.Width * frames.Height + " pixels", nameof(pixels));
             var colors = new uint[frames.Pixels.Length];
+            var reds = new List<byte>();
+            var greens = new List<byte>();
+            var blues = new List<byte>();
             for (var i = 0; i < colors.Length; i++)
             {
                 var frame = frames.Pixels[i];
-                long r = 0, g = 0, b = 0, count = 0;
-                var left = -1;
-                for (var column = 0; column < frame.W && left < 0; column++)
+                var first = -1;
+                var last = -1;
+                for (var column = 0; column < frame.W; column++)
                 {
-                    if (SumColumn(pixels, frames, frame, column, ref r, ref g, ref b, ref count)) left = column;
+                    if (!HasOpaque(pixels, frames, frame, column)) continue;
+                    if (first < 0) first = column;
+                    last = column;
                 }
-                for (var column = frame.W - 1; column > left && left >= 0; column--)
+                if (first < 0)
                 {
-                    if (SumColumn(pixels, frames, frame, column, ref r, ref g, ref b, ref count)) break;
+                    colors[i] = NoEdgeColor;
+                    continue;
                 }
-                colors[i] = count == 0
-                    ? NoEdgeColor
-                    : BoxInstance.Rgba((byte)((r + count / 2) / count), (byte)((g + count / 2) / count), (byte)((b + count / 2) / count));
+                reds.Clear();
+                greens.Clear();
+                blues.Clear();
+                AddWallPixels(pixels, frames, frame, first + EdgeInset, reds, greens, blues);
+                if (last - EdgeInset != first + EdgeInset) AddWallPixels(pixels, frames, frame, last - EdgeInset, reds, greens, blues);
+                colors[i] = reds.Count == 0 ? AverageOpaque(pixels, frames, frame) : BoxInstance.Rgba(Median(reds), Median(greens), Median(blues));
             }
             return colors;
         }
 
-        /// <summary>Adds the opaque pixels of one frame column to the sums; whether it had any.</summary>
-        static bool SumColumn(ReadOnlySpan<uint> pixels, AtlasFrames atlas, PixelRect frame, int column, ref long r, ref long g, ref long b, ref long count)
+        static uint PixelAt(ReadOnlySpan<uint> pixels, AtlasFrames atlas, PixelRect frame, int column, int row) =>
+            // Frame rows count down from the top; the pixel rows count up from the bottom.
+            pixels[(atlas.Height - 1 - (frame.Y + row)) * atlas.Width + frame.X + column];
+
+        static bool HasOpaque(ReadOnlySpan<uint> pixels, AtlasFrames atlas, PixelRect frame, int column)
         {
-            var found = false;
-            var x = frame.X + column;
             for (var row = 0; row < frame.H; row++)
             {
-                // Frame rows count down from the top; the pixel rows count up from the bottom.
-                var pixel = pixels[(atlas.Height - 1 - (frame.Y + row)) * atlas.Width + x];
-                if ((pixel >> 24) < 128) continue;
-                r += pixel & 0xFF;
-                g += (pixel >> 8) & 0xFF;
-                b += (pixel >> 16) & 0xFF;
-                count++;
-                found = true;
+                if ((PixelAt(pixels, atlas, frame, column, row) >> 24) >= OpaqueAlpha) return true;
             }
-            return found;
+            return false;
+        }
+
+        /// <summary>Adds the opaque, not dark pixels of a frame column between 25% and 75% of its height.</summary>
+        static void AddWallPixels(ReadOnlySpan<uint> pixels, AtlasFrames atlas, PixelRect frame, int column, List<byte> reds, List<byte> greens, List<byte> blues)
+        {
+            if (column < 0 || column >= frame.W) return;
+            var from = frame.H / 4;
+            var to = (frame.H * 3 + 3) / 4;
+            for (var row = from; row < to; row++)
+            {
+                var pixel = PixelAt(pixels, atlas, frame, column, row);
+                if ((pixel >> 24) < OpaqueAlpha) continue;
+                var r = (byte)pixel;
+                var g = (byte)(pixel >> 8);
+                var b = (byte)(pixel >> 16);
+                if (299 * r + 587 * g + 114 * b < DarkLuma * 1000) continue;
+                reds.Add(r);
+                greens.Add(g);
+                blues.Add(b);
+            }
+        }
+
+        /// <summary>The middle value once sorted; the upper one of the two middles for an even count.</summary>
+        static byte Median(List<byte> values)
+        {
+            values.Sort();
+            return values[values.Count / 2];
+        }
+
+        static uint AverageOpaque(ReadOnlySpan<uint> pixels, AtlasFrames atlas, PixelRect frame)
+        {
+            long r = 0, g = 0, b = 0, count = 0;
+            for (var row = 0; row < frame.H; row++)
+            {
+                for (var column = 0; column < frame.W; column++)
+                {
+                    var pixel = PixelAt(pixels, atlas, frame, column, row);
+                    if ((pixel >> 24) < OpaqueAlpha) continue;
+                    r += pixel & 0xFF;
+                    g += (pixel >> 8) & 0xFF;
+                    b += (pixel >> 16) & 0xFF;
+                    count++;
+                }
+            }
+            return BoxInstance.Rgba((byte)((r + count / 2) / count), (byte)((g + count / 2) / count), (byte)((b + count / 2) / count));
         }
 
         /// <summary>
@@ -175,7 +234,10 @@ namespace TowerMagnate.Client.Core
             {
                 if (perAtlas[a].Length != atlases[a].Ids.Length) throw new ArgumentException("Atlas " + atlases[a].Name + " needs " + atlases[a].Ids.Length + " edge colors", nameof(perAtlas));
             }
-            return new AtlasCatalog(atlases, byId, perAtlas);
+            // Copied, so the caller's arrays cannot change the catalog afterwards.
+            var copy = new uint[perAtlas.Length][];
+            for (var a = 0; a < copy.Length; a++) copy[a] = (uint[])perAtlas[a].Clone();
+            return new AtlasCatalog(atlases, byId, copy);
         }
 
         /// <summary>The color of a sprite's edge columns (EdgeColorsOf); NoEdgeColor without edge colors or for SpriteRef.None.</summary>

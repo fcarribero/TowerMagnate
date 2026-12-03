@@ -19,8 +19,9 @@ namespace TowerMagnate.Client.Core
         /// The set for the current layout, given the set built from an earlier layout. A new layout
         /// version rebuilds the chunks it touches (every chunk when there is no earlier set). A new
         /// layout object with the same version carries new unit and site state for changedIds only:
-        /// it rebuilds the chunks of those units and sites, and returns chunks itself when there are
-        /// none.
+        /// it rebuilds the chunks StateDirtyChunks marks, and returns chunks itself when there are
+        /// none. Nothing is held back here; SimHost goes through ChunkRefresher, which spaces out
+        /// the rebuilds for unit state.
         /// </summary>
         public static ChunkSet Update(ChunkSet? chunks, LayoutSnapshot? built, LayoutSnapshot current, IReadOnlyList<string> changedIds, AtlasCatalog catalog)
         {
@@ -28,7 +29,7 @@ namespace TowerMagnate.Client.Core
             {
                 var scratch = stateScratch ??= new StateScratch();
                 Array.Clear(scratch.Dirty, 0, scratch.Dirty.Length);
-                StateDirtyChunks(built, current, changedIds, scratch);
+                StateDirtyChunks(built, current, changedIds, scratch.Dirty, scratch.Dirty);
                 var count = 0;
                 for (var chunk = 0; chunk < scratch.Dirty.Length; chunk++)
                 {
@@ -64,9 +65,16 @@ namespace TowerMagnate.Client.Core
             }
             foreach (var list in gaps)
             {
-                if (list.Count > 1) list.Sort((a, b) => a.from.CompareTo(b.from));
+                if (list.Count > 1) list.Sort(GapOrder.Instance);
             }
             return gaps;
+        }
+
+        sealed class GapOrder : IComparer<(int from, int to)>
+        {
+            public static readonly GapOrder Instance = new GapOrder();
+
+            public int Compare((int from, int to) a, (int from, int to) b) => a.from.CompareTo(b.from);
         }
 
         static void AddGap(List<(int from, int to)>[] gaps, bool[] plan, int firstIndex, int lastIndex, int from, int to)
@@ -85,19 +93,22 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>
-        /// Marks the chunks a state-only refresh touches. A unit or site that is still there marks the
-        /// chunk its box is drawn in, the chunk of its lowest level. One that came or went (a finished
-        /// site turns into a unit with the same id) marks every level it stands over, since the cells
-        /// under units changed there. When no unit came or went the covered rows are the same as
-        /// before, and the new layout shares them.
+        /// Marks the chunks a state-only refresh touches. A unit that is still there with new state
+        /// marks, in deferred, the chunk its box is drawn in: the chunk of its lowest level. A unit or
+        /// site that came or went (a finished site turns into a unit with the same id) marks, in
+        /// immediate, every level it stands over, since the cells under units changed there. A site
+        /// that is still there marks nothing, since sites draw nothing yet. When no unit came or went
+        /// the covered rows are the same as before, and the new layout shares them. Both arrays have
+        /// ChunkSet.ChunkCount entries and may be the same array; marks are only added.
         /// </summary>
-        static void StateDirtyChunks(LayoutSnapshot built, LayoutSnapshot current, IReadOnlyList<string> changedIds, StateScratch scratch)
+        public static void StateDirtyChunks(LayoutSnapshot built, LayoutSnapshot current, IReadOnlyList<string> changedIds, bool[] deferred, bool[] immediate)
         {
             if (changedIds.Count == 0)
             {
                 ShareCovered(built, current);
                 return;
             }
+            var scratch = stateScratch ??= new StateScratch();
             var ids = scratch.Ids;
             ids.Clear();
             for (var i = 0; i < changedIds.Count; i++) ids.Add(changedIds[i]);
@@ -114,20 +125,21 @@ namespace TowerMagnate.Client.Core
                 if (!ids.Contains(unit.Id)) continue;
                 if (before.Remove(unit.Id))
                 {
-                    MarkBottom(unit.Level, scratch.Dirty);
+                    MarkBottom(unit.Level, deferred);
                 }
                 else
                 {
-                    MarkLevels(unit.Level, unit.Height, scratch.Dirty);
+                    MarkLevels(unit.Level, unit.Height, immediate);
                     unitsCameOrWent = true;
                 }
             }
             foreach (var gone in before.Values)
             {
-                MarkLevels(gone.level, gone.height, scratch.Dirty);
+                MarkLevels(gone.level, gone.height, immediate);
                 unitsCameOrWent = true;
             }
 
+            // TODO(construction sites task): mark the chunk of a site whose stage changed once sites are drawn.
             before.Clear();
             foreach (var site in built.Sites)
             {
@@ -136,10 +148,9 @@ namespace TowerMagnate.Client.Core
             foreach (var site in current.Sites)
             {
                 if (!ids.Contains(site.Id)) continue;
-                if (before.Remove(site.Id)) MarkBottom(site.Level, scratch.Dirty);
-                else MarkLevels(site.Level, site.Height, scratch.Dirty);
+                if (!before.Remove(site.Id)) MarkLevels(site.Level, site.Height, immediate);
             }
-            foreach (var gone in before.Values) MarkLevels(gone.level, gone.height, scratch.Dirty);
+            foreach (var gone in before.Values) MarkLevels(gone.level, gone.height, immediate);
 
             if (!unitsCameOrWent) ShareCovered(built, current);
         }
@@ -237,6 +248,13 @@ namespace TowerMagnate.Client.Core
         public static void DirtyChunks(LayoutSnapshot? before, LayoutSnapshot after, List<int> into)
         {
             var dirty = new bool[ChunkSet.ChunkCount];
+            DirtyChunks(before, after, dirty);
+            Collect(dirty, into);
+        }
+
+        /// <summary>DirtyChunks, marking dirty (ChunkSet.ChunkCount entries) instead of listing the chunks.</summary>
+        public static void DirtyChunks(LayoutSnapshot? before, LayoutSnapshot after, bool[] dirty)
+        {
             if (before == null)
             {
                 for (var chunk = 0; chunk < dirty.Length; chunk++) dirty[chunk] = true;
@@ -264,7 +282,6 @@ namespace TowerMagnate.Client.Core
                 MarkPlacements(Placements(before), Placements(after), dirty);
                 MarkPlacements(ShaftPlacements(before), ShaftPlacements(after), dirty);
             }
-            Collect(dirty, into);
         }
 
         /// <summary>Where each unit and site stands and the state its drawing depends on, by id: what the chunks will draw for it.</summary>
@@ -273,7 +290,8 @@ namespace TowerMagnate.Client.Core
             var placements = new Dictionary<string, (string, int, int, int, long)>(layout.Units.Length + layout.Sites.Length, StringComparer.Ordinal);
             foreach (var unit in layout.Units)
             {
-                var state = (long)unit.Variant | (unit.Occupied ? 1L << 8 : 0L) | (unit.Inside ? 1L << 9 : 0L) | ((long)(uint)unit.InteriorSeed << 16);
+                var state = (long)unit.Variant | (unit.Occupied ? 1L << 8 : 0L) | (unit.Inside ? 1L << 9 : 0L) | (unit.HasInteriorSeed ? 1L << 10 : 0L)
+                    | ((long)(uint)unit.InteriorSeed << 16);
                 placements[unit.Id] = (unit.Type, unit.X, unit.Level, unit.Height, state);
             }
             // A site and the unit it becomes share an id; the prefix keeps them apart, so finishing a site redraws it.

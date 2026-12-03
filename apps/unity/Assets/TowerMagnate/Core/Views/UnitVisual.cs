@@ -20,6 +20,8 @@ namespace TowerMagnate.Client.Core
         public bool Inside;
         /// <summary>The seed the unit's furniture is built from: its look, or the fixed seed of its type (the three hotel room types); 0 for units drawn from fixed sprites.</summary>
         public int InteriorSeed;
+        /// <summary>The unit has a look or its type a fixed seed, so InteriorSeed is a seed even when it is 0.</summary>
+        public bool HasInteriorSeed;
         /// <summary>Index of the unit's toolbar category: structure 0, transport 1, offices and housing 2, hotel 3, commerce and entertainment 4, services 5.</summary>
         public byte Category;
 

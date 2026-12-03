@@ -161,7 +161,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreNotEqual(ChunkSet.LevelsPerChunk - 1, WorldMap.LevelIndex(units[index].Level) % ChunkSet.LevelsPerChunk, "not on a chunk edge");
             var before = catalog.Find("units/housekeeping/occupied_day").Index;
             var after = catalog.Find("units/housekeeping/closed_day").Index;
-            Assert.IsTrue(Boxes(set.Chunks[chunk]).Any(box => box.Min.X == units[index].X && box.BackSprite == before), "drawn occupied");
+            Assert.IsTrue(Boxes(set.Chunks[chunk]).Any(box => StartsAt(box, units[index].X) && box.BackSprite == before), "drawn occupied");
 
             units[index].Occupied = false;
             units[index].Inside = false;
@@ -171,7 +171,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var next = ChunkBuilder.Update(set, layout, refreshed, new[] { units[index].Id }, catalog);
 
             AssertOnlyRebuilt(set, next, chunk);
-            Assert.IsTrue(Boxes(next.Chunks[chunk]).Any(box => box.Min.X == units[index].X && box.BackSprite == after), "drawn closed");
+            Assert.IsTrue(Boxes(next.Chunks[chunk]).Any(box => StartsAt(box, units[index].X) && box.BackSprite == after), "drawn closed");
             Assert.AreEqual(Boxes(set.Chunks[chunk]).Count(), Boxes(next.Chunks[chunk]).Count(), "same boxes");
         }
 
@@ -183,6 +183,18 @@ namespace TowerMagnate.Client.Tests.EditMode
             var set = ChunkBuilder.Update(null, null, layout, Array.Empty<string>(), catalog);
             var refreshed = layout.WithUnits((UnitVisual[])layout.Units.Clone(), (SiteVisual[])layout.Sites.Clone());
             Assert.AreSame(set, ChunkBuilder.Update(set, layout, refreshed, Array.Empty<string>(), catalog));
+        }
+
+        [Test]
+        public void ASiteProgressChangeRebuildsNothing()
+        {
+            var catalog = TestCatalog.Instance;
+            var layout = EveryUnit(catalog);
+            var set = ChunkBuilder.Update(null, null, layout, Array.Empty<string>(), catalog);
+            var sites = (SiteVisual[])layout.Sites.Clone();
+            sites[0].Percent += 1;
+            // Sites draw nothing yet, so their progress does not touch the chunks.
+            Assert.AreSame(set, ChunkBuilder.Update(set, layout, layout.WithUnits(layout.Units, sites), new[] { sites[0].Id }, catalog));
         }
 
         [Test]
@@ -219,7 +231,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             AssertOnlyRebuilt(set, next, chunk);
             Assert.IsFalse(FloorWallBehindSite(next.Chunks[chunk]), "no floor wall behind the new unit");
             var office = catalog.Find("units/office/empty_day").Index;
-            Assert.IsTrue(Boxes(next.Chunks[chunk]).Any(box => box.Min.X == site.X && box.BackSprite == office), "the new office is drawn");
+            Assert.IsTrue(Boxes(next.Chunks[chunk]).Any(box => StartsAt(box, site.X) && box.BackSprite == office), "the new office is drawn");
         }
 
         [Test]
@@ -272,6 +284,9 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(1, middle.Count);
             Assert.AreEqual((-8f, 24f), (middle[0].Min.Y, middle[0].Max.Y));
         }
+
+        /// <summary>Whether a unit box starts at a column, past the inset of its side wall.</summary>
+        static bool StartsAt(BoxInstance box, int column) => Math.Abs(box.Min.X - column - UnitGeometry.Inset) < 1e-4f;
 
         internal static IEnumerable<BoxInstance> Boxes(ChunkData chunk) =>
             chunk.Batches.Where(batch => batch.Kind == MeshKind.Box).SelectMany(batch => batch.Boxes.Take(batch.Count));
