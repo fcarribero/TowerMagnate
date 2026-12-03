@@ -72,6 +72,20 @@ Rules for code in the library:
 - No `DateTime`, `System.Random`, `Stopwatch` (outside the bench), threads or tasks.
 - An optional TypeScript field that is missing must stay missing through a load and save, and `null` must stay `null`, or the hashes differ.
 
+## Threads
+
+The engine is not thread-safe for one `TowerState`: one thread at a time may step, clone, hash or load a given state, and the static memos (`Heat`, `Police` and others) are either `[ThreadStatic]` or `ConditionalWeakTable`s keyed by the state's own records, so two states on two threads do not share memo entries.
+
+Serializing a clone is safe on a worker thread while the live state steps. `SerializerThreadTests` runs 20 rounds of this and compares the bytes with a sequential save. The shared statics on the `ToGzip` path were read one by one:
+
+- `Serialization`: `Resolver`, `Settings`, `TextSerializer` and `TreeSerializer` are created once and never changed. Newtonsoft documents `JsonSerializer` and `DefaultContractResolver` as safe for concurrent serialization once created. `JsDoubleConverter` has no fields.
+- `JsNumber`: `CachedIntegers` is filled lazily from any thread. Every slot is written with an equal immutable string, so a race computes a string twice at worst.
+- `ExactJson`: `ExactPowersOfTen` is read-only, and each `Parse` call has its own `Reader`.
+- `CanonicalJson`: no static state.
+- `JsRecord` converter: no static state.
+
+The clone itself must be taken on the thread that owns the live state. `ExactJson.Parse` reads at most 64 levels of nesting (`ExactJson.MaxDepth`) and throws `SaveFormatException` for deeper text, so a hostile save cannot overflow the stack.
+
 ## Step model
 
 The state is mutated in place by the systems. Each player command runs on a clone (a draft) of the state and is copied back only if it succeeds. No rule depends on the TypeScript copy-on-write identity (`writableUnit`), so the C# step has no counterpart of `step-copy.ts`. A step that adds or removes a unit puts a new units record in the state, so the memos kept by units record start again.

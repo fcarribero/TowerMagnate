@@ -15,6 +15,9 @@ namespace TowerMagnate.Engine
     /// </summary>
     public static class ExactJson
     {
+        /// <summary>The deepest nesting of objects and arrays Parse reads; deeper text throws SaveFormatException.</summary>
+        public const int MaxDepth = 64;
+
         /// <summary>Parses `text`; throws FormatException for text that is not one JSON value.</summary>
         public static JToken Parse(string text)
         {
@@ -134,6 +137,7 @@ namespace TowerMagnate.Engine
         {
             private readonly string _text;
             private int _at;
+            private int _depth;
 
             public Reader(string text)
             {
@@ -188,14 +192,21 @@ namespace TowerMagnate.Engine
                 _at += word.Length;
             }
 
+            private void Enter()
+            {
+                if (++_depth > MaxDepth) throw new SaveFormatException("JSON nesting deeper than " + MaxDepth);
+            }
+
             private JObject ReadObject()
             {
                 var obj = new JObject();
+                Enter();
                 _at++;
                 SkipSpace();
                 if (Peek() == '}')
                 {
                     _at++;
+                    _depth--;
                     return obj;
                 }
                 while (true)
@@ -212,7 +223,11 @@ namespace TowerMagnate.Engine
                     SkipSpace();
                     var next = Peek();
                     _at++;
-                    if (next == '}') return obj;
+                    if (next == '}')
+                    {
+                        _depth--;
+                        return obj;
+                    }
                     if (next != ',') throw Error("Expected ',' or '}'");
                 }
             }
@@ -220,11 +235,13 @@ namespace TowerMagnate.Engine
             private JArray ReadArray()
             {
                 var array = new JArray();
+                Enter();
                 _at++;
                 SkipSpace();
                 if (Peek() == ']')
                 {
                     _at++;
+                    _depth--;
                     return array;
                 }
                 while (true)
@@ -234,7 +251,11 @@ namespace TowerMagnate.Engine
                     SkipSpace();
                     var next = Peek();
                     _at++;
-                    if (next == ']') return array;
+                    if (next == ']')
+                    {
+                        _depth--;
+                        return array;
+                    }
                     if (next != ',') throw Error("Expected ',' or ']'");
                 }
             }

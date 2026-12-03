@@ -129,5 +129,27 @@ namespace TowerMagnate.Engine.Tests.Js
                 Assert.ThrowsAny<FormatException>(() => ExactJson.Parse(bad));
             }
         }
-    }
+    
+
+        [Fact(DisplayName = "reads 64 nested arrays")]
+        public void ReadsSixtyFourNestedArrays()
+        {
+            var token = ExactJson.Parse(new string('[', 64) + new string(']', 64));
+            Assert.Equal(JTokenType.Array, token.Type);
+        }
+
+        [Fact(DisplayName = "rejects 65 nested arrays with a save format error")]
+        public void RejectsSixtyFiveNestedArrays()
+        {
+            var e = Assert.Throws<SaveFormatException>(() => ExactJson.Parse(new string('[', 65) + new string(']', 65)));
+            Assert.Equal("JSON nesting deeper than 64", e.Message);
+        }
+
+        [Fact(DisplayName = "rejects 100000 nested objects without a stack overflow")]
+        public void RejectsHugeNesting()
+        {
+            var text = string.Concat(System.Linq.Enumerable.Repeat("{\"a\":", 100000)) + "1" + new string('}', 100000);
+            Assert.Throws<SaveFormatException>(() => ExactJson.Parse(text));
+        }
+}
 }
