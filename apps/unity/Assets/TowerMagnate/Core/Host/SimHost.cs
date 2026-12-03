@@ -30,9 +30,6 @@ namespace TowerMagnate.Client.Core
         /// <summary>The quit-save limit of the constraints, used by Dispose when Shutdown was not called.</summary>
         public static readonly TimeSpan QuitSaveLimit = TimeSpan.FromSeconds(5);
 
-        /// <summary>How long a Replace waits for the old frame to be taken, so its Loading frame can be published.</summary>
-        const double ReplaceWaitSeconds = 1;
-
         enum InboundKind
         {
             Command,
@@ -124,6 +121,8 @@ namespace TowerMagnate.Client.Core
         bool shutDown;
         bool disposed;
         TimeSpan quitSaveLimit;
+        /// <summary>Written by the simulation thread only.</summary>
+        volatile HostPhase phase = HostPhase.Empty;
 
         // Simulation thread only.
         readonly StepStats stats = new StepStats();
@@ -136,12 +135,9 @@ namespace TowerMagnate.Client.Core
         TowerEngine? engine;
         TowerState? state;
         TransportGraph? graph;
-        HostPhase phase = HostPhase.Empty;
         bool localOnly;
         bool held;
         bool dirty = true;
-        bool replaceDeferred;
-        long replaceWaitStarted;
         double target;
         int towerEpoch;
         long sequence;
@@ -180,6 +176,16 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>Test hook: runs on the simulation thread after every one-step engine call. Set before Start.</summary>
         internal Action<TowerState>? AfterStep;
+
+        /// <summary>
+        /// The host's phase now: the one phase signal the main thread may read outside frames. The
+        /// simulation thread sets it before and after every load, so it shows Loading even when the
+        /// Loading frame could not be published because the last frame was still untaken.
+        /// </summary>
+        public HostPhase Phase => phase;
+
+        /// <summary>Test hook: runs on the simulation thread just before a source is loaded. Set before Start.</summary>
+        internal Action<TowerSource>? BeforeLoad;
 
         internal bool IsThreadAlive => thread != null && thread.IsAlive;
 
@@ -435,13 +441,12 @@ namespace TowerMagnate.Client.Core
                 return;
             }
 
-            if (!stepped && (inbound.IsEmpty || replaceDeferred))
+            if (!stepped && inbound.IsEmpty)
             {
                 // TryTakeFrame wakes the thread when a frame waits to be published. The exchange is a
                 // full fence, so the CanPublish read after it sees a take that came before it.
-                var wanted = dirty || replaceDeferred;
-                Interlocked.Exchange(ref publishWanted, wanted ? 1 : 0);
-                if (wanted && buffer.CanPublish) return;
+                Interlocked.Exchange(ref publishWanted, dirty ? 1 : 0);
+                if (dirty && buffer.CanPublish) return;
                 wake.Wait(WaitMs());
                 wake.Reset();
             }
@@ -449,40 +454,13 @@ namespace TowerMagnate.Client.Core
 
         void DrainInbound()
         {
-            replaceDeferred = false;
             while (inbound.TryPeek(out var item))
             {
-                if (item.Kind == InboundKind.Replace)
-                {
-                    // Commands queued before a Replace go to the tower they were meant for.
-                    if (pending.Count > 0) return;
-                    if (!ReplaceCanStart()) return;
-                }
+                // Commands queued before a Replace go to the tower they were meant for.
+                if (item.Kind == InboundKind.Replace && pending.Count > 0) return;
                 inbound.TryDequeue(out item);
                 Handle(item);
             }
-        }
-
-        /// <summary>
-        /// A Replace waits until the old frame was taken, so the Loading frame goes out before the
-        /// load blocks this thread. It waits at most ReplaceWaitSeconds, in case nothing takes frames.
-        /// </summary>
-        bool ReplaceCanStart()
-        {
-            if (buffer.CanPublish)
-            {
-                replaceWaitStarted = 0;
-                return true;
-            }
-            var now = Stopwatch.GetTimestamp();
-            if (replaceWaitStarted == 0) replaceWaitStarted = now;
-            if ((now - replaceWaitStarted) / (double)Stopwatch.Frequency >= ReplaceWaitSeconds)
-            {
-                replaceWaitStarted = 0;
-                return true;
-            }
-            replaceDeferred = true;
-            return false;
         }
 
         void Handle(Inbound item)
@@ -671,11 +649,13 @@ namespace TowerMagnate.Client.Core
             localOnly = source.LocalOnly;
             phase = HostPhase.Loading;
             dirty = true;
+            // The Loading frame goes out when the last frame was taken; Phase shows Loading either way.
             if (buffer.CanPublish) Publish();
 
             TowerState loaded;
             try
             {
+                BeforeLoad?.Invoke(source);
                 loaded = source.Load();
             }
             catch (Exception error)
@@ -761,7 +741,7 @@ namespace TowerMagnate.Client.Core
         int WaitMs()
         {
             var anchor = clock.Anchor;
-            if (state == null || held || anchor.Multiplier == 0 || replaceDeferred) return Math.Max(1, options.MaxIdleWaitMs);
+            if (state == null || held || anchor.Multiplier == 0) return Math.Max(1, options.MaxIdleWaitMs);
             var ticksPerSecond = (double)options.Ticks.TicksPerSecond;
             var stepsPerSecond = GameClock.StepsPerRealSecond * anchor.Multiplier;
             var dueTicks = anchor.Ticks + (state.Step + 1 - anchor.Step) / stepsPerSecond * ticksPerSecond;

@@ -235,6 +235,32 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void PhaseShowsLoadingDuringASlowReplace()
+        {
+            var log = new TestLog();
+            using var host = NewHost(new FakeTicks(), log, 2);
+            using var reader = new HostReader(host);
+            var gate = new System.Threading.ManualResetEventSlim(false);
+            host.BeforeLoad = source => { if (source.Label.Contains("seed 2")) gate.Wait(TimeSpan.FromSeconds(10)); };
+            host.Start(TowerSource.New(1));
+            reader.WaitFor(frame => frame.Phase == HostPhase.Running);
+            Assert.AreEqual(HostPhase.Running, host.Phase);
+
+            host.Replace(TowerSource.New(2));
+            HostReader.Until(() => host.Phase == HostPhase.Loading, "the Loading phase");
+            // The load is held, so the phase stays Loading and the speed keeps the value set.
+            System.Threading.Thread.Sleep(200);
+            Assert.AreEqual(HostPhase.Loading, host.Phase);
+            Assert.AreEqual(2, host.Speed);
+
+            gate.Set();
+            var replaced = reader.WaitFor(frame => frame.Phase == HostPhase.Running && frame.TowerEpoch == 1);
+            Assert.AreEqual(HostPhase.Running, host.Phase);
+            Assert.AreEqual(2, replaced.Speed);
+            CollectionAssert.IsEmpty(log.Errors);
+        }
+
+        [Test]
         public void FailedLoadAnswersEveryRequestWithAFailure()
         {
             var log = new TestLog();
@@ -242,6 +268,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             using var reader = new HostReader(host);
             host.Start(TowerSource.FromJson("{bad"));
             reader.WaitFor(frame => frame.Phase == HostPhase.Failed);
+            Assert.AreEqual(HostPhase.Failed, host.Phase);
 
             var results = new ConcurrentQueue<CommandResult>();
             var failures = new ConcurrentQueue<string>();
