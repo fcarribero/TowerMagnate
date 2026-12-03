@@ -96,12 +96,15 @@ namespace TowerMagnate.Engine
             {
                 foreach (var stop in shaft.Queues.Values)
                 {
-                    stop.Up = stop.Up.FindAll(entry => !leaving.Contains(entry.Person));
-                    stop.Down = stop.Down.FindAll(entry => !leaving.Contains(entry.Person));
+                    // A line nobody leaves would be copied as it is.
+                    if (AnyLeaving(stop.Up, leaving)) stop.Up = stop.Up.FindAll(entry => !leaving.Contains(entry.Person));
+                    if (AnyLeaving(stop.Down, leaving)) stop.Down = stop.Down.FindAll(entry => !leaving.Contains(entry.Person));
                 }
                 DropEmptyStops(shaft);
                 foreach (var car in shaft.Cars)
                 {
+                    // A car nobody leaves, with no trip past its riders, would be rebuilt as it is.
+                    if (car.Trips.Count <= car.Riders.Count && !AnyLeaving(car.Riders, leaving)) continue;
                     var staying = new List<bool>();
                     foreach (var rider in car.Riders) staying.Add(!leaving.Contains(rider));
                     var riders = new List<string>();
@@ -119,6 +122,24 @@ namespace TowerMagnate.Engine
                     car.Trips = trips;
                 }
             }
+        }
+
+        private static bool AnyLeaving(List<QueueEntry> line, HashSet<string> leaving)
+        {
+            foreach (var entry in line)
+            {
+                if (leaving.Contains(entry.Person)) return true;
+            }
+            return false;
+        }
+
+        private static bool AnyLeaving(List<string> riders, HashSet<string> leaving)
+        {
+            foreach (var rider in riders)
+            {
+                if (leaving.Contains(rider)) return true;
+            }
+            return false;
         }
 
         /// <summary>
