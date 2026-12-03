@@ -1,0 +1,21 @@
+{
+    "name": "TowerMagnate.Client.Scene",
+    "rootNamespace": "TowerMagnate.Client.Scene",
+    "references": [
+        "TowerMagnate.Client.Core",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "TowerMagnate.Engine.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

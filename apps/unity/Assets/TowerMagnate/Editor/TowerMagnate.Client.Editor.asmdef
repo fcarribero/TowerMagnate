@@ -1,0 +1,24 @@
+{
+    "name": "TowerMagnate.Client.Editor",
+    "rootNamespace": "TowerMagnate.Client.Editor",
+    "references": [
+        "TowerMagnate.Client.Core",
+        "TowerMagnate.Client.Scene",
+        "TowerMagnate.Client.Dev",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "TowerMagnate.Engine.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

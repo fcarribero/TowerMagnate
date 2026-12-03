@@ -1,0 +1,32 @@
+{
+    "name": "TowerMagnate.Client.Tests.EditMode",
+    "rootNamespace": "TowerMagnate.Client.Tests.EditMode",
+    "references": [
+        "TowerMagnate.Client.Core",
+        "TowerMagnate.Client.Scene",
+        "TowerMagnate.Client.Dev",
+        "TowerMagnate.Client.Editor",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "TowerMagnate.Engine.dll",
+        "Newtonsoft.Json.dll",
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

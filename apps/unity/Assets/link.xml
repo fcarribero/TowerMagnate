@@ -1,0 +1,4 @@
+<linker>
+  <assembly fullname="System.Numerics" preserve="all"/>
+  <assembly fullname="TowerMagnate.Engine" preserve="all"/>
+</linker>

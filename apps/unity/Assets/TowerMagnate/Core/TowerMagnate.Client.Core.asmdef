@@ -1,0 +1,17 @@
+{
+    "name": "TowerMagnate.Client.Core",
+    "rootNamespace": "TowerMagnate.Client.Core",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "TowerMagnate.Engine.dll",
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

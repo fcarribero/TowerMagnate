@@ -1,0 +1,21 @@
+Library/
+Temp/
+Logs/
+UserSettings/
+Build/
+Shots/
+Perf/
+obj/
+*.csproj
+*.sln
+# Copied by scripts/unity/sync.ps1. The folder and DLL .meta files are committed with fixed GUIDs.
+Assets/Plugins/TowerMagnate.Engine/*.dll
+Assets/Plugins/TowerMagnate.Engine/*.pdb
+Assets/Plugins/TowerMagnate.Engine/engine.stamp
+Assets/Plugins/TowerMagnate.Engine/engine.stamp.meta
+Assets/StreamingAssets/Art/
+Assets/StreamingAssets/Art.meta
+Assets/StreamingAssets/DevTowers/
+Assets/StreamingAssets/DevTowers.meta
+Assets/TowerMagnate/Tests/EditMode/Generated/
+Assets/TowerMagnate/Tests/EditMode/Generated.meta

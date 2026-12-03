@@ -1,0 +1,29 @@
+{
+    "name": "TowerMagnate.Client.Tests.PlayMode",
+    "rootNamespace": "TowerMagnate.Client.Tests.PlayMode",
+    "references": [
+        "TowerMagnate.Client.Core",
+        "TowerMagnate.Client.Scene",
+        "TowerMagnate.Client.Dev",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "TowerMagnate.Engine.dll",
+        "Newtonsoft.Json.dll",
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
