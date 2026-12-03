@@ -184,6 +184,67 @@ namespace TowerMagnate.Engine.Tests
             AssertSameDays(perDay, Play(GardenBombEngine, start, commands, Days, ChunkMode.SaveLoadHourly), "save and load every hour");
         }
 
+        private const double CinemaLevel = 5;
+        private const double CinemaX = 10;
+        private const double OfficeX = 41;
+
+        /// <summary>The full tower engine, with unit `unitId` destroyed as by a fire or a bomb at step `at`.</summary>
+        private static StepFunction DestroyingEngine(string unitId, double at)
+        {
+            SimulationSystem destroy = context =>
+            {
+                if (context.State.Step != at) return;
+                Bomb.DestroyUnit(context.State, context.State.Units[unitId]);
+                context.Graph?.Rebuild(context.State);
+            };
+            var systems = new List<SimulationSystem> { destroy };
+            systems.AddRange(Step.TowerSystems);
+            var engine = Step.CreateEngine(new EngineRules(Commands.TowerCommandHandlers, systems));
+            return (state, commands, steps) => engine.Step(state, commands, steps);
+        }
+
+        /// <summary>Steps `state` to each target in turn and returns the hash and events at each.</summary>
+        private static List<DayOutcome> RunTo(StepFunction engineStep, TowerState state, IEnumerable<double> targets)
+        {
+            var outcomes = new List<DayOutcome>();
+            foreach (var target in targets)
+            {
+                var outcome = engineStep(state, new QueuedCommand[0], (int)(target - state.Step));
+                state = outcome.State;
+                outcomes.Add(new DayOutcome(Hash.HashState(state), CanonicalJson.Write(TraceRunner.EventsAsJson(outcome.Events))));
+            }
+            return outcomes;
+        }
+
+        /// <summary>
+        /// A cinema on the top floor has no structure on its upper level; a leased office on a floor next to
+        /// that upper level makes noise from 08:00 to 18:00. When the cinema is destroyed its upper level
+        /// becomes floor and the office noise fades onto it. The save and the destroy are both off the
+        /// ten-minute grid, so a memo refreshed every ten game minutes saw the new floor at a time that
+        /// depended on when the tower was last loaded.
+        /// </summary>
+        [Fact(DisplayName = "gives the same days when saved and loaded off the ten-minute grid before a two-floor unit is destroyed")]
+        public void SameDaysWhenSavedOffTheTenMinuteGrid()
+        {
+            var (tower, _, _) = MixedTower();
+            var (withCinema, cinemaId) = DemolishTestKit.Build(tower, "cinema", CinemaX, CinemaLevel);
+            var upper = Levels.LevelAbove(CinemaLevel)!.Value;
+            Assert.Equal(2, ((FixedHeight)Balance.UnitCatalog["cinema"].Height).Floors);
+            Assert.Null(Grid.StructureAt(withCinema.Grid, upper, CinemaX));
+            var (built, officeId) = DemolishTestKit.Build(withCinema, "office", OfficeX, upper);
+            built.Units[officeId].Lease = new Lease { AnchorStep = 0, NextDueStep = At(7, 0), WeekVisits = 0, Rent = 0 };
+            var saveStep = At(1, 9, 7) + 3;
+            var destroyStep = At(1, 9, 13) + 2;
+            var engineStep = DestroyingEngine(cinemaId, destroyStep);
+            var state = engineStep(built, new QueuedCommand[0], (int)(saveStep - built.Step)).State;
+            var loaded = EngineApi.FromGzip(EngineApi.ToGzip(state));
+            var targets = new[] { At(1, 9, 20), At(1, 10), At(2, 0), At(3, 0) };
+            var straight = RunTo(engineStep, state, targets);
+            Assert.False(state.Units.ContainsKey(cinemaId));
+            Assert.NotNull(Grid.StructureAt(state.Grid, upper, CinemaX));
+            AssertSameDays(straight, RunTo(engineStep, loaded, targets), "saved and loaded at " + saveStep);
+        }
+
         public static IEnumerable<object[]> TraceModes()
         {
             foreach (var mode in new[] { ChunkMode.CallPerDay, ChunkMode.StepPerCall, ChunkMode.SaveLoadDaily })

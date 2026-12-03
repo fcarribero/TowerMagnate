@@ -212,6 +212,18 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(first, state.Heat!.Dirt["2"][52]);
         }
 
+        [Fact(DisplayName = "sees a floor added to the same grid record from the next step")]
+        public void SeesFloorAddedInPlace()
+        {
+            var state = new TowerState { Step = 6 };
+            Grid.SetStructure(state.Grid, 2, 0, 60, "floor");
+            Heat.HeatSystem(new StepContext(state));
+            state.Grid.Levels["2"]!.Structure.Add(new StructureSpan { Kind = "floor", X0 = 100, X1 = 150 });
+            state.Step += 1;
+            Heat.AddPersonNoise(state, 2, 120, 1);
+            Assert.Equal(1, Heat.ValueAt(state.Heat!.Noise, 2, 120));
+        }
+
         [Fact(DisplayName = "gives no stress for dirt up to the tolerance and counts only what is above it")]
         public void DirtTolerance()
         {

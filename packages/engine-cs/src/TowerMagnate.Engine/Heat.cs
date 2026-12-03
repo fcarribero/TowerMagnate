@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using TowerMagnate.Engine.Shared;
 
 namespace TowerMagnate.Engine
@@ -18,7 +17,6 @@ namespace TowerMagnate.Engine
         private const double StepsPerMinute = 6;
         /// <summary>Values below this are cleared to 0, so rows that went quiet can be dropped.</summary>
         private const double Empty = 0.001;
-        private const double BuiltRefreshMinutes = 10;
 
         public static HeatMaps EmptyHeat() => new HeatMaps();
 
@@ -31,29 +29,85 @@ namespace TowerMagnate.Engine
 
         private sealed class BuiltMemo
         {
-            public BuiltMemo(double minute, Dictionary<double, byte[]> built)
+            public BuiltMemo(TowerState state, double step, uint signature, double[] spans, Dictionary<double, byte[]> built)
             {
-                Minute = minute;
+                State = state;
+                Step = step;
+                Signature = signature;
+                Spans = spans;
                 Built = built;
             }
 
-            public double Minute { get; }
+            /// <summary>The tower and step the layout was last checked for.</summary>
+            public TowerState State { get; set; }
+            public double Step { get; set; }
+            public uint Signature { get; }
+            public double[] Spans { get; }
             public Dictionary<double, byte[]> Built { get; }
         }
 
-        // The TS memo is a WeakMap keyed by the grid record; this one is keyed by the grid object.
-        private static readonly ConditionalWeakTable<GridState, BuiltMemo> BuiltCache = new ConditionalWeakTable<GridState, BuiltMemo>();
+        // Per thread, so towers stepped on two threads (the client, parallel tests) never share the memo.
+        /// <summary>The last built cells worked out, with the floor layout they were made from.</summary>
+        [ThreadStatic] private static BuiltMemo? _builtMemo;
+        /// <summary>The flat `level, x0, x1` list of the last layout looked at, refilled on every check.</summary>
+        [ThreadStatic] private static List<double>? _layoutSpans;
 
         /// <summary>
-        /// The built cells of the tower. They are worked out again when the grid record is a new one and
-        /// every few game minutes, which catches a floor placed in a record that was already copied.
+        /// FNV-1a over the level and the span ends of every level with structure, in record order. It also
+        /// refills `_layoutSpans` with the same values, so a match can be checked span by span.
+        /// </summary>
+        private static uint StructureSignature(JsRecord<LevelRow?> levels)
+        {
+            unchecked
+            {
+                var hash = 2166136261u;
+                void Fold(double value) => hash = (hash ^ (uint)JsMath.ToInt32(value)) * 16777619u;
+                var spans = _layoutSpans ??= new List<double>();
+                spans.Clear();
+                foreach (var entry in levels.Entries)
+                {
+                    var row = entry.Value;
+                    if (row == null || row.Structure.Count == 0) continue;
+                    var level = double.Parse(entry.Key, System.Globalization.CultureInfo.InvariantCulture);
+                    Fold(level);
+                    spans.Add(level);
+                    foreach (var span in row.Structure)
+                    {
+                        Fold(span.X0);
+                        Fold(span.X1);
+                        spans.Add(span.X0);
+                        spans.Add(span.X1);
+                    }
+                }
+                return hash;
+            }
+        }
+
+        private static bool SameSpans(double[] kept, List<double> current)
+        {
+            if (kept.Length != current.Count) return false;
+            for (var at = 0; at < kept.Length; at++)
+            {
+                if (kept[at] != current[at]) return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// The built cells of the tower. The floor layout is checked on the first call of each step, span by
+        /// span, and the cells are worked out again only when it changed. A floor placed during a step, in a
+        /// record that was already copied, is seen from the next step, whatever the save timing.
         /// </summary>
         private static Dictionary<double, byte[]> BuiltOf(TowerState state)
         {
-            var minute = Math.Floor(state.Step / StepsPerMinute);
-            if (BuiltCache.TryGetValue(state.Grid, out var kept) &&
-                minute - kept.Minute < BuiltRefreshMinutes && minute >= kept.Minute)
+            var kept = _builtMemo;
+            if (kept != null && ReferenceEquals(kept.State, state) && kept.Step == state.Step) return kept.Built;
+            var signature = StructureSignature(state.Grid.Levels);
+            var spans = _layoutSpans!;
+            if (kept != null && kept.Signature == signature && SameSpans(kept.Spans, spans))
             {
+                kept.State = state;
+                kept.Step = state.Step;
                 return kept.Built;
             }
             var built = new Dictionary<double, byte[]>();
@@ -70,8 +124,7 @@ namespace TowerMagnate.Engine
                 }
                 built[double.Parse(entry.Key, System.Globalization.CultureInfo.InvariantCulture)] = flags;
             }
-            BuiltCache.Remove(state.Grid);
-            BuiltCache.Add(state.Grid, new BuiltMemo(minute, built));
+            _builtMemo = new BuiltMemo(state, state.Step, signature, spans.ToArray(), built);
             return built;
         }
 
