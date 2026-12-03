@@ -156,6 +156,20 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void ResetLeavesTheArrayOfEarlierFramesAsItWas()
+        {
+            var table = NewTable();
+            var index = table.IndexOf(7, "resident", false, false);
+            var published = table.Entries;
+            var before = published[index];
+            table.Reset();
+            table.IndexOf(9, "maid", false, true);
+            Assert.AreNotSame(published, table.Entries);
+            Assert.AreEqual(before.shirt, published[index].shirt);
+            Assert.AreEqual(before.fixedFrame, published[index].fixedFrame);
+        }
+
+        [Test]
         public void ShouldResetPastTheLargerOfFloorAndThreeTimesLivePeople()
         {
             var table = NewTable();

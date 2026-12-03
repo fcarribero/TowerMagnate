@@ -182,6 +182,10 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         SaveCoordinator? saves;
         SaveStatus publishedSave;
+        /// <summary>The looks of the drawn people; null without an atlas catalog, and then frames carry no people.</summary>
+        readonly LookTable? looks;
+        /// <summary>The frame last handed to the main thread, which the next people fill merges against. Read only.</summary>
+        RenderFrame? lastPublishedFrame;
 
         public SimHost(SimHostOptions options)
         {
@@ -190,6 +194,7 @@ namespace TowerMagnate.Client.Core
             if (options.Ticks == null) throw new ArgumentException("SimHostOptions.Ticks is required", nameof(options));
             clock = new GameClock(options.Ticks, options.InitialSpeed);
             chunkRefresher = new ChunkRefresher(options.Ticks);
+            if (options.Catalog != null) looks = new LookTable(options.Catalog);
             saves = options.Saves;
             requestedSpeed = options.InitialSpeed;
             buffer = new TripleBuffer<RenderFrame>(new RenderFrame(), new RenderFrame(), new RenderFrame());
@@ -975,6 +980,16 @@ namespace TowerMagnate.Client.Core
                 frame.UnitStateVersion = unitStateVersion;
                 frame.Chunks = published == null ? null : chunkRefresher.Chunks;
                 CopyChangedIds(frame);
+                if (published != null && looks != null)
+                {
+                    // After a Replace nobody lerps from a person of the old tower.
+                    var last = lastPublishedFrame != null && lastPublishedFrame.TowerEpoch == frame.TowerEpoch ? lastPublishedFrame : null;
+                    PeopleFrameBuilder.Fill(current, frame, last, looks, published);
+                }
+                else
+                {
+                    frame.PeopleCount = 0;
+                }
             }
             else
             {
@@ -991,12 +1006,15 @@ namespace TowerMagnate.Client.Core
                 frame.UnitStateVersion = 0;
                 frame.ChangedUnitCount = 0;
                 frame.Chunks = null;
+                frame.PeopleCount = 0;
             }
             frame.StepMsLast = stats.Last;
             frame.StepMsMedian = stats.Median;
             frame.StepMsMax = stats.Max;
             frame.PublishMs = (float)((Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency);
             buffer.Publish();
+            // The main thread may read this frame from now on; the simulation thread only reads it.
+            lastPublishedFrame = frame;
             dirty = false;
         }
 

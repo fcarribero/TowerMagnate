@@ -10,6 +10,13 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { UNIT_CATALOG, type Level, type Snapshot, type TowerState, type UnitType } from '../../packages/shared/src';
 import { buildSnapshot } from '../../packages/host/src';
+import { peopleViews } from '../../packages/host/src/views/snapshot';
+import { step as engineStep } from '../../packages/engine/src/step';
+import { listPeople } from '../../packages/engine/src/people';
+import { hashState } from '../../packages/engine/src/hash';
+import { STEPS_PER_DAY } from '../../packages/engine/src/clock';
+import { STEPS_PER_HOUR, STEPS_PER_MINUTE } from '../../packages/engine/src/calendar';
+import { flightPose, type FlightSpan } from '../../apps/web/src/render/flightMotion';
 import { interiorSpecOf } from '../../apps/web/src/render/interior';
 import { coveredRows } from '../../apps/web/src/render/unitCover';
 import { HIGHEST_LEVEL, LOWEST_LEVEL } from '../../apps/web/src/render/levels';
@@ -208,11 +215,81 @@ function personLookSection(): void {
   write('person-look.json', { looks, pairs });
 }
 
+/** 08:30 as a step of the day. */
+const MORNING_STEP = 8 * STEPS_PER_HOUR + 30 * STEPS_PER_MINUTE;
+
+/** The first step at 08:30 after `step`: the next morning of the tower's own day count. */
+function nextMorning(step: number): number {
+  const day = Math.floor(step / STEPS_PER_DAY);
+  const today = day * STEPS_PER_DAY + MORNING_STEP;
+  return today > step ? today : today + STEPS_PER_DAY;
+}
+
+/**
+ * The people the client draws, for vertical-slice and event-showcase stepped by the full tower
+ * engine from the state fixture to the next 08:30 (the fixtures start on day 2 and day 3, so day 1
+ * 08:30 is behind them). Each person view is cut down to the fields the client reads. The C# test
+ * steps the same fixture with the C# engine and checks the step and the hash first.
+ */
+function peopleViewsSection(): void {
+  const everything = {
+    levelFrom: LOWEST_LEVEL as Level,
+    levelTo: HIGHEST_LEVEL as Level,
+    xFrom: 0,
+    xTo: 374,
+  };
+  for (const name of ['vertical-slice', 'event-showcase']) {
+    const start = loadState(name);
+    const target = nextMorning(start.step);
+    const state = engineStep(start, [], target - start.step).state;
+    const people = peopleViews(state, listPeople(state.people), everything).map((view) => ({
+      id: view.id,
+      x: view.x,
+      level: view.level,
+      mode: view.mode,
+      facing: view.facing,
+      stress: view.stress,
+      carrying: view.carrying === true,
+      outfit: view.outfit ?? null,
+      flight: view.flight ?? null,
+    }));
+    write(`people-views-${name}.json`, {
+      name,
+      fromStep: start.step,
+      step: state.step,
+      hash: hashState(state),
+      people,
+    });
+  }
+}
+
+/** flightPose for stairs and escalators, up and down, at progress 0 to 1 in steps of 1/16. */
+function flightMotionSection(): void {
+  const spans: FlightSpan[] = [
+    { x: 40, width: 4, lowerIndex: 12, kind: 'stairs' },
+    { x: 100, width: 8, lowerIndex: 30, kind: 'escalator' },
+    { x: 7, width: 8, lowerIndex: 0, kind: 'escalator' },
+  ];
+  const poses = [];
+  for (const span of spans) {
+    for (const up of [true, false]) {
+      for (let sixteenth = 0; sixteenth <= 16; sixteenth += 1) {
+        const progress = sixteenth / 16;
+        const pose = flightPose(span, up, progress);
+        poses.push({ span, up, progress, x: pose.x, position: pose.position, facing: pose.facing });
+      }
+    }
+  }
+  write('flight-motion.json', { poses });
+}
+
 const SECTIONS: Record<string, () => void> = {
   layout: layoutSection,
   'structure-plan': structurePlanSection,
   'unit-plan': unitPlanSection,
   'person-look': personLookSection,
+  'people-views': peopleViewsSection,
+  'flight-motion': flightMotionSection,
 };
 
 function main(): void {

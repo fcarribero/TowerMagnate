@@ -26,6 +26,9 @@ namespace TowerMagnate.Client.Tests.EditMode
             public readonly int LayoutVersion;
             public readonly int UnitStateVersion;
             public readonly SaveStatus Save;
+            public readonly int PeopleCount;
+            public readonly int LookCount;
+            public readonly float PublishMs;
 
             public Snapshot(RenderFrame frame)
             {
@@ -40,6 +43,9 @@ namespace TowerMagnate.Client.Tests.EditMode
                 LayoutVersion = frame.LayoutVersion;
                 UnitStateVersion = frame.UnitStateVersion;
                 Save = frame.Save;
+                PeopleCount = frame.PeopleCount;
+                LookCount = frame.LookCount;
+                PublishMs = frame.PublishMs;
             }
 
             public override string ToString() =>

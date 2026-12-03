@@ -37,10 +37,14 @@ namespace TowerMagnate.Client.Core
         /// <summary>The entry count past which a reset is due: more than max(4096, 3 * live people).</summary>
         public bool ShouldReset(int livePeople) => Count > Math.Max(4096, 3L * livePeople);
 
-        /// <summary>Clears every entry and keeps the array capacity. Existing indices become invalid.</summary>
+        /// <summary>
+        /// Drops every entry and keeps the array capacity. Existing indices become invalid. The
+        /// entries go into a new array, because the main thread may still be reading the old one
+        /// through a frame published before the reset.
+        /// </summary>
         public void Reset()
         {
-            Array.Clear(Entries, 0, Count);
+            Entries = new PersonLookGpu[Entries.Length];
             indexOfKey.Clear();
             Count = 0;
             Generation++;

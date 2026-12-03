@@ -1,0 +1,238 @@
+using System.Linq;
+using System.Runtime.InteropServices;
+using NUnit.Framework;
+using TowerMagnate.Client.Core;
+
+namespace TowerMagnate.Client.Tests.EditMode
+{
+    public sealed class PeopleMergeTests
+    {
+        /// <summary>A record whose from is unset (NaN), so a test sees what the merge wrote.</summary>
+        static PersonRecord Record(uint id, float x, float y, byte mode, uint look = 0) => new PersonRecord
+        {
+            fromX = float.NaN,
+            fromY = float.NaN,
+            toX = x,
+            toY = y,
+            id = id,
+            look = look,
+            bits = mode,
+        };
+
+        static RenderFrame Frame(params PersonRecord[] people)
+        {
+            var frame = new RenderFrame();
+            frame.People = people.ToArray();
+            frame.PeopleCount = people.Length;
+            return frame;
+        }
+
+        static PersonRecord[] Merged(RenderFrame? last, params PersonRecord[] people)
+        {
+            var records = people.ToArray();
+            PeopleFrameBuilder.Merge(records, records.Length, last);
+            return records;
+        }
+
+        static void AssertFrom(PersonRecord record, float x, float y)
+        {
+            Assert.AreEqual(x, record.fromX, "fromX of p" + record.id);
+            Assert.AreEqual(y, record.fromY, "fromY of p" + record.id);
+        }
+
+        static void AssertSnapped(PersonRecord record) => AssertFrom(record, record.toX, record.toY);
+
+        [Test]
+        public void RecordIs32Bytes()
+        {
+            Assert.AreEqual(32, Marshal.SizeOf<PersonRecord>());
+        }
+
+        [Test]
+        public void SameFloorWalkerLerpsFromItsLastPosition()
+        {
+            var last = Frame(Record(5, 10.5f, 4.5f, PeopleViews.ModeWalk));
+            var merged = Merged(last, Record(5, 12.5f, 4.5f, PeopleViews.ModeWalk));
+            AssertFrom(merged[0], 10.5f, 4.5f);
+            Assert.AreEqual(12.5f, merged[0].toX);
+
+            // A person who walked into a unit on the same floor lerps too.
+            merged = Merged(last, Record(5, 11.5f, 4.5f, PeopleViews.ModeInside));
+            AssertFrom(merged[0], 10.5f, 4.5f);
+        }
+
+        [Test]
+        public void LevelChangeWithoutRideSnaps()
+        {
+            var last = Frame(
+                Record(5, 10.5f, 4.5f, PeopleViews.ModeWalk),
+                Record(6, 20.5f, 4.5f, PeopleViews.ModeInside),
+                Record(7, 30.5f, 6f, PeopleViews.ModeStairs),
+                Record(8, 40.5f, 12.5f, PeopleViews.ModeRide));
+            var merged = Merged(last,
+                Record(5, 10.5f, 8.5f, PeopleViews.ModeWalk),
+                Record(6, 20.5f, -3.5f, PeopleViews.ModeWait),
+                Record(7, 33.5f, 8.5f, PeopleViews.ModeWalk),
+                Record(8, 41.5f, 12.5f, PeopleViews.ModeWalk));
+            foreach (var record in merged) AssertSnapped(record);
+        }
+
+        [Test]
+        public void FlightLerpsFromItsLastPosition()
+        {
+            var last = Frame(Record(9, 30.5f, 4.5f, PeopleViews.ModeWalk));
+            var merged = Merged(last, Record(9, 31.5f, 5.5f, PeopleViews.ModeStairs));
+            AssertFrom(merged[0], 30.5f, 4.5f);
+        }
+
+        [Test]
+        public void NewPersonAppearsInPlace()
+        {
+            var last = Frame(Record(3, 1.5f, 4.5f, PeopleViews.ModeWalk), Record(9, 2.5f, 4.5f, PeopleViews.ModeWalk));
+            var merged = Merged(last,
+                Record(3, 3.5f, 4.5f, PeopleViews.ModeWalk),
+                Record(5, 7.5f, 4.5f, PeopleViews.ModeWalk),
+                Record(9, 4.5f, 4.5f, PeopleViews.ModeWalk),
+                Record(11, 8.5f, 4.5f, PeopleViews.ModeWalk));
+            AssertFrom(merged[0], 1.5f, 4.5f);
+            AssertSnapped(merged[1]);
+            AssertFrom(merged[2], 2.5f, 4.5f);
+            AssertSnapped(merged[3]);
+        }
+
+        [Test]
+        public void RemovedPersonIsDropped()
+        {
+            var last = Frame(
+                Record(1, 1.5f, 4.5f, PeopleViews.ModeWalk),
+                Record(2, 2.5f, 4.5f, PeopleViews.ModeWalk),
+                Record(3, 3.5f, 4.5f, PeopleViews.ModeWalk));
+            var merged = Merged(last, Record(1, 5.5f, 4.5f, PeopleViews.ModeWalk), Record(3, 6.5f, 4.5f, PeopleViews.ModeWalk));
+            Assert.AreEqual(2, merged.Length);
+            AssertFrom(merged[0], 1.5f, 4.5f);
+            AssertFrom(merged[1], 3.5f, 4.5f);
+        }
+
+        [Test]
+        public void RiderLerpsWithTheCar()
+        {
+            var last = Frame(Record(7, 100.5f, 8.5f, PeopleViews.ModeRide), Record(8, 90.5f, 4.5f, PeopleViews.ModeWait));
+            var merged = Merged(last, Record(7, 100.5f, 12.5f, PeopleViews.ModeRide), Record(8, 100.5f, 16.5f, PeopleViews.ModeRide));
+            AssertFrom(merged[0], 100.5f, 8.5f);
+            // Boarding takes the car's from plus the rider offset; until cars are in the frame
+            // (Task 24) that is the car's position now, so the new rider starts on the car floor.
+            AssertSnapped(merged[1]);
+        }
+
+        [Test]
+        public void MergeCopiesOnlyPositions()
+        {
+            var last = Frame(Record(5, 10.5f, 4.5f, PeopleViews.ModeWalk, look: 40));
+            last.People[0].bits |= 1u << 3;
+            var merged = Merged(last, Record(5, 12.5f, 4.5f, PeopleViews.ModeWalk, look: 2));
+            Assert.AreEqual(2u, merged[0].look);
+            Assert.AreEqual((uint)PeopleViews.ModeWalk, merged[0].bits);
+            Assert.AreEqual(5u, merged[0].id);
+        }
+
+        [Test]
+        public void NoLastFrameMeansEveryoneSnaps()
+        {
+            var state = MorningStates.Of("vertical-slice");
+            var layout = LayoutBuilder.Build(state, 1, null);
+            var looks = new LookTable(TestCatalog.Instance);
+            var frame = new RenderFrame();
+            PeopleFrameBuilder.Fill(state, frame, null, looks, layout);
+
+            Assert.AreEqual(MorningStates.Fixture("vertical-slice")["people"]!.Count(), frame.PeopleCount);
+            for (var index = 0; index < frame.PeopleCount; index++) AssertSnapped(frame.People[index]);
+            for (var index = 1; index < frame.PeopleCount; index++) Assert.Less(frame.People[index - 1].id, frame.People[index].id);
+
+            // Filled again against that frame, everyone is in the same place, so from is the last to.
+            var next = new RenderFrame();
+            PeopleFrameBuilder.Fill(state, next, frame, looks, layout);
+            Assert.AreEqual(frame.PeopleCount, next.PeopleCount);
+            for (var index = 0; index < next.PeopleCount; index++) AssertSnapped(next.People[index]);
+        }
+
+        [Test]
+        public void FrameCarriesTheLookTable()
+        {
+            var state = MorningStates.Of("vertical-slice");
+            var layout = LayoutBuilder.Build(state, 1, null);
+            var looks = new LookTable(TestCatalog.Instance);
+            var frame = new RenderFrame();
+            PeopleFrameBuilder.Fill(state, frame, null, looks, layout);
+
+            Assert.Greater(looks.Count, 0);
+            Assert.AreSame(looks.Entries, frame.Looks);
+            Assert.AreEqual(looks.Count, frame.LookCount);
+            Assert.AreEqual(looks.Version, frame.LookVersion);
+            Assert.AreEqual(looks.Generation, frame.LookGeneration);
+        }
+
+        [Test]
+        public void LookResetGivesEveryRecordAnIndexOfTheFreshTable()
+        {
+            var state = MorningStates.Of("vertical-slice");
+            var layout = LayoutBuilder.Build(state, 1, null);
+            var looks = new LookTable(TestCatalog.Instance);
+            for (var id = 100000; id < 105000; id++) looks.IndexOf(id, "customer", false, false);
+            Assert.IsTrue(looks.ShouldReset(state.People.Id.Count));
+            var generation = looks.Generation;
+
+            var frame = new RenderFrame();
+            PeopleFrameBuilder.Fill(state, frame, null, looks, layout);
+
+            Assert.AreEqual(generation + 1, frame.LookGeneration);
+            Assert.AreEqual(looks.Count, frame.LookCount);
+            Assert.Less(looks.Count, 5000);
+            Assert.Greater(frame.PeopleCount, 0);
+            for (var index = 0; index < frame.PeopleCount; index++) Assert.Less(frame.People[index].look, (uint)looks.Count);
+        }
+
+        [Test]
+        public void HostFramesCarryThePeople()
+        {
+            var json = TowerMagnate.Engine.EngineApi.SerializeState(MorningStates.Of("vertical-slice"));
+            var expected = MorningStates.Fixture("vertical-slice")["people"]!.Count();
+            var log = new TestLog();
+            using var host = new SimHost(new SimHostOptions { Ticks = new FakeTicks(), Log = log, InitialSpeed = 0, Catalog = TestCatalog.Instance });
+            using var reader = new HostReader(host);
+            host.Start(TowerSource.FromJson(json));
+            var frame = reader.WaitFor(f => f.Phase == HostPhase.Running && f.PeopleCount > 0, 30);
+            Assert.AreEqual(expected, frame.PeopleCount);
+            Assert.Greater(frame.LookCount, 0);
+            Assert.Greater(frame.PublishMs, 0f);
+            CollectionAssert.IsEmpty(log.Errors);
+        }
+
+        [Test]
+        public void FlightPeopleStandBetweenTheirTwoFloors()
+        {
+            var state = MorningStates.Of("vertical-slice");
+            var layout = LayoutBuilder.Build(state, 1, null);
+            var frame = new RenderFrame();
+            PeopleFrameBuilder.Fill(state, frame, null, new LookTable(TestCatalog.Instance), layout);
+
+            var drawn = new System.Collections.Generic.List<DrawnPerson>();
+            PeopleViews.Collect(state, new PeopleViewBuffers(), drawn);
+            var onFlights = 0;
+            for (var index = 0; index < frame.PeopleCount; index++)
+            {
+                var record = frame.People[index];
+                var person = drawn[index];
+                Assert.AreEqual((uint)person.Id, record.id);
+                if (!person.Flight.HasValue) continue;
+                onFlights++;
+                var flight = person.Flight.Value;
+                Assert.AreEqual((uint)PeopleViews.ModeStairs, record.bits & 7u);
+                Assert.AreEqual(flight.Up, (record.bits & (1u << 9)) != 0);
+                Assert.AreEqual((uint)System.Math.Floor(flight.Done * 255.0 / flight.Steps + 0.5), (record.bits >> 16) & 0xffu);
+                var floor = WorldMap.FloorY(person.Level) + 0.5f;
+                Assert.That(record.toY, Is.InRange(floor - WorldMap.FloorHeight, floor + WorldMap.FloorHeight), "p" + person.Id);
+            }
+            Assert.Greater(onFlights, 0, "the fixture has people on stairs");
+        }
+    }
+}

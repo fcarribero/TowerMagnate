@@ -42,10 +42,29 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public ChunkSet? Chunks;
 
+        /// <summary>
+        /// The drawn people in increasing id, the first PeopleCount entries (PeopleFrameBuilder).
+        /// Grown by doubling on the simulation thread only. Empty without a tower or an atlas catalog.
+        /// </summary>
+        public PersonRecord[] People = new PersonRecord[0];
+        public int PeopleCount;
+        /// <summary>
+        /// The look table's entries, shared with the simulation thread, which only appends past
+        /// LookCount; a reset swaps in a new array. Read the first LookCount entries. Null before
+        /// the first people fill.
+        /// </summary>
+        public PersonLookGpu[]? Looks;
+        public int LookCount;
+        /// <summary>Bumps when looks are appended: upload the range past the count last uploaded.</summary>
+        public int LookVersion;
+        /// <summary>Bumps when the look table was reset: upload every entry again.</summary>
+        public int LookGeneration;
+
         public double LagSteps;
         public float StepMsLast;
         public float StepMsMedian;
         public float StepMsMax;
+        /// <summary>Milliseconds the simulation thread took to fill this frame, people included.</summary>
         public float PublishMs;
     }
 }

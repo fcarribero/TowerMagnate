@@ -1,0 +1,287 @@
+using System;
+using System.Collections.Generic;
+using TowerMagnate.Engine.Shared;
+
+namespace TowerMagnate.Client.Core
+{
+    /// <summary>
+    /// Fills a render frame's people records from the state, on the simulation thread, and merges
+    /// them with the last published frame so every record knows where it was drawn.
+    /// </summary>
+    public static class PeopleFrameBuilder
+    {
+        const int FirstCapacity = 256;
+        /// <summary>A floor's y plus this is the feet row: row 28 of the 32-pixel floor (FEET_ROW in peopleLayer.ts).</summary>
+        const float FeetAboveFloor = 0.5f;
+        /// <summary>The feet are half a column right of a person's column.</summary>
+        const float FeetRightOfColumn = 0.5f;
+
+        /// <summary>Lists reused across calls. One per thread, so tests on the main thread never share the simulation thread's.</summary>
+        [ThreadStatic] static Scratch? scratch;
+
+        /// <summary>
+        /// One record per person `peopleViews` draws over the whole tower, in id order, into
+        /// `back.People`, then merged with `lastPublished`. The host passes null for `lastPublished`
+        /// when the tower was replaced since (its TowerEpoch differs), so nobody lerps from a person
+        /// of the old tower. Resets the look table first when it has grown past its limit, so every
+        /// record of this frame indexes the fresh table. Grows `back.People` by doubling only.
+        /// </summary>
+        public static void Fill(TowerState state, RenderFrame back, RenderFrame? lastPublished, LookTable looks, LayoutSnapshot layout)
+        {
+            if (looks.ShouldReset(state.People.Id.Count)) looks.Reset();
+            var work = scratch ??= new Scratch();
+            work.Prepare(layout, looks, state.People.Id.Count);
+            PeopleViews.Collect(state, work.Buffers, work.Drawn);
+
+            var count = work.Drawn.Count;
+            if (back.People.Length < count)
+            {
+                var size = Math.Max(FirstCapacity, back.People.Length);
+                while (size < count) size *= 2;
+                back.People = new PersonRecord[size];
+            }
+            var people = back.People;
+            var kinds = state.People.Kind;
+            for (var index = 0; index < count; index++)
+            {
+                var person = work.Drawn[index];
+                people[index] = RecordOf(person, work.LookOf(person, looks, kinds[person.Slot]), work);
+            }
+            Merge(people, count, lastPublished);
+
+            back.PeopleCount = count;
+            back.Looks = looks.Entries;
+            back.LookCount = looks.Count;
+            back.LookVersion = looks.Version;
+            back.LookGeneration = looks.Generation;
+        }
+
+        /// <summary>
+        /// Sets each record's from position against the last frame. Both lists are in id order, so
+        /// one pass finds each person. Only fromX and fromY are written: the look, bits and span of
+        /// the new record stay as they are. A record of the last frame may hold a look index of an
+        /// older look table generation; it is never read here.
+        /// </summary>
+        internal static void Merge(PersonRecord[] people, int count, RenderFrame? last)
+        {
+            var lastPeople = last?.People;
+            var lastCount = lastPeople == null ? 0 : last!.PeopleCount;
+            var j = 0;
+            for (var index = 0; index < count; index++)
+            {
+                ref var record = ref people[index];
+                while (j < lastCount && lastPeople![j].id < record.id) j++;
+                if (j < lastCount && lastPeople![j].id == record.id)
+                {
+                    ref readonly var before = ref lastPeople[j];
+                    var wasRiding = before.Mode == PeopleViews.ModeRide;
+                    var isRiding = record.Mode == PeopleViews.ModeRide;
+                    var sameFloor = !wasRiding && !isRiding && before.toY == record.toY;
+                    var onFlight = record.Mode == PeopleViews.ModeStairs;
+                    if (sameFloor || (wasRiding && isRiding) || onFlight)
+                    {
+                        // Lerp from where the person was drawn.
+                        record.fromX = before.toX;
+                        record.fromY = before.toY;
+                    }
+                    else if (isRiding)
+                    {
+                        BoardFromTheCar(ref record);
+                    }
+                    else
+                    {
+                        // Changed level outside a car: snap.
+                        Snap(ref record);
+                    }
+                }
+                else
+                {
+                    // New to the frame: appears in place.
+                    Snap(ref record);
+                }
+            }
+        }
+
+        /// <summary>
+        /// A person who boarded since the last frame rides with the car from the start: from is the
+        /// car's from plus the rider offset. Frames carry no cars until Task 24, which passes the
+        /// car's from here; until then the car's from is taken as where it is now, the record's to.
+        /// </summary>
+        static void BoardFromTheCar(ref PersonRecord record) => Snap(ref record);
+
+        static void Snap(ref PersonRecord record)
+        {
+            record.fromX = record.toX;
+            record.fromY = record.toY;
+        }
+
+        static PersonRecord RecordOf(in DrawnPerson person, int look, Scratch work)
+        {
+            var bits = (uint)person.Mode | ((uint)person.Stress << PersonRecord.StressShift);
+            if (person.Carrying) bits |= PersonRecord.CarryingBit;
+            if (person.Uniform) bits |= PersonRecord.UniformBit;
+            var facingLeft = person.FacingLeft;
+            var x = person.X + FeetRightOfColumn;
+            var y = WorldMap.FloorY(person.Level) + FeetAboveFloor;
+            uint span = 0;
+
+            if (person.Mode == PeopleViews.ModeRide)
+            {
+                // The car's floor at the shaft's column, plus the rider's place in the car (Task 24; 0 until then).
+                x += RiderOffsetX(person.RiderSlot);
+                span = (uint)Math.Max(0, person.RiderSlot) << PersonRecord.RiderSlotShift;
+            }
+            else if (person.Mode == PeopleViews.ModeInside)
+            {
+                span = work.UnitSpanAt(person.Level, person.X);
+            }
+
+            if (person.Flight.HasValue)
+            {
+                var flight = person.Flight.Value;
+                if (flight.Up) bits |= PersonRecord.FlightUpBit;
+                var progress = flight.Steps > 0 ? (double)flight.Done / flight.Steps : 1;
+                bits |= (uint)Math.Floor(progress * 255 + 0.5) << PersonRecord.FlightProgressShift;
+                var found = FlightMotion.FindSpan(work.Spans, WorldMap.LevelIndex(person.Level), flight.Up, person.X);
+                if (found.HasValue)
+                {
+                    var pose = FlightMotion.Pose(found.Value, flight.Up, progress);
+                    x = (float)pose.X + FeetRightOfColumn;
+                    y = WorldMap.FloorYOfIndex((float)pose.Position) + FeetAboveFloor;
+                    facingLeft = pose.FacingLeft;
+                }
+            }
+            if (facingLeft) bits |= PersonRecord.FacingLeftBit;
+
+            return new PersonRecord
+            {
+                fromX = x,
+                fromY = y,
+                toX = x,
+                toY = y,
+                id = (uint)person.Id,
+                look = (uint)look,
+                bits = bits,
+                span = span,
+            };
+        }
+
+        /// <summary>The rider's x offset from the shaft's column in world units; Task 24 fills it from RiderPlace.</summary>
+        static float RiderOffsetX(int riderSlot) => 0f;
+
+        /// <summary>Lookups built from the layout, rebuilt only when the layout's arrays change.</summary>
+        sealed class Scratch
+        {
+            public readonly PeopleViewBuffers Buffers = new PeopleViewBuffers();
+            public readonly List<DrawnPerson> Drawn = new List<DrawnPerson>();
+            /// <summary>Stairs and escalators by the dense index of their lower level.</summary>
+            public Dictionary<int, FlightSpan[]> Spans = new Dictionary<int, FlightSpan[]>();
+            /// <summary>Units by the dense index of their own level, packed as the inside span.</summary>
+            readonly List<uint>[] unitsByIndex = new List<uint>[LayoutSnapshot.LevelCount];
+            /// <summary>
+            /// The look index each slot had in the last fill, with the person number and the kind,
+            /// carrying and uniform it was for. Valid while the slot's stamp is lookStamp, which
+            /// moves on when the look table or its generation changes.
+            /// </summary>
+            double[] lookIds = new double[0];
+            int[] lookKeys = new int[0];
+            int[] lookIndices = new int[0];
+            int[] lookStamps = new int[0];
+            int lookStamp = 1;
+            LookTable? looksSeen;
+            int lookGenerationSeen;
+            TransportVisual[]? transportsSeen;
+            UnitVisual[]? unitsSeen;
+
+            public Scratch()
+            {
+                for (var index = 0; index < unitsByIndex.Length; index++) unitsByIndex[index] = new List<uint>();
+            }
+
+            public void Prepare(LayoutSnapshot layout, LookTable looks, int poolSize)
+            {
+                // The rows are a new array on every layout build, which is when the grid changes.
+                Buffers.UseCellMap(layout.Rows);
+                if (!ReferenceEquals(looks, looksSeen) || looks.Generation != lookGenerationSeen)
+                {
+                    looksSeen = looks;
+                    lookGenerationSeen = looks.Generation;
+                    lookStamp++;
+                }
+                if (lookIds.Length < poolSize)
+                {
+                    var size = Math.Max(FirstCapacity, lookIds.Length);
+                    while (size < poolSize) size *= 2;
+                    lookIds = new double[size];
+                    lookKeys = new int[size];
+                    lookIndices = new int[size];
+                    lookStamps = new int[size];
+                }
+                if (!ReferenceEquals(layout.Transports, transportsSeen))
+                {
+                    transportsSeen = layout.Transports;
+                    Spans = SpansOf(layout.Transports);
+                }
+                if (!ReferenceEquals(layout.Units, unitsSeen))
+                {
+                    unitsSeen = layout.Units;
+                    foreach (var list in unitsByIndex) list.Clear();
+                    foreach (var unit in layout.Units)
+                    {
+                        var index = WorldMap.LevelIndex(unit.Level);
+                        if (index < 0 || index >= unitsByIndex.Length) continue;
+                        unitsByIndex[index].Add((uint)unit.X | ((uint)Math.Min(unit.Width, 255) << PersonRecord.UnitWidthShift));
+                    }
+                }
+            }
+
+            /// <summary>looks.IndexOf for the person, read from the slot's last answer when nothing it depends on changed.</summary>
+            public int LookOf(in DrawnPerson person, LookTable looks, double kindIndex)
+            {
+                var slot = person.Slot;
+                var key = (int)kindIndex * 4 + (person.Carrying ? 2 : 0) + (person.Uniform ? 1 : 0);
+                if (lookStamps[slot] == lookStamp && lookIds[slot] == person.Id && lookKeys[slot] == key) return lookIndices[slot];
+                var index = looks.IndexOf(person.Id, person.Kind, person.Carrying, person.Uniform);
+                lookStamps[slot] = lookStamp;
+                lookIds[slot] = person.Id;
+                lookKeys[slot] = key;
+                lookIndices[slot] = index;
+                return index;
+            }
+
+            /// <summary>
+            /// The first unit on the level whose columns hold the person, with a column of slack on
+            /// each side, as `unitAt` in peopleLayer.ts: units are found on their own level only,
+            /// like the web's units by level. 0 when none does.
+            /// </summary>
+            public uint UnitSpanAt(int level, int x)
+            {
+                var index = WorldMap.LevelIndex(level);
+                if (index < 0 || index >= unitsByIndex.Length) return 0;
+                foreach (var packed in unitsByIndex[index])
+                {
+                    var from = (int)(packed & 0xffff);
+                    var width = (int)(packed >> PersonRecord.UnitWidthShift);
+                    if (x >= from - 1 && x < from + width + 1) return packed;
+                }
+                return 0;
+            }
+
+            static Dictionary<int, FlightSpan[]> SpansOf(TransportVisual[] transports)
+            {
+                var lists = new Dictionary<int, List<FlightSpan>>();
+                foreach (var transport in transports)
+                {
+                    var escalator = transport.Type == 1;
+                    var width = (int)Balance.UnitCatalog[escalator ? "escalator" : "stairs"].Width;
+                    var lowerIndex = WorldMap.LevelIndex(transport.Level);
+                    if (!lists.TryGetValue(lowerIndex, out var list)) lists[lowerIndex] = list = new List<FlightSpan>();
+                    list.Add(new FlightSpan(transport.X, width, lowerIndex, escalator));
+                }
+                var spans = new Dictionary<int, FlightSpan[]>(lists.Count);
+                foreach (var pair in lists) spans[pair.Key] = pair.Value.ToArray();
+                return spans;
+            }
+        }
+    }
+}
