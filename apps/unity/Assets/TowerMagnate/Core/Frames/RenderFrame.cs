@@ -35,6 +35,12 @@ namespace TowerMagnate.Client.Core
         /// <summary>The first ChangedUnitCount entries are the ids of the units and sites whose state changed since the previous published frame. The ids are complete, because publishes and takes alternate: the host publishes only when the last frame was taken. Layout.Units and Layout.Sites are always complete too. Grown by doubling on the simulation thread only.</summary>
         public string[] ChangedUnitIds = new string[16];
         public int ChangedUnitCount;
+        /// <summary>
+        /// The drawn structure in chunks, built on the simulation thread when the layout or the unit
+        /// state changes; null without a tower or without an atlas catalog. Never changed after it is
+        /// made, like Layout. Chunks that did not change keep their object and Version.
+        /// </summary>
+        public ChunkSet? Chunks;
 
         public double LagSteps;
         public float StepMsLast;

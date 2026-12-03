@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using TowerMagnate.Client.Core;
+
+namespace TowerMagnate.Client.Tests.EditMode
+{
+    public sealed class StructureGeometryTests
+    {
+        const float Pixel = WorldMap.ArtPixel;
+
+        static string Row(char mark, int from, int to)
+        {
+            var cells = new char[WorldMap.Columns];
+            for (var column = 0; column < cells.Length; column++) cells[column] = column >= from && column <= to ? mark : '.';
+            return new string(cells);
+        }
+
+        static (List<BoxInstance> boxes, List<QuadInstance> quads) Geometry(int level, StructureSource source)
+        {
+            var into = new ChunkAccumulator { Catalog = TestCatalog.Instance };
+            for (var chunk = 0; chunk < ChunkSet.ChunkCount; chunk++) into.Clear(chunk);
+            StructureGeometry.AddRow(level, StructurePlan.PlanRow(level, source), into);
+            var boxes = new List<BoxInstance>();
+            var quads = new List<QuadInstance>();
+            for (var chunk = 0; chunk < ChunkSet.ChunkCount; chunk++)
+            {
+                var data = into.Finish(chunk, 1);
+                boxes.AddRange(ChunkBuilderTests.Boxes(data));
+                quads.AddRange(ChunkBuilderTests.Quads(data));
+            }
+            return (boxes, quads);
+        }
+
+        static StructureSource SourceWith(int level, string row, string? covered = null, int? mainLobbyHeight = null) =>
+            new StructureSource
+            {
+                Row = index => index == WorldMap.LevelIndex(level) ? row : null,
+                Covered = index => index == WorldMap.LevelIndex(level) ? covered : null,
+                MainLobbyHeight = mainLobbyHeight,
+            };
+
+        static uint Sprite(string id)
+        {
+            var sprite = TestCatalog.Instance.Find(id);
+            Assert.IsFalse(sprite.IsNone, id);
+            return sprite.Index;
+        }
+
+        static bool Near(float a, float b) => Math.Abs(a - b) < 1e-4f;
+
+        [Test]
+        public void SlabIsThreeArtPixelsThick()
+        {
+            var (boxes, _) = Geometry(5, SourceWith(5, Row('f', 10, 20)));
+            var floorY = WorldMap.FloorY(5);
+            var slabs = boxes.Where(box => Near(box.Min.Y, floorY) && Near(box.Min.Z, 0f) && Near(box.Max.Z, 3f) && Near(box.Min.X, 10f)).ToList();
+            Assert.AreEqual(1, slabs.Count, "one slab under the run");
+            var slab = slabs[0];
+            Assert.AreEqual(21f, slab.Max.X, 1e-4f, "the slab spans the whole run");
+            Assert.AreEqual(3 * Pixel, slab.Max.Y - slab.Min.Y, 1e-4f, "3 art pixels");
+            Assert.AreEqual(0.375f, slab.Max.Y - slab.Min.Y, 1e-4f);
+            Assert.AreNotEqual(0u, slab.Flags & BoxInstance.ClosedSolid, "a slab is a closed box");
+        }
+
+        [Test]
+        public void FloorWallSpriteIsSkippedUnderUnits()
+        {
+            var covered = Row('u', 15, 20);
+            var (boxes, _) = Geometry(5, SourceWith(5, Row('f', 10, 30), covered));
+            var floor = Sprite("structure/floor/day");
+            var walls = boxes.Where(box => box.BackSprite == floor && Near(box.Min.Z, 3f) && Near(box.Max.Z, 3f)).OrderBy(box => box.Min.X).ToList();
+            Assert.AreEqual(2, walls.Count, "the wall is split around the unit");
+            Assert.AreEqual((10f, 15f), (walls[0].Min.X, walls[0].Max.X));
+            Assert.AreEqual((21f, 31f), (walls[1].Min.X, walls[1].Max.X));
+            Assert.AreEqual(WorldMap.FloorY(5), walls[0].Min.Y, 1e-4f);
+            Assert.AreEqual(WorldMap.FloorY(5) + WorldMap.FloorHeight, walls[0].Max.Y, 1e-4f);
+            Assert.AreEqual(Sprite("structure/floor/night"), walls[0].NightSprite);
+
+            // The slab still runs under the unit.
+            Assert.IsTrue(boxes.Any(box => Near(box.Min.X, 10f) && Near(box.Max.X, 31f) && Near(box.Max.Y - box.Min.Y, 0.375f)));
+        }
+
+        [Test]
+        public void BasementRowsGetBasementWalls()
+        {
+            var (boxes, _) = Geometry(-2, SourceWith(-2, Row('f', 10, 20)));
+            var floorY = WorldMap.FloorY(-2);
+            var basement = Sprite("structure/basement/day");
+            var walls = boxes.Where(box => box.BackSprite == basement && Near(box.Min.Z, 3f)).ToList();
+            Assert.AreEqual(1, walls.Count, "a back wall with the basement art");
+            Assert.AreEqual((10f, 21f), (walls[0].Min.X, walls[0].Max.X));
+
+            var left = Sprite("structure/basement-edge-left/day");
+            var right = Sprite("structure/basement-edge-right/day");
+            var edges = boxes.Where(box => box.BackSprite == left || box.BackSprite == right).OrderBy(box => box.Min.X).ToList();
+            Assert.AreEqual(2, edges.Count, "an edge wall at each end");
+            Assert.AreEqual(10f - 3 * Pixel, edges[0].Min.X, 1e-4f);
+            Assert.AreEqual(21f + 3 * Pixel, edges[1].Max.X, 1e-4f);
+            Assert.IsTrue(edges.All(edge => Near(edge.Min.Z, 0f) && Near(edge.Max.Z, 3f) && Near(edge.Min.Y, floorY)));
+
+            // The soil is the cut face at z = 0 and leaves the basement and its walls open.
+            var soil = Sprite("structure/soil-2/day");
+            var soilFaces = boxes.Where(box => box.BackSprite == soil).ToList();
+            Assert.IsNotEmpty(soilFaces, "soil around the basement");
+            Assert.IsTrue(soilFaces.All(face => Near(face.Min.Z, 0f) && Near(face.Max.Z, 0f)));
+            Assert.IsFalse(soilFaces.Any(face => face.Max.X > edges[0].Min.X + 1e-4f && face.Min.X < edges[1].Max.X - 1e-4f), "no soil over the basement");
+        }
+
+        [Test]
+        public void LobbyGetsDoorsAtBothEnds()
+        {
+            var (boxes, quads) = Geometry(1, SourceWith(1, Row('l', 0, 40), null, 1));
+            var floorY = WorldMap.FloorY(1);
+            var doorLeft = Sprite("structure/lobby-door-left/day");
+            var doorRight = Sprite("structure/lobby-door-right/day");
+            var doors = quads.Where(quad => quad.Sprite == doorLeft || quad.Sprite == doorRight).OrderBy(quad => quad.Origin.X).ToList();
+            Assert.AreEqual(2, doors.Count, "two doors");
+            Assert.AreEqual(doorLeft, doors[0].Sprite);
+            Assert.AreEqual(doorRight, doors[1].Sprite);
+            Assert.AreEqual(0f, doors[0].Origin.X, 1e-4f);
+            Assert.AreEqual(41f - StructurePlan.DoorTiles, doors[1].Origin.X, 1e-4f);
+            foreach (var door in doors)
+            {
+                Assert.AreEqual(0f, door.Origin.Z, 1e-4f, "doors stand at the tower front");
+                Assert.AreEqual(floorY + 3 * Pixel, door.Origin.Y, 1e-4f, "doors stand on the slab");
+                Assert.AreEqual(16 * Pixel, door.Size.X, 1e-4f);
+                Assert.AreEqual(24 * Pixel, door.Size.Y, 1e-4f);
+            }
+
+            var wall = Sprite("structure/lobby-1-wall/day");
+            Assert.IsTrue(boxes.Any(box => box.BackSprite == wall && Near(box.Min.Z, 3f) && Near(box.Min.X, 0f) && Near(box.Max.X, 41f)), "the lobby back wall");
+        }
+
+        [Test]
+        public void PropsAreLeftOutForNow()
+        {
+            var pieces = StructurePlan.PlanRow(1, SourceWith(1, Row('l', 0, 120), null, 1));
+            Assert.IsTrue(pieces.Any(piece => piece.Subject.StartsWith(StructurePlan.LobbySubjectPrefix, StringComparison.Ordinal)), "the plan has lobby props");
+            var (_, quads) = Geometry(1, SourceWith(1, Row('l', 0, 120), null, 1));
+            Assert.AreEqual(2, quads.Count, "only the two doors become quads");
+        }
+
+        [Test]
+        public void BedrockLiesUnderTheLowestLevel()
+        {
+            var (boxes, _) = Geometry(WorldMap.LowestLevel, SourceWith(WorldMap.LowestLevel, Row('f', 0, 374)));
+            var bedrock = Sprite("structure/bedrock/day");
+            var rock = boxes.Where(box => box.BackSprite == bedrock).ToList();
+            Assert.IsNotEmpty(rock);
+            Assert.IsTrue(rock.All(part => Near(part.Min.Y, WorldMap.BedrockY) && Near(part.Max.Y, WorldMap.FloorY(WorldMap.LowestLevel))));
+            Assert.LessOrEqual(rock.Min(part => part.Min.X), -CameraMath.SideMarginColumns);
+            Assert.GreaterOrEqual(rock.Max(part => part.Max.X), WorldMap.Columns + CameraMath.SideMarginColumns);
+            Assert.AreEqual(WorldMap.Columns + 2 * StructureGeometry.SideReach, rock.Sum(part => part.Max.X - part.Min.X), 1e-3f, "no gap and no overlap");
+        }
+    }
+}

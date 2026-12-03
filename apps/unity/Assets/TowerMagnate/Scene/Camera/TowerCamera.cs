@@ -50,8 +50,27 @@ namespace TowerMagnate.Client.Scene
         /// <summary>World units per screen pixel at z = 0.</summary>
         public float UnitsPerPixel => Visible.Y / ScreenHeight;
 
-        static float ScreenWidth => Screen.width > 0 ? Screen.width : 1920f;
-        static float ScreenHeight => Screen.height > 0 ? Screen.height : 1080f;
+        /// <summary>
+        /// The size of the image the camera renders when it is not the screen, such as a screenshot of
+        /// a set size. The zoom, the limits and the aspect then follow it instead of the screen; null
+        /// follows the screen.
+        /// </summary>
+        public Vector2Int? RenderSize
+        {
+            get => renderSize;
+            set
+            {
+                renderSize = value;
+                if (!started) return;
+                if (easeTime >= CameraMath.ZoomEaseSeconds) distance = TargetDistance();
+                Apply();
+            }
+        }
+
+        Vector2Int? renderSize;
+
+        float ScreenWidth => renderSize.HasValue ? renderSize.Value.x : Screen.width > 0 ? Screen.width : 1920f;
+        float ScreenHeight => renderSize.HasValue ? renderSize.Value.y : Screen.height > 0 ? Screen.height : 1080f;
 
         void Awake()
         {
@@ -141,6 +160,8 @@ namespace TowerMagnate.Client.Scene
             center = CameraMath.ClampCenter(center, visible, inset);
             var (near, far) = CameraMath.ClipPlanes(distance);
             var camera = Cam;
+            if (renderSize.HasValue) camera.aspect = ScreenWidth / ScreenHeight;
+            else camera.ResetAspect();
             camera.fieldOfView = fovDegrees;
             camera.nearClipPlane = near;
             camera.farClipPlane = far;

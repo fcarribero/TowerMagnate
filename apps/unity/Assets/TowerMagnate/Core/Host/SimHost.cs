@@ -153,6 +153,15 @@ namespace TowerMagnate.Client.Core
         int layoutVersion;
         int unitStateVersion;
         bool layoutDirty = true;
+        /// <summary>
+        /// The chunks of the drawn structure. Kept across towers, so chunk versions only go up and the
+        /// renderer never mistakes a new tower's chunk for one it holds.
+        /// </summary>
+        ChunkSet? chunks;
+        /// <summary>The layout the chunks were built from; null when the next build must rebuild every chunk.</summary>
+        LayoutSnapshot? chunkLayout;
+        readonly List<int> dirtyChunks = new List<int>();
+        readonly int[] dirtyChunkBuffer = new int[ChunkSet.ChunkCount];
 
         public SimHost(SimHostOptions options)
         {
@@ -675,6 +684,28 @@ namespace TowerMagnate.Client.Core
                 unitStateVersion = version;
                 dirty = true;
             }
+            if (options.Catalog != null) RefreshChunks(options.Catalog);
+        }
+
+        /// <summary>
+        /// Rebuilds the chunks the last change touched: on a new layout the chunks whose structure or
+        /// covered cells differ (every chunk for a new tower), on new unit state the chunks of the units
+        /// that changed. Chunks that did not change are shared with the previous set.
+        /// </summary>
+        void RefreshChunks(AtlasCatalog catalog)
+        {
+            var current = unitState.Layout;
+            if (current == null || ReferenceEquals(current, chunkLayout)) return;
+            dirtyChunks.Clear();
+            if (chunkLayout == null || chunks == null) ChunkBuilder.DirtyChunks(null, current, dirtyChunks);
+            else if (current.Version != chunkLayout.Version) ChunkBuilder.DirtyChunks(chunkLayout, current, dirtyChunks);
+            else ChunkBuilder.DirtyChunksOfUnits(current, refreshedIds, dirtyChunks);
+            chunkLayout = current;
+            if (chunks != null && dirtyChunks.Count == 0) return;
+            dirtyChunks.CopyTo(dirtyChunkBuffer);
+            // With no set yet every chunk is built; a set kept from another tower is rebuilt whole by the dirty list.
+            chunks = ChunkBuilder.Build(current, chunks, new ReadOnlySpan<int>(dirtyChunkBuffer, 0, dirtyChunks.Count), catalog);
+            dirty = true;
         }
 
         /// <summary>Loads a tower. The clock stands still while it loads and runs at the speed last set once the tower is ready.</summary>
@@ -728,6 +759,7 @@ namespace TowerMagnate.Client.Core
             layout = null;
             layoutDirty = true;
             unitState.Reset();
+            chunkLayout = null;
             changedPending.Clear();
             changedPendingSet.Clear();
         }
@@ -776,6 +808,7 @@ namespace TowerMagnate.Client.Core
                 frame.Layout = published;
                 frame.LayoutVersion = published?.Version ?? 0;
                 frame.UnitStateVersion = unitStateVersion;
+                frame.Chunks = published == null ? null : chunks;
                 CopyChangedIds(frame);
             }
             else
@@ -792,6 +825,7 @@ namespace TowerMagnate.Client.Core
                 frame.LayoutVersion = 0;
                 frame.UnitStateVersion = 0;
                 frame.ChangedUnitCount = 0;
+                frame.Chunks = null;
             }
             frame.StepMsLast = stats.Last;
             frame.StepMsMedian = stats.Median;

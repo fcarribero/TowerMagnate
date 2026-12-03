@@ -34,6 +34,14 @@ namespace TowerMagnate.Client.Scene
 
         TowerCamera? towerCamera;
         SceneLighting? lighting;
+        ChunkRenderer? chunkRenderer;
+        GroundRenderer? ground;
+
+        /// <summary>The structure renderer, made in Awake.</summary>
+        public ChunkRenderer ChunkRenderer => chunkRenderer ?? throw new InvalidOperationException("The chunk renderer is made in TowerBootstrap.Awake");
+
+        /// <summary>The ground, made in Awake.</summary>
+        public GroundRenderer Ground => ground ?? throw new InvalidOperationException("The ground is made in TowerBootstrap.Awake");
 
         /// <summary>The newest frame taken from the host, null until the first one.</summary>
         public RenderFrame? Frame { get; private set; }
@@ -52,6 +60,17 @@ namespace TowerMagnate.Client.Scene
             atlases = AtlasLibrary.LoadFromStreamingAssets();
             towerCamera = CreateCamera();
             lighting = SceneLighting.Create(towerCamera.GetComponent<Camera>());
+            chunkRenderer = gameObject.AddComponent<ChunkRenderer>();
+            chunkRenderer.Init(atlases);
+            ground = GroundRenderer.Create();
+            FrameTaken += ApplyFrame;
+        }
+
+        /// <summary>Hands a new frame to the renderers. Subscribed first, so FrameTaken handlers see the scene already updated.</summary>
+        void ApplyFrame(RenderFrame frame)
+        {
+            ChunkRenderer.Apply(frame.Chunks);
+            Ground.Apply(frame.Layout);
         }
 
         static TowerCamera CreateCamera()
@@ -102,6 +121,8 @@ namespace TowerMagnate.Client.Scene
             atlases = null;
             if (towerCamera != null) Destroy(towerCamera.gameObject);
             if (lighting != null) Destroy(lighting.gameObject);
+            if (ground != null) Destroy(ground.gameObject);
+            FrameTaken -= ApplyFrame;
         }
     }
 }

@@ -165,10 +165,10 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsTrue(texture.LoadImage(bytes), "a PNG");
             Assert.AreEqual(Screen.width, texture.width);
             Assert.AreEqual(Screen.height, texture.height);
-            // Nothing is drawn yet: the middle pixel is the flat sky.
+            // A new tower has no structure, so the middle pixel is the flat sky.
             Color32 middle = texture.GetPixel(texture.width / 2, texture.height / 2);
             Object.Destroy(texture);
-            // Within 2 per channel: the HDR intermediate target rounds the linear value.
+            // Within 2 per channel: the sRGB clear color is converted to linear and encoded back to sRGB in the target.
             Assert.That(middle.r, Is.InRange(0x87 - 2, 0x87 + 2), "red");
             Assert.That(middle.g, Is.InRange(0xb5 - 2, 0xb5 + 2), "green");
             Assert.That(middle.b, Is.InRange(0xe0 - 2, 0xe0 + 2), "blue");

@@ -60,6 +60,7 @@ namespace TowerMagnate.Client.Dev
             finally
             {
                 console.LineFinished -= NoteLine;
+                bootstrap.TowerCamera.RenderSize = null;
             }
         }
 
@@ -85,7 +86,9 @@ namespace TowerMagnate.Client.Dev
             yield return Line(shot, "hour " + shot.Hour.ToString("0.####", CultureInfo.InvariantCulture));
             yield return Line(shot, "weather " + shot.Weather);
 
+            // The camera frames the shot as a screen of the shot's size would, limits included.
             var towerCamera = bootstrap.TowerCamera;
+            towerCamera.RenderSize = new Vector2Int(shot.Width, shot.Height);
             towerCamera.SetZoom(shot.Zoom, null);
             towerCamera.Advance(CameraMath.ZoomEaseSeconds);
             towerCamera.CenterOn(shot.Center[0], shot.Center[1]);
@@ -121,7 +124,7 @@ namespace TowerMagnate.Client.Dev
                     while (Time.realtimeSinceStartup < next);
                 }
                 var path = Path.Combine(outputDirectory, names[index] + ".png");
-                CaptureAs(camera, towerCamera, shot.Width, shot.Height, path);
+                Capture(camera, shot.Width, shot.Height, path);
                 Written.Add(path);
                 Debug.Log("shots: wrote " + path);
             }
@@ -138,32 +141,30 @@ namespace TowerMagnate.Client.Dev
         }
 
         /// <summary>
-        /// Renders as a width by height screen would show the view: the camera's distance follows the real
-        /// screen height, so the field of view is scaled to keep one art pixel at the zoom's screen pixels.
-        /// </summary>
-        static void CaptureAs(Camera camera, TowerCamera towerCamera, int width, int height, string path)
-        {
-            var screenHeight = Screen.height > 0 ? Screen.height : height;
-            var halfTan = Mathf.Tan(towerCamera.FovDegrees * Mathf.Deg2Rad / 2f) * height / screenHeight;
-            camera.fieldOfView = 2f * Mathf.Atan(halfTan) * Mathf.Rad2Deg;
-            camera.aspect = (float)width / height;
-            try
-            {
-                Capture(camera, width, height, path);
-            }
-            finally
-            {
-                camera.ResetAspect();
-                camera.fieldOfView = towerCamera.FovDegrees;
-            }
-        }
-
-        /// <summary>
         /// Renders the camera into a width by height ARGB32 sRGB render texture through a URP render
         /// request and writes it as a PNG. The sRGB target clips and encodes like the screen; a half-float
         /// target would hold linear values, which EncodeToPNG does not take.
         /// </summary>
         public static void Capture(Camera camera, int width, int height, string path)
+        {
+            var texture = Render(camera, width, height);
+            try
+            {
+                var folder = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+                File.WriteAllBytes(path, texture.EncodeToPNG());
+            }
+            finally
+            {
+                Object.Destroy(texture);
+            }
+        }
+
+        /// <summary>
+        /// Renders the camera through a URP render request into a width by height ARGB32 sRGB target and
+        /// reads it back. The caller destroys the texture.
+        /// </summary>
+        public static Texture2D Render(Camera camera, int width, int height)
         {
             var request = new UniversalRenderPipeline.SingleCameraRequest();
             if (!RenderPipeline.SupportsRenderRequest(camera, request)) throw new InvalidOperationException("The render pipeline does not take a single camera request");
@@ -178,16 +179,18 @@ namespace TowerMagnate.Client.Dev
                 RenderTexture.active = target;
                 texture.ReadPixels(new Rect(0, 0, width, height), 0, 0, false);
                 texture.Apply(false);
-                var folder = Path.GetDirectoryName(path);
-                if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
-                File.WriteAllBytes(path, texture.EncodeToPNG());
+                return texture;
+            }
+            catch
+            {
+                Object.Destroy(texture);
+                throw;
             }
             finally
             {
                 RenderTexture.active = previous;
                 target.Release();
                 Object.Destroy(target);
-                Object.Destroy(texture);
             }
         }
 
