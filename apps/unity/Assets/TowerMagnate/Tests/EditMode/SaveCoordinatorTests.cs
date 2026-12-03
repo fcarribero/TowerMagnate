@@ -614,6 +614,80 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(1, calls.Count, "no more reconnects");
         }
 
+        /// <summary>The N1 sequence: an upload of the paused session gets its answer while a new start runs.</summary>
+        static (TaskCompletionSource<HttpResponseMessage> Release, Func<int> Raised) PausedUploadInFlight(Rig rig, bool stale)
+        {
+            var release = new TaskCompletionSource<HttpResponseMessage>();
+            rig.Server.OnPut = (put, ct) => release.Task;
+            var raised = 0;
+            rig.Saves.Stale += () => { if (stale) raised++; else Assert.Fail("Stale raised"); };
+            rig.Saves.Unauthenticated += () => { if (!stale) raised++; else Assert.Fail("Unauthenticated raised"); };
+            rig.At(0);
+            rig.At(30_000);
+            rig.TickUntil(() => rig.Server.Puts.Length == 1, "the upload in flight");
+            rig.Saves.Pause();
+            release.SetResult(stale
+                ? new HttpResponseMessage(HttpStatusCode.Conflict)
+                {
+                    Content = new StringContent("{\"error\":\"x\",\"code\":\"staleToken\"}", Encoding.UTF8, "application/json"),
+                }
+                : new HttpResponseMessage(HttpStatusCode.Unauthorized));
+            rig.TickUntil(() => !rig.Saves.InFlight, "the upload's answer taken in");
+            rig.TickFor(50);
+            return (release, () => raised);
+        }
+
+        [Test]
+        public void StaleOrUnauthenticatedWhilePausedIsHeldUntilResume([Values(true, false)] bool stale)
+        {
+            using var rig = new Rig(serializeOnWorker: true);
+            var (_, raised) = PausedUploadInFlight(rig, stale);
+            Assert.AreEqual(0, raised(), "nothing is raised while paused");
+
+            rig.Saves.Resume();
+            rig.TickUntil(() => raised() == 1, "the held outcome after Resume");
+            rig.TickFor(20);
+            Assert.AreEqual(1, raised());
+        }
+
+        [Test]
+        public void StaleOrUnauthenticatedWhilePausedIsDroppedWhenRetired([Values(true, false)] bool stale)
+        {
+            using var rig = new Rig(serializeOnWorker: true);
+            var (_, raised) = PausedUploadInFlight(rig, stale);
+
+            rig.Saves.Retire();
+            rig.Saves.Resume();
+            rig.TickFor(50);
+            Assert.AreEqual(0, raised(), "a replaced session raises nothing");
+        }
+
+        [Test]
+        public void CancelReconnectEndsARunningReconnect()
+        {
+            using var rig = new Rig(serializeOnWorker: true);
+            rig.Saves.PlayToken = null;
+            var started = new ManualResetEventSlim(false);
+            rig.Saves.Reconnect = async (meta, ct) =>
+            {
+                started.Set();
+                await Task.Delay(Timeout.Infinite, ct).ConfigureAwait(false);
+                return new ReconnectOutcome.Failed(ApiStatus.Unreachable);
+            };
+            rig.Clock.NowMs = 0;
+            rig.Saves.GoOffline(new LocalSaveMeta { Step = 0 });
+            rig.At(5000);
+            Assert.IsTrue(started.Wait(5000), "the reconnect started");
+            rig.Saves.Pause();
+            Assert.IsTrue(rig.Saves.NetworkBusy);
+
+            rig.Saves.CancelReconnect();
+
+            var watch = Stopwatch.StartNew();
+            while (rig.Saves.NetworkBusy && watch.ElapsedMilliseconds < 2000) Thread.Sleep(5);
+            Assert.IsFalse(rig.Saves.NetworkBusy, "the reconnect ended");
+        }
+
         [Test]
         public void QuitAfterStaleStillWritesTheLocalCopy([Values(true, false)] bool serializeOnWorker)
         {

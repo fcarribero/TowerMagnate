@@ -44,6 +44,7 @@ namespace TowerMagnate.Client.Core
             StopSaving,
             PauseSaves,
             ResumeSaves,
+            CancelReconnect,
         }
 
         readonly struct Inbound
@@ -312,6 +313,9 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>Undoes PauseSaves for the current coordinator.</summary>
         public void ResumeSaves() => Send(new Inbound(InboundKind.ResumeSaves));
+
+        /// <summary>Cancels the current coordinator's running reconnect, when a start stops waiting for it.</summary>
+        public void CancelReconnect() => Send(new Inbound(InboundKind.CancelReconnect));
 
         public void SetSpeed(int speed)
         {
@@ -644,6 +648,10 @@ namespace TowerMagnate.Client.Core
                     return;
                 case InboundKind.ResumeSaves:
                     saves?.Resume();
+                    dirty = true;
+                    return;
+                case InboundKind.CancelReconnect:
+                    saves?.CancelReconnect();
                     return;
                 case InboundKind.SaveNow:
                     if (saves == null || state == null || localOnly)

@@ -63,6 +63,9 @@ namespace TowerMagnate.Client.Core
         string? wonPath;
         /// <summary>Set by Pause: no new save or reconnect starts; finished ones are still taken in.</summary>
         bool paused;
+        /// <summary>Stale or Unauthenticated that came while paused: raised by Resume, dropped by Retire.</summary>
+        bool heldStale;
+        bool heldUnauthenticated;
         /// <summary>Set by EndSession (logout): nothing uploads and no reconnect result is used; the quit save still writes the local copy.</summary>
         bool ended;
 
@@ -85,8 +88,8 @@ namespace TowerMagnate.Client.Core
             this.local = local ?? throw new ArgumentNullException(nameof(local));
             this.serializeOnWorker = serializeOnWorker;
             this.log = log ?? throw new ArgumentNullException(nameof(log));
-            scheduler.Stale += () => Stale?.Invoke();
-            scheduler.Unauthenticated += () => Unauthenticated?.Invoke();
+            scheduler.Stale += () => RaiseOrHold(stale: true);
+            scheduler.Unauthenticated += () => RaiseOrHold(stale: false);
         }
 
         /// <summary>
@@ -155,11 +158,28 @@ namespace TowerMagnate.Client.Core
             paused = true;
         }
 
-        /// <summary>Simulation thread: undoes Pause.</summary>
+        /// <summary>
+        /// Simulation thread: undoes Pause. A Stale or Unauthenticated that came while paused is
+        /// raised now, since this session goes on.
+        /// </summary>
         internal void Resume()
         {
             Own();
             paused = false;
+            if (retired) return;
+            var stale = heldStale;
+            var unauthenticated = heldUnauthenticated;
+            heldStale = false;
+            heldUnauthenticated = false;
+            if (stale) RaiseStale();
+            if (unauthenticated) RaiseUnauthenticated();
+        }
+
+        /// <summary>Simulation thread: cancels a running reconnect (a new start stopped waiting for it).</summary>
+        internal void CancelReconnect()
+        {
+            Own();
+            reconnectCancel?.Cancel();
         }
 
         /// <summary>
@@ -273,6 +293,8 @@ namespace TowerMagnate.Client.Core
         internal void Retire()
         {
             retired = true;
+            heldStale = false;
+            heldUnauthenticated = false;
             scheduler.Stop();
             currentCancel?.Cancel();
             reconnectCancel?.Cancel();
@@ -451,7 +473,7 @@ namespace TowerMagnate.Client.Core
                     lastOutcome = UploadOutcome.Unauthenticated;
                     scheduler.Stop();
                     NotifyWaiters();
-                    RaiseUnauthenticated();
+                    RaiseOrHold(stale: false);
                     return;
                 default:
                     reconnectIndex = Math.Min(reconnectIndex + 1, SaveScheduler.RetryDelaysMs.Length - 1);
@@ -689,6 +711,35 @@ namespace TowerMagnate.Client.Core
             catch (Exception error)
             {
                 log.Error("A ServerWon handler failed: " + error);
+            }
+        }
+
+        /// <summary>
+        /// Raises Stale or Unauthenticated, unless this session was retired, or holds it while paused:
+        /// the outcome may belong to a session a running start is about to replace.
+        /// </summary>
+        void RaiseOrHold(bool stale)
+        {
+            if (retired) return;
+            if (paused)
+            {
+                if (stale) heldStale = true;
+                else heldUnauthenticated = true;
+                return;
+            }
+            if (stale) RaiseStale();
+            else RaiseUnauthenticated();
+        }
+
+        void RaiseStale()
+        {
+            try
+            {
+                Stale?.Invoke();
+            }
+            catch (Exception error)
+            {
+                log.Error("A Stale handler failed: " + error);
             }
         }
 

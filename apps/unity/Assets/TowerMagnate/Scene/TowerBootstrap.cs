@@ -206,6 +206,8 @@ namespace TowerMagnate.Client.Scene
             {
                 Starting = false;
             }
+            // The start commits: from here no event of the old session acts, even before Replace retires it.
+            if (outcome is StartOutcome.Online || outcome is StartOutcome.Offline) liveSaves = null;
             var epoch = Apply(outcome);
             if (epoch < 0 && hostStarted) Host.ResumeSaves();
             return (outcome, epoch);
@@ -219,7 +221,8 @@ namespace TowerMagnate.Client.Scene
             if (await Task.WhenAny(idle.Task, Task.Delay(PauseWait, quitting.Token)) != idle.Task)
             {
                 quitting.Token.ThrowIfCancellationRequested();
-                Debug.LogWarning("TowerBootstrap: the running session's reconnect did not end within " + PauseWait.TotalSeconds + " s; starting anyway");
+                Debug.LogWarning("TowerBootstrap: the running session's reconnect did not end within " + PauseWait.TotalSeconds + " s; it is cancelled and the start goes on");
+                Host.CancelReconnect();
             }
         }
 
