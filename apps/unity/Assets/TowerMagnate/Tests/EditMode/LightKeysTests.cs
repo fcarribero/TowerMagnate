@@ -55,5 +55,48 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual((0.8f + 0.35f) / 2f, light.Intensity, 1e-6f, "intensity");
             AreEqual(Scaled(SkyColors.Blend(phase, 0), 0.35), light.Ambient, 1e-9, "ambient");
         }
+
+        static double Luminance(Rgb c) => 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B;
+
+        [Test]
+        public void AtNoonTheBackWallKeepsTheArtExactly()
+        {
+            var light = LightKeys.At(TimeOfDay.PhaseAt(12 * StepsPerHour));
+            AreEqual(new Rgb(255, 255, 255), light.BackWall, 1e-9, "back wall");
+        }
+
+        [Test]
+        public void AtNightAndDuskTheBackWallKeepsTheFloorWithAMildTint()
+        {
+            var phases = new[]
+            {
+                TimeOfDay.PhaseAt(2 * StepsPerHour), TimeOfDay.PhaseAt(19 * StepsPerHour), TimeOfDay.PhaseAt(22 * StepsPerHour),
+                new SkyPhase(SkyTime.Dusk, SkyTime.Night, 0.5), new SkyPhase(SkyTime.Day, SkyTime.Dusk, 0.5),
+            };
+            foreach (var phase in phases)
+            {
+                var light = LightKeys.At(phase);
+                var hour = phase.From + ">" + phase.To + " " + phase.Mix;
+                var wall = light.BackWall;
+                var floor = 255 * LightKeys.BackWallLuminanceFloor;
+                var min = System.Math.Min(wall.R, System.Math.Min(wall.G, wall.B));
+                var max = System.Math.Max(wall.R, System.Math.Max(wall.G, wall.B));
+                // Every channel keeps the floor, so any art color keeps 0.85 of its luminance.
+                Assert.AreEqual(floor, min, 1e-6, hour + "h smallest channel");
+                Assert.AreEqual(255, max, 1e-6, hour + "h largest channel");
+                Assert.GreaterOrEqual(Luminance(wall), floor - 1e-6, hour + "h luminance");
+            }
+        }
+
+        [Test]
+        public void TheBackWallTintLeansTowardTheKey()
+        {
+            var night = LightKeys.At(TimeOfDay.PhaseAt(2 * StepsPerHour)).BackWall;
+            Assert.Greater(night.B, night.R, "night is blue");
+            var dusk = LightKeys.At(TimeOfDay.PhaseAt(19 * StepsPerHour)).BackWall;
+            Assert.Greater(dusk.R, dusk.B, "dusk is warm");
+            AreEqual(new Rgb(255, 255, 255), LightKeys.BackWallTint(new Rgb(0, 0, 0)), 0, "black key");
+            AreEqual(new Rgb(255, 255, 255), LightKeys.BackWallTint(new Rgb(100, 100, 100)), 1e-9, "grey key");
+        }
     }
 }

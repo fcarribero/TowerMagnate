@@ -1,17 +1,22 @@
 namespace TowerMagnate.Client.Core
 {
-    /// <summary>The light of a sky phase: the sun's color (0 to 255) and intensity, and the ambient (0 to 255).</summary>
+    /// <summary>
+    /// The light of a sky phase: the sun's color (0 to 255) and intensity, the ambient (0 to 255), and the
+    /// least light a camera-facing face gets (0 to 255, see LightKeys.BackWallTint).
+    /// </summary>
     public readonly struct LightState
     {
         public readonly Rgb Color;
         public readonly float Intensity;
         public readonly Rgb Ambient;
+        public readonly Rgb BackWall;
 
-        public LightState(Rgb color, float intensity, Rgb ambient)
+        public LightState(Rgb color, float intensity, Rgb ambient, Rgb backWall)
         {
             Color = color;
             Intensity = intensity;
             Ambient = ambient;
+            BackWall = backWall;
         }
     }
 
@@ -23,6 +28,13 @@ namespace TowerMagnate.Client.Core
     {
         public const double AmbientShare = 0.35;
 
+        /// <summary>
+        /// The least share of the art's color a camera-facing face keeps at any phase. The night and dusk
+        /// sprites already carry their darkening, so the back wall (and the quads and people drawn on it)
+        /// takes only a mild tint from the key color; the key's intensity acts on the other faces.
+        /// </summary>
+        public const double BackWallLuminanceFloor = 0.85;
+
         static Rgb ColorOf(SkyTime time) =>
             time == SkyTime.Day ? new Rgb(0xff, 0xff, 0xff) : time == SkyTime.Dusk ? new Rgb(0xff, 0xb0, 0x70) : new Rgb(0x5a, 0x6f, 0xa8);
 
@@ -33,7 +45,24 @@ namespace TowerMagnate.Client.Core
             var color = ColorOf(phase.From).Lerp(ColorOf(phase.To), phase.Mix);
             var from = IntensityOf(phase.From);
             var intensity = from + (IntensityOf(phase.To) - from) * phase.Mix;
-            return new LightState(color, (float)intensity, SkyColors.Blend(phase, 0).Scale(AmbientShare));
+            return new LightState(color, (float)intensity, SkyColors.Blend(phase, 0).Scale(AmbientShare), BackWallTint(color));
+        }
+
+        /// <summary>
+        /// The key color brought to full brightness (its largest channel at 255), then mixed toward white
+        /// until its smallest channel is BackWallLuminanceFloor: white stays white, and every channel, so
+        /// the luminance of any art color too, keeps at least that share. 0 to 255 like the key.
+        /// </summary>
+        public static Rgb BackWallTint(Rgb key)
+        {
+            var max = System.Math.Max(key.R, System.Math.Max(key.G, key.B));
+            if (max <= 0) return new Rgb(255, 255, 255);
+            var r = key.R / max;
+            var g = key.G / max;
+            var b = key.B / max;
+            var min = System.Math.Min(r, System.Math.Min(g, b));
+            var t = min >= BackWallLuminanceFloor ? 1.0 : (1.0 - BackWallLuminanceFloor) / (1.0 - min);
+            return new Rgb(255 * (1 + (r - 1) * t), 255 * (1 + (g - 1) * t), 255 * (1 + (b - 1) * t));
         }
     }
 }

@@ -10,12 +10,15 @@ namespace TowerMagnate.Client.Scene
     /// probe that SampleSH reads in the tower shaders (the indirect and instanced draws get it too).
     /// The key colors are used as linear multipliers: an sRGB byte over 255 reaches the shader as it is,
     /// not decoded, so white at 1.0 leaves the art's colors exact and night is a low blue, not black.
-    /// The camera's clear color is the sky background of the phase. Apply runs once per rendered frame.
+    /// A camera-facing face keeps at least LightState.BackWall (_BackWallTint), so the night art, which is
+    /// already dark, is only tinted. The camera's clear color is the sky background of the phase. Apply runs once per rendered frame.
     /// </summary>
     public sealed class SceneLighting : MonoBehaviour
     {
         /// <summary>Points the light toward +z, down and to the right, so it comes from the front left.</summary>
         public static readonly Quaternion Direction = Quaternion.Euler(25f, 35f, 0f);
+
+        static readonly int BackWallTintId = Shader.PropertyToID("_BackWallTint");
 
         Light? sun;
         Camera? clearCamera;
@@ -77,6 +80,9 @@ namespace TowerMagnate.Client.Scene
             // URP passes color.linear * intensity; .gamma makes .linear give back the key's numbers.
             light.color = Linear(state.Color).gamma;
             light.intensity = intensity;
+            // The least light of a camera-facing face, from the key color alone (the `light` override leaves it).
+            var wallFloor = Linear(state.BackWall);
+            Shader.SetGlobalVector(BackWallTintId, new Vector4(wallFloor.r, wallFloor.g, wallFloor.b, 0f));
 
             var ambient = Linear(state.Ambient);
             RenderSettings.ambientLight = ambient.gamma;
