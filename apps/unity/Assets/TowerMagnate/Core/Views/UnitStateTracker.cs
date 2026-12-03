@@ -56,77 +56,51 @@ namespace TowerMagnate.Client.Core
             lastRefreshStep = state.Step;
             RefreshCount++;
             LayoutBuilder.ComputeUnits(state, current.DisconnectedIds, out var units, out var sites);
-            var changed = Diff(current.Units, units, changedIds) | Diff(current.Sites, sites, changedIds);
+            var changed = Diff(current.Units, units, unit => unit.Id, SameUnit, changedIds)
+                | Diff(current.Sites, sites, site => site.Id, SameSite, changedIds);
             if (!changed) return version;
             current = current.WithUnits(units, sites);
             return ++version;
         }
 
-        static bool Diff(UnitVisual[] before, UnitVisual[] after, List<string> changedIds)
-        {
-            var changed = false;
-            var sameOrder = before.Length == after.Length;
-            for (var i = 0; sameOrder && i < after.Length; i++) sameOrder = before[i].Id == after[i].Id;
-            if (sameOrder)
-            {
-                for (var i = 0; i < after.Length; i++)
-                {
-                    if (before[i].Variant == after[i].Variant && before[i].Occupied == after[i].Occupied && before[i].Inside == after[i].Inside) continue;
-                    changedIds.Add(after[i].Id);
-                    changed = true;
-                }
-                return changed;
-            }
-            var previous = new Dictionary<string, UnitVisual>(before.Length, StringComparer.Ordinal);
-            foreach (var unit in before) previous[unit.Id] = unit;
-            foreach (var unit in after)
-            {
-                if (previous.TryGetValue(unit.Id, out var old))
-                {
-                    previous.Remove(unit.Id);
-                    if (old.Variant == unit.Variant && old.Occupied == unit.Occupied && old.Inside == unit.Inside) continue;
-                }
-                changedIds.Add(unit.Id);
-                changed = true;
-            }
-            foreach (var gone in previous.Keys)
-            {
-                changedIds.Add(gone);
-                changed = true;
-            }
-            return changed;
-        }
+        static bool SameUnit(UnitVisual a, UnitVisual b) => a.Variant == b.Variant && a.Occupied == b.Occupied && a.Inside == b.Inside;
 
-        static bool Diff(SiteVisual[] before, SiteVisual[] after, List<string> changedIds)
+        static bool SameSite(SiteVisual a, SiteVisual b) => a.Variant == b.Variant && a.Percent == b.Percent;
+
+        /// <summary>
+        /// Adds to ids the ids that differ between before and after: changed (not same), added or
+        /// gone. Returns whether any did. Lists in the same order are compared in place.
+        /// </summary>
+        static bool Diff<T>(T[] before, T[] after, Func<T, string> id, Func<T, T, bool> same, List<string> ids)
         {
             var changed = false;
             var sameOrder = before.Length == after.Length;
-            for (var i = 0; sameOrder && i < after.Length; i++) sameOrder = before[i].Id == after[i].Id;
+            for (var i = 0; sameOrder && i < after.Length; i++) sameOrder = id(before[i]) == id(after[i]);
             if (sameOrder)
             {
                 for (var i = 0; i < after.Length; i++)
                 {
-                    if (before[i].Variant == after[i].Variant && before[i].Percent == after[i].Percent) continue;
-                    changedIds.Add(after[i].Id);
+                    if (same(before[i], after[i])) continue;
+                    ids.Add(id(after[i]));
                     changed = true;
                 }
                 return changed;
             }
-            var previous = new Dictionary<string, SiteVisual>(before.Length, StringComparer.Ordinal);
-            foreach (var site in before) previous[site.Id] = site;
-            foreach (var site in after)
+            var previous = new Dictionary<string, T>(before.Length, StringComparer.Ordinal);
+            foreach (var item in before) previous[id(item)] = item;
+            foreach (var item in after)
             {
-                if (previous.TryGetValue(site.Id, out var old))
+                if (previous.TryGetValue(id(item), out var old))
                 {
-                    previous.Remove(site.Id);
-                    if (old.Variant == site.Variant && old.Percent == site.Percent) continue;
+                    previous.Remove(id(item));
+                    if (same(old, item)) continue;
                 }
-                changedIds.Add(site.Id);
+                ids.Add(id(item));
                 changed = true;
             }
             foreach (var gone in previous.Keys)
             {
-                changedIds.Add(gone);
+                ids.Add(gone);
                 changed = true;
             }
             return changed;

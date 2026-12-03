@@ -10,6 +10,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { UNIT_CATALOG, type Level, type Snapshot, type TowerState, type UnitType } from '../../packages/shared/src';
 import { buildSnapshot } from '../../packages/host/src';
+import { interiorSpecOf } from '../../apps/web/src/render/interior';
 import { coveredRows } from '../../apps/web/src/render/unitCover';
 import { HIGHEST_LEVEL, LOWEST_LEVEL } from '../../apps/web/src/render/levels';
 import {
@@ -87,7 +88,7 @@ function layoutSection(): void {
           occupied: unit.occupied,
           variant: unit.variant,
           inside: unit.inside === true,
-          look: unit.look ?? null,
+          look: unit.look ?? interiorSpecOf(unit.type)?.fixedSeed ?? null,
           ...footprintOf(unit.type),
         })),
       sites: snapshot.units

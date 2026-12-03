@@ -177,7 +177,7 @@ namespace TowerMagnate.Client.Core
                     Variant = VariantOf(unit, occupied, disconnected.Contains(unit.Id), sleeping.Contains(number)),
                     Occupied = occupied,
                     Inside = inside.Contains(number),
-                    InteriorSeed = unit.Look.HasValue ? unchecked((int)(uint)unit.Look.Value) : 0,
+                    InteriorSeed = unchecked((int)(uint)(unit.Look ?? FixedSeedOf(unit.Type))),
                     Category = (byte)Math.Max(0, Array.IndexOf(Categories, definition.Category)),
                 };
             }
@@ -198,6 +198,22 @@ namespace TowerMagnate.Client.Core
                     Variant = disconnected.Contains(site.Id) ? UnitVariant.Disconnected : UnitVariant.Empty,
                     Percent = (int)Math.Floor(Construction.SiteProgress(site) * 100),
                 };
+            }
+        }
+
+        /// <summary>
+        /// The seed of a type whose rooms all look alike (interiorSpecOf(type).fixedSeed of the web
+        /// client), used when the unit has no look of its own: the three hotel room types. 0 for
+        /// every other type.
+        /// </summary>
+        static double FixedSeedOf(string type)
+        {
+            switch (type)
+            {
+                case "single-room": return 3180791942;
+                case "double-room": return 3180791949;
+                case "suite": return 3180792047;
+                default: return 0;
             }
         }
 

@@ -134,7 +134,7 @@
    "occupied": false,
    "variant": "empty",
    "inside": false,
-   "look": null,
+   "look": 3180791942,
    "width": 4,
    "height": 1,
    "category": "hotel"
@@ -147,7 +147,7 @@
    "occupied": false,
    "variant": "empty",
    "inside": false,
-   "look": null,
+   "look": 3180791942,
    "width": 4,
    "height": 1,
    "category": "hotel"
@@ -160,7 +160,7 @@
    "occupied": false,
    "variant": "empty",
    "inside": false,
-   "look": null,
+   "look": 3180791949,
    "width": 6,
    "height": 1,
    "category": "hotel"
@@ -173,7 +173,7 @@
    "occupied": false,
    "variant": "empty",
    "inside": false,
-   "look": null,
+   "look": 3180791949,
    "width": 6,
    "height": 1,
    "category": "hotel"
@@ -186,7 +186,7 @@
    "occupied": false,
    "variant": "empty",
    "inside": false,
-   "look": null,
+   "look": 3180792047,
    "width": 10,
    "height": 1,
    "category": "hotel"
@@ -199,7 +199,7 @@
    "occupied": false,
    "variant": "empty",
    "inside": false,
-   "look": null,
+   "look": 3180792047,
    "width": 10,
    "height": 1,
    "category": "hotel"
