@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using TowerMagnate.Client.Core;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace TowerMagnate.Client.Scene
+{
+    /// <summary>
+    /// The art atlases loaded from StreamingAssets/Art: one non-readable sRGB bilinear clamped texture and one
+    /// StructuredBuffer of frame UV rects (float4 u0, v0, u1, v1) per atlas. No Unity Sprite objects.
+    /// </summary>
+    public sealed class AtlasLibrary : IDisposable
+    {
+        readonly Texture2D[] textures;
+        readonly GraphicsBuffer[] uvRects;
+        bool disposed;
+
+        AtlasLibrary(AtlasCatalog catalog, Texture2D[] textures, GraphicsBuffer[] uvRects)
+        {
+            Catalog = catalog;
+            this.textures = textures;
+            this.uvRects = uvRects;
+        }
+
+        public AtlasCatalog Catalog { get; }
+
+        public Texture2D Texture(int atlas) => textures[atlas];
+
+        /// <summary>The frame UV rects of an atlas, indexed by SpriteRef.Index.</summary>
+        public GraphicsBuffer UvRects(int atlas) => uvRects[atlas];
+
+        /// <summary>Loads every .png in StreamingAssets/Art that has a .json beside it.</summary>
+        public static AtlasLibrary LoadFromStreamingAssets()
+        {
+            var directory = Path.Combine(Application.streamingAssetsPath, "Art");
+            var pngs = Directory.GetFiles(directory, "*.png");
+            Array.Sort(pngs, StringComparer.Ordinal);
+
+            var textures = new List<Texture2D>();
+            var buffers = new List<GraphicsBuffer>();
+            try
+            {
+                var sources = new List<(string name, string json, int width, int height)>();
+                foreach (var png in pngs)
+                {
+                    var jsonPath = Path.ChangeExtension(png, ".json");
+                    if (!File.Exists(jsonPath)) continue;
+                    var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false, false)
+                    {
+                        name = Path.GetFileNameWithoutExtension(png),
+                        wrapMode = TextureWrapMode.Clamp,
+                        filterMode = FilterMode.Bilinear
+                    };
+                    textures.Add(texture);
+                    if (!texture.LoadImage(File.ReadAllBytes(png), true))
+                        throw new InvalidDataException("Could not decode " + png);
+                    sources.Add((texture.name, File.ReadAllText(jsonPath), texture.width, texture.height));
+                }
+
+                var catalog = AtlasCatalog.Parse(sources);
+                for (var a = 0; a < catalog.AtlasCount; a++) buffers.Add(CreateUvBuffer(catalog, a));
+                return new AtlasLibrary(catalog, textures.ToArray(), buffers.ToArray());
+            }
+            catch
+            {
+                foreach (var buffer in buffers) buffer.Dispose();
+                foreach (var texture in textures) Object.Destroy(texture);
+                throw;
+            }
+        }
+
+        static GraphicsBuffer CreateUvBuffer(AtlasCatalog catalog, int atlas)
+        {
+            var count = catalog.FrameCount(atlas);
+            var data = new Vector4[count];
+            for (var i = 0; i < count; i++)
+            {
+                var uv = catalog.UvRect(new SpriteRef((ushort)atlas, (ushort)i));
+                data[i] = new Vector4(uv.U0, uv.V0, uv.U1, uv.V1);
+            }
+            var buffer = new GraphicsBuffer(GraphicsBuffer.Target.Structured, Math.Max(count, 1), 16);
+            buffer.SetData(data);
+            return buffer;
+        }
+
+        public void Dispose()
+        {
+            if (disposed) return;
+            disposed = true;
+            foreach (var buffer in uvRects) buffer.Dispose();
+            foreach (var texture in textures) Object.Destroy(texture);
+        }
+    }
+}

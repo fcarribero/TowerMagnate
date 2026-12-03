@@ -21,6 +21,11 @@ namespace TowerMagnate.Client.Scene
 
         SimHost? host;
 
+        /// <summary>The art atlases. Loaded in Awake, so they exist before the host starts.</summary>
+        public AtlasLibrary Atlases => atlases ?? throw new InvalidOperationException("The atlases are loaded in TowerBootstrap.Awake");
+
+        AtlasLibrary? atlases;
+
         /// <summary>The host. It exists from Start on; reading it earlier throws.</summary>
         public SimHost Host => host ?? throw new InvalidOperationException("The host is created in TowerBootstrap.Start");
 
@@ -35,6 +40,11 @@ namespace TowerMagnate.Client.Scene
 
         /// <summary>The speed index the host starts at.</summary>
         public int InitialSpeed { get; set; } = 1;
+
+        void Awake()
+        {
+            atlases = AtlasLibrary.LoadFromStreamingAssets();
+        }
 
         void Start()
         {
@@ -70,6 +80,8 @@ namespace TowerMagnate.Client.Scene
             Application.quitting -= ShutDownHost;
             ShutDownHost();
             host?.Dispose();
+            atlases?.Dispose();
+            atlases = null;
         }
     }
 }
