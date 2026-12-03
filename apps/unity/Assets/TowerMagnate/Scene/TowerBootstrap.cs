@@ -53,7 +53,10 @@ namespace TowerMagnate.Client.Scene
         TowerCamera? towerCamera;
         SceneLighting? lighting;
         ChunkRenderer? chunkRenderer;
+        PeopleRenderer? peopleRenderer;
         GroundRenderer? ground;
+        readonly RenderClock renderClock = new RenderClock();
+        AnimationClock? animationClock;
         StatusLabel? label;
 
         // Saves. Made in Start; the API is null when no server is configured.
@@ -78,6 +81,12 @@ namespace TowerMagnate.Client.Scene
 
         /// <summary>The structure renderer, made in Awake.</summary>
         public ChunkRenderer ChunkRenderer => chunkRenderer ?? throw new InvalidOperationException("The chunk renderer is made in TowerBootstrap.Awake");
+
+        /// <summary>The people renderer, made in Awake.</summary>
+        public PeopleRenderer People => peopleRenderer ?? throw new InvalidOperationException("The people renderer is made in TowerBootstrap.Awake");
+
+        /// <summary>The step drawn and the lerp factor, updated every frame once a frame was taken.</summary>
+        public RenderClock RenderClock => renderClock;
 
         /// <summary>The ground, made in Awake.</summary>
         public GroundRenderer Ground => ground ?? throw new InvalidOperationException("The ground is made in TowerBootstrap.Awake");
@@ -128,6 +137,8 @@ namespace TowerMagnate.Client.Scene
             lighting = SceneLighting.Create(towerCamera.GetComponent<Camera>());
             chunkRenderer = gameObject.AddComponent<ChunkRenderer>();
             chunkRenderer.Init(atlases, towerCamera.GetComponent<Camera>());
+            peopleRenderer = gameObject.AddComponent<PeopleRenderer>();
+            peopleRenderer.Init(atlases, towerCamera.GetComponent<Camera>());
             ground = GroundRenderer.Create();
             label = gameObject.AddComponent<StatusLabel>();
             FrameTaken += ApplyFrame;
@@ -137,6 +148,7 @@ namespace TowerMagnate.Client.Scene
         void ApplyFrame(RenderFrame frame)
         {
             ChunkRenderer.Apply(frame.Chunks);
+            People.Apply(frame);
             Ground.Apply(frame.Layout);
         }
 
@@ -154,6 +166,7 @@ namespace TowerMagnate.Client.Scene
         {
             StartupHook?.Invoke(this);
             host = new SimHost(new SimHostOptions { Log = log, InitialSpeed = InitialSpeed, Catalog = Atlases.Catalog });
+            animationClock = new AnimationClock(host.Ticks);
             Application.quitting += ShutDownHost;
             dataPath = Application.persistentDataPath;
             var server = ServerAddress.Resolve(Environment.GetEnvironmentVariable, Application.streamingAssetsPath, Debug.isDebugBuild);
@@ -339,8 +352,24 @@ namespace TowerMagnate.Client.Scene
                 Frame = frame;
                 FrameTaken?.Invoke(frame);
             }
+            UpdateClocks();
             host.DrainResults();
             UpdateLabel();
+        }
+
+        /// <summary>The render step, the animation clock and the frame's shader globals, from the host's clock.</summary>
+        void UpdateClocks()
+        {
+            var frame = Frame;
+            if (frame == null || host == null || animationClock == null) return;
+            var clock = host.Clock;
+            var stepsPerSecond = clock.StepsPerSecond;
+            var multiplier = GameClock.Multipliers[host.Speed];
+            renderClock.Update(frame.TowerEpoch, clock.NominalStep(host.Ticks.Now), stepsPerSecond, frame.FromStep, frame.Step, Time.unscaledDeltaTime, multiplier);
+            // Paused or held (stars pending): the animations stop with the game.
+            animationClock.SetPaused(stepsPerSecond == 0);
+            animationClock.SetSpeed(multiplier);
+            FrameGlobals.Apply(renderClock, animationClock, multiplier);
         }
 
         void UpdateLabel()

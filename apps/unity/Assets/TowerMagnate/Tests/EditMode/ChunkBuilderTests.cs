@@ -288,6 +288,66 @@ namespace TowerMagnate.Client.Tests.EditMode
         /// <summary>Whether a unit box starts at a column, past the inset of its side wall.</summary>
         static bool StartsAt(BoxInstance box, int column) => Math.Abs(box.Min.X - column - UnitGeometry.Inset) < 1e-4f;
 
+        static LayoutSnapshot WithTransports(int version, params TransportVisual[] transports) => new LayoutSnapshot(
+            version,
+            new StructureRow?[LayoutSnapshot.LevelCount],
+            0,
+            new byte[LayoutSnapshot.LevelCount],
+            Array.Empty<UnitVisual>(),
+            Array.Empty<SiteVisual>(),
+            transports,
+            Array.Empty<ShaftVisual>(),
+            new HashSet<string>());
+
+        [Test]
+        public void StairsAndEscalatorsAreFrontQuads()
+        {
+            var catalog = TestCatalog.Instance;
+            var stairs = new TransportVisual { Id = "t1", Type = 0, X = 4, Level = 2 };
+            var escalator = new TransportVisual { Id = "t2", Type = 1, X = 20, Level = 3 };
+            var set = ChunkBuilder.Build(WithTransports(1, stairs, escalator), null, AllChunks, catalog);
+            var quads = set.Chunks.SelectMany(Quads).Where(quad => quad.Origin.Z == TransportGeometry.Z).ToList();
+            Assert.AreEqual(2, quads.Count);
+            Assert.AreEqual(-0.2f, TransportGeometry.Z);
+
+            // Stairs: the 48 by 40 sprite one column left of the footprint, from 3 pixels above the floor
+            // of its level up past the slab of the level above (planTransport's margins and slab lift).
+            var stairsSprite = catalog.Find("transport/stairs/day");
+            var stairsQuad = quads.Single(quad => quad.Sprite == stairsSprite.Index && quad.Size.X == 6f);
+            Assert.AreEqual(3f, stairsQuad.Origin.X, 1e-5f);
+            Assert.AreEqual(WorldMap.FloorY(2) + 0.375f, stairsQuad.Origin.Y, 1e-5f);
+            Assert.AreEqual(5f, stairsQuad.Size.Y, 1e-5f);
+
+            // Escalator: frame 1 of its sprite over its footprint, 8 columns and two floors.
+            var escalatorSprite = catalog.Find("transport/escalator/day_01");
+            var escalatorQuad = quads.Single(quad => quad.Sprite == escalatorSprite.Index && quad.Size.X == 8f);
+            Assert.AreEqual(20f, escalatorQuad.Origin.X, 1e-5f);
+            Assert.AreEqual(WorldMap.FloorY(3), escalatorQuad.Origin.Y, 1e-5f);
+            Assert.AreEqual(8f, escalatorQuad.Size.Y, 1e-5f);
+        }
+
+        [Test]
+        public void AnAddedTransportDirtiesItsChunk()
+        {
+            var before = WithTransports(1);
+            var after = WithTransports(2, new TransportVisual { Id = "t1", Type = 0, X = 4, Level = 20 });
+            var dirty = new List<int>();
+            ChunkBuilder.DirtyChunks(before, after, dirty);
+            CollectionAssert.Contains(dirty, ChunkSet.ChunkOfLevelIndex(WorldMap.LevelIndex(20)));
+        }
+
+        [Test]
+        public void HundredFloorDrawsItsThreeStairs()
+        {
+            var catalog = TestCatalog.Instance;
+            var state = EngineApi.DeserializeState(File.ReadAllText(Path.Combine(FixturePaths.Root, "states", "state-hundred-floor.json")));
+            var layout = LayoutBuilder.Build(state, 1, catalog);
+            var set = ChunkBuilder.Build(layout, null, AllChunks, catalog);
+            var quads = set.Chunks.SelectMany(Quads).Where(quad => quad.Origin.Z == TransportGeometry.Z).ToList();
+            Assert.AreEqual(layout.Transports.Length, quads.Count);
+            Assert.GreaterOrEqual(quads.Count, 3);
+        }
+
         internal static IEnumerable<BoxInstance> Boxes(ChunkData chunk) =>
             chunk.Batches.Where(batch => batch.Kind == MeshKind.Box).SelectMany(batch => batch.Boxes.Take(batch.Count));
 

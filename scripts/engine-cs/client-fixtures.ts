@@ -17,6 +17,8 @@ import { hashState } from '../../packages/engine/src/hash';
 import { STEPS_PER_DAY } from '../../packages/engine/src/clock';
 import { STEPS_PER_HOUR, STEPS_PER_MINUTE } from '../../packages/engine/src/calendar';
 import { flightPose, type FlightSpan } from '../../apps/web/src/render/flightMotion';
+import { insideLook } from '../../apps/web/src/render/insideMotion';
+import { skyPhaseAt, skyTimeAt, timeOfDayAt } from '../../apps/web/src/render/timeOfDay';
 import { interiorSpecOf } from '../../apps/web/src/render/interior';
 import { coveredRows } from '../../apps/web/src/render/unitCover';
 import { HIGHEST_LEVEL, LOWEST_LEVEL } from '../../apps/web/src/render/levels';
@@ -51,9 +53,10 @@ function loadState(name: string): TowerState {
   return JSON.parse(readFileSync(resolve(statesDir, `state-${name}.json`), 'utf8')) as TowerState;
 }
 
-function write(name: string, value: unknown): void {
+function write(name: string, value: unknown, compact = false): void {
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(resolve(outDir, name), `${JSON.stringify(value, null, 1)}\n`);
+  const text = compact ? JSON.stringify(value) : JSON.stringify(value, null, 1);
+  writeFileSync(resolve(outDir, name), `${text}\n`);
   console.log(`wrote ${name}`);
 }
 
@@ -283,6 +286,69 @@ function flightMotionSection(): void {
   write('flight-motion.json', { poses });
 }
 
+/** Animation milliseconds within which a flag change counts as near: the shader may fall on either side. */
+const NEAR_CHANGE_MS = 0.01;
+
+/**
+ * insideLook for 500 person ids, 5 unit spans, 40 times from 0 to 600,000 ms and person widths of
+ * 0.625 and 1.25 columns. Each sample is x rounded to 1e-6 and a flags number: bit 0 facing left,
+ * bit 1 walking, bit 2 set when the facing or walking flag changes within NEAR_CHANGE_MS of the
+ * time. Written without indentation, since it holds 200,000 samples.
+ */
+function insideMotionSection(): void {
+  const ids: number[] = [];
+  for (let index = 0; index < 500; index += 1) {
+    ids.push(index < 100 ? index : index * 2711);
+  }
+  const spans = [
+    { from: 5, width: 1 },
+    { from: 12, width: 4 },
+    { from: 30, width: 8 },
+    { from: 100, width: 16 },
+    { from: 200, width: 24 },
+  ];
+  const widths = [0.625, 1.25];
+  const times: number[] = [];
+  for (let index = 0; index < 40; index += 1) {
+    times.push(Math.round((index * 600_000) / 39));
+  }
+  const flagsOf = (look: ReturnType<typeof insideLook>): number =>
+    (look.facing === 'left' ? 1 : 0) | (look.walking ? 2 : 0);
+  const looks = [];
+  for (const id of ids) {
+    for (const span of spans) {
+      for (const personWidth of widths) {
+        const x: number[] = [];
+        const flags: number[] = [];
+        for (const time of times) {
+          const look = insideLook(`p${id}`, span, time, personWidth);
+          const here = flagsOf(look);
+          const before = flagsOf(insideLook(`p${id}`, span, time - NEAR_CHANGE_MS, personWidth));
+          const after = flagsOf(insideLook(`p${id}`, span, time + NEAR_CHANGE_MS, personWidth));
+          x.push(Math.round(look.x * 1e6) / 1e6);
+          flags.push(here | (before !== here || after !== here ? 4 : 0));
+        }
+        looks.push({ id, from: span.from, width: span.width, personWidth, x, flags });
+      }
+    }
+  }
+  write('inside-motion.json', { times, looks }, true);
+}
+
+/** timeOfDayAt, skyTimeAt and skyPhaseAt every 30 steps of a day. */
+function timeOfDaySection(): void {
+  const samples = [];
+  for (let step = 0; step < STEPS_PER_DAY; step += 30) {
+    samples.push({
+      step,
+      timeOfDay: timeOfDayAt(step),
+      skyTime: skyTimeAt(step),
+      phase: skyPhaseAt(step),
+    });
+  }
+  write('time-of-day.json', { samples });
+}
+
 const SECTIONS: Record<string, () => void> = {
   layout: layoutSection,
   'structure-plan': structurePlanSection,
@@ -290,6 +356,8 @@ const SECTIONS: Record<string, () => void> = {
   'person-look': personLookSection,
   'people-views': peopleViewsSection,
   'flight-motion': flightMotionSection,
+  'inside-motion': insideMotionSection,
+  'time-of-day': timeOfDaySection,
 };
 
 function main(): void {

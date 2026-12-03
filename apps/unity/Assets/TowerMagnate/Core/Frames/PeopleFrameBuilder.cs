@@ -58,8 +58,9 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>
         /// Sets each record's from position against the last frame. Both lists are in id order, so
-        /// one pass finds each person. Only fromX and fromY are written: the look, bits and span of
-        /// the new record stay as they are. A record of the last frame may hold a look index of an
+        /// one pass finds each person. Only fromX and fromY are written, except for a person who
+        /// stepped off a flight: that record also takes the landing bit, the flight's escalator bit
+        /// and the flight's exit in span. A record of the last frame may hold a look index of an
         /// older look table generation; it is never read here.
         /// </summary>
         internal static void Merge(PersonRecord[] people, int count, RenderFrame? last)
@@ -78,7 +79,16 @@ namespace TowerMagnate.Client.Core
                     var isRiding = record.Mode == PeopleViews.ModeRide;
                     var sameFloor = !wasRiding && !isRiding && before.toY == record.toY;
                     var onFlight = record.Mode == PeopleViews.ModeStairs;
-                    if (sameFloor || (wasRiding && isRiding) || onFlight)
+                    if (Lands(before, record))
+                    {
+                        // Off a flight onto its exit level: the shader walks from the last pose on the
+                        // flight to its exit and on to where the person is now, as drawnOnFlight does.
+                        record.fromX = before.toX;
+                        record.fromY = before.toY;
+                        record.bits |= PersonRecord.LandingBit | (before.bits & PersonRecord.EscalatorBit);
+                        record.span = before.span;
+                    }
+                    else if (sameFloor || (wasRiding && isRiding) || onFlight)
                     {
                         // Lerp from where the person was drawn.
                         record.fromX = before.toX;
@@ -100,6 +110,18 @@ namespace TowerMagnate.Client.Core
                     Snap(ref record);
                 }
             }
+        }
+
+        /// <summary>
+        /// A person who was on a flight with a known exit and now walks or waits within a floor of
+        /// where they were drawn has stepped off it. Anyone else who left a flight (into a unit, a
+        /// car, or further than a floor) snaps as before.
+        /// </summary>
+        static bool Lands(in PersonRecord before, in PersonRecord record)
+        {
+            if (before.Mode != PeopleViews.ModeStairs || (before.bits & PersonRecord.FlightExitBit) == 0) return false;
+            if (record.Mode != PeopleViews.ModeWalk && record.Mode != PeopleViews.ModeWait) return false;
+            return Math.Abs(record.toY - before.toY) <= WorldMap.FloorHeight;
         }
 
         /// <summary>
@@ -149,6 +171,14 @@ namespace TowerMagnate.Client.Core
                     x = (float)pose.X + FeetRightOfColumn;
                     y = WorldMap.FloorYOfIndex((float)pose.Position) + FeetAboveFloor;
                     facingLeft = pose.FacingLeft;
+                    if (person.Mode == PeopleViews.ModeStairs)
+                    {
+                        // The exit, so the next frame can walk the person off the flight.
+                        var exit = FlightMotion.Pose(found.Value, flight.Up, 1);
+                        span = (uint)BitConverter.SingleToInt32Bits((float)exit.X + FeetRightOfColumn);
+                        bits |= PersonRecord.FlightExitBit;
+                        if (found.Value.Escalator) bits |= PersonRecord.EscalatorBit;
+                    }
                 }
             }
             if (facingLeft) bits |= PersonRecord.FacingLeftBit;

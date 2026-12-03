@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Runtime.InteropServices;
 using NUnit.Framework;
@@ -83,6 +84,44 @@ namespace TowerMagnate.Client.Tests.EditMode
             var last = Frame(Record(9, 30.5f, 4.5f, PeopleViews.ModeWalk));
             var merged = Merged(last, Record(9, 31.5f, 5.5f, PeopleViews.ModeStairs));
             AssertFrom(merged[0], 30.5f, 4.5f);
+        }
+
+        /// <summary>A stairs record that knows its flight's exit, as Fill writes it.</summary>
+        static PersonRecord OnFlight(uint id, float x, float y, float exitX)
+        {
+            var record = Record(id, x, y, PeopleViews.ModeStairs);
+            record.bits |= PersonRecord.FlightExitBit;
+            record.span = (uint)BitConverter.SingleToInt32Bits(exitX);
+            return record;
+        }
+
+        [Test]
+        public void SteppingOffAFlightWalksOnFromTheLastPose()
+        {
+            var last = Frame(
+                OnFlight(5, 31.5f, 7.0f, 33.5f),
+                OnFlight(6, 31.5f, 7.0f, 33.5f),
+                OnFlight(7, 31.5f, 7.0f, 33.5f),
+                OnFlight(8, 31.5f, 7.0f, 33.5f));
+            var merged = Merged(last,
+                Record(5, 36.5f, 8.5f, PeopleViews.ModeWalk),
+                Record(6, 34.5f, 8.5f, PeopleViews.ModeWait),
+                Record(7, 36.5f, 16.5f, PeopleViews.ModeWalk),
+                Record(8, 33.5f, 8.5f, PeopleViews.ModeInside));
+
+            // From the last pose on the flight, by way of the exit, to the walk position.
+            AssertFrom(merged[0], 31.5f, 7.0f);
+            Assert.AreNotEqual(0u, merged[0].bits & PersonRecord.LandingBit, "p5 lands");
+            Assert.AreEqual(33.5f, BitConverter.Int32BitsToSingle((int)merged[0].span), "p5 exit x");
+            Assert.AreEqual((uint)PeopleViews.ModeWalk, merged[0].bits & PersonRecord.ModeMask);
+            AssertFrom(merged[1], 31.5f, 7.0f);
+            Assert.AreNotEqual(0u, merged[1].bits & PersonRecord.LandingBit, "p6 lands and waits");
+
+            // More than a floor away, or inside a unit: snap as before.
+            AssertSnapped(merged[2]);
+            Assert.AreEqual(0u, merged[2].bits & PersonRecord.LandingBit);
+            AssertSnapped(merged[3]);
+            Assert.AreEqual(0u, merged[3].bits & PersonRecord.LandingBit);
         }
 
         [Test]
@@ -257,6 +296,10 @@ namespace TowerMagnate.Client.Tests.EditMode
                     Assert.GreaterOrEqual(person.RiderSlot, 0, label);
                     Assert.AreEqual((uint)person.RiderSlot << 24, record.span, label + " rider slot");
                 }
+                else if ((record.bits & PersonRecord.FlightExitBit) != 0)
+                {
+                    Assert.AreEqual((uint)PeopleViews.ModeStairs, record.bits & 7u, label + " only flights have an exit");
+                }
                 else
                 {
                     Assert.AreEqual(0u, record.span, label + " span");
@@ -300,8 +343,29 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Assert.AreEqual((uint)System.Math.Floor(flight.Done * 255.0 / flight.Steps + 0.5), (record.bits >> 16) & 0xffu);
                 var floor = WorldMap.FloorY(person.Level) + 0.5f;
                 Assert.That(record.toY, Is.InRange(floor - WorldMap.FloorHeight, floor + WorldMap.FloorHeight), "p" + person.Id);
+
+                // The exit is the flight's pose at progress 1, feet half a column right of it.
+                var span = SpanUnder(layout, person.Level, flight.Up, person.X);
+                Assert.IsTrue(span.HasValue, "p" + person.Id + " stands on a flight of the layout");
+                Assert.AreNotEqual(0u, record.bits & PersonRecord.FlightExitBit, "p" + person.Id + " exit");
+                var exit = FlightMotion.Pose(span!.Value, flight.Up, 1);
+                Assert.AreEqual((float)exit.X + 0.5f, BitConverter.Int32BitsToSingle((int)record.span), "p" + person.Id + " exit x");
+                Assert.AreEqual(span.Value.Escalator, (record.bits & PersonRecord.EscalatorBit) != 0, "p" + person.Id + " escalator");
             }
             Assert.Greater(onFlights, 0, "the fixture has people on stairs");
+        }
+
+        static FlightSpan? SpanUnder(LayoutSnapshot layout, int level, bool up, double x)
+        {
+            var spans = new System.Collections.Generic.Dictionary<int, FlightSpan[]>();
+            foreach (var transport in layout.Transports)
+            {
+                var escalator = transport.Type == 1;
+                var lower = WorldMap.LevelIndex(transport.Level);
+                var span = new FlightSpan(transport.X, escalator ? 8 : 4, lower, escalator);
+                spans[lower] = spans.TryGetValue(lower, out var list) ? list.Append(span).ToArray() : new[] { span };
+            }
+            return FlightMotion.FindSpan(spans, WorldMap.LevelIndex(level), up, x);
         }
     }
 }

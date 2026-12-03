@@ -1,0 +1,29 @@
+// Runs InsideLook for a list of inputs, so InsideMotionShaderTests can compare the shader port
+// with the C# reference. Not used by the game.
+#pragma kernel Probe
+
+#include "InsideMotion.hlsl"
+
+// Matches ProbeInput in Tests/PlayMode/InsideMotionShaderTests.cs: 32 bytes.
+struct ProbeInput
+{
+    uint id;
+    uint from;
+    uint width;
+    float timeMs;
+    float personWidth;
+    uint3 pad;
+};
+
+StructuredBuffer<ProbeInput> _Inputs;
+// x, facing left, walking, 0.
+RWStructuredBuffer<float4> _Results;
+uint _Count;
+
+[numthreads(64, 1, 1)]
+void Probe(uint3 thread : SV_DispatchThreadID)
+{
+    if (thread.x >= _Count) return;
+    ProbeInput input = _Inputs[thread.x];
+    _Results[thread.x] = float4(InsideLook(input.id, input.from, input.width, input.timeMs, input.personWidth), 0.0);
+}

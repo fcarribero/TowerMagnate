@@ -8,8 +8,9 @@ float2 PixelArtUv(float2 uv, float2 texelSize)
 {
     float2 px = uv / texelSize;
     float2 w = fwidth(px);
-    float2 f = frac(px);
-    px = floor(px) + 0.5 + clamp((f - 0.5) / max(w, 1e-5), -0.5, 0.5);
+    // Texel edges are at whole numbers; away from the nearest edge the sample sits on a texel centre.
+    float2 seam = floor(px + 0.5);
+    px = seam + clamp((px - seam) / max(w, 1e-5), -0.5, 0.5);
     return px * texelSize;
 }
 

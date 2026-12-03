@@ -227,6 +227,13 @@ namespace TowerMagnate.Client.Core
                 }
             }
 
+            foreach (var transport in layout.Transports)
+            {
+                var bottom = WorldMap.LevelIndex(transport.Level);
+                if (bottom < 0 || bottom >= LayoutSnapshot.LevelCount || !rebuild[ChunkSet.ChunkOfLevelIndex(bottom)]) continue;
+                TransportGeometry.Add(transport, into);
+            }
+
             var chunks = new ChunkData[ChunkSet.ChunkCount];
             for (var chunk = 0; chunk < chunks.Length; chunk++)
             {
@@ -242,8 +249,8 @@ namespace TowerMagnate.Client.Core
         /// the levels whose row changed and the levels that depend on them (StructurePlan.LevelsAffectedBy),
         /// the levels whose cells under units changed, the main lobby rows when its height changed, the
         /// levels of every unit and site that was added, removed or moved or whose state changed, and
-        /// the levels of every shaft that was added, removed or changed. With no before layout every
-        /// chunk is added.
+        /// the levels of every shaft, stair and escalator that was added, removed or changed. With no
+        /// before layout every chunk is added.
         /// </summary>
         public static void DirtyChunks(LayoutSnapshot? before, LayoutSnapshot after, List<int> into)
         {
@@ -281,6 +288,7 @@ namespace TowerMagnate.Client.Core
                 }
                 MarkPlacements(Placements(before), Placements(after), dirty);
                 MarkPlacements(ShaftPlacements(before), ShaftPlacements(after), dirty);
+                MarkPlacements(TransportPlacements(before), TransportPlacements(after), dirty);
             }
         }
 
@@ -310,6 +318,17 @@ namespace TowerMagnate.Client.Core
             {
                 var height = WorldMap.LevelIndex(shaft.Top) - WorldMap.LevelIndex(shaft.Bottom) + 1;
                 placements[shaft.Id] = ("shaft", shaft.X, shaft.Bottom, height, shaft.Type);
+            }
+            return placements;
+        }
+
+        /// <summary>Where each stair and escalator stands, by id: its type, column and lower level, over the two levels it joins.</summary>
+        static Dictionary<string, (string type, int x, int level, int height, long state)> TransportPlacements(LayoutSnapshot layout)
+        {
+            var placements = new Dictionary<string, (string, int, int, int, long)>(layout.Transports.Length, StringComparer.Ordinal);
+            foreach (var transport in layout.Transports)
+            {
+                placements[transport.Id] = ("transport", transport.X, transport.Level, 2, transport.Type);
             }
             return placements;
         }

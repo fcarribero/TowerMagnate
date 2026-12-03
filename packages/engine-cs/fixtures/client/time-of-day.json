@@ -1,0 +1,2884 @@
+{
+ "samples": [
+  {
+   "step": 0,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 30,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 60,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 90,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 120,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 150,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 180,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 210,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 240,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 270,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 300,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 330,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 360,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 390,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 420,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 450,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 480,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 510,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 540,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 570,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 600,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 630,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 660,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 690,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 720,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 750,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 780,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 810,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 840,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 870,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 900,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 930,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 960,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 990,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1020,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1050,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1080,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1110,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1140,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1170,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1200,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1230,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1260,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1290,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1320,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1350,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1380,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1410,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1440,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0
+   }
+  },
+  {
+   "step": 1470,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.03125
+   }
+  },
+  {
+   "step": 1500,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.09375
+   }
+  },
+  {
+   "step": 1530,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.125
+   }
+  },
+  {
+   "step": 1560,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.15625
+   }
+  },
+  {
+   "step": 1590,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.21875
+   }
+  },
+  {
+   "step": 1620,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.25
+   }
+  },
+  {
+   "step": 1650,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.28125
+   }
+  },
+  {
+   "step": 1680,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.34375
+   }
+  },
+  {
+   "step": 1710,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.375
+   }
+  },
+  {
+   "step": 1740,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.40625
+   }
+  },
+  {
+   "step": 1770,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.46875
+   }
+  },
+  {
+   "step": 1800,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.5
+   }
+  },
+  {
+   "step": 1830,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.53125
+   }
+  },
+  {
+   "step": 1860,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.59375
+   }
+  },
+  {
+   "step": 1890,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.625
+   }
+  },
+  {
+   "step": 1920,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.65625
+   }
+  },
+  {
+   "step": 1950,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.71875
+   }
+  },
+  {
+   "step": 1980,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.75
+   }
+  },
+  {
+   "step": 2010,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.78125
+   }
+  },
+  {
+   "step": 2040,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.84375
+   }
+  },
+  {
+   "step": 2070,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.875
+   }
+  },
+  {
+   "step": 2100,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.90625
+   }
+  },
+  {
+   "step": 2130,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "dusk",
+    "mix": 0.96875
+   }
+  },
+  {
+   "step": 2160,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 2190,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.03125
+   }
+  },
+  {
+   "step": 2220,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.09375
+   }
+  },
+  {
+   "step": 2250,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.125
+   }
+  },
+  {
+   "step": 2280,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.15625
+   }
+  },
+  {
+   "step": 2310,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.21875
+   }
+  },
+  {
+   "step": 2340,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.25
+   }
+  },
+  {
+   "step": 2370,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.28125
+   }
+  },
+  {
+   "step": 2400,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.34375
+   }
+  },
+  {
+   "step": 2430,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.375
+   }
+  },
+  {
+   "step": 2460,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.40625
+   }
+  },
+  {
+   "step": 2490,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.46875
+   }
+  },
+  {
+   "step": 2520,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.5
+   }
+  },
+  {
+   "step": 2550,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.53125
+   }
+  },
+  {
+   "step": 2580,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.59375
+   }
+  },
+  {
+   "step": 2610,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.625
+   }
+  },
+  {
+   "step": 2640,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.65625
+   }
+  },
+  {
+   "step": 2670,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.71875
+   }
+  },
+  {
+   "step": 2700,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.75
+   }
+  },
+  {
+   "step": 2730,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.78125
+   }
+  },
+  {
+   "step": 2760,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.84375
+   }
+  },
+  {
+   "step": 2790,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.875
+   }
+  },
+  {
+   "step": 2820,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.90625
+   }
+  },
+  {
+   "step": 2850,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "dusk",
+    "to": "day",
+    "mix": 0.96875
+   }
+  },
+  {
+   "step": 2880,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 2910,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 2940,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 2970,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3000,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3030,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3060,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3090,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3120,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3150,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3180,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3210,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3240,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3270,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3300,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3330,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3360,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3390,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3420,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3450,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3480,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3510,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3540,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3570,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3600,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3630,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3660,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3690,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3720,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3750,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3780,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3810,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3840,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3870,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3900,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3930,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3960,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 3990,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4020,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4050,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4080,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4110,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4140,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4170,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4200,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4230,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4260,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4290,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4320,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4350,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4380,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4410,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4440,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4470,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4500,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4530,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4560,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4590,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4620,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4650,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4680,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4710,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4740,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4770,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4800,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4830,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4860,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4890,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4920,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4950,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 4980,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5010,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5040,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5070,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5100,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5130,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5160,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5190,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5220,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5250,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5280,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5310,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5340,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5370,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5400,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5430,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5460,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5490,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5520,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5550,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5580,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5610,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5640,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5670,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5700,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5730,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5760,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5790,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5820,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5850,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5880,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5910,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5940,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 5970,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 6000,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 6030,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 6060,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 6090,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "day",
+    "mix": 0
+   }
+  },
+  {
+   "step": 6120,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0
+   }
+  },
+  {
+   "step": 6150,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.03125
+   }
+  },
+  {
+   "step": 6180,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.09375
+   }
+  },
+  {
+   "step": 6210,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.125
+   }
+  },
+  {
+   "step": 6240,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.15625
+   }
+  },
+  {
+   "step": 6270,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.21875
+   }
+  },
+  {
+   "step": 6300,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.25
+   }
+  },
+  {
+   "step": 6330,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.28125
+   }
+  },
+  {
+   "step": 6360,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.34375
+   }
+  },
+  {
+   "step": 6390,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.375
+   }
+  },
+  {
+   "step": 6420,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.40625
+   }
+  },
+  {
+   "step": 6450,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.46875
+   }
+  },
+  {
+   "step": 6480,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.5
+   }
+  },
+  {
+   "step": 6510,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.53125
+   }
+  },
+  {
+   "step": 6540,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.59375
+   }
+  },
+  {
+   "step": 6570,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.625
+   }
+  },
+  {
+   "step": 6600,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.65625
+   }
+  },
+  {
+   "step": 6630,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.71875
+   }
+  },
+  {
+   "step": 6660,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.75
+   }
+  },
+  {
+   "step": 6690,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.78125
+   }
+  },
+  {
+   "step": 6720,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.84375
+   }
+  },
+  {
+   "step": 6750,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.875
+   }
+  },
+  {
+   "step": 6780,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.90625
+   }
+  },
+  {
+   "step": 6810,
+   "timeOfDay": "day",
+   "skyTime": "day",
+   "phase": {
+    "from": "day",
+    "to": "dusk",
+    "mix": 0.96875
+   }
+  },
+  {
+   "step": 6840,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 6870,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.03125
+   }
+  },
+  {
+   "step": 6900,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.09375
+   }
+  },
+  {
+   "step": 6930,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.125
+   }
+  },
+  {
+   "step": 6960,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.15625
+   }
+  },
+  {
+   "step": 6990,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.21875
+   }
+  },
+  {
+   "step": 7020,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.25
+   }
+  },
+  {
+   "step": 7050,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.28125
+   }
+  },
+  {
+   "step": 7080,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.34375
+   }
+  },
+  {
+   "step": 7110,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.375
+   }
+  },
+  {
+   "step": 7140,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.40625
+   }
+  },
+  {
+   "step": 7170,
+   "timeOfDay": "day",
+   "skyTime": "dusk",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.46875
+   }
+  },
+  {
+   "step": 7200,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.5
+   }
+  },
+  {
+   "step": 7230,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.53125
+   }
+  },
+  {
+   "step": 7260,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.59375
+   }
+  },
+  {
+   "step": 7290,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.625
+   }
+  },
+  {
+   "step": 7320,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.65625
+   }
+  },
+  {
+   "step": 7350,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.71875
+   }
+  },
+  {
+   "step": 7380,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.75
+   }
+  },
+  {
+   "step": 7410,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.78125
+   }
+  },
+  {
+   "step": 7440,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.84375
+   }
+  },
+  {
+   "step": 7470,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.875
+   }
+  },
+  {
+   "step": 7500,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.90625
+   }
+  },
+  {
+   "step": 7530,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "dusk",
+    "to": "night",
+    "mix": 0.96875
+   }
+  },
+  {
+   "step": 7560,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7590,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7620,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7650,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7680,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7710,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7740,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7770,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7800,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7830,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7860,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7890,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7920,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7950,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 7980,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8010,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8040,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8070,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8100,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8130,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8160,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8190,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8220,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8250,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8280,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8310,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8340,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8370,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8400,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8430,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8460,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8490,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8520,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8550,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8580,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  },
+  {
+   "step": 8610,
+   "timeOfDay": "night",
+   "skyTime": "night",
+   "phase": {
+    "from": "night",
+    "to": "night",
+    "mix": 0
+   }
+  }
+ ]
+}

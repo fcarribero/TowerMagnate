@@ -153,6 +153,76 @@
       "waitSteps": 0,
       "commands": [],
       "sequence": null
+    },
+    {
+      "name": "m4-corridor",
+      "tower": "vertical-slice",
+      "hour": 8.5,
+      "weather": "sunny",
+      "center": [165, 12],
+      "zoom": 4,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null
+    },
+    {
+      "name": "m4-rooms",
+      "tower": "every-unit",
+      "hour": 14,
+      "weather": "sunny",
+      "center": [50, 8],
+      "zoom": 4,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null
+    },
+    {
+      "name": "m4-stairs",
+      "tower": "hundred-floor",
+      "hour": 8,
+      "weather": "sunny",
+      "center": [10, 12],
+      "zoom": 4,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null
+    },
+    {
+      "name": "m4-15k",
+      "tower": "full-15k",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [250, 20],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 5,
+      "waitSteps": 600,
+      "commands": [],
+      "sequence": null
+    },
+    {
+      "name": "m4-stairs-people",
+      "tower": "vertical-slice",
+      "hour": 8.5,
+      "weather": "sunny",
+      "center": [200, 10],
+      "zoom": 4,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null
     }
   ]
 }

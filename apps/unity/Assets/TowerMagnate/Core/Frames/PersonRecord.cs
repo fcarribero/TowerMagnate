@@ -22,10 +22,17 @@ namespace TowerMagnate.Client.Core
         /// <summary>
         /// Bits 0-2 mode (PeopleViews.Mode*), bit 3 facing left, bits 4-5 stress (0 normal, 1
         /// stressed, 2 very stressed), bit 6 carrying, bit 7 uniform, bit 8 wedding guest tint,
-        /// bit 9 flight up, bits 16-23 flight progress 0 to 255 (done / steps).
+        /// bit 9 flight up, bit 10 the flight's exit is in span, bit 11 the flight is an escalator,
+        /// bit 12 landing: the person stepped off a flight since the last frame, bits 16-23 flight
+        /// progress 0 to 255 (done / steps).
         /// </summary>
         public uint bits;
-        /// <summary>Inside: bits 0-15 the unit's first column, bits 16-23 its width in columns (0 when no unit holds the person). Ride: bits 24-31 the rider's slot in the car.</summary>
+        /// <summary>
+        /// Inside: bits 0-15 the unit's first column, bits 16-23 its width in columns (0 when no unit
+        /// holds the person). Ride: bits 24-31 the rider's slot in the car. Stairs with FlightExitBit,
+        /// and walk or wait with LandingBit: the bits of a float, the feet x of the flight's exit
+        /// (its pose at progress 1), on the level the person lands on.
+        /// </summary>
         public uint span;
 
         public const int ModeMask = 0x7;
@@ -35,6 +42,9 @@ namespace TowerMagnate.Client.Core
         public const int UniformBit = 1 << 7;
         public const int GuestBit = 1 << 8;
         public const int FlightUpBit = 1 << 9;
+        public const int FlightExitBit = 1 << 10;
+        public const int EscalatorBit = 1 << 11;
+        public const int LandingBit = 1 << 12;
         public const int FlightProgressShift = 16;
         public const int UnitWidthShift = 16;
         public const int RiderSlotShift = 24;
