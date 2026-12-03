@@ -47,7 +47,7 @@ namespace TowerMagnate.Client.Core
                 var person = work.Drawn[index];
                 people[index] = RecordOf(person, work.LookOf(person, looks, kinds[person.Slot]), work);
             }
-            Merge(people, count, lastPublished);
+            Merge(people, count, lastPublished, back.Step - back.FromStep);
 
             back.PeopleCount = count;
             back.Looks = looks.Entries;
@@ -59,11 +59,12 @@ namespace TowerMagnate.Client.Core
         /// <summary>
         /// Sets each record's from position against the last frame. Both lists are in id order, so
         /// one pass finds each person. Only fromX and fromY are written, except for a person who
-        /// stepped off a flight: that record also takes the landing bit, the flight's escalator bit
-        /// and the flight's exit in span. A record of the last frame may hold a look index of an
+        /// stepped off a flight: that record also takes the landing bit, the flight's escalator bit,
+        /// the flight's share of the publish and the flight's exit in span. gap is the steps from
+        /// the last frame to this one. A record of the last frame may hold a look index of an
         /// older look table generation; it is never read here.
         /// </summary>
-        internal static void Merge(PersonRecord[] people, int count, RenderFrame? last)
+        internal static void Merge(PersonRecord[] people, int count, RenderFrame? last, double gap)
         {
             var lastPeople = last?.People;
             var lastCount = lastPeople == null ? 0 : last!.PeopleCount;
@@ -85,7 +86,7 @@ namespace TowerMagnate.Client.Core
                         // flight to its exit and on to where the person is now, as drawnOnFlight does.
                         record.fromX = before.toX;
                         record.fromY = before.toY;
-                        record.bits |= PersonRecord.LandingBit | (before.bits & PersonRecord.EscalatorBit);
+                        record.bits |= PersonRecord.LandingBit | (before.bits & PersonRecord.EscalatorBit) | FlightShare(before, gap);
                         record.span = before.span;
                     }
                     else if (sameFloor || (wasRiding && isRiding) || onFlight)
@@ -110,6 +111,18 @@ namespace TowerMagnate.Client.Core
                     Snap(ref record);
                 }
             }
+        }
+
+        /// <summary>
+        /// The share of the publish the flight takes, 0 to 255 at FlightShareShift: the steps left on
+        /// it over the gap, all of it when the steps left cover the gap, as landing() in
+        /// interpolation.ts splits it. The walk from the exit takes the rest.
+        /// </summary>
+        static uint FlightShare(in PersonRecord before, double gap)
+        {
+            var left = (before.bits >> PersonRecord.FlightLeftShift) & 0xffu;
+            var share = Math.Min(left / Math.Max(gap, 1), 1);
+            return (uint)Math.Floor(share * 255 + 0.5) << PersonRecord.FlightShareShift;
         }
 
         /// <summary>
@@ -177,6 +190,7 @@ namespace TowerMagnate.Client.Core
                         var exit = FlightMotion.Pose(found.Value, flight.Up, 1);
                         span = (uint)BitConverter.SingleToInt32Bits((float)exit.X + FeetRightOfColumn);
                         bits |= PersonRecord.FlightExitBit;
+                        bits |= (uint)Math.Clamp(flight.Steps - flight.Done, 0, 255) << PersonRecord.FlightLeftShift;
                         if (found.Value.Escalator) bits |= PersonRecord.EscalatorBit;
                     }
                 }

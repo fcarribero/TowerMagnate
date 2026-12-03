@@ -109,18 +109,10 @@ namespace TowerMagnate.Client.Scene
         void UploadLooks(RenderFrame frame, PersonLookGpu[] source)
         {
             var lookCount = frame.LookCount;
-            // A reset table, or a new GPU buffer, takes every entry again.
-            var all = frame.LookGeneration != lookGeneration;
-            if (EnsureLooks(lookCount)) all = true;
-            if (all)
-            {
-                if (lookCount > 0) looks!.SetData(source, 0, 0, lookCount);
-            }
-            else if (lookCount > UploadedLooks)
-            {
-                // Only appended entries are new.
-                looks!.SetData(source, UploadedLooks, UploadedLooks, lookCount - UploadedLooks);
-            }
+            var newBuffer = EnsureLooks(lookCount);
+            // Appends are found by count (see LookUpload), so LookVersion is not read.
+            var first = LookUpload.FirstToUpload(lookGeneration, UploadedLooks, frame.LookGeneration, lookCount, newBuffer);
+            if (first < lookCount) looks!.SetData(source, first, first, lookCount - first);
             lookGeneration = frame.LookGeneration;
             UploadedLooks = lookCount;
         }

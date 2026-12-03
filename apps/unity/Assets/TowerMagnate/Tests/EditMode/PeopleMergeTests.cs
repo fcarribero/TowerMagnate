@@ -28,10 +28,13 @@ namespace TowerMagnate.Client.Tests.EditMode
             return frame;
         }
 
-        static PersonRecord[] Merged(RenderFrame? last, params PersonRecord[] people)
+        static PersonRecord[] Merged(RenderFrame? last, params PersonRecord[] people) => MergedOver(6, last, people);
+
+        /// <summary>Merged with gap steps between the last frame and this one.</summary>
+        static PersonRecord[] MergedOver(double gap, RenderFrame? last, params PersonRecord[] people)
         {
             var records = people.ToArray();
-            PeopleFrameBuilder.Merge(records, records.Length, last);
+            PeopleFrameBuilder.Merge(records, records.Length, last, gap);
             return records;
         }
 
@@ -87,10 +90,11 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         /// <summary>A stairs record that knows its flight's exit, as Fill writes it.</summary>
-        static PersonRecord OnFlight(uint id, float x, float y, float exitX)
+        static PersonRecord OnFlight(uint id, float x, float y, float exitX, int stepsLeft = 0, bool escalator = false)
         {
             var record = Record(id, x, y, PeopleViews.ModeStairs);
-            record.bits |= PersonRecord.FlightExitBit;
+            record.bits |= PersonRecord.FlightExitBit | ((uint)stepsLeft << PersonRecord.FlightLeftShift);
+            if (escalator) record.bits |= PersonRecord.EscalatorBit;
             record.span = (uint)BitConverter.SingleToInt32Bits(exitX);
             return record;
         }
@@ -122,6 +126,53 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(0u, merged[2].bits & PersonRecord.LandingBit);
             AssertSnapped(merged[3]);
             Assert.AreEqual(0u, merged[3].bits & PersonRecord.LandingBit);
+        }
+
+        [Test]
+        public void SteppingOffAnEscalatorKeepsItsEscalatorBit()
+        {
+            var last = Frame(
+                OnFlight(5, 31.5f, 7.0f, 37.5f, 2, escalator: true),
+                OnFlight(6, 31.5f, 7.0f, 33.5f, 2));
+            var merged = Merged(last,
+                Record(5, 39.5f, 8.5f, PeopleViews.ModeWalk),
+                Record(6, 34.5f, 8.5f, PeopleViews.ModeWalk));
+            Assert.AreNotEqual(0u, merged[0].bits & PersonRecord.LandingBit, "p5 lands");
+            Assert.AreNotEqual(0u, merged[0].bits & PersonRecord.EscalatorBit, "p5 came off an escalator");
+            Assert.AreEqual(37.5f, BitConverter.Int32BitsToSingle((int)merged[0].span), "p5 exit x");
+            Assert.AreNotEqual(0u, merged[1].bits & PersonRecord.LandingBit, "p6 lands");
+            Assert.AreEqual(0u, merged[1].bits & PersonRecord.EscalatorBit, "p6 came off stairs");
+        }
+
+        /// <summary>The share of the publish a landing record spends on the flight, 0 to 255.</summary>
+        static uint Share(PersonRecord record) => (record.bits >> PersonRecord.FlightShareShift) & 0xffu;
+
+        [Test]
+        public void LandingSplitsThePublishByTheStepsLeftOnTheFlight()
+        {
+            // As landing() in interpolation.ts: the flight takes left / gap of the publish, all of it
+            // when the steps left cover the gap, and the walk from the exit takes the rest.
+            var last = Frame(
+                OnFlight(5, 31.5f, 7.0f, 33.5f, 3),
+                OnFlight(6, 31.5f, 7.0f, 33.5f, 6),
+                OnFlight(7, 31.5f, 7.0f, 33.5f, 9),
+                OnFlight(8, 31.5f, 7.0f, 33.5f, 0),
+                OnFlight(9, 31.5f, 7.0f, 33.5f, 1));
+            var merged = MergedOver(6, last,
+                Record(5, 36.5f, 8.5f, PeopleViews.ModeWalk),
+                Record(6, 36.5f, 8.5f, PeopleViews.ModeWalk),
+                Record(7, 36.5f, 8.5f, PeopleViews.ModeWalk),
+                Record(8, 36.5f, 8.5f, PeopleViews.ModeWalk),
+                Record(9, 36.5f, 8.5f, PeopleViews.ModeWait));
+            Assert.AreEqual(128u, Share(merged[0]), "3 of 6 steps on the flight");
+            Assert.AreEqual(255u, Share(merged[1]), "the flight takes the whole gap");
+            Assert.AreEqual(255u, Share(merged[2]), "more flight than gap");
+            Assert.AreEqual(0u, Share(merged[3]), "already at the exit");
+            Assert.AreEqual(43u, Share(merged[4]), "1 of 6 steps");
+
+            // A gap under a step counts as one, as landing() takes max(gap, 1).
+            merged = MergedOver(0, last, Record(9, 36.5f, 8.5f, PeopleViews.ModeWalk));
+            Assert.AreEqual(255u, Share(merged[0]));
         }
 
         [Test]
@@ -351,6 +402,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 var exit = FlightMotion.Pose(span!.Value, flight.Up, 1);
                 Assert.AreEqual((float)exit.X + 0.5f, BitConverter.Int32BitsToSingle((int)record.span), "p" + person.Id + " exit x");
                 Assert.AreEqual(span.Value.Escalator, (record.bits & PersonRecord.EscalatorBit) != 0, "p" + person.Id + " escalator");
+                Assert.AreEqual((uint)Math.Min(flight.Steps - flight.Done, 255), (record.bits >> PersonRecord.FlightLeftShift) & 0xffu, "p" + person.Id + " steps left");
             }
             Assert.Greater(onFlights, 0, "the fixture has people on stairs");
         }

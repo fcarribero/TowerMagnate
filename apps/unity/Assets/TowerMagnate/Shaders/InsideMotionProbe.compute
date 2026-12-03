@@ -1,8 +1,10 @@
-// Runs InsideLook for a list of inputs, so InsideMotionShaderTests can compare the shader port
-// with the C# reference. Not used by the game.
+// Runs InsideLook and PersonFrame for lists of inputs, so InsideMotionShaderTests and
+// PersonFramesShaderTests can compare the shader ports with the C# references. Not used by the game.
 #pragma kernel Probe
+#pragma kernel FrameProbe
 
 #include "InsideMotion.hlsl"
+#include "PeopleFrames.hlsl"
 
 // Matches ProbeInput in Tests/PlayMode/InsideMotionShaderTests.cs: 32 bytes.
 struct ProbeInput
@@ -25,5 +27,26 @@ void Probe(uint3 thread : SV_DispatchThreadID)
 {
     if (thread.x >= _Count) return;
     ProbeInput input = _Inputs[thread.x];
-    _Results[thread.x] = float4(InsideLook(input.id, input.from, input.width, input.timeMs, input.personWidth), 0.0);
+    _Results[thread.x] = float4(InsideLook(InsideNameOf(input.id), input.from, input.width, input.timeMs, input.personWidth), 0.0);
+}
+
+// Matches FrameInput in Tests/PlayMode/PersonFramesShaderTests.cs: 16 bytes.
+struct FrameInput
+{
+    uint id;
+    // Bit 0 walking, bit 1 idle.
+    uint flags;
+    float column;
+    float animMs;
+};
+
+StructuredBuffer<FrameInput> _FrameInputs;
+RWStructuredBuffer<uint> _Frames;
+
+[numthreads(64, 1, 1)]
+void FrameProbe(uint3 thread : SV_DispatchThreadID)
+{
+    if (thread.x >= _Count) return;
+    FrameInput input = _FrameInputs[thread.x];
+    _Frames[thread.x] = PersonFrame((input.flags & 1u) != 0u, (input.flags & 2u) != 0u, input.column, input.animMs, InsideNameOf(input.id));
 }

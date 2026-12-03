@@ -18,29 +18,40 @@
 // A quarter column walked takes 625 * 2^30 units (156.25 ms).
 #define INSIDE_QUARTER_WALK 625u
 
-// The character at index of "p" + id: 'p' at 0, then the decimal digits.
-uint InsideIdChar(uint id, uint index, uint digits)
-{
-    if (index == 0u) return 112u;
-    uint divisor = 1u;
-    for (uint skip = index; skip < digits; skip++) divisor *= 10u;
-    return 48u + (id / divisor) % 10u;
-}
+// The digits of a person id, for hashing "p" + id. Built once per vertex, so the hashes of a person
+// do not divide the id again for every character. The digits are right-aligned: the last one is at
+// index INSIDE_NAME_DIGITS - 1 and the first at index first, so every write has a fixed index.
+#define INSIDE_NAME_DIGITS 10
 
-uint InsideDigits(uint id)
+struct InsideName
 {
-    uint digits = 1u;
-    for (uint rest = id / 10u; rest > 0u; rest /= 10u) digits++;
-    return digits;
+    uint chars[INSIDE_NAME_DIGITS];
+    uint first;
+};
+
+InsideName InsideNameOf(uint id)
+{
+    InsideName name;
+    uint value = id;
+    uint first = INSIDE_NAME_DIGITS - 1u;
+    [unroll] for (uint place = 0u; place < INSIDE_NAME_DIGITS; place++)
+    {
+        uint index = INSIDE_NAME_DIGITS - 1u - place;
+        name.chars[index] = 48u + value % 10u;
+        if (value > 0u) first = index;
+        value /= 10u;
+    }
+    name.first = first;
+    return name;
 }
 
 // hash() of insideMotion.ts over "p" + id with a salt, as the full 32-bit value (the TS divides it by 2^32).
-uint InsideHash(uint id, uint digits, uint salt)
+uint InsideHash(InsideName name, uint salt)
 {
-    uint value = 2166136261u ^ salt;
-    for (uint index = 0u; index <= digits; index++)
+    uint value = ((2166136261u ^ salt) ^ 112u) * 16777619u;
+    for (uint index = name.first; index < INSIDE_NAME_DIGITS; index++)
     {
-        value = (value ^ InsideIdChar(id, index, digits)) * 16777619u;
+        value = (value ^ name.chars[index]) * 16777619u;
     }
     value ^= value >> 15;
     value *= 2246822519u;
@@ -111,19 +122,18 @@ uint2 InsideWalk(uint here, uint next)
     return uint2((units & 3u) << 30, units >> 2);
 }
 
-// x (the column of the person's left edge), facing left (0 or 1) and walking (0 or 1) of person
-// p<id> inside the unit of width columns from column from, at timeMs (0 to 2^22) of the animation
+// x (the column of the person's left edge), facing left (0 or 1) and walking (0 or 1) of the person
+// with that name inside the unit of width columns from column from, at timeMs (0 to 2^22) of the animation
 // clock. personWidth is in columns, a multiple of 1/8.
-float3 InsideLook(uint id, uint from, uint width, float timeMs, float personWidth)
+float3 InsideLook(InsideName name, uint from, uint width, float timeMs, float personWidth)
 {
-    uint digits = InsideDigits(id);
     uint room8 = (uint)round(max((float)width - personWidth, 0.0) * 8.0);
     uint quarters[INSIDE_WAYPOINTS];
     uint2 pauses[INSIDE_WAYPOINTS];
     [unroll] for (uint index = 0u; index < INSIDE_WAYPOINTS; index++)
     {
-        quarters[index] = InsideQuarters(InsideHash(id, digits, index), room8);
-        pauses[index] = InsidePause(InsideHash(id, digits, 100u + index));
+        quarters[index] = InsideQuarters(InsideHash(name, index), room8);
+        pauses[index] = InsidePause(InsideHash(name, 100u + index));
     }
     uint2 cycle = uint2(0u, 0u);
     [unroll] for (uint walkIndex = 0u; walkIndex < INSIDE_WAYPOINTS; walkIndex++)
@@ -148,7 +158,7 @@ float3 InsideLook(uint id, uint from, uint width, float timeMs, float personWidt
     if (!InsideLess(left, cycle)) left = InsideSub(left, cycle);
 
     // Each person starts at their own point of the cycle: hash / 2^32 * cycle.
-    uint offsetHash = InsideHash(id, digits, 200u);
+    uint offsetHash = InsideHash(name, 200u);
     uint2 offset = InsideAdd(uint2(offsetHash * cycle.y, InsideMulHi(offsetHash, cycle.y)), uint2(InsideMulHi(offsetHash, cycle.x), 0u));
     left = InsideAdd(left, offset);
     if (!InsideLess(left, cycle)) left = InsideSub(left, cycle);
@@ -159,7 +169,7 @@ float3 InsideLook(uint id, uint from, uint width, float timeMs, float personWidt
         uint next = quarters[(stop + 1u) % INSIDE_WAYPOINTS];
         if (InsideLess(left, pauses[stop]))
         {
-            bool facesLeft = InsideHash(id, digits, 300u + stop) < 0x80000000u;
+            bool facesLeft = InsideHash(name, 300u + stop) < 0x80000000u;
             return float3((float)from + here * 0.25, facesLeft ? 1.0 : 0.0, 0.0);
         }
         left = InsideSub(left, pauses[stop]);
