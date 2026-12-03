@@ -32,7 +32,7 @@ namespace TowerMagnate.Client.Core
         public int LayoutVersion;
         /// <summary>Bumped each time unit or site state changes. Versions can skip between two taken frames; that is normal, because ChangedUnitIds collects every change since the previous published frame.</summary>
         public int UnitStateVersion;
-        /// <summary>The first ChangedUnitCount entries are the ids of the units and sites whose state changed since the previous published frame. A frame published and overwritten before the main thread takes it takes its ids with it, so the ids are a hint; Layout.Units and Layout.Sites are always complete. Grown by doubling on the simulation thread only.</summary>
+        /// <summary>The first ChangedUnitCount entries are the ids of the units and sites whose state changed since the previous published frame. The ids are complete, because publishes and takes alternate: the host publishes only when the last frame was taken. Layout.Units and Layout.Sites are always complete too. Grown by doubling on the simulation thread only.</summary>
         public string[] ChangedUnitIds = new string[16];
         public int ChangedUnitCount;
 
