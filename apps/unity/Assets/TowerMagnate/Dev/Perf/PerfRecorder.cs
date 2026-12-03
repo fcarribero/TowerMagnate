@@ -22,7 +22,8 @@ namespace TowerMagnate.Client.Dev
     /// ChunkRenderer.UploadedThisFrame was set in it: its main-thread time goes to
     /// rebuildFrameMainMs, and the steady statistics leave it out. The frame SaveProbe sends its
     /// request in allocates on purpose and is left out of the allocation statistics. Before the
-    /// skip, GpuWindowSeconds run with VSync off at the -tmHour hour for gpuMs (see GpuWindowSeconds).
+    /// skip, GpuWindowSeconds run with VSync off at the -tmHour hour for gpuMs (see GpuWindowSeconds),
+    /// then BaselineSeconds with the client's components off (see BaselineSeconds).
     /// </remarks>
     [RequireComponent(typeof(TowerBootstrap))]
     public sealed class PerfRecorder : MonoBehaviour
@@ -40,6 +41,14 @@ namespace TowerMagnate.Client.Dev
         /// </summary>
         public const float GpuWindowSeconds = 5f;
         const float GpuSettleSeconds = 0.5f;
+        /// <summary>
+        /// Unity allocates on the main thread in most frames of a development player (2 to 4 GC.Alloc
+        /// samples) whatever the client does. For this window every client component is off
+        /// (ClientComponents) and the main thread's samples per frame are the baseline; the recorded
+        /// frames are then compared with it (mainGcAllocsBaseline, mainGcAllocsPerFrame).
+        /// </summary>
+        public const float BaselineSeconds = 5f;
+        const int BaselineSettleFrames = 3;
 
         /// <summary>realtimeSinceStartup when the scene started loading, set by DevAttach before the scene loads.</summary>
         public static double SceneStartSeconds;
@@ -92,6 +101,14 @@ namespace TowerMagnate.Client.Dev
         int gpuPeople;
         bool gpuWindowStarted;
         float probeWait;
+        readonly ClientComponents client = new ClientComponents();
+        long[] baselineRaw = null!;
+        int baselineFrames;
+        int baselineComponents;
+        int baselineSettle;
+        float baselineLeft = BaselineSeconds;
+        bool baselineStarted;
+        bool baselineDone;
 
         /// <summary>Sets the run up. Call once, right after AddComponent.</summary>
         public void Configure(double runSeconds, string reportPath, string towerName)
@@ -112,6 +129,7 @@ namespace TowerMagnate.Client.Dev
             cpuFrameRaw = new float[room];
             mainRaw = new float[room];
             gpuWindow = new float[(int)(GpuWindowSeconds * FramesPerSecondRoom * 4)];
+            baselineRaw = new long[(int)(BaselineSeconds * FramesPerSecondRoom * 4)];
             stepMs = new float[room];
             publishMs = new float[room];
         }
@@ -178,6 +196,11 @@ namespace TowerMagnate.Client.Dev
                     MeasureGpu();
                     return;
                 }
+                if (!baselineDone)
+                {
+                    MeasureBaseline();
+                    return;
+                }
                 skipLeft -= Time.unscaledDeltaTime;
                 if (skipLeft > 0) return;
                 recording = true;
@@ -213,13 +236,41 @@ namespace TowerMagnate.Client.Dev
             if (gpuWindowLeft <= 0) QualitySettings.vSyncCount = vSyncCount;
         }
 
+        /// <summary>
+        /// Turns the client off, waits BaselineSettleFrames (the counter read in a frame holds the
+        /// frame before), records the main thread's GC.Alloc samples for BaselineSeconds and turns the
+        /// client back on.
+        /// </summary>
+        void MeasureBaseline()
+        {
+            if (!baselineStarted)
+            {
+                baselineStarted = true;
+                client.Disable();
+                baselineComponents = client.Count;
+                return;
+            }
+            if (baselineSettle < BaselineSettleFrames)
+            {
+                baselineSettle++;
+                return;
+            }
+            if (baselineFrames < baselineRaw.Length) baselineRaw[baselineFrames++] = MainAllocations();
+            baselineLeft -= Time.unscaledDeltaTime;
+            if (baselineLeft > 0) return;
+            client.Enable();
+            baselineDone = true;
+        }
+
+        long MainAllocations() => mainAllocs.Valid && mainAllocs.Count > 0 ? mainAllocs.GetSample(0).Count : 0;
+
         void Record(RenderFrame frame)
         {
             var k = frames++;
             frameMs[k] = Time.unscaledDeltaTime * 1000f;
             uploaded[k] = bootstrap.ChunkRenderer.UploadedThisFrame;
             allocatedRaw[k] = allocated.Valid ? allocated.LastValue : 0;
-            mainAllocsRaw[k] = mainAllocs.Valid && mainAllocs.Count > 0 ? mainAllocs.GetSample(0).Count : 0;
+            mainAllocsRaw[k] = MainAllocations();
             drawCallsRaw[k] = drawCalls.Valid ? drawCalls.LastValue : 0;
             rendererDrawsRaw[k] = bootstrap.ChunkRenderer.LastDrawCalls + bootstrap.People.LastDrawCalls;
             gcCollectRaw[k] = gcCollect.Valid ? gcCollect.LastValue : 0;
@@ -273,6 +324,16 @@ namespace TowerMagnate.Client.Dev
             long drawMax = 0;
             var rendererDrawMax = 0;
             int over25 = 0, over16 = 0;
+            long baselineMin = long.MaxValue, baselineMax = 0, baselineSum = 0;
+            for (var b = 0; b < baselineFrames; b++)
+            {
+                baselineMin = Math.Min(baselineMin, baselineRaw[b]);
+                baselineMax = Math.Max(baselineMax, baselineRaw[b]);
+                baselineSum += baselineRaw[b];
+            }
+            var baselineMean = baselineFrames > 0 ? (double)baselineSum / baselineFrames : 0;
+            long mainSum = 0;
+            int mainFrames = 0, mainAbove = 0;
             for (var j = 0; j < count; j++)
             {
                 var duration = frameMs[j + 1];
@@ -284,7 +345,12 @@ namespace TowerMagnate.Client.Dev
                 if (!uploaded[j] && !excludedFromAllocations[j])
                 {
                     Note(report.GcAllocBytesPerFrame, allocatedRaw[j + 1]);
-                    Note(report.MainGcAllocsPerFrame, mainAllocsRaw[j + 1]);
+                    var main = mainAllocsRaw[j + 1];
+                    mainFrames++;
+                    mainSum += main;
+                    if (main > 0) report.MainGcAllocsPerFrame.FramesNonZero++;
+                    if (main > report.MainGcAllocsPerFrame.Max) report.MainGcAllocsPerFrame.Max = main;
+                    if (baselineFrames > 0 && main > baselineMax) mainAbove++;
                 }
                 var collected = gcCollectRaw[j + 1] > 0 || (j > 0 && gcCountRaw[j] != gcCountRaw[j - 1]);
                 if (collected && duration > 25f) over25++;
@@ -300,12 +366,28 @@ namespace TowerMagnate.Client.Dev
             report.FrameMs = PerfReport.SpreadOf(all, count);
             report.MainMs = PerfReport.SpreadOf(steady, steadyCount);
             report.RebuildFrameMainMs = PerfReport.TailOf(rebuild, rebuildCount);
-            report.GpuMs = PerfReport.SpreadOf(gpuWindow, gpuFrames);
+            report.GpuMs = gpuFrames > 0 ? PerfReport.SpreadOf(gpuWindow, gpuFrames) : null;
             report.GpuFrames = gpuFrames;
             report.GpuPeople = gpuPeople;
             report.LoadSeconds = Math.Round(loadSeconds, 3);
-            report.DrawCalls.Max = drawMax;
+            // The profiler counter reads 0 in a player with no profiler connected: not measured.
+            report.DrawCalls = drawMax > 0 ? new PerfReport.Maximum { Max = drawMax } : null;
             report.RendererDrawCalls.Max = rendererDrawMax;
+            var mainMean = mainFrames > 0 ? (double)mainSum / mainFrames : 0;
+            report.MainGcAllocsPerFrame.Mean = Math.Round(mainMean, 4);
+            if (baselineFrames > 0)
+            {
+                report.MainGcAllocsBaseline = new PerfReport.Baseline
+                {
+                    Frames = baselineFrames,
+                    Components = baselineComponents,
+                    Min = baselineMin,
+                    Max = baselineMax,
+                    Mean = Math.Round(baselineMean, 4),
+                };
+                report.MainGcAllocsPerFrame.FramesAboveBaseline = mainAbove;
+                report.MainGcAllocsPerFrame.MeanAboveBaseline = Math.Round(mainMean - baselineMean, 4);
+            }
             report.SimStepsPerSecond = recorded > 0 ? Math.Round((frame.Step - firstStep) / recorded, 2) : 0;
             report.GcCollections = GC.CollectionCount(0) - startCollections;
             report.GcFramesOver25Ms = over25;
@@ -319,8 +401,8 @@ namespace TowerMagnate.Client.Dev
             {
                 report.Save = new PerfReport.SaveNumbers
                 {
-                    CloneMs = Math.Round(probe.Timings.CloneMs, 3),
-                    GzipMs = Math.Round(probe.Timings.GzipMs, 3),
+                    CloneMs = Measured(probe.Timings.CloneMs),
+                    GzipMs = Measured(probe.Timings.GzipMs),
                     MaxFrameMsDuringSave = Math.Round(probe.MaxFrameMsDuringSave, 3),
                 };
             }
@@ -331,6 +413,9 @@ namespace TowerMagnate.Client.Dev
             report.FrameTimingDelay = delay;
             return report;
         }
+
+        /// <summary>NaN (a probe step that failed) is written as null: not measured.</summary>
+        static double? Measured(double milliseconds) => double.IsNaN(milliseconds) ? (double?)null : Math.Round(milliseconds, 3);
 
         static void Note(PerfReport.Allocation allocation, long value)
         {

@@ -102,17 +102,27 @@ function Test-AtMost([string]$Name, $Value, [double]$Limit) {
 # people: frame p99, main-thread allocation in steady frames, GC frames over 25 ms and the publish median.
 Test-Below 'frameMs.p99' $data.frameMs.p99 12
 # GC Allocated In Frame counts every thread, the simulation thread too; the budget is the main thread's, read
-# as GC.Alloc samples on the main thread (mainGcAllocsPerFrame). gcAllocBytesPerFrame is printed above for reference.
-Test-AtMost 'mainGcAllocsPerFrame.max' $data.mainGcAllocsPerFrame.max 0
+# as GC.Alloc samples on the main thread (mainGcAllocsPerFrame). Unity allocates on the main thread too, so the
+# samples are compared with a window run with every client component off (mainGcAllocsBaseline): no steady frame
+# may go over the baseline's maximum, and the mean may not rise by 0.05 or more (a client allocation in one frame
+# of 20). Null fields (no baseline) are misses. gcAllocBytesPerFrame is printed above for reference.
+Test-AtMost 'mainGcAllocsPerFrame.framesAboveBaseline' $data.mainGcAllocsPerFrame.framesAboveBaseline 0
+Test-Below 'mainGcAllocsPerFrame.meanAboveBaseline' $data.mainGcAllocsPerFrame.meanAboveBaseline 0.05
 Test-AtMost 'gcFramesOver25Ms' $data.gcFramesOver25Ms 0
 Test-Below 'publishMs.p50' $data.publishMs.p50 0.5
 
 if ($Budgets -eq 'full') {
     Test-Below 'mainMs.p99' $data.mainMs.p99 4
     Test-Below 'rebuildFrameMainMs.p99' $data.rebuildFrameMainMs.p99 8
-    Test-Below 'gpuMs.p99' $data.gpuMs.p99 6
+    if ($null -eq $data.gpuMs) { $misses += 'gpuMs.p99: not measured (no GPU timing in the window)' }
+    else { Test-Below 'gpuMs.p99' $data.gpuMs.p99 6 }
     Test-Below 'postMs' $data.postMs 1.5
-    Test-Below 'drawCalls.max' $data.drawCalls.max 300
+    # The draw-call budget is gated on rendererDrawCalls, the chunk and people draws only: it leaves out URP's
+    # own draws (ground, sky, post), so it is a lower bound. drawCalls (the profiler counter, all draws) is null
+    # when it read 0, as it does in a player without a connected profiler; that is a miss (not measured), never
+    # a pass. The budget is for zoom 1, and the run uses the default zoom.
+    Test-Below 'rendererDrawCalls.max' $data.rendererDrawCalls.max 300
+    Test-Below 'drawCalls.max' $(if ($null -ne $data.drawCalls) { $data.drawCalls.max } else { $null }) 300
     Test-AtMost 'stepMs.p50' $data.stepMs.p50 5.8
     Test-AtMost 'gcFramesOver16_7MsPerMinute' $data.gcFramesOver16_7MsPerMinute 1
     Test-Below 'loadSeconds' $data.loadSeconds 5

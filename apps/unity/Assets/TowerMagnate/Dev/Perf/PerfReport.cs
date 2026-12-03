@@ -19,22 +19,34 @@ namespace TowerMagnate.Client.Dev
         /// <summary>Main-thread work of steady frames: FrameTiming cpuMainThreadFrameTime, which leaves out the wait for present.</summary>
         [JsonProperty("mainMs")] public Spread MainMs = new Spread();
         [JsonProperty("rebuildFrameMainMs")] public Tail RebuildFrameMainMs = new Tail();
-        /// <summary>gpuFrameTime over PerfRecorder.GpuWindowSeconds with VSync off at the -tmHour hour, before the skip (with VSync on it reads the VSync interval).</summary>
-        [JsonProperty("gpuMs")] public Spread GpuMs = new Spread();
+        /// <summary>gpuFrameTime over PerfRecorder.GpuWindowSeconds with VSync off at the -tmHour hour, before the skip (with VSync on it reads the VSync interval). Null when no GPU timing came: not measured.</summary>
+        [JsonProperty("gpuMs")] public Spread? GpuMs;
         [JsonProperty("gpuFrames")] public int GpuFrames;
         /// <summary>The people drawn when the GPU window started.</summary>
         [JsonProperty("gpuPeople")] public int GpuPeople;
         /// <summary>Not measured yet (Task 28 adds post-processing).</summary>
         [JsonProperty("postMs")] public double? PostMs;
         [JsonProperty("loadSeconds")] public double LoadSeconds;
-        /// <summary>The Draw Calls Count counter. It reads 0 in a player without a connected profiler.</summary>
-        [JsonProperty("drawCalls")] public Maximum DrawCalls = new Maximum();
-        /// <summary>The indirect draws ChunkRenderer and PeopleRenderer issued for the tower camera (the ground's two are not counted).</summary>
+        /// <summary>The Draw Calls Count counter, all draws URP made. It reads 0 in a player without a connected profiler, and then it is null: not measured.</summary>
+        [JsonProperty("drawCalls")] public Maximum? DrawCalls;
+        /// <summary>
+        /// The indirect draws ChunkRenderer and PeopleRenderer issued for the tower camera. It leaves out
+        /// URP's own draws (the ground's two, the sky, post-processing, any UI), so it is a lower bound on
+        /// the frame's draw calls. The draw-call budget is read from it while drawCalls is not measured.
+        /// </summary>
         [JsonProperty("rendererDrawCalls")] public Maximum RendererDrawCalls = new Maximum();
         /// <summary>GC Allocated In Frame of steady frames. The counter covers every thread, the simulation thread too.</summary>
         [JsonProperty("gcAllocBytesPerFrame")] public Allocation GcAllocBytesPerFrame = new Allocation();
-        /// <summary>GC.Alloc samples on the main thread in steady frames: the main-thread allocation budget.</summary>
-        [JsonProperty("mainGcAllocsPerFrame")] public Allocation MainGcAllocsPerFrame = new Allocation();
+        /// <summary>
+        /// GC.Alloc samples on the main thread in steady frames. They include Unity's own, so the budget
+        /// is read against mainGcAllocsBaseline: framesAboveBaseline and meanAboveBaseline.
+        /// </summary>
+        [JsonProperty("mainGcAllocsPerFrame")] public MainAllocations MainGcAllocsPerFrame = new MainAllocations();
+        /// <summary>
+        /// GC.Alloc samples on the main thread per frame over PerfRecorder.BaselineSeconds with every client
+        /// component off: Unity's own main-thread allocations. Null when the window did not run.
+        /// </summary>
+        [JsonProperty("mainGcAllocsBaseline")] public Baseline? MainGcAllocsBaseline;
         [JsonProperty("gcCollections")] public int GcCollections;
         [JsonProperty("gcFramesOver25Ms")] public int GcFramesOver25Ms;
         [JsonProperty("gcFramesOver16_7MsPerMinute")] public double GcFramesOver16_7MsPerMinute;
@@ -80,10 +92,33 @@ namespace TowerMagnate.Client.Dev
             [JsonProperty("framesNonZero")] public int FramesNonZero;
         }
 
+        public sealed class MainAllocations
+        {
+            [JsonProperty("max")] public long Max;
+            [JsonProperty("framesNonZero")] public int FramesNonZero;
+            [JsonProperty("mean")] public double Mean;
+            /// <summary>Steady frames with more samples than the baseline's maximum. Null without a baseline.</summary>
+            [JsonProperty("framesAboveBaseline")] public int? FramesAboveBaseline;
+            /// <summary>The mean minus the baseline's mean; an allocation of the client in every frame adds about 1. Null without a baseline.</summary>
+            [JsonProperty("meanAboveBaseline")] public double? MeanAboveBaseline;
+        }
+
+        public sealed class Baseline
+        {
+            [JsonProperty("frames")] public int Frames;
+            /// <summary>How many client components were turned off.</summary>
+            [JsonProperty("components")] public int Components;
+            [JsonProperty("min")] public long Min;
+            [JsonProperty("max")] public long Max;
+            [JsonProperty("mean")] public double Mean;
+        }
+
         public sealed class SaveNumbers
         {
-            [JsonProperty("cloneMs")] public double CloneMs;
-            [JsonProperty("gzipMs")] public double GzipMs;
+            /// <summary>Null when the step failed (DevRequest.ProbeSave answers NaN): not measured.</summary>
+            [JsonProperty("cloneMs")] public double? CloneMs;
+            /// <summary>Null when the gzip threw: not measured.</summary>
+            [JsonProperty("gzipMs")] public double? GzipMs;
             [JsonProperty("maxFrameMsDuringSave")] public double MaxFrameMsDuringSave;
         }
 

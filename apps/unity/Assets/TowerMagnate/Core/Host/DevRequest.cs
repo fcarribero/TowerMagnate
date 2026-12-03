@@ -46,7 +46,8 @@ namespace TowerMagnate.Client.Core
         /// Times a save without keeping it: SavePipeline.CloneForSave on the simulation thread, then
         /// SavePipeline.SerializeAsync of the clone with the coordinator's SerializeOnWorker, so the
         /// gzip runs on the save worker as a real save's does. Nothing is uploaded or written.
-        /// done runs in DrainResults; onFailed of Dev runs instead if the clone or the gzip threw.
+        /// done runs in DrainResults. onFailed of Dev runs instead if the clone threw. If the gzip threw,
+        /// the error is logged and done still runs, with GzipMs NaN (PerfReport writes it as null).
         /// </summary>
         public static DevRequest ProbeSave(Action<SaveTimings> done) =>
             new ProbeSaveRequest(done ?? throw new ArgumentNullException(nameof(done)));

@@ -25,13 +25,16 @@ namespace TowerMagnate.Client.Tests.PlayMode
     /// GC Allocated In Frame counts every thread, and the simulation thread allocates hundreds of
     /// kilobytes in some steps (the engine). Bytes per thread cannot be read (the counter with
     /// CollectOnlyOnCurrentThread stays at one value and GC.GetAllocatedBytesForCurrentThread is 0
-    /// under Unity's Mono), but the GC.Alloc samples of the main thread can be counted. So a frame
-    /// passes when the whole process allocated under 2 KB in it, or when the main thread allocated
-    /// no more often than in the quietest frame measured, and the quietest frames themselves must
-    /// stay under 2 KB for the whole process: that floor is the editor and the test runner.
-    /// The editor also allocates once or twice on the main thread about every 100 frames, in frames
-    /// with no new host frame, no event and no collection, so up to MaxEditorFrames frames may go
-    /// over the floor. An allocation of the client in every frame or every publish still fails.
+    /// under Unity's Mono), but the GC.Alloc samples of the main thread can be counted. The editor
+    /// and the test runner allocate on the main thread too, so the test first counts them alone: a
+    /// baseline window of MeasuredFrames with every client component off (ClientComponents). Then,
+    /// with the client back on: the quietest frame (the floor) may not have more samples than the
+    /// baseline's quietest, so an allocation of the client in every frame fails however small it is;
+    /// frames over the floor may not outnumber the baseline's frames over its floor by more than
+    /// MaxExtraFrames (the editor's own allocation about every 100 frames lands at random), so an
+    /// allocation in every publish fails too; and the floor frames must stay under 2 KB for the whole
+    /// process. A client allocation in only one or two of the 300 frames is not caught here; the
+    /// player check (perf.ps1, framesAboveBaseline) covers those when they go over Unity's maximum.
     /// </remarks>
     public sealed class AllocationTests
     {
@@ -39,7 +42,9 @@ namespace TowerMagnate.Client.Tests.PlayMode
         const int MeasuredFrames = 300;
         const long AllowedBytes = 2048;
         const int MaxExcludedFrames = 10;
-        const int MaxEditorFrames = 3;
+        const int MaxExtraFrames = 2;
+        const int SettleFrames = 3;
+        const int RewarmFrames = 60;
 
         Action<TowerBootstrap>? previousHook;
         TowerBootstrap? bootstrap;
@@ -83,16 +88,42 @@ namespace TowerMagnate.Client.Tests.PlayMode
             if (console != null && console.HasFocus) console.Toggle();
             for (var frame = 0; frame < WarmFrames; frame++) yield return null;
 
+            using var mainThread = MainThreadAllocations();
+            yield return null;
+            Assert.IsTrue(mainThread.Valid, "the GC.Alloc marker is available");
+
+            // The baseline: the editor and the test runner alone. The count read in a frame is the frame before's.
+            var client = new ClientComponents();
+            client.Disable();
+            var components = client.Count;
+            Assert.Greater(components, 0, "client components to turn off");
+            for (var frame = 0; frame < SettleFrames; frame++) yield return null;
+            var baseline = new long[MeasuredFrames];
+            for (var index = 0; index < MeasuredFrames; index++)
+            {
+                yield return null;
+                baseline[index] = mainThread.Count > 0 ? mainThread.GetSample(0).Count : 0;
+            }
+            client.Enable();
+            for (var frame = 0; frame < RewarmFrames; frame++) yield return null;
+            var baselineFloor = long.MaxValue;
+            foreach (var value in baseline) baselineFloor = Math.Min(baselineFloor, value);
+            var baselineOver = 0;
+            foreach (var value in baseline)
+            {
+                if (value > baselineFloor) baselineOver++;
+            }
+
             var chunks = tower.ChunkRenderer;
             var people = tower.People;
             var bytes = new long[MeasuredFrames];
             var mainAllocations = new long[MeasuredFrames];
             var excluded = new bool[MeasuredFrames];
             using var allocated = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
-            using var mainThread = MainThreadAllocations();
             yield return null;
             Assert.IsTrue(allocated.Valid, "the GC Allocated In Frame counter is available");
-            Assert.IsTrue(mainThread.Valid, "the GC.Alloc marker is available");
+            // NUnit asserts allocate; the frame they ran in is not measured.
+            yield return null;
 
             // The loop runs after Update in frame N; the counters' last values are frame N - 1, so each
             // frame's flags are read in it and its counts in the next one. Nothing here allocates.
@@ -129,22 +160,21 @@ namespace TowerMagnate.Client.Tests.PlayMode
 
             var over = new StringBuilder();
             var overCount = 0;
-            var allocating = new StringBuilder();
             for (var index = 0; index < MeasuredFrames; index++)
             {
-                if (excluded[index] || bytes[index] < AllowedBytes) continue;
-                allocating.Append(index.ToString(CultureInfo.InvariantCulture)).Append(": ").Append(bytes[index].ToString(CultureInfo.InvariantCulture))
-                    .Append(" B, main thread ").Append(mainAllocations[index].ToString(CultureInfo.InvariantCulture)).Append("; ");
-                if (mainAllocations[index] <= floor) continue;
+                if (excluded[index] || mainAllocations[index] <= floor) continue;
                 overCount++;
-                over.Append(index.ToString(CultureInfo.InvariantCulture)).Append(' ');
+                over.Append(index.ToString(CultureInfo.InvariantCulture)).Append(": main thread ").Append(mainAllocations[index].ToString(CultureInfo.InvariantCulture))
+                    .Append(", ").Append(bytes[index].ToString(CultureInfo.InvariantCulture)).Append(" B; ");
             }
-            Debug.Log("AllocationTests: " + taken + " frames taken; main-thread floor " + floor + " allocations (" + floorBytes +
-                      " B in all); frames of 2 KB or more: " + (allocating.Length == 0 ? "none" : allocating.ToString()));
+            Debug.Log("AllocationTests: " + components + " client components; baseline floor " + baselineFloor + " allocations, " + baselineOver +
+                      " frames over it; " + taken + " frames taken; floor " + floor + " allocations (" + floorBytes + " B in all), " + overCount +
+                      " frames over it: " + (over.Length == 0 ? "none" : over.ToString()));
             Assert.Greater(taken, 0, "frames were taken while measuring");
             Assert.Less(excludedCount, MaxExcludedFrames, "frames with a chunk upload or a look append");
+            Assert.LessOrEqual(floor, baselineFloor, "main-thread allocations in the quietest frame, against the baseline's (the client allocates in every frame)");
             Assert.Less(floorBytes, AllowedBytes, "the quietest frames (editor and test runner only)");
-            Assert.LessOrEqual(overCount, MaxEditorFrames, "frames of 2 KB or more in which the main thread allocated more than its floor: " + over + "(" + allocating + ")");
+            Assert.LessOrEqual(overCount, baselineOver + MaxExtraFrames, "frames in which the main thread allocated more than its floor (baseline " + baselineOver + "): " + over);
         }
 
         /// <summary>GC.Alloc samples on this (the main) thread, summed per frame.</summary>
