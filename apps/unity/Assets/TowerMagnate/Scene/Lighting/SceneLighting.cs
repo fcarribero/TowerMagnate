@@ -80,8 +80,8 @@ namespace TowerMagnate.Client.Scene
             // URP passes color.linear * intensity; .gamma makes .linear give back the key's numbers.
             light.color = Linear(state.Color).gamma;
             light.intensity = intensity;
-            // The least light of a camera-facing face, from the key color alone (the `light` override leaves it).
-            var wallFloor = Linear(state.BackWall);
+            // The least light of a camera-facing face: the key's tint, scaled by the `light` override if any.
+            var wallFloor = Linear(LightKeys.BackWallFloor(state.BackWall, state.Intensity, intensity));
             Shader.SetGlobalVector(BackWallTintId, new Vector4(wallFloor.r, wallFloor.g, wallFloor.b, 0f));
 
             var ambient = Linear(state.Ambient);

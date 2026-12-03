@@ -48,10 +48,29 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
-        public void TheGainIsOneAndAHalf()
+        public void TheConstantsAreTheRuledOnes()
         {
-            Assert.AreEqual(1.5, NightGlow.Gain);
             Assert.AreEqual(0.6, NightGlow.LuminanceThreshold);
+            Assert.AreEqual(0.5, NightGlow.EmissionGain);
+            Assert.AreEqual(0.85, NightGlow.EmissionLuminance);
+        }
+
+        [Test]
+        public void ASpriteWithNoNightArtNeverGlows()
+        {
+            // Units, shafts and transports with no night art use the day sprite for night.
+            Assert.IsFalse(NightGlow.HasNightArt(12u, 12u));
+            Assert.IsTrue(NightGlow.HasNightArt(12u, 13u));
+            Assert.IsFalse(NightGlow.IsLit(12u, 12u, Window, 255, Window, 255), "same sprite");
+            Assert.IsTrue(NightGlow.IsLit(12u, 13u, Window, 255, Window, 255), "lights-on night sprite");
+        }
+
+        [Test]
+        public void OnlyTheBrightestLitTexelsEmit()
+        {
+            // A cream wall of a lit room keeps its art color; a lamp or glass texel adds light past 1.
+            Assert.IsFalse(NightGlow.Emits(new Rgb(225, 210, 185)), "cream wall");
+            Assert.IsTrue(NightGlow.Emits(new Rgb(255, 250, 230)), "lamp");
         }
     }
 }

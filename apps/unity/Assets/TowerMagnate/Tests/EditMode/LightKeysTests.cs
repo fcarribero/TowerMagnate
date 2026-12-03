@@ -98,5 +98,15 @@ namespace TowerMagnate.Client.Tests.EditMode
             AreEqual(new Rgb(255, 255, 255), LightKeys.BackWallTint(new Rgb(0, 0, 0)), 0, "black key");
             AreEqual(new Rgb(255, 255, 255), LightKeys.BackWallTint(new Rgb(100, 100, 100)), 1e-9, "grey key");
         }
+
+        [Test]
+        public void TheLightOverrideScalesTheBackWallFloor()
+        {
+            var tint = new Rgb(216.75, 225.8, 255);
+            AreEqual(new Rgb(0, 0, 0), LightKeys.BackWallFloor(tint, 0.35, 0), 1e-9, "light 0");
+            AreEqual(tint, LightKeys.BackWallFloor(tint, 0.35, 0.35), 1e-9, "the key's own intensity");
+            AreEqual(tint.Scale(0.5), LightKeys.BackWallFloor(tint, 0.8, 0.4), 1e-9, "half");
+            AreEqual(new Rgb(255, 255, 255), LightKeys.BackWallFloor(tint, 0.35, 3.5), 1e-9, "capped at white");
+        }
     }
 }

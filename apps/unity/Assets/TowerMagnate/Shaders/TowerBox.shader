@@ -85,9 +85,16 @@ Shader "TowerMagnate/TowerBox"
                 float4 albedo = useSprite ? sprite : UnpackRgba(box.sideColor);
                 clip(albedo.a - 0.5);
                 albedo.rgb = ApplyRoomShade(albedo.rgb, box.shade);
-                // Lit windows and lamps of the night sprite glow (units and lobby back walls alike).
-                float3 emission = useSprite ? NightEmission(day, night) : 0.0;
-                return float4(TowerLit(albedo.rgb, normalize(input.normalWS), emission), 1.0);
+                // A lit texel of a lights-on night sprite keeps its art color whatever the light, and the
+                // brightest of them (lamps, glass) add light for bloom (units and lobby back walls alike).
+                float3 light = TowerLight(normalize(input.normalWS));
+                float3 emission = 0.0;
+                if (useSprite && NightLit(box.backSprite, box.nightSprite, day, night))
+                {
+                    light = lerp(light, 1.0, _NightWeight);
+                    emission = NightEmission(night);
+                }
+                return float4(albedo.rgb * light + emission, 1.0);
             }
             ENDHLSL
         }

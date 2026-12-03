@@ -128,6 +128,55 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator UnderTheIndirectDrawTheBackWallIsTheAtlasTimesTheAmbient()
+        {
+            yield return LoadTower();
+            var tower = bootstrap!;
+            yield return RunLine("hour 12");
+            // No sun (and so no back-wall floor): only the flat ambient probe lights the wall.
+            yield return RunLine("light 0");
+            yield return null;
+            const float Ambient = 0.5f;
+            var probe = new UnityEngine.Rendering.SphericalHarmonicsL2();
+            probe.AddAmbientLight(new Color(Ambient, Ambient, Ambient, 1f));
+            RenderSettings.ambientProbe = probe;
+            // In flat mode Unity rebuilds the probe from ambientLight, so set both as SceneLighting does.
+            RenderSettings.ambientLight = new Color(Ambient, Ambient, Ambient, 1f).gamma;
+
+            const int Column = 200;
+            const int TexelX = 3;
+            const int TexelRowFromBottom = 16;
+            var x = Column + (TexelX + 0.5f) * WorldMap.ArtPixel;
+            var y = WorldMap.FloorY(100) + (TexelRowFromBottom + 0.5f) * WorldMap.ArtPixel;
+            const int Width = 640;
+            const int Height = 360;
+            var towerCamera = tower.TowerCamera;
+            towerCamera.RenderSize = new Vector2Int(Width, Height);
+            towerCamera.SetZoom(4, null);
+            towerCamera.Advance(CameraMath.ZoomEaseSeconds);
+            towerCamera.CenterOn(x, y);
+            yield return null;
+
+            var shot = ShotRunner.Render(towerCamera.GetComponent<Camera>(), Width, Height);
+            Color32 drawn = shot.GetPixel(Width / 2, Height / 2);
+            Object.Destroy(shot);
+
+            var catalog = tower.Atlases.Catalog;
+            var frame = catalog.PixelsOf(catalog.Find("structure/floor/day"));
+            var atlas = new Texture2D(2, 2);
+            Assert.IsTrue(atlas.LoadImage(File.ReadAllBytes(Path.Combine(Application.streamingAssetsPath, "Art", "structure.png"))));
+            Color32 texel = atlas.GetPixel(frame.X + TexelX, atlas.height - (frame.Y + frame.H) + TexelRowFromBottom);
+            Object.Destroy(atlas);
+
+            // The shader multiplies in linear space; the target stores sRGB.
+            static int Expected(byte channel) => (int)Math.Round(Mathf.LinearToGammaSpace(Mathf.GammaToLinearSpace(channel / 255f) * Ambient) * 255f);
+            var message = "drawn " + drawn + ", atlas " + texel;
+            Assert.That(Math.Abs(drawn.r - Expected(texel.r)), Is.LessThanOrEqualTo(3), message);
+            Assert.That(Math.Abs(drawn.g - Expected(texel.g)), Is.LessThanOrEqualTo(3), message);
+            Assert.That(Math.Abs(drawn.b - Expected(texel.b)), Is.LessThanOrEqualTo(3), message);
+        }
+
+        [UnityTest]
         public IEnumerator DrawsWithoutErrorsAndCullsOffscreenChunks()
         {
             // The load is the only line the run may log.

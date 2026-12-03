@@ -64,7 +64,7 @@ SAMPLER(sampler_Atlas);
 float4 _AtlasTexel;
 // 0 by day, 1 by night: how much of the night look the sky shows (FrameGlobals).
 float _NightWeight;
-// SceneLighting: the least light a camera-facing face gets, LightState.BackWall as linear multipliers.
+// SceneLighting: the least light a camera-facing face gets, LightKeys.BackWallFloor as linear multipliers.
 float3 _BackWallTint;
 
 float4 UnpackRgba(uint packed)
@@ -96,22 +96,29 @@ float4 SampleSpritePair(uint daySprite, uint nightSprite, float2 artPixels, out 
     return lerp(day, night, _NightWeight);
 }
 
-// The glow of a lit window, as NightGlow.IsLit: a night texel that is not darker than its day texel at
-// the same place (each sRGB channel within one step) and whose sRGB luminance is over 0.6 adds its color
-// times _NightWeight times NightGlow.Gain, past 1 in the HDR target for bloom. The lights-on night
-// sprites equal their day sprites; the darker night sprites get no glow.
-#define TOWER_NIGHT_GLOW_GAIN 1.5
-#define TOWER_NIGHT_GLOW_LUMINANCE 0.6
-#define TOWER_NIGHT_GLOW_TOLERANCE (1.0 / 255.0)
-float3 NightEmission(float4 day, float4 night)
+// A lit texel, as NightGlow.IsLit: its sprite has night art of its own (the night index differs from
+// the day one), its night texel is not darker than its day texel at the same place (each sRGB channel
+// within one step) and its night sRGB luminance is over 0.6. The lights-on night sprites equal their
+// day sprites; the darker night sprites and the sprites with no night art are never lit.
+#define TOWER_NIGHT_LIT_LUMINANCE 0.6
+#define TOWER_NIGHT_LIT_TOLERANCE (1.0 / 255.0)
+// NightGlow.EmissionLuminance and EmissionGain: a lit texel brighter than this adds its color times
+// _NightWeight times the gain, past 1 in the HDR target for bloom (lamps, glass).
+#define TOWER_NIGHT_EMISSION_LUMINANCE 0.85
+#define TOWER_NIGHT_EMISSION_GAIN 0.5
+bool NightLit(uint daySprite, uint nightSprite, float4 day, float4 night)
 {
-    if (_NightWeight <= 0.0 || night.a < 0.5) return 0.0;
+    if (_NightWeight <= 0.0 || daySprite == nightSprite || night.a < 0.5) return false;
     float3 nightSrgb = LinearToSRGB(night.rgb);
     float3 daySrgb = day.a < 0.5 ? 0.0 : LinearToSRGB(day.rgb);
     float nightLuma = dot(nightSrgb, float3(0.2126, 0.7152, 0.0722));
-    bool notDarker = all(nightSrgb >= daySrgb - (TOWER_NIGHT_GLOW_TOLERANCE + 1e-4));
-    if (nightLuma <= TOWER_NIGHT_GLOW_LUMINANCE || !notDarker) return 0.0;
-    return night.rgb * (_NightWeight * TOWER_NIGHT_GLOW_GAIN);
+    return nightLuma > TOWER_NIGHT_LIT_LUMINANCE && all(nightSrgb >= daySrgb - (TOWER_NIGHT_LIT_TOLERANCE + 1e-4));
+}
+
+float3 NightEmission(float4 night)
+{
+    float nightLuma = dot(LinearToSRGB(night.rgb), float3(0.2126, 0.7152, 0.0722));
+    return nightLuma > TOWER_NIGHT_EMISSION_LUMINANCE ? night.rgb * (_NightWeight * TOWER_NIGHT_EMISSION_GAIN) : 0.0;
 }
 
 float4 SampleSprite(uint daySprite, uint nightSprite, float2 artPixels)
@@ -137,8 +144,9 @@ float3 ApplyRoomShade(float3 linearColor, uint shade)
 // sets both by sky phase; the ambient is a flat probe of the sky's horizon color times 0.35, which
 // SampleSH reads in the instanced and indirect draws too (checked in Task 28). A camera-facing face
 // (the back wall and what is drawn on it) never gets less than _BackWallTint, per channel: the night
-// and dusk sprites already carry their darkening, so the key only tints them (LightKeys.BackWallTint).
-float3 TowerLit(float3 albedo, float3 normalWS, float3 emission)
+// and dusk sprites already carry their darkening, so the key only tints them (LightKeys.BackWallTint;
+// the dev `light` override scales it, LightKeys.BackWallFloor).
+float3 TowerLight(float3 normalWS)
 {
     Light light = GetMainLight();
     float backWall = max(dot(float3(0.0, 0.0, -1.0), light.direction), 1e-3);
@@ -146,7 +154,12 @@ float3 TowerLit(float3 albedo, float3 normalWS, float3 emission)
     float3 ambient = max(SampleSH(normalWS), 0.0);
     float3 lit = min(1.0, diffuse + ambient);
     if (normalWS.z < -0.5) lit = max(lit, _BackWallTint);
-    return albedo * lit + emission;
+    return lit;
+}
+
+float3 TowerLit(float3 albedo, float3 normalWS, float3 emission)
+{
+    return albedo * TowerLight(normalWS) + emission;
 }
 
 // CarRecord.DepartHold and BoxT: a car that leaves a stop with its doors open, and its riders, wait

@@ -49,6 +49,17 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>
+        /// The back-wall floor when the dev `light` line sets the sun's intensity: the tint scaled by that
+        /// intensity over the key's, each channel capped at 255. At the key's own intensity it is the tint;
+        /// `light 0` takes it to black, so only the ambient lights the wall.
+        /// </summary>
+        public static Rgb BackWallFloor(Rgb tint, double keyIntensity, double intensity)
+        {
+            var k = keyIntensity <= 0 ? 1.0 : intensity / keyIntensity;
+            return new Rgb(System.Math.Min(255, tint.R * k), System.Math.Min(255, tint.G * k), System.Math.Min(255, tint.B * k));
+        }
+
+        /// <summary>
         /// The key color brought to full brightness (its largest channel at 255), then mixed toward white
         /// until its smallest channel is BackWallLuminanceFloor: white stays white, and every channel, so
         /// the luminance of any art color too, keeps at least that share. 0 to 255 like the key.

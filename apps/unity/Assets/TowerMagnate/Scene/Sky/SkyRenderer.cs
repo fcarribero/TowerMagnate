@@ -12,9 +12,11 @@ namespace TowerMagnate.Client.Scene
     /// the phase's STAR_FLOOR, the sun and the moon at z = 2000, and the 46 clouds of makeClouds at
     /// z = 1500 to 2000, drifting as driftClouds does on the animation clock and tinted by CLOUD_TINT.
     /// Every object has its place on the tower front (web pixels mapped to world units) and the shader
-    /// moves it along the camera ray to its far plane, scaled by CityLayout.PlaneScale. The sun crosses
-    /// the sky from 06:00 to 20:00 and the moon from 20:00 to 06:00, each on a low arc; the sun shows by
-    /// the day and dusk share of the phase, the moon by the night share. Nothing allocates in a steady frame.
+    /// puts it on its far plane scaled by CityLayout.PlaneScale: sideways at a fixed place measured from
+    /// AnchorX, so it pans less than the city; up and down on the camera's ray, so it keeps its altitude
+    /// over the gradient. Buffer order is far first. The sun crosses the sky from 06:00 to 20:00 and the
+    /// moon from 20:00 to 06:00, each on a low arc, crossfading by the night share of the phase
+    /// (SkyBodies). Nothing allocates in a steady frame.
     /// </summary>
     public sealed class SkyRenderer : MonoBehaviour
     {
@@ -27,6 +29,9 @@ namespace TowerMagnate.Client.Scene
         public const float SunZ = 2000f;
         public const float CloudNearZ = 1500f;
         public const float CloudFarZ = 2000f;
+
+        /// <summary>The world x the sky objects' places are measured from: with the camera here they show at their front place.</summary>
+        public const float AnchorX = WorldMap.Columns / 2f;
 
         /// <summary>CLOUD_SPEED of skyRows.ts: web pixels per second at scale 1.</summary>
         const double CloudSpeed = 3;
@@ -68,6 +73,8 @@ namespace TowerMagnate.Client.Scene
         int firstCloud;
         /// <summary>Per cloud: its sprite size in web pixels after the integer scale.</summary>
         Vector2[] cloudPixels = Array.Empty<Vector2>();
+        /// <summary>Per cloud: which of cloud-a and cloud-b it draws (by its index in makeClouds).</summary>
+        int[] cloudSpriteSlot = Array.Empty<int>();
 
         GraphicsBuffer? buffer;
         Material? skyMaterial;
@@ -130,6 +137,24 @@ namespace TowerMagnate.Client.Scene
 
             stars = SkyColors.MakeStars();
             clouds = SkyColors.MakeClouds();
+            // Far first: the clouds sorted by plane z, farthest first, once, so they blend in depth
+            // order after the stars (z 2500) and the sun and moon (z 2000). Ties keep makeClouds order.
+            var order = new int[clouds.Length];
+            var cloudKeys = new double[clouds.Length];
+            for (var i = 0; i < clouds.Length; i++)
+            {
+                order[i] = i;
+                cloudKeys[i] = -CloudZ(clouds[i]) + i * 1e-6;
+            }
+            Array.Sort(cloudKeys, order);
+            var sorted = new Cloud[clouds.Length];
+            cloudSpriteSlot = new int[clouds.Length];
+            for (var k = 0; k < order.Length; k++)
+            {
+                sorted[k] = clouds[order[k]];
+                cloudSpriteSlot[k] = order[k] % 2;
+            }
+            clouds = sorted;
             sunIndex = stars.Length;
             moonIndex = sunIndex + 1;
             firstCloud = moonIndex + 1;
@@ -155,10 +180,9 @@ namespace TowerMagnate.Client.Scene
                 var cloud = clouds[i];
                 // The pixel-art clouds at a whole multiple of their size: 1 or 2, by the web's 0.7 to 2.3 scale.
                 var multiple = Math.Max(1, (int)Math.Round(cloud.Scale));
-                var sprite = catalog.PixelsOf(i % 2 == 0 ? cloudA : cloudB);
+                var sprite = catalog.PixelsOf(cloudSpriteSlot[i] == 0 ? cloudA : cloudB);
                 cloudPixels[i] = new Vector2(sprite.W * multiple, sprite.H * multiple);
-                // Farther the higher the cloud: from the near cloud plane at the ground to the far one at the top of the clouds.
-                var z = CloudNearZ + (float)(cloud.Altitude / 0.55) * (CloudFarZ - CloudNearZ);
+                var z = CloudZ(cloud);
                 quads[firstCloud + i] = new SkyQuad
                 {
                     Size = cloudPixels[i] * WorldMap.ArtPixel,
@@ -170,6 +194,9 @@ namespace TowerMagnate.Client.Scene
             objectsMaterial.SetBuffer(SkyQuadsId, buffer);
             phaseDirty = true;
         }
+
+        /// <summary>Farther the higher the cloud: from the near cloud plane at the ground to the far one at the top of the clouds.</summary>
+        static float CloudZ(Cloud cloud) => CloudNearZ + (float)(cloud.Altitude / 0.55) * (CloudFarZ - CloudNearZ);
 
         static SpriteRef Sprite(AtlasCatalog catalog, int atlas, string id)
         {
@@ -200,7 +227,11 @@ namespace TowerMagnate.Client.Scene
             var center = towerCamera.Center;
             var visible = towerCamera.Visible;
             skyMaterial.SetVector(SkyFrontId, new Vector4(center.X, center.Y, visible.X / 2f, visible.Y / 2f));
-            objectsMaterial.SetVector(SkyCameraId, new Vector4(center.X, center.Y, towerCamera.FocusDistance, 0f));
+            // Sideways the sky objects stand on their planes at fixed places (measured from AnchorX), so a
+            // pan moves them 1 / PlaneScale as far as the tower, less than the city in front of them. Up
+            // and down they keep their altitude on the camera's ray, as the gradient behind them is by
+            // world altitude on the tower front.
+            objectsMaterial.SetVector(SkyCameraId, new Vector4(AnchorX, center.Y, towerCamera.FocusDistance, 0f));
             if (phaseDirty)
             {
                 phaseDirty = false;
@@ -246,21 +277,18 @@ namespace TowerMagnate.Client.Scene
 
         void PlaceSunAndMoon()
         {
-            var night = TimeOfDay.PhaseWeight(phase, SkyTime.Night);
-            // The sun from 06:00 to 20:00, the moon from 20:00 to 06:00.
-            SunAlpha = Place(sunIndex, sunPixels, (hour - 6) / 14, 1 - night);
-            var moonHour = hour < 6 ? hour + 24 : hour;
-            MoonAlpha = Place(moonIndex, moonPixels, (moonHour - 20) / 10, night);
+            var bodies = SkyBodies.At(hour, TimeOfDay.PhaseWeight(phase, SkyTime.Night));
+            SunAlpha = Place(sunIndex, sunPixels, bodies.SunT, bodies.SunAlpha);
+            MoonAlpha = Place(moonIndex, moonPixels, bodies.MoonT, bodies.MoonAlpha);
         }
 
         /// <summary>
         /// Puts a body on its arc at t (0 at rise, 1 at set): from a fifth of the world's width to four
         /// fifths, at an altitude from 0.1 up to 0.26 at the middle of its time (low, so it shows over
-        /// the city in a view of the ground). Outside 0 to 1 it hides.
+        /// the city in a view of the ground). SkyBodies clamps t and fades the alpha.
         /// </summary>
         float Place(int index, Vector2 pixels, double t, double alpha)
         {
-            if (t < 0 || t > 1) alpha = 0;
             var clamped = Math.Min(Math.Max(t, 0), 1);
             var x = WorldMap.Columns * (0.2 + 0.6 * clamped);
             var altitude = 0.1 + 0.16 * Math.Sin(Math.PI * clamped);
@@ -289,7 +317,7 @@ namespace TowerMagnate.Client.Scene
                 ref var quadRef = ref quads[firstCloud + i];
                 quadRef.Front = new Vector2((float)(left * WorldMap.ArtPixel), SkyColors.WorldYOfPixel(bottom));
                 // The white day sprite, tinted by the phase's mixed CLOUD_TINT, as tintClouds tints one white cloud.
-                quadRef.Sprite = cloudSprites[i % 2];
+                quadRef.Sprite = cloudSprites[cloudSpriteSlot[i]];
                 quadRef.Tint = BoxInstance.Rgba(Byte(tint.R), Byte(tint.G), Byte(tint.B), (byte)Math.Round(cloud.Alpha * 255));
             }
         }
