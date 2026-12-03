@@ -235,7 +235,10 @@ namespace TowerMagnate.Client.Core
                 }
             }
 
-            /// <summary>looks.IndexOf for the person, read from the slot's last answer when nothing it depends on changed.</summary>
+            /// <summary>
+            /// looks.IndexOf for the person, read from the slot's last answer when nothing it depends
+            /// on changed. A hit does not call IndexOf, so LookTable.FallbackCount counts look changes.
+            /// </summary>
             public int LookOf(in DrawnPerson person, LookTable looks, double kindIndex)
             {
                 var slot = person.Slot;

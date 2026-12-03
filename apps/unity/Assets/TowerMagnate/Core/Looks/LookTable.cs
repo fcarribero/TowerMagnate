@@ -27,7 +27,11 @@ namespace TowerMagnate.Client.Core
         public int Version { get; private set; }
         /// <summary>Bumps on Reset. The uploader re-uploads everything when it changes.</summary>
         public int Generation { get; private set; }
-        /// <summary>How many lookups used a fallback (unknown kind or missing subject), counting each lookup once.</summary>
+        /// <summary>
+        /// How many IndexOf calls used a fallback (unknown kind or missing subject), counting each
+        /// call once. The people builder calls IndexOf only when a slot's person, kind, carrying or
+        /// uniform changed, so under the host this counts look changes, not people per frame.
+        /// </summary>
         public int FallbackCount { get; private set; }
         /// <summary>One line per distinct unknown kind or missing subject.</summary>
         public IReadOnlyCollection<string> Problems => problems;

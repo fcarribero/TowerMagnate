@@ -226,9 +226,9 @@ function nextMorning(step: number): number {
 }
 
 /**
- * The people the client draws, for vertical-slice and event-showcase stepped by the full tower
- * engine from the state fixture to the next 08:30 (the fixtures start on day 2 and day 3, so day 1
- * 08:30 is behind them). Each person view is cut down to the fields the client reads. The C# test
+ * The people the client draws, for vertical-slice, event-showcase and every-unit stepped by the
+ * full tower engine from the state fixture to the next 08:30 (the fixtures start after day 1, so
+ * day 1 08:30 is behind them). every-unit is the case with people carrying bags and in uniform. Each person view is cut down to the fields the client reads. The C# test
  * steps the same fixture with the C# engine and checks the step and the hash first.
  */
 function peopleViewsSection(): void {
@@ -238,7 +238,7 @@ function peopleViewsSection(): void {
     xFrom: 0,
     xTo: 374,
   };
-  for (const name of ['vertical-slice', 'event-showcase']) {
+  for (const name of ['vertical-slice', 'event-showcase', 'every-unit']) {
     const start = loadState(name);
     const target = nextMorning(start.step);
     const state = engineStep(start, [], target - start.step).state;

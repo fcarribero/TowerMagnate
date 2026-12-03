@@ -207,6 +207,75 @@ namespace TowerMagnate.Client.Tests.EditMode
             CollectionAssert.IsEmpty(log.Errors);
         }
 
+        [TestCase("vertical-slice")]
+        [TestCase("every-unit")]
+        public void RecordBitsCarryTheDrawnPerson(string name)
+        {
+            var state = MorningStates.Of(name);
+            var layout = LayoutBuilder.Build(state, 1, null);
+            var frame = new RenderFrame();
+            PeopleFrameBuilder.Fill(state, frame, null, new LookTable(TestCatalog.Instance), layout);
+            var drawn = new System.Collections.Generic.List<DrawnPerson>();
+            PeopleViews.Collect(state, new PeopleViewBuffers(), drawn);
+            Assert.AreEqual(drawn.Count, frame.PeopleCount);
+
+            int carrying = 0, uniform = 0, inside = 0, insideWithUnit = 0, riders = 0, left = 0, stressed = 0;
+            for (var index = 0; index < frame.PeopleCount; index++)
+            {
+                var record = frame.People[index];
+                var person = drawn[index];
+                var label = "p" + person.Id;
+                Assert.AreEqual((uint)person.Id, record.id, label);
+                Assert.AreEqual((uint)person.Mode, record.bits & 7u, label + " mode");
+                Assert.AreEqual((uint)person.Stress, (record.bits >> 4) & 3u, label + " stress");
+                Assert.AreEqual(person.Carrying, (record.bits & (1u << 6)) != 0, label + " carrying");
+                Assert.AreEqual(person.Uniform, (record.bits & (1u << 7)) != 0, label + " uniform");
+                Assert.AreEqual(0u, record.bits & (1u << 8), label + " guest bit is not set yet");
+                // A person on a flight faces the way the flight pose says; everyone else keeps the pool's facing.
+                if (!person.Flight.HasValue) Assert.AreEqual(person.FacingLeft, (record.bits & (1u << 3)) != 0, label + " facing");
+                if (person.Carrying) carrying++;
+                if (person.Uniform) uniform++;
+                if (person.Stress > 0) stressed++;
+                if ((record.bits & (1u << 3)) != 0) left++;
+
+                if (person.Mode == PeopleViews.ModeInside)
+                {
+                    inside++;
+                    var expected = 0u;
+                    foreach (var unit in layout.Units)
+                    {
+                        if (unit.Level != person.Level || person.X < unit.X - 1 || person.X >= unit.X + unit.Width + 1) continue;
+                        expected = (uint)unit.X | ((uint)unit.Width << 16);
+                        break;
+                    }
+                    Assert.AreEqual(expected, record.span, label + " inside span");
+                    if (expected != 0) insideWithUnit++;
+                }
+                else if (person.Mode == PeopleViews.ModeRide)
+                {
+                    riders++;
+                    Assert.GreaterOrEqual(person.RiderSlot, 0, label);
+                    Assert.AreEqual((uint)person.RiderSlot << 24, record.span, label + " rider slot");
+                }
+                else
+                {
+                    Assert.AreEqual(0u, record.span, label + " span");
+                }
+            }
+            Assert.Greater(insideWithUnit, 0, "someone inside a unit");
+            Assert.Greater(left, 0, "someone facing left");
+            if (name == "vertical-slice")
+            {
+                Assert.Greater(riders, 0, "someone riding");
+                Assert.Greater(stressed, 0, "someone stressed");
+            }
+            else
+            {
+                Assert.Greater(carrying, 0, "someone carrying");
+                Assert.Greater(uniform, 0, "someone in uniform");
+            }
+        }
+
         [Test]
         public void FlightPeopleStandBetweenTheirTwoFloors()
         {

@@ -15,6 +15,7 @@ namespace TowerMagnate.Client.Tests.EditMode
 
         [TestCase("vertical-slice")]
         [TestCase("event-showcase")]
+        [TestCase("every-unit")]
         public void MatchesTheTypeScriptPeopleFor(string name)
         {
             var fixture = MorningStates.Fixture(name);
@@ -26,6 +27,12 @@ namespace TowerMagnate.Client.Tests.EditMode
             PeopleViews.Collect(state, new PeopleViewBuffers(), drawn);
 
             var expected = (JArray)fixture["people"]!;
+            if (name == "every-unit")
+            {
+                // The one case that compares carrying and uniform; it must not become vacuous on regeneration.
+                Assert.Greater(drawn.Count(p => p.Carrying), 0, "nobody carrying");
+                Assert.Greater(drawn.Count(p => p.Uniform), 0, "nobody in uniform");
+            }
             Assert.AreEqual(expected.Select(p => (string)p["id"]!).ToArray(), drawn.Select(p => "p" + p.Id).ToArray());
             for (var index = 0; index < expected.Count; index++)
             {
