@@ -54,6 +54,23 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void RevealClockKeepsMillisecondsAtALargeClockValue()
+        {
+            // About 11.6 days of animation time: a float of unwrapped ms would step by 64 ms here.
+            const double start = 1_000_000_000.25;
+            var startMs = ConstructionReveal.WrapClock(start);
+            Assert.Less(startMs, (float)ConstructionReveal.ClockPeriodMs);
+            foreach (var elapsed in new[] { 0.0, 1.0, 16.5, 350.0, 699.0, 1199.5 })
+            {
+                var nowMs = ConstructionReveal.WrapClock(start + elapsed);
+                Assert.AreEqual(elapsed, ConstructionReveal.ElapsedMs(nowMs, startMs), 0.5, "elapsed " + elapsed);
+            }
+            // A start just before the wrap and a now just after it.
+            var before = ConstructionReveal.ClockPeriodMs * 300 - 100;
+            Assert.AreEqual(400.0, ConstructionReveal.ElapsedMs(ConstructionReveal.WrapClock(before + 400), ConstructionReveal.WrapClock(before)), 0.5);
+        }
+
+        [Test]
         public void ColumnRunsSplitConsecutiveColumns()
         {
             var runs = new List<(int From, int To)>();

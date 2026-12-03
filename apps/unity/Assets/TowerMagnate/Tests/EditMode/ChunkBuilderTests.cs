@@ -300,6 +300,59 @@ namespace TowerMagnate.Client.Tests.EditMode
             Array.Empty<ShaftVisual>(),
             new HashSet<string>());
 
+        static LayoutSnapshot WithSite(int version, int percent) => new LayoutSnapshot(
+            version,
+            new StructureRow?[LayoutSnapshot.LevelCount],
+            0,
+            new byte[LayoutSnapshot.LevelCount],
+            Array.Empty<UnitVisual>(),
+            new[] { new SiteVisual { Id = "u40", Type = "office", X = 30, Level = 6, Width = 9, Height = 1, Percent = percent } },
+            Array.Empty<TransportVisual>(),
+            Array.Empty<ShaftVisual>(),
+            new HashSet<string>());
+
+        static QuadInstance SiteWall(ChunkSet set) =>
+            set.Chunks.SelectMany(Quads).Single(quad => quad.Origin.Z > StructureGeometry.BackZ - 0.1f);
+
+        [Test]
+        public void SiteRevealIsStampedOnTheWrappedClockAndTakenOffOnceItEnds()
+        {
+            var catalog = TestCatalog.Instance;
+            ChunkBuilder.ForgetSites();
+            try
+            {
+                // About 11.6 days of animation time, far past where a float of unwrapped ms is precise.
+                const double now = 1_000_000_000.25;
+                var set = ChunkBuilder.Build(WithSite(1, 40), null, AllChunks, catalog, now);
+                Assert.AreEqual(0u, SiteWall(set).Flags & QuadInstance.Reveal, "a site seen for the first time does not rise");
+
+                set = ChunkBuilder.Build(WithSite(2, 44), set, AllChunks, catalog, now);
+                var wall = SiteWall(set);
+                Assert.AreNotEqual(0u, wall.Flags & QuadInstance.Reveal, "a new stage rises");
+                Assert.AreEqual(ConstructionReveal.WrapClock(now), wall.StartMs, "stamped on the wrapped reveal clock");
+                Assert.Less(wall.StartMs, (float)ConstructionReveal.ClockPeriodMs);
+
+                var due = new bool[ChunkSet.ChunkCount];
+                Assert.IsFalse(ChunkBuilder.DueReveals(now + 100, due), "still rising");
+                var end = now + ConstructionReveal.RunDurationMs(9);
+                Assert.IsTrue(ChunkBuilder.DueReveals(end, due), "the rise has ended");
+                var chunk = ChunkSet.ChunkOfLevelIndex(WorldMap.LevelIndex(6));
+                CollectionAssert.AreEqual(Enumerable.Range(0, ChunkSet.ChunkCount).Select(c => c == chunk), due, "only the site's chunk");
+
+                // Another chunk's rebuild keeps the reveal; the site's own chunk drops it.
+                var other = chunk == 0 ? 1 : 0;
+                set = ChunkBuilder.Build(WithSite(2, 44), set, new[] { other }, catalog, end);
+                Assert.IsTrue(ChunkBuilder.DueReveals(end, new bool[ChunkSet.ChunkCount]), "kept while its chunk is not rebuilt");
+                set = ChunkBuilder.Build(WithSite(2, 44), set, new[] { chunk }, catalog, end);
+                Assert.AreEqual(0u, SiteWall(set).Flags & QuadInstance.Reveal, "the rebuilt wall has no reveal");
+                Assert.IsFalse(ChunkBuilder.DueReveals(end + 1e9, new bool[ChunkSet.ChunkCount]), "nothing left to take off");
+            }
+            finally
+            {
+                ChunkBuilder.ForgetSites();
+            }
+        }
+
         [Test]
         public void StairsAndEscalatorsAreFrontQuads()
         {

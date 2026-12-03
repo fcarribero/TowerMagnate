@@ -5,9 +5,9 @@ namespace TowerMagnate.Client.Scene
 {
     /// <summary>
     /// The shader globals that change every rendered frame: _LerpT (RenderClock.T), _AnimMs
-    /// (AnimationClock.WrappedMs), _RevealMs (AnimationClock.NowMs unwrapped, the clock a
-    /// construction site's stage rises on: SiteReveal.StartMs is read from it), _NightWeight (how much of the night look the sky shows at the
-    /// render step) and _GameSpeed (the speed multiplier). Set once per rendered frame by
+    /// (AnimationClock.WrappedMs), _RevealMs (the clock a construction site's stage rises on,
+    /// ConstructionReveal.WrapClock of AnimationClock.NowMs, as SiteReveal.StartMs is stamped),
+    /// _NightWeight (how much of the night look the sky shows at the render step) and _GameSpeed (the speed multiplier). Set once per rendered frame by
     /// TowerBootstrap. This is the only writer of _NightWeight.
     /// </summary>
     public static class FrameGlobals
@@ -26,7 +26,7 @@ namespace TowerMagnate.Client.Scene
             NightWeight = (float)TimeOfDay.PhaseWeight(TimeOfDay.PhaseAt(render.RenderStep), SkyTime.Night);
             Shader.SetGlobalFloat(LerpTId, render.T);
             Shader.SetGlobalFloat(AnimMsId, animation.WrappedMs);
-            Shader.SetGlobalFloat(RevealMsId, (float)animation.NowMs);
+            Shader.SetGlobalFloat(RevealMsId, ConstructionReveal.WrapClock(animation.NowMs));
             Shader.SetGlobalFloat(NightWeightId, NightWeight);
             Shader.SetGlobalFloat(GameSpeedId, speedMultiplier);
         }

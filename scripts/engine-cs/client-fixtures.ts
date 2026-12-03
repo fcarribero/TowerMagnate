@@ -868,6 +868,45 @@ function siteViewsSection(): void {
   write('site-views.json', { step: state.step, sites });
 }
 
+/** Hours past the fixture's step at which venue-views reads the venues again: the afternoon to past midnight. */
+const VENUE_VIEW_HOURS = 12;
+
+/**
+ * The venue and lease fields of buildSnapshot's units for every-unit and vertical-slice, read once an
+ * hour for VENUE_VIEW_HOURS hours of running the engine from the fixture's step, so crews come and
+ * go, customers are served and the closing piles of garbage appear. Unity runs its engine the same
+ * steps and checks the fields LayoutBuilder reads from the state against these.
+ */
+function venueViewsSection(): void {
+  const views: Record<string, unknown> = {};
+  for (const name of ['every-unit', 'vertical-slice']) {
+    let state = loadState(name);
+    const hours: unknown[] = [];
+    for (let hour = 1; hour <= VENUE_VIEW_HOURS; hour += 1) {
+      state = engineStep(state, [], STEPS_PER_GAME_HOUR).state;
+      const units = buildSnapshot(state, null)
+        .units.filter((unit) => unit.construction === undefined)
+        .filter(
+          (unit) =>
+            isCrewOrHoursVenue(unit.type) || unit.listed !== undefined || unit.leased === true,
+        )
+        .map((unit) => ({
+          id: unit.id,
+          type: unit.type,
+          leased: unit.leased === true,
+          listed: unit.listed ?? null,
+          staffed: unit.staffed !== false,
+          serving: unit.serving === true,
+          hours: unit.hours ?? null,
+          garbage: unit.garbage ?? 0,
+        }));
+      hours.push({ step: state.step, units });
+    }
+    views[name] = hours;
+  }
+  write('venue-views.json', views);
+}
+
 /** buildHeatData of the host for every state fixture with heat, noise and dirt. */
 function heatViewSection(): void {
   const views: Record<string, unknown> = {};
@@ -895,6 +934,7 @@ const SECTIONS: Record<string, () => void> = {
   construction: constructionSection,
   'site-views': siteViewsSection,
   'heat-view': heatViewSection,
+  'venue-views': venueViewsSection,
 };
 
 function main(): void {

@@ -119,6 +119,21 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void SiteWallCarriesTheNightSpriteOfItsUnit()
+        {
+            var catalog = TestCatalog.Instance;
+            var wall = SiteQuads(Site(50)).Single(q => q.Quad.Origin.Z > StructureGeometry.BackZ - 0.1f);
+            Assert.AreNotEqual(0u, wall.Quad.Flags & QuadInstance.NightSprite, "the wall blends day and night as a unit box does");
+            Assert.AreEqual("units/office/empty_day", wall.Sprite);
+            var night = new SpriteRef(catalog.Find("units/office/empty_day").Atlas, (ushort)(wall.Quad.Sprite >> QuadInstance.NightSpriteShift));
+            Assert.AreEqual("units/office/empty_night", catalog.IdOf(night), "the _night sprite unitLayer.ts shows after dark");
+
+            var dayOnly = new UnitSprites(catalog.Find("units/office/empty_day"), SpriteRef.None, false, false, 0u);
+            Assert.AreEqual((uint)catalog.Find("units/office/empty_day").Index, SiteGeometry.WallSprite(dayOnly, out var packed));
+            Assert.IsFalse(packed, "no night sprite, no packing");
+        }
+
+        [Test]
         public void ClosePercentsShareAStage()
         {
             Assert.AreEqual(ConstructionStages.BuildStageFor(40)!.Value.Index, ConstructionStages.BuildStageFor(41)!.Value.Index);

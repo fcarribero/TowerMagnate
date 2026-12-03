@@ -221,6 +221,39 @@ namespace TowerMagnate.Client.Tests.EditMode
             CollectionAssert.IsEmpty(changed);
         }
 
+        [TestCase("every-unit")]
+        [TestCase("vertical-slice")]
+        public void VenueAndLeaseStateMatchTheUnitViewsOfTheHost(string name)
+        {
+            // venue-views.json: buildSnapshot's units once an hour for twelve hours of running the engine.
+            var fixture = (JArray)JObject.Parse(File.ReadAllText(Path.Combine(FixturePaths.Client, "venue-views.json")))[name]!;
+            var state = LoadState(name);
+            foreach (var hour in fixture)
+            {
+                var step = (double)hour["step"]!;
+                EngineApi.Step(state, Array.Empty<QueuedCommand>(), (int)(step - state.Step));
+                Assert.AreEqual(step, state.Step);
+                var units = LayoutBuilder.Build(state, 1, null).Units.ToDictionary(unit => unit.Id);
+                foreach (var want in (JArray)hour["units"]!)
+                {
+                    var id = (string)want["id"]!;
+                    var type = (string)want["type"]!;
+                    var context = name + " " + id + " (" + type + ") at step " + step;
+                    Assert.IsTrue(units.TryGetValue(id, out var unit), context + " is in the layout");
+                    var staffed = (bool)want["staffed"]!;
+                    var serving = (bool)want["serving"]!;
+                    var hours = want["hours"] as JObject;
+                    Assert.AreEqual((bool)want["leased"]!, unit.Leased, context + " leased");
+                    // A type that cannot be listed has no listed field, which planUnit reads as listed.
+                    Assert.AreEqual(want["listed"]!.Type == JTokenType.Null || (bool)want["listed"]!, unit.Listed, context + " listed");
+                    Assert.AreEqual((int)want["garbage"]!, (int)unit.Garbage, context + " garbage");
+                    Assert.AreEqual(!staffed, unit.Crewless, context + " crewless");
+                    var closed = UnitPlan.IsVenueClosed(type, serving, hours == null ? -1 : (int)hours["open"]!, hours == null ? -1 : (int)hours["close"]!, step);
+                    Assert.AreEqual(closed, unit.Closed, context + " closed (serving " + serving + ")");
+                }
+            }
+        }
+
         [Test]
         public void SitesMatchTheSiteViewsOfTheHost()
         {

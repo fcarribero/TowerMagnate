@@ -76,6 +76,12 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public const uint Reveal = 1u << 5;
         public const int RevealShownShift = 16;
+        /// <summary>
+        /// Sprite holds two sprites of the same atlas: the day one in the low 16 bits and the night one
+        /// in the high 16 bits, blended by _NightWeight as BoxInstance.NightSprite is (a site's wall).
+        /// </summary>
+        public const uint NightSprite = 1u << 6;
+        public const int NightSpriteShift = 16;
 
         /// <summary>Bottom-left corner, world units.</summary>
         public Vec3 Origin;

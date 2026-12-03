@@ -17,6 +17,9 @@ namespace TowerMagnate.Client.Core
         [ThreadStatic] static List<(int from, int to)>[]? shaftSpans;
         [ThreadStatic] static Dictionary<string, DrawnStage>? siteStages;
 
+        /// <summary>Sites in siteStages whose reveal is still on their chunk's quad, so DueReveals can stop early.</summary>
+        [ThreadStatic] static int liveReveals;
+
         /// <summary>The stage a site was last built into a chunk with, and the reveal of that stage.</summary>
         struct DrawnStage
         {
@@ -24,6 +27,10 @@ namespace TowerMagnate.Client.Core
             /// <summary>Art pixels of the unit the stage shows.</summary>
             public int Built;
             public SiteReveal Reveal;
+            /// <summary>Unwrapped AnimationClock ms at which the reveal has ended; NaN without one.</summary>
+            public double EndMs;
+            /// <summary>The chunk the site's wall is drawn in.</summary>
+            public int Chunk;
         }
 
         /// <summary>
@@ -35,7 +42,7 @@ namespace TowerMagnate.Client.Core
         /// the rebuilds for unit state.
         /// </summary>
         public static ChunkSet Update(ChunkSet? chunks, LayoutSnapshot? built, LayoutSnapshot current, IReadOnlyList<string> changedIds, AtlasCatalog catalog,
-            float revealNowMs = float.NaN)
+            double revealNowMs = double.NaN)
         {
             if (chunks != null && built != null && current.Version == built.Version)
             {
@@ -226,30 +233,72 @@ namespace TowerMagnate.Client.Core
             | (unit.ForSale ? 1L << 15 : 0L) | ((long)(uint)unit.InteriorSeed << 16) | ((long)unit.Garbage << 48);
 
         /// <summary>Forgets the stages the sites were drawn at, so a new tower's sites show their stage without a reveal.</summary>
-        public static void ForgetSites() => siteStages?.Clear();
+        public static void ForgetSites()
+        {
+            siteStages?.Clear();
+            liveReveals = 0;
+        }
+
+        /// <summary>
+        /// Marks in into the chunks of sites whose reveal has ended by nowMs (unwrapped
+        /// AnimationClock.NowMs), so a rebuild takes the reveal off the quad. The shader's reveal clock
+        /// wraps every ConstructionReveal.ClockPeriodMs, and a quad left with an old reveal would rise
+        /// again after one period. Returns whether it marked any. Simulation thread; no allocation.
+        /// </summary>
+        public static bool DueReveals(double nowMs, bool[] into)
+        {
+            if (liveReveals <= 0 || siteStages == null || double.IsNaN(nowMs)) return false;
+            var any = false;
+            foreach (var entry in siteStages)
+            {
+                var drawn = entry.Value;
+                if (drawn.Reveal.IsNone || nowMs < drawn.EndMs) continue;
+                into[drawn.Chunk] = true;
+                any = true;
+            }
+            return any;
+        }
 
         /// <summary>
         /// The reveal of a site's stage: none the first time the site is drawn (a loaded tower shows its
         /// sites as they are), a new one from revealNowMs when the stage differs from the stage it was
         /// last drawn at, and the same one while the stage stays, so a chunk rebuilt for another unit
-        /// does not start the rise again. A stage that went down (a new site with an old id) does not rise.
+        /// does not start the rise again. A stage that went down (a new site with an old id) does not
+        /// rise. Once the rise has ended, the next rebuild of the site's own chunk drops the reveal.
         /// </summary>
-        static SiteReveal RevealOf(SiteVisual site, LayoutSnapshot layout, float revealNowMs)
+        static SiteReveal RevealOf(SiteVisual site, LayoutSnapshot layout, double revealNowMs, bool rebuilding)
         {
             var found = ConstructionStages.BuildStageFor(site.Percent);
             if (found == null) return SiteReveal.None;
             var stage = found.Value;
             var built = ConstructionStages.BuiltPixels(stage, site.Height * Metrics.FloorHeight);
+            var chunk = ChunkSet.ChunkOfLevelIndex(WorldMap.LevelIndex(site.Level));
             var stages = siteStages ??= new Dictionary<string, DrawnStage>(StringComparer.Ordinal);
             if (stages.Count > 2 * layout.Sites.Length + 64) PruneSites(stages, layout);
             if (stages.TryGetValue(site.Id, out var drawn))
             {
-                if (drawn.Stage == stage.Index) return drawn.Reveal;
-                var reveal = float.IsNaN(revealNowMs) || stage.Index < drawn.Stage ? SiteReveal.None : new SiteReveal(revealNowMs, drawn.Built);
-                stages[site.Id] = new DrawnStage { Stage = stage.Index, Built = built, Reveal = reveal };
+                if (drawn.Stage == stage.Index)
+                {
+                    if (drawn.Reveal.IsNone || !rebuilding || !(revealNowMs >= drawn.EndMs)) return drawn.Reveal;
+                    stages[site.Id] = new DrawnStage { Stage = drawn.Stage, Built = drawn.Built, Reveal = SiteReveal.None, EndMs = double.NaN, Chunk = chunk };
+                    liveReveals--;
+                    return SiteReveal.None;
+                }
+                var rises = !double.IsNaN(revealNowMs) && stage.Index > drawn.Stage;
+                var reveal = rises ? new SiteReveal(ConstructionReveal.WrapClock(revealNowMs), drawn.Built) : SiteReveal.None;
+                if (!drawn.Reveal.IsNone) liveReveals--;
+                if (rises) liveReveals++;
+                stages[site.Id] = new DrawnStage
+                {
+                    Stage = stage.Index,
+                    Built = built,
+                    Reveal = reveal,
+                    EndMs = rises ? revealNowMs + ConstructionReveal.RunDurationMs(site.Width) : double.NaN,
+                    Chunk = chunk,
+                };
                 return reveal;
             }
-            stages[site.Id] = new DrawnStage { Stage = stage.Index, Built = built, Reveal = SiteReveal.None };
+            stages[site.Id] = new DrawnStage { Stage = stage.Index, Built = built, Reveal = SiteReveal.None, EndMs = double.NaN, Chunk = chunk };
             return SiteReveal.None;
         }
 
@@ -263,14 +312,18 @@ namespace TowerMagnate.Client.Core
             {
                 if (!keep.Contains(id)) gone.Add(id);
             }
-            foreach (var id in gone) stages.Remove(id);
+            foreach (var id in gone)
+            {
+                if (!stages[id].Reveal.IsNone) liveReveals--;
+                stages.Remove(id);
+            }
         }
 
         /// <summary>
         /// A new set with the dirty chunks rebuilt and every other chunk taken from previous. With no
         /// previous set every chunk is built. A rebuilt chunk's Version is one more than before.
         /// </summary>
-        public static ChunkSet Build(LayoutSnapshot layout, ChunkSet? previous, ReadOnlySpan<int> dirtyChunks, AtlasCatalog catalog, float revealNowMs = float.NaN)
+        public static ChunkSet Build(LayoutSnapshot layout, ChunkSet? previous, ReadOnlySpan<int> dirtyChunks, AtlasCatalog catalog, double revealNowMs = double.NaN)
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
             if (catalog == null) throw new ArgumentNullException(nameof(catalog));
@@ -329,8 +382,9 @@ namespace TowerMagnate.Client.Core
                 var bottom = WorldMap.LevelIndex(site.Level);
                 if (bottom < 0 || bottom >= LayoutSnapshot.LevelCount || !UnitPlan.IsPlacedUnit(site.Type)) continue;
                 // The stage is noted on every build, so a site's first rise starts from the stage it was last drawn at.
-                var reveal = RevealOf(site, layout, revealNowMs);
-                if (!rebuild[ChunkSet.ChunkOfLevelIndex(bottom)]) continue;
+                var rebuilding = rebuild[ChunkSet.ChunkOfLevelIndex(bottom)];
+                var reveal = RevealOf(site, layout, revealNowMs, rebuilding);
+                if (!rebuilding) continue;
                 SiteGeometry.Add(site, UnitPlan.SpritesOfSite(site, catalog), into, reveal);
                 FrontMarks.AddSite(site, into, layout.Checker);
             }

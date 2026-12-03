@@ -19,6 +19,13 @@ namespace TowerMagnate.Client.Core
         /// <summary>The reveal grows in steps of this many pixels, which keeps the pixel art look.</summary>
         public const int RevealStep = 2;
 
+        /// <summary>
+        /// The period of the reveal clock: StartMs and the shader's _RevealMs are AnimationClock ms
+        /// modulo this, so a float keeps 0.5 ms precision however long the game runs. A reveal lasts
+        /// at most BuildMs + MaxStaggerMs and is taken off its quad once it ends, far inside one period.
+        /// </summary>
+        public const double ClockPeriodMs = AnimationClock.WrapMs;
+
         public const uint BuildEdgeColor = 0xffd400;
         public const int BuildEdgeHeight = 2;
 
@@ -32,6 +39,16 @@ namespace TowerMagnate.Client.Core
         /// <summary>Delay between the tiles of a run of length tiles.</summary>
         public static double StaggerFor(int length) =>
             length <= 1 ? 0 : Math.Min(BuildStaggerMs, MaxStaggerMs / (double)(length - 1));
+
+        /// <summary>Unwrapped AnimationClock ms on the reveal clock, as StartMs and _RevealMs carry them.</summary>
+        public static float WrapClock(double ms) => (float)(ms - ClockPeriodMs * Math.Floor(ms / ClockPeriodMs));
+
+        /// <summary>Elapsed ms from a wrapped start to a wrapped now, as TowerQuad.shader takes it: modulo the period.</summary>
+        public static float ElapsedMs(float nowMs, float startMs)
+        {
+            var elapsed = nowMs - startMs;
+            return elapsed < 0 ? elapsed + (float)ClockPeriodMs : elapsed;
+        }
 
         /// <summary>Time from the start of a run's reveal to the end of its last tile.</summary>
         public static double RunDurationMs(int length) => BuildMs + StaggerFor(length) * Math.Max(length - 1, 0);

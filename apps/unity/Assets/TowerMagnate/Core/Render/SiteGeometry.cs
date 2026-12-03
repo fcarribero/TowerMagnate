@@ -9,7 +9,7 @@ namespace TowerMagnate.Client.Core
         /// <summary>No reveal: the stage is drawn whole.</summary>
         public static readonly SiteReveal None = new SiteReveal(float.NaN, 0);
 
-        /// <summary>AnimationClock.NowMs when the stage was first built into a chunk; NaN for none.</summary>
+        /// <summary>AnimationClock.NowMs when the stage was first built into a chunk, wrapped by ConstructionReveal.WrapClock; NaN for none.</summary>
         public readonly float StartMs;
         /// <summary>Art pixels of the unit already shown by the stage before, which do not rise again.</summary>
         public readonly int ShownBefore;
@@ -33,6 +33,17 @@ namespace TowerMagnate.Client.Core
     /// </summary>
     public static class SiteGeometry
     {
+        /// <summary>
+        /// The wall's Sprite: the day sprite, with the night sprite packed above it (QuadInstance.NightSprite)
+        /// when it is another sprite of the same atlas, as unitLayer.ts shows the _night sprite of a site
+        /// after dark.
+        /// </summary>
+        internal static uint WallSprite(UnitSprites sprites, out bool night)
+        {
+            night = !sprites.Night.IsNone && sprites.Night.Atlas == sprites.Day.Atlas && sprites.Night.Index != sprites.Day.Index;
+            return night ? sprites.Day.Index | ((uint)sprites.Night.Index << QuadInstance.NightSpriteShift) : sprites.Day.Index;
+        }
+
         /// <summary>The back wall of a site, just in front of the floor's own back wall at z = 3.</summary>
         public const float WallZ = StructureGeometry.BackZ - 0.01f;
 
@@ -79,7 +90,8 @@ namespace TowerMagnate.Client.Core
                 else
                 {
                     atlas = sprites.Day.Atlas;
-                    wall.Sprite = sprites.Day.Index;
+                    wall.Sprite = WallSprite(sprites, out var night);
+                    if (night) wall.Flags |= QuadInstance.NightSprite;
                 }
                 if (atlas != ushort.MaxValue) into.AddQuad(levelIndex, atlas, ChunkBatch.LayerQuad, wall);
             }

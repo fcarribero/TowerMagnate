@@ -51,9 +51,11 @@ Shader "TowerMagnate/TowerQuad"
                 return output;
             }
 
-            // The unwrapped AnimationClock.NowMs (FrameGlobals): a site reveal started on the
-            // simulation thread is compared with it, so a wrap never plays a reveal again.
+            // AnimationClock.NowMs modulo ConstructionReveal.ClockPeriodMs (FrameGlobals), the clock a
+            // site reveal's startMs is stamped on. The simulation thread takes a reveal off its quad
+            // once it has ended, long before the clock wraps.
             float _RevealMs;
+            #define TOWER_REVEAL_PERIOD 4194304.0
 
             // constructionReveal.ts: BuildProgress, StaggerFor and RevealedHeight, as ConstructionReveal.cs.
             float BuildProgress(float elapsedMs)
@@ -92,8 +94,12 @@ Shader "TowerMagnate/TowerQuad"
                 }
                 else if ((quad.flags & TOWER_QUAD_CROPPED) != 0u)
                 {
-                    // The bottom of the sprite at its own pixel size, cut where the quad ends.
-                    albedo = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(quad.sprite, quadPixels)) * tint;
+                    // The bottom of the sprite at its own pixel size, cut where the quad ends; a site's
+                    // wall blends its day and night sprites as a unit's box does.
+                    if ((quad.flags & TOWER_QUAD_NIGHT_SPRITE) != 0u)
+                        albedo = SampleSprite(quad.sprite & 0xFFFFu, quad.sprite >> 16, quadPixels) * tint;
+                    else
+                        albedo = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(quad.sprite, quadPixels)) * tint;
                 }
                 else
                 {
@@ -109,11 +115,15 @@ Shader "TowerMagnate/TowerQuad"
                     float height = round(quad.size.y / TOWER_ART_PIXEL);
                     float before = (float)(quad.flags >> 16);
                     float column = floor(input.uv.x * quad.size.x);
-                    float progress = BuildProgress(_RevealMs - quad.startMs - column * StaggerFor(round(quad.size.x)));
+                    // Elapsed time modulo the clock's period (ConstructionReveal.ElapsedMs).
+                    float elapsed = _RevealMs - quad.startMs;
+                    if (elapsed < 0.0) elapsed += TOWER_REVEAL_PERIOD;
+                    float progress = BuildProgress(elapsed - column * StaggerFor(round(quad.size.x)));
                     float shown = before + RevealedHeight(height - before, progress);
                     float row = floor(quadPixels.y);
                     clip(shown - 0.5 - row);
-                    if (progress < 1.0 && row >= shown - 2.0) albedo = float4(SRGBToLinear(float3(1.0, 212.0 / 255.0, 0.0)), 1.0);
+                    // The build edge is flat BUILD_EDGE_COLOR (0xffd400), unlit, as the web draws it.
+                    if (progress < 1.0 && row >= shown - 2.0) return float4(SRGBToLinear(float3(1.0, 212.0 / 255.0, 0.0)), 1.0);
                 }
                 clip(albedo.a - 0.5);
                 if ((quad.flags & TOWER_QUAD_SHADED) != 0u) albedo.rgb = ApplyRoomShade(albedo.rgb, quad.tint);

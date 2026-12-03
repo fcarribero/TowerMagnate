@@ -476,6 +476,20 @@
       "untilSitePercent": 95
     },
     {
+      "name": "m6-site-night",
+      "tower": "every-unit",
+      "hour": 21.5,
+      "weather": "sunny",
+      "center": [166, 40],
+      "zoom": 4,
+      "width": 1920,
+      "height": 1080,
+      "speed": 1,
+      "waitSteps": 8,
+      "commands": ["unit cinema 150 9", "days 1"],
+      "sequence": null
+    },
+    {
       "name": "m6-site-rise",
       "tower": "every-unit",
       "hour": 9,

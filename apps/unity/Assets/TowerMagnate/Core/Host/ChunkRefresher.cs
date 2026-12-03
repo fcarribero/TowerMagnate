@@ -75,6 +75,10 @@ namespace TowerMagnate.Client.Core
                 else ChunkBuilder.StateDirtyChunks(seen, current, changedIds, pending, now);
             }
             seen = current;
+            var clock = Animation;
+            var nowMs = clock == null ? double.NaN : clock.NowMs;
+            // A site whose stage has finished rising is drawn again without its reveal.
+            ChunkBuilder.DueReveals(nowMs, now);
 
             var due = full || time - lastFlush >= StateFlushSeconds * ticks.TicksPerSecond;
             var flushing = false;
@@ -86,8 +90,7 @@ namespace TowerMagnate.Client.Core
             }
             if (count == 0) return false;
 
-            var clock = Animation;
-            Chunks = ChunkBuilder.Build(current, Chunks, new ReadOnlySpan<int>(list, 0, count), catalog, clock == null ? float.NaN : (float)clock.NowMs);
+            Chunks = ChunkBuilder.Build(current, Chunks, new ReadOnlySpan<int>(list, 0, count), catalog, nowMs);
             // A rebuilt chunk is drawn from the current state, so nothing of it is pending any more.
             for (var i = 0; i < count; i++) pending[list[i]] = false;
             if (full || flushing) lastFlush = time;
