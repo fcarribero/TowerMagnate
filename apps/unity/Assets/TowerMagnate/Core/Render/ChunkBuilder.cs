@@ -216,13 +216,14 @@ namespace TowerMagnate.Client.Core
             }
             foreach (var shaft in layout.Shafts)
             {
-                var first = ChunkSet.ChunkOfLevelIndex(Math.Max(0, WorldMap.LevelIndex(shaft.Bottom)));
-                var last = ChunkSet.ChunkOfLevelIndex(Math.Min(LayoutSnapshot.LevelCount - 1, WorldMap.LevelIndex(shaft.Top)));
+                // The pit below the bottom level and the machine room above the top one are in the span.
+                var first = ChunkSet.ChunkOfLevelIndex(Math.Max(0, WorldMap.LevelIndex(shaft.Bottom) - 1));
+                var last = ChunkSet.ChunkOfLevelIndex(Math.Min(LayoutSnapshot.LevelCount - 1, WorldMap.LevelIndex(shaft.Top) + 1));
                 for (var chunk = first; chunk <= last; chunk++)
                 {
                     if (!rebuild[chunk]) continue;
                     // The accumulator keeps the pieces in the open chunks only.
-                    ShaftGeometry.AddPlain(shaft, into);
+                    ShaftGeometry.AddDetailed(shaft, layout, into);
                     break;
                 }
             }
@@ -310,14 +311,20 @@ namespace TowerMagnate.Client.Core
             return placements;
         }
 
-        /// <summary>Where each shaft stands, by id: its type, column, bottom level and levels up to its top.</summary>
+        /// <summary>
+        /// Where each shaft stands, by id: its type, column, the level of its pit (under the bottom
+        /// level) and the levels up to its machine room (over the top level), and its stops.
+        /// </summary>
         static Dictionary<string, (string type, int x, int level, int height, long state)> ShaftPlacements(LayoutSnapshot layout)
         {
             var placements = new Dictionary<string, (string, int, int, int, long)>(layout.Shafts.Length, StringComparer.Ordinal);
             foreach (var shaft in layout.Shafts)
             {
-                var height = WorldMap.LevelIndex(shaft.Top) - WorldMap.LevelIndex(shaft.Bottom) + 1;
-                placements[shaft.Id] = ("shaft", shaft.X, shaft.Bottom, height, shaft.Type);
+                var pit = Math.Max(0, WorldMap.LevelIndex(shaft.Bottom) - 1);
+                var machineRoom = Math.Min(LayoutSnapshot.LevelCount - 1, WorldMap.LevelIndex(shaft.Top) + 1);
+                var stops = 17L;
+                foreach (var stop in shaft.Stops) stops = stops * 31 + stop;
+                placements[shaft.Id] = ("shaft", shaft.X, WorldMap.LevelOfIndex(pit), machineRoom - pit + 1, shaft.Type | (stops << 8));
             }
             return placements;
         }

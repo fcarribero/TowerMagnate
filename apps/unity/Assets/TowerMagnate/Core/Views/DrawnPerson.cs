@@ -24,5 +24,9 @@ namespace TowerMagnate.Client.Core
         public FlightInfo? Flight;
         /// <summary>The rider's index in its car's rider list, or -1 when not riding.</summary>
         public int RiderSlot;
+        /// <summary>The car a rider is in (CarView.Key); 0 when not riding.</summary>
+        public uint RiderCarKey;
+        /// <summary>The type of the shaft a rider is in (ShaftVisual.Type); 0 when not riding.</summary>
+        public byte RiderShaftType;
     }
 }

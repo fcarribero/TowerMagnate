@@ -223,6 +223,34 @@
       "waitSteps": 0,
       "commands": [],
       "sequence": null
+    },
+    {
+      "name": "m5-shafts",
+      "tower": "full-15k",
+      "hour": 8.5,
+      "weather": "sunny",
+      "center": [16, 12],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 5,
+      "waitSteps": 300,
+      "commands": [],
+      "sequence": null
+    },
+    {
+      "name": "m5-arrival",
+      "tower": "vertical-slice",
+      "hour": 8.5,
+      "weather": "sunny",
+      "center": [102, 4],
+      "zoom": 4,
+      "width": 1920,
+      "height": 1080,
+      "speed": 1,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": { "count": 8, "intervalMs": 100 }
     }
   ]
 }

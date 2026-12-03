@@ -34,6 +34,8 @@ namespace TowerMagnate.Client.Core
             public int ShaftX;
             public int CarLevel;
             public int RiderSlot;
+            public uint CarKey;
+            public byte ShaftType;
         }
 
         /// <summary>

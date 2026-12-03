@@ -77,7 +77,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Record(5, 10.5f, 8.5f, PeopleViews.ModeWalk),
                 Record(6, 20.5f, -3.5f, PeopleViews.ModeWait),
                 Record(7, 33.5f, 8.5f, PeopleViews.ModeWalk),
-                Record(8, 41.5f, 12.5f, PeopleViews.ModeWalk));
+                Record(8, 41.5f, 16.5f, PeopleViews.ModeInside));
             foreach (var record in merged) AssertSnapped(record);
         }
 
@@ -203,14 +203,41 @@ namespace TowerMagnate.Client.Tests.EditMode
             AssertFrom(merged[1], 3.5f, 4.5f);
         }
 
+        /// <summary>A rider record in car `key`, its from unset.</summary>
+        static PersonRecord Riding(uint id, float x, float y, uint key)
+        {
+            var record = Record(id, x, y, PeopleViews.ModeRide);
+            record.span = key;
+            return record;
+        }
+
+        /// <summary>A frame whose only car, key 1456 (s91, car 0), goes from fromY to toY.</summary>
+        static RenderFrame CarGoing(float fromY, float toY)
+        {
+            var frame = new RenderFrame { Cars = new[] { new CarRecord { x = 100, fromY = fromY, toY = toY, carKey = 1456 } }, CarCount = 1 };
+            return frame;
+        }
+
         [Test]
         public void RiderLerpsWithTheCar()
         {
-            var last = Frame(Record(7, 100.5f, 8.5f, PeopleViews.ModeRide), Record(8, 90.5f, 4.5f, PeopleViews.ModeWait));
-            var merged = Merged(last, Record(7, 100.5f, 12.5f, PeopleViews.ModeRide), Record(8, 100.5f, 16.5f, PeopleViews.ModeRide));
-            AssertFrom(merged[0], 100.5f, 8.5f);
-            // Boarding takes the car's from plus the rider offset; until cars are in the frame
-            // (Task 24) that is the car's position now, so the new rider starts on the car floor.
+            var last = Frame(Riding(7, 100.5f, 8.5f, 1456), Record(8, 90.5f, 4.5f, PeopleViews.ModeWait));
+            var cars = CarGoing(8f, 12f);
+            var records = new[] { Riding(7, 100.5f, 12.5f, 1456), Riding(8, 101.5f, 12.5f, 1456) };
+            PeopleFrameBuilder.Merge(records, records.Length, last, 6, cars.Cars, cars.CarCount);
+            AssertFrom(records[0], 100.5f, 8.5f);
+            // Boarding takes the car's from plus the rider offset, never where the person waited.
+            AssertFrom(records[1], 101.5f, 8.5f);
+        }
+
+        [Test]
+        public void LeavingACarGlidesWithTheCarFromWhereItWasDrawn()
+        {
+            // p8 got off at the stop the car reached this frame: it lerps from its place in the car,
+            // so it moves with the car floor and walks out on the way. Into a unit it snaps.
+            var last = Frame(Riding(8, 101.5f, 8.5f, 1456), Riding(9, 102.5f, 8.5f, 1456));
+            var merged = Merged(last, Record(8, 98.5f, 12.5f, PeopleViews.ModeWalk), Record(9, 96.5f, 12.5f, PeopleViews.ModeInside));
+            AssertFrom(merged[0], 101.5f, 8.5f);
             AssertSnapped(merged[1]);
         }
 
@@ -292,6 +319,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             host.Start(TowerSource.FromJson(json));
             var frame = reader.WaitFor(f => f.Phase == HostPhase.Running && f.PeopleCount > 0, 30);
             Assert.AreEqual(expected, frame.PeopleCount);
+            Assert.AreEqual(3, frame.CarCount, "the cars come with the people");
             Assert.Greater(frame.LookCount, 0);
             Assert.Greater(frame.PublishMs, 0f);
             CollectionAssert.IsEmpty(log.Errors);
@@ -345,7 +373,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 {
                     riders++;
                     Assert.GreaterOrEqual(person.RiderSlot, 0, label);
-                    Assert.AreEqual((uint)person.RiderSlot << 24, record.span, label + " rider slot");
+                    Assert.AreEqual(((uint)person.RiderSlot << 24) | person.RiderCarKey, record.span, label + " rider slot and car");
                 }
                 else if ((record.bits & PersonRecord.FlightExitBit) != 0)
                 {

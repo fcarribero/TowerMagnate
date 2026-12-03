@@ -30,7 +30,8 @@ namespace TowerMagnate.Client.Core
         public uint bits;
         /// <summary>
         /// Inside: bits 0-15 the unit's first column, bits 16-23 its width in columns (0 when no unit
-        /// holds the person). Ride: bits 24-31 the rider's slot in the car. Stairs with FlightExitBit,
+        /// holds the person). Ride: bits 24-31 the rider's slot in the car, bits 0-23
+        /// its car's key (CarRecord.carKey, the low 24 bits). Stairs with FlightExitBit,
         /// and walk or wait with LandingBit: the bits of a float, the feet x of the flight's exit
         /// (its pose at progress 1), on the level the person lands on.
         /// </summary>

@@ -8,7 +8,14 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { UNIT_CATALOG, type Level, type Snapshot, type TowerState, type UnitType } from '../../packages/shared/src';
+import {
+  UNIT_CATALOG,
+  type Level,
+  type ShaftType,
+  type Snapshot,
+  type TowerState,
+  type UnitType,
+} from '../../packages/shared/src';
 import { buildSnapshot } from '../../packages/host/src';
 import { peopleViews } from '../../packages/host/src/views/snapshot';
 import { step as engineStep } from '../../packages/engine/src/step';
@@ -21,7 +28,26 @@ import { insideLook } from '../../apps/web/src/render/insideMotion';
 import { skyPhaseAt, skyTimeAt, timeOfDayAt } from '../../apps/web/src/render/timeOfDay';
 import { interiorSpecOf } from '../../apps/web/src/render/interior';
 import { coveredRows } from '../../apps/web/src/render/unitCover';
-import { HIGHEST_LEVEL, LOWEST_LEVEL } from '../../apps/web/src/render/levels';
+import {
+  HIGHEST_LEVEL,
+  LOWEST_LEVEL,
+  indexToLevel,
+  levelToIndex,
+} from '../../apps/web/src/render/levels';
+import {
+  backdropKey,
+  carInRange,
+  carOrigin,
+  carSize,
+  doorLeafWidth,
+  doorOpeningOf,
+  isBackedLevel,
+  planShaft,
+  riderPlace,
+  riderSlotCount,
+  shaftWidthPixels,
+  stepOpenness,
+} from '../../apps/web/src/render/elevatorPlan';
 import { computeLook, hashId, multiplyColors } from '../../apps/web/src/render/personLook';
 import { PERSON_KINDS } from '../../packages/shared/src';
 import { isPlacedUnit, planUnit } from '../../apps/web/src/render/unitPlan';
@@ -349,6 +375,144 @@ function timeOfDaySection(): void {
   write('time-of-day.json', { samples });
 }
 
+/** The states the elevator sections read, each stepped by the full tower engine to its next 08:30. */
+const ELEVATOR_STATES = ['hundred-floor', 'vertical-slice'];
+const morningStates = new Map<string, { fromStep: number; state: TowerState }>();
+
+function morningState(name: string): { fromStep: number; state: TowerState } {
+  const known = morningStates.get(name);
+  if (known !== undefined) return known;
+  const start = loadState(name);
+  const state = engineStep(start, [], nextMorning(start.step) - start.step).state;
+  const entry = { fromStep: start.step, state };
+  morningStates.set(name, entry);
+  return entry;
+}
+
+const SHAFT_TYPES: ShaftType[] = ['standard', 'service', 'express'];
+
+/**
+ * Every exported function of elevatorPlan.ts that takes no person: by shaft type, over a set of
+ * door openness values, and over every shaft of hundred-floor and vertical-slice at their next
+ * 08:30 (isBackedLevel on each level of the shaft, backdropKey, planShaft, and carOrigin at the
+ * shaft's ends and at fractional positions between them).
+ */
+function elevatorPlanSection(): void {
+  const openness: number[] = [];
+  for (let eighth = 0; eighth <= 8; eighth += 1) openness.push(eighth / 8);
+  openness.push(0.3, 0.55, 0.9);
+  const types = SHAFT_TYPES.map((type) => {
+    const size = carSize(type);
+    const places = [];
+    for (let n = 0; n < 12; n += 1) places.push(riderPlace(type, n));
+    return {
+      type,
+      shaftWidthPixels: shaftWidthPixels(type),
+      carSize: size,
+      doorOpening: doorOpeningOf(size),
+      riderSlotCount: riderSlotCount(type),
+      doorLeafWidth: openness.map((value) => doorLeafWidth(type, value)),
+      riderPlace: places,
+    };
+  });
+  const steps = [];
+  for (const start of [0, 0.25, 0.5, 0.9, 1]) {
+    for (const open of [true, false]) {
+      for (const amount of [0, 0.1, 0.5, 1.5]) {
+        steps.push({ openness: start, open, amount, result: stepOpenness(start, open, amount) });
+      }
+    }
+  }
+  const ranges = [];
+  for (const range of [
+    { lowest: 10, highest: 20 },
+    { lowest: 0, highest: 0 },
+  ]) {
+    for (const position of [-1, -0.5, 0, 8.5, 9, 9.5, 10, 15, 20, 20.5, 21, 21.5]) {
+      ranges.push({ ...range, position, result: carInRange(position, range) });
+    }
+  }
+  const states: Record<string, unknown> = {};
+  for (const name of ELEVATOR_STATES) {
+    const { fromStep, state } = morningState(name);
+    const snapshot = buildSnapshot(state, null);
+    const structure = new Map<Level, string>();
+    const levels: Record<string, string> = {};
+    for (const [level, row] of Object.entries(snapshot.grid.levels)) {
+      structure.set(Number(level), row.structure);
+      levels[level] = row.structure;
+    }
+    const shafts = snapshot.shafts.map((shaft) => {
+      const backed: boolean[] = [];
+      for (let index = levelToIndex(shaft.bottom); index <= levelToIndex(shaft.top); index += 1) {
+        backed.push(isBackedLevel(shaft, indexToLevel(index), structure));
+      }
+      const bottom = levelToIndex(shaft.bottom);
+      const top = levelToIndex(shaft.top);
+      const origins = [
+        bottom,
+        top,
+        bottom + 0.5,
+        (bottom + top) / 2,
+        top - 0.25,
+        bottom + 0.125,
+      ].map((position) => ({ position, ...carOrigin(shaft, position) }));
+      return {
+        shaft: { ...shaft },
+        backed,
+        backdropKey: backdropKey(shaft, structure),
+        pieces: planShaft(shaft, structure),
+        origins,
+      };
+    });
+    // The fixtures have structure behind every shaft level; a copy of the rows with every third
+    // level gone and a gap cut into every other one covers the brick and the missing rows.
+    const sparse = new Map<Level, string>();
+    const sparseLevels: Record<string, string> = {};
+    for (const [level, row] of structure) {
+      const index = levelToIndex(level);
+      if (index % 3 === 0) continue;
+      const cut = index % 2 === 0 ? row : row.slice(0, 101) + '.' + row.slice(102);
+      sparse.set(level, cut);
+      sparseLevels[String(level)] = cut;
+    }
+    const sparseShafts = snapshot.shafts.map((shaft) => ({
+      id: shaft.id,
+      backdropKey: backdropKey(shaft, sparse),
+      pieces: planShaft(shaft, sparse),
+    }));
+    states[name] = {
+      fromStep,
+      step: state.step,
+      hash: hashState(state),
+      levels,
+      shafts,
+      sparse: { levels: sparseLevels, shafts: sparseShafts },
+    };
+  }
+  write('elevator-plan.json', { openness, types, stepOpenness: steps, carInRange: ranges, states });
+}
+
+/**
+ * The shafts and cars buildSnapshot reports for hundred-floor and vertical-slice at their next
+ * 08:30 (shaftView and carViews are private to snapshot.ts).
+ */
+function carViewsSection(): void {
+  const states: Record<string, unknown> = {};
+  for (const name of ELEVATOR_STATES) {
+    const { fromStep, state } = morningState(name);
+    const snapshot = buildSnapshot(state, null);
+    states[name] = {
+      fromStep,
+      step: state.step,
+      hash: hashState(state),
+      shafts: snapshot.shafts,
+      cars: snapshot.cars,
+    };
+  }
+  write('car-views.json', { states });
+}
+
 const SECTIONS: Record<string, () => void> = {
   layout: layoutSection,
   'structure-plan': structurePlanSection,
@@ -358,6 +522,8 @@ const SECTIONS: Record<string, () => void> = {
   'flight-motion': flightMotionSection,
   'inside-motion': insideMotionSection,
   'time-of-day': timeOfDaySection,
+  'elevator-plan': elevatorPlanSection,
+  'car-views': carViewsSection,
 };
 
 function main(): void {

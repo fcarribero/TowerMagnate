@@ -3,32 +3,89 @@ using System;
 namespace TowerMagnate.Client.Core
 {
     /// <summary>
-    /// A shaft as a plain closed box: 4 columns wide (6 for an express shaft), from the floor of its
-    /// bottom level to the ceiling of its top level, z = 0 to 3, flat gray. It is cut at the chunk
-    /// edges, so each chunk it crosses draws its own piece.
+    /// A shaft as the pieces ElevatorPlan.PlanShaft plans, 4 columns wide (6 for an express shaft)
+    /// and z = 0 to 3: the body, brick or see-through body of each level as a flat back wall just in
+    /// front of the floor wall, the hall door frame of each stop at the tower front, the machine
+    /// room above the top level and the pit below the bottom one, and a flat gray side wall at each
+    /// edge from the floor of the bottom level to the ceiling of the top one. Pieces go to the chunk
+    /// of their own y, so a shaft across a chunk edge is cut there: each chunk draws its own levels.
     /// </summary>
     public static class ShaftGeometry
     {
-        public const byte ExpressType = 2;
+        public const byte ExpressType = ElevatorPlan.Express;
         public const int Width = 4;
         public const int ExpressWidth = 6;
+        /// <summary>The shaft's back wall: in front of the floor wall at z = 3, which shows through the see-through body at a stop.</summary>
+        public const float BackWallZ = 2.95f;
 
-        static readonly uint Gray = BoxInstance.Rgba(0x6f, 0x74, 0x80);
+        const float Px = WorldMap.ArtPixel;
+        const string Landing = "/landing";
 
-        public static void AddPlain(ShaftVisual shaft, ChunkAccumulator into)
+        public static readonly uint Gray = BoxInstance.Rgba(0x6f, 0x74, 0x80);
+        static readonly uint White = BoxInstance.Rgba(255, 255, 255);
+        static readonly uint FrontSprite = BoxInstance.SpriteOn(BoxInstance.FaceFront);
+
+        public static int WidthOf(byte type) => type == ExpressType ? ExpressWidth : Width;
+
+        public static void AddDetailed(ShaftVisual shaft, LayoutSnapshot layout, ChunkAccumulator into)
         {
             var catalog = into.Catalog ?? throw new InvalidOperationException("ChunkAccumulator.Catalog is not set");
-            var width = shaft.Type == ExpressType ? ExpressWidth : Width;
-            var box = new BoxInstance
+            var atlas = catalog.Find("structure/floor/day").Atlas;
+            var pieces = ElevatorPlan.PlanShaft(shaft, layout.Rows);
+            foreach (var piece in pieces)
             {
-                Min = new Vec3(shaft.X, WorldMap.FloorY(shaft.Bottom), StructureGeometry.FrontZ),
-                Max = new Vec3(shaft.X + width, WorldMap.FloorY(shaft.Top) + WorldMap.FloorHeight, StructureGeometry.BackZ),
+                var sprite = catalog.Find(piece.Sprite);
+                if (sprite.IsNone) continue;
+                atlas = sprite.Atlas;
+                var size = catalog.PixelsOf(sprite);
+                // The piece hangs from Y art pixels below the top of its level's row.
+                var maxY = WorldMap.FloorYOfIndex(piece.Index) + WorldMap.FloorHeight - piece.Y * Px;
+                var minY = maxY - size.H * Px;
+                var minX = piece.X * Px;
+                var maxX = minX + size.W * Px;
+                if (piece.Sprite.EndsWith(Landing, StringComparison.Ordinal))
+                {
+                    var quad = new QuadInstance
+                    {
+                        Origin = new Vec3(minX, minY, StructureGeometry.FrontZ),
+                        Size = new Vec2(maxX - minX, maxY - minY),
+                        Sprite = sprite.Index,
+                        Tint = White,
+                    };
+                    into.AddQuad(piece.Index, sprite.Atlas, ChunkBatch.LayerQuad, quad);
+                    continue;
+                }
+                var wall = new BoxInstance
+                {
+                    Min = new Vec3(minX, minY, BackWallZ),
+                    Max = new Vec3(maxX, maxY, BackWallZ),
+                    BackSprite = sprite.Index,
+                    NightSprite = sprite.Index,
+                    SideColor = Gray,
+                    Flags = BoxInstance.ClosedSolid | FrontSprite,
+                };
+                into.AddBox(piece.Index, sprite.Atlas, ChunkBatch.LayerBox, wall);
+            }
+
+            var bottomY = WorldMap.FloorY(shaft.Bottom);
+            var topY = WorldMap.FloorY(shaft.Top) + WorldMap.FloorHeight;
+            var right = shaft.X + WidthOf(shaft.Type);
+            AddSide(shaft.X, bottomY, topY, WorldMap.LevelIndex(shaft.Bottom), atlas, into);
+            AddSide(right, bottomY, topY, WorldMap.LevelIndex(shaft.Bottom), atlas, into);
+        }
+
+        static void AddSide(float x, float bottomY, float topY, int levelIndex, int atlas, ChunkAccumulator into)
+        {
+            var side = new BoxInstance
+            {
+                Min = new Vec3(x, bottomY, StructureGeometry.FrontZ),
+                Max = new Vec3(x, topY, StructureGeometry.BackZ),
                 BackSprite = BoxInstance.NoSprite,
                 NightSprite = BoxInstance.NoSprite,
                 SideColor = Gray,
                 Flags = BoxInstance.ClosedSolid,
             };
-            into.AddBox(WorldMap.LevelIndex(shaft.Bottom), catalog.Find("structure/floor/day").Atlas, ChunkBatch.LayerBox, box);
+            into.AddBox(levelIndex, atlas, ChunkBatch.LayerBox, side);
         }
     }
 }

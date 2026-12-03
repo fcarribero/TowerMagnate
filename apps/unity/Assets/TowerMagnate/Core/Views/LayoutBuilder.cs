@@ -21,8 +21,6 @@ namespace TowerMagnate.Client.Core
             "structure", "transport", "offices-and-housing", "hotel", "commerce-and-entertainment", "services",
         };
 
-        static readonly string[] ShaftTypes = { "standard", "service", "express" };
-
         static readonly double StaffKind = Array.IndexOf(SharedPeople.PersonKinds, "staff");
 
         /// <summary>
@@ -107,20 +105,7 @@ namespace TowerMagnate.Client.Core
         {
             var shafts = new ShaftVisual[state.Shafts.Count];
             var next = 0;
-            foreach (var shaft in state.Shafts.Values)
-            {
-                var stops = new int[shaft.Stops.Count];
-                for (var i = 0; i < stops.Length; i++) stops[i] = (int)shaft.Stops[i];
-                shafts[next++] = new ShaftVisual
-                {
-                    Id = shaft.Id,
-                    Type = (byte)Math.Max(0, Array.IndexOf(ShaftTypes, shaft.Type)),
-                    X = (int)shaft.X,
-                    Bottom = (int)shaft.Bottom,
-                    Top = (int)shaft.Top,
-                    Stops = stops,
-                };
-            }
+            foreach (var shaft in state.Shafts.Values) shafts[next++] = CarViews.ShaftOf(shaft);
             return shafts;
         }
 

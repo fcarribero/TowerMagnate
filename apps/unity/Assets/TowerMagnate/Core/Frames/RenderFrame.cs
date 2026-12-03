@@ -58,6 +58,14 @@ namespace TowerMagnate.Client.Core
         /// <summary>A number per people fill; a copied fill keeps it, so the renderer uploads the records only when it changes.</summary>
         public long PeopleFill;
         /// <summary>
+        /// The drawn elevator cars in increasing key, the first CarCount entries (CarFrameBuilder).
+        /// Filled and copied with the people, so they lerp over the same span (PeopleFromStep to
+        /// PeopleStep) and PeopleFill tells when they changed. Grown by doubling on the simulation
+        /// thread only.
+        /// </summary>
+        public CarRecord[] Cars = new CarRecord[0];
+        public int CarCount;
+        /// <summary>
         /// The look table's entries, shared with the simulation thread, which only appends past
         /// LookCount; a reset swaps in a new array. Read the first LookCount entries. Null before
         /// the first people fill.

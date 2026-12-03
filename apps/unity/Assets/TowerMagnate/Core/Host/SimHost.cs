@@ -984,7 +984,8 @@ namespace TowerMagnate.Client.Core
                 CopyChangedIds(frame);
                 if (published != null && looks != null)
                 {
-                    // After a Replace nobody lerps from a person of the old tower.
+                    // After a Replace nobody lerps from a person or a car of the old tower. The cars are
+                    // filled and copied with the people, so cars and riders lerp over the same steps.
                     var last = lastPublishedFrame != null && lastPublishedFrame.TowerEpoch == frame.TowerEpoch ? lastPublishedFrame : null;
                     if (peopleRefill.Due(options.Ticks.Now, last != null, last != null && !ReferenceEquals(last.Layout, published)))
                         PeopleFrameBuilder.Fill(current, frame, last, looks, published);
@@ -1026,6 +1027,7 @@ namespace TowerMagnate.Client.Core
         static void NoPeople(RenderFrame frame)
         {
             frame.PeopleCount = 0;
+            frame.CarCount = 0;
             frame.PeopleFromStep = frame.FromStep;
             frame.PeopleStep = frame.Step;
         }

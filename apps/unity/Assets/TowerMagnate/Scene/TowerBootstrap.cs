@@ -54,6 +54,7 @@ namespace TowerMagnate.Client.Scene
         SceneLighting? lighting;
         ChunkRenderer? chunkRenderer;
         PeopleRenderer? peopleRenderer;
+        CarRenderer? carRenderer;
         GroundRenderer? ground;
         readonly RenderClock renderClock = new RenderClock();
         AnimationClock? animationClock;
@@ -84,6 +85,9 @@ namespace TowerMagnate.Client.Scene
 
         /// <summary>The people renderer, made in Awake.</summary>
         public PeopleRenderer People => peopleRenderer ?? throw new InvalidOperationException("The people renderer is made in TowerBootstrap.Awake");
+
+        /// <summary>The elevator car renderer, made in Awake.</summary>
+        public CarRenderer Cars => carRenderer ?? throw new InvalidOperationException("The car renderer is made in TowerBootstrap.Awake");
 
         /// <summary>The step drawn and the lerp factor, updated every frame once a frame was taken.</summary>
         public RenderClock RenderClock => renderClock;
@@ -139,6 +143,8 @@ namespace TowerMagnate.Client.Scene
             chunkRenderer.Init(atlases, towerCamera.GetComponent<Camera>());
             peopleRenderer = gameObject.AddComponent<PeopleRenderer>();
             peopleRenderer.Init(atlases, towerCamera.GetComponent<Camera>());
+            carRenderer = gameObject.AddComponent<CarRenderer>();
+            carRenderer.Init(atlases, towerCamera.GetComponent<Camera>());
             ground = GroundRenderer.Create();
             label = gameObject.AddComponent<StatusLabel>();
             FrameTaken += ApplyFrame;
@@ -149,6 +155,7 @@ namespace TowerMagnate.Client.Scene
         {
             ChunkRenderer.Apply(frame.Chunks);
             People.Apply(frame);
+            Cars.Apply(frame);
             Ground.Apply(frame.Layout);
         }
 
@@ -359,7 +366,8 @@ namespace TowerMagnate.Client.Scene
 
         /// <summary>
         /// The render step, the animation clock and the frame's shader globals, from the host's clock.
-        /// The lerp runs over the people's span, which is the span of their last fill (PeopleRefill).
+        /// The lerp runs over the people's span, which is the span of their last fill (PeopleRefill);
+        /// the cars are filled with the people, so they share it. The car doors ease every frame.
         /// </summary>
         void UpdateClocks()
         {
@@ -373,6 +381,7 @@ namespace TowerMagnate.Client.Scene
             animationClock.SetPaused(stepsPerSecond == 0);
             animationClock.SetSpeed(multiplier);
             FrameGlobals.Apply(renderClock, animationClock, multiplier);
+            Cars.Advance(renderClock.T, Time.unscaledDeltaTime);
         }
 
         void UpdateLabel()

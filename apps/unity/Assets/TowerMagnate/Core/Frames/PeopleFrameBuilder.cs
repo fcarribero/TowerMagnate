@@ -27,13 +27,16 @@ namespace TowerMagnate.Client.Core
         /// of the old tower. Resets the look table first when it has grown past its limit, so every
         /// record of this frame indexes the fresh table. Grows `back.People` by doubling only.
         /// The records lerp from `lastPublished.PeopleStep` (the step of the fill it carries) to
-        /// `back.Step`, and the frame's people span says so.
+        /// `back.Step`, and the frame's people span says so. The cars are filled first, in this same
+        /// fill (CarFrameBuilder), so the riders can take their car's lerp.
         /// </summary>
         public static void Fill(TowerState state, RenderFrame back, RenderFrame? lastPublished, LookTable looks, LayoutSnapshot layout)
         {
             if (looks.ShouldReset(state.People.Id.Count)) looks.Reset();
             var work = scratch ??= new Scratch();
             work.Prepare(layout, looks, state.People.Id.Count);
+            CarViews.Collect(work.Buffers.ShaftsOf(state), work.Cars);
+            CarFrameBuilder.Fill(work.Cars, back, lastPublished);
             PeopleViews.Collect(state, work.Buffers, work.Drawn);
 
             var count = work.Drawn.Count;
@@ -52,7 +55,7 @@ namespace TowerMagnate.Client.Core
             }
             back.PeopleFromStep = lastPublished?.PeopleStep ?? back.Step;
             back.PeopleStep = back.Step;
-            Merge(people, count, lastPublished, back.PeopleStep - back.PeopleFromStep);
+            Merge(people, count, lastPublished, back.PeopleStep - back.PeopleFromStep, back.Cars, back.CarCount);
 
             back.PeopleCount = count;
             back.PeopleFill = System.Threading.Interlocked.Increment(ref fills);
@@ -63,12 +66,13 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>
-        /// Copies the people of `last` (records, looks and span) into `back` instead of filling
-        /// them, for a publish between two fills. The records keep lerping over the last fill's span.
-        /// Grows `back.People` by doubling only.
+        /// Copies the people of `last` (records, looks and span) and its cars into `back` instead of
+        /// filling them, for a publish between two fills. The records keep lerping over the last
+        /// fill's span. Grows `back.People` by doubling only.
         /// </summary>
         public static void Reuse(RenderFrame back, RenderFrame last)
         {
+            CarFrameBuilder.Reuse(back, last);
             var count = last.PeopleCount;
             if (back.People.Length < count)
             {
@@ -93,9 +97,10 @@ namespace TowerMagnate.Client.Core
         /// stepped off a flight: that record also takes the landing bit, the flight's escalator bit,
         /// the flight's share of the publish and the flight's exit in span. gap is the steps from
         /// the last frame to this one. A record of the last frame may hold a look index of an
-        /// older look table generation; it is never read here.
+        /// older look table generation; it is never read here. A rider takes the lerp of its car,
+        /// found by the car key in its span among the frame's merged `cars`.
         /// </summary>
-        internal static void Merge(PersonRecord[] people, int count, RenderFrame? last, double gap)
+        internal static void Merge(PersonRecord[] people, int count, RenderFrame? last, double gap, CarRecord[]? cars = null, int carCount = 0)
         {
             var lastPeople = last?.People;
             var lastCount = lastPeople == null ? 0 : last!.PeopleCount;
@@ -104,12 +109,15 @@ namespace TowerMagnate.Client.Core
             {
                 ref var record = ref people[index];
                 while (j < lastCount && lastPeople![j].id < record.id) j++;
-                if (j < lastCount && lastPeople![j].id == record.id)
+                if (record.Mode == PeopleViews.ModeRide)
+                {
+                    // Riding, boarding or new to the frame: with the car, from its from position.
+                    RideWithTheCar(ref record, cars, carCount);
+                }
+                else if (j < lastCount && lastPeople![j].id == record.id)
                 {
                     ref readonly var before = ref lastPeople[j];
-                    var wasRiding = before.Mode == PeopleViews.ModeRide;
-                    var isRiding = record.Mode == PeopleViews.ModeRide;
-                    var sameFloor = !wasRiding && !isRiding && before.toY == record.toY;
+                    var sameFloor = before.Mode != PeopleViews.ModeRide && before.toY == record.toY;
                     var onFlight = record.Mode == PeopleViews.ModeStairs;
                     if (Lands(before, record))
                     {
@@ -120,15 +128,11 @@ namespace TowerMagnate.Client.Core
                         record.bits |= PersonRecord.LandingBit | (before.bits & PersonRecord.EscalatorBit) | FlightShare(before, gap);
                         record.span = before.span;
                     }
-                    else if (sameFloor || (wasRiding && isRiding) || onFlight)
+                    else if (sameFloor || onFlight || LeavesTheCar(before, record))
                     {
                         // Lerp from where the person was drawn.
                         record.fromX = before.toX;
                         record.fromY = before.toY;
-                    }
-                    else if (isRiding)
-                    {
-                        BoardFromTheCar(ref record);
                     }
                     else
                     {
@@ -169,11 +173,30 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>
-        /// A person who boarded since the last frame rides with the car from the start: from is the
-        /// car's from plus the rider offset. Frames carry no cars until Task 24, which passes the
-        /// car's from here; until then the car's from is taken as where it is now, the record's to.
+        /// A rider's from is its car's from plus its place in the car (the record's to minus the
+        /// car's to), so the rider and the car share one lerp and the rider never leaves the car
+        /// floor. That holds for a rider who just boarded too, even while the car departs: the rider
+        /// never lerps from its own last position. A rider whose car is not in the frame snaps.
         /// </summary>
-        static void BoardFromTheCar(ref PersonRecord record) => Snap(ref record);
+        static void RideWithTheCar(ref PersonRecord record, CarRecord[]? cars, int carCount)
+        {
+            var car = CarFrameBuilder.IndexOf(cars, carCount, record.span & RiderCarKeyMask);
+            if (car < 0)
+            {
+                Snap(ref record);
+                return;
+            }
+            record.fromX = record.toX;
+            record.fromY = cars![car].fromY + (record.toY - cars[car].toY);
+        }
+
+        /// <summary>
+        /// A rider who got off since the last frame and walks or waits now: it lerps from where it was
+        /// drawn in the car, which is where the car starts this frame, so it glides with the car to
+        /// the stop, as the web keeps it in the car until then, and walks out on the way.
+        /// </summary>
+        static bool LeavesTheCar(in PersonRecord before, in PersonRecord record) =>
+            before.Mode == PeopleViews.ModeRide && (record.Mode == PeopleViews.ModeWalk || record.Mode == PeopleViews.ModeWait);
 
         static void Snap(ref PersonRecord record)
         {
@@ -193,9 +216,12 @@ namespace TowerMagnate.Client.Core
 
             if (person.Mode == PeopleViews.ModeRide)
             {
-                // The car's floor at the shaft's column, plus the rider's place in the car (Task 24; 0 until then).
-                x += RiderOffsetX(person.RiderSlot);
-                span = (uint)Math.Max(0, person.RiderSlot) << PersonRecord.RiderSlotShift;
+                // The car's floor at the shaft's column, plus the rider's place in the car.
+                var slot = Math.Max(0, person.RiderSlot);
+                var (offsetX, offsetY) = RiderOffset(person.RiderShaftType, slot);
+                x += offsetX;
+                y += offsetY;
+                span = ((uint)Math.Min(slot, 255) << PersonRecord.RiderSlotShift) | (person.RiderCarKey & RiderCarKeyMask);
             }
             else if (person.Mode == PeopleViews.ModeInside)
             {
@@ -241,14 +267,33 @@ namespace TowerMagnate.Client.Core
             };
         }
 
-        /// <summary>The rider's x offset from the shaft's column in world units; Task 24 fills it from RiderPlace.</summary>
-        static float RiderOffsetX(int riderSlot) => 0f;
+        /// <summary>The bits of a rider's span that hold its car key (the low 24).</summary>
+        internal const uint RiderCarKeyMask = (1u << PersonRecord.RiderSlotShift) - 1;
+
+        const int RiderFrameWidth = 8;
+        const int RiderFrameHeight = 16;
+
+        /// <summary>
+        /// Where a rider's feet stand, from the feet of a person at the shaft's column on the car's
+        /// level (column + 0.5, floor + 0.5), in world units: RiderPlace gives the top-left of the
+        /// 8 by 16 frame inside the car, and CarOrigin centres the car in the shaft on the floor.
+        /// </summary>
+        internal static (float X, float Y) RiderOffset(byte shaftType, int slot)
+        {
+            var place = ElevatorPlan.RiderPlace(shaftType, slot);
+            var size = ElevatorPlan.CarSize(shaftType);
+            var carLeft = (ElevatorPlan.ShaftWidthPixels(shaftType) - size.Width) / 2;
+            var feetX = (carLeft + place.X + RiderFrameWidth / 2) * WorldMap.ArtPixel;
+            var feetY = (size.Height - place.Y - RiderFrameHeight) * WorldMap.ArtPixel;
+            return (feetX - FeetRightOfColumn, feetY - FeetAboveFloor);
+        }
 
         /// <summary>Lookups built from the layout, rebuilt only when the layout's arrays change.</summary>
         sealed class Scratch
         {
             public readonly PeopleViewBuffers Buffers = new PeopleViewBuffers();
             public readonly List<DrawnPerson> Drawn = new List<DrawnPerson>();
+            public readonly List<CarView> Cars = new List<CarView>();
             /// <summary>Stairs and escalators by the dense index of their lower level.</summary>
             public Dictionary<int, FlightSpan[]> Spans = new Dictionary<int, FlightSpan[]>();
             /// <summary>Units by the dense index of their own level, packed as the inside span.</summary>

@@ -27,6 +27,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             public readonly int UnitStateVersion;
             public readonly SaveStatus Save;
             public readonly int PeopleCount;
+            public readonly int CarCount;
             public readonly int LookCount;
             public readonly float PublishMs;
 
@@ -44,6 +45,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 UnitStateVersion = frame.UnitStateVersion;
                 Save = frame.Save;
                 PeopleCount = frame.PeopleCount;
+                CarCount = frame.CarCount;
                 LookCount = frame.LookCount;
                 PublishMs = frame.PublishMs;
             }

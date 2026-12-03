@@ -104,11 +104,15 @@ namespace TowerMagnate.Client.Core
                 if (phase == "idle" && sleeping.Count > 0 && IsInSleepingUnit(state.Grid, level, column, sleeping, buffers)) continue;
 
                 var riderSlot = -1;
+                var carKey = 0u;
+                byte shaftType = 0;
                 if (phase == "riding" && rides.TryGetValue(pool.Id[slot], out var ride))
                 {
                     level = ride.CarLevel;
                     column = ride.ShaftX;
                     riderSlot = ride.RiderSlot;
+                    carKey = ride.CarKey;
+                    shaftType = ride.ShaftType;
                 }
                 var kindIndex = pool.Kind[slot];
                 into.Add(new DrawnPerson
@@ -126,24 +130,38 @@ namespace TowerMagnate.Client.Core
                     Uniform = Outfit.OutfitOf(pool, slot) == "uniform",
                     Flight = FlightOf(state, slot, phase),
                     RiderSlot = riderSlot,
+                    RiderCarKey = carKey,
+                    RiderShaftType = shaftType,
                 });
             }
         }
 
-        /// <summary>Where every rider is: the shaft's column, the car's level and the rider's index in the car.</summary>
+        /// <summary>Where every rider is: the shaft's column and type, the car's level and key, and the rider's index in the car.</summary>
         static void FillRides(List<Shaft> shafts, Dictionary<double, PeopleViewBuffers.RidePlace> rides)
         {
             rides.Clear();
             foreach (var shaft in shafts)
             {
-                foreach (var car in shaft.Cars)
+                var number = EntityNumber(shaft.Id, 's');
+                var shaftType = ElevatorPlan.TypeOf(shaft.Type);
+                var cars = shaft.Cars;
+                for (var carIndex = 0; carIndex < cars.Count; carIndex++)
                 {
+                    var car = cars[carIndex];
+                    var carKey = new CarView { ShaftNumber = number < 0 ? 0 : (int)number, Index = carIndex }.Key;
                     for (var index = 0; index < car.Riders.Count; index++)
                     {
                         var id = EntityNumber(car.Riders[index], 'p');
                         if (id < 0) continue;
                         // A later car wins, as Map.set does in ridePlaces.
-                        rides[id] = new PeopleViewBuffers.RidePlace { ShaftX = (int)shaft.X, CarLevel = (int)car.Level, RiderSlot = index };
+                        rides[id] = new PeopleViewBuffers.RidePlace
+                        {
+                            ShaftX = (int)shaft.X,
+                            CarLevel = (int)car.Level,
+                            RiderSlot = index,
+                            CarKey = carKey,
+                            ShaftType = shaftType,
+                        };
                     }
                 }
             }
