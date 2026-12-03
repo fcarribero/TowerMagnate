@@ -117,9 +117,9 @@ A render frame holds:
 - People: one 32-byte record per person in the tower (outside the tower and asleep left out, as `peopleViews` does): from and to position in world units, facing, mode (walk, wait, stairs, ride, inside), stress tint, carrying, uniform, flight progress, the index of the person's look, and the id. Copying all people costs about 15,000 records per publish, well under a millisecond on the simulation thread, and lets the camera move between publishes without asking the simulation for a new viewport. The previous position comes from a merge with the last published frame by person id, which is linear because the pool is dense and in id order.
 - Cars: shaft, from and to position, door state, load.
 - Active events: fire spans and effect drawings, as `eventPlan.ts` builds them.
-- A layout reference and a unit-state version (below).
+- A layout reference, the drawn chunks and a unit-state version (below).
 
-Layout (structure rows, lobby heights, units, sites, transports, shafts) changes only on build and demolish commands, construction progress and layout events. The simulation thread builds a new immutable `LayoutSnapshot` when the layout version changes, as the web runner's `layoutVersion` does, and the frame carries a reference to it. That allocation is rare and accepted. Unit visual state (day or night variant, occupied, people inside, sleepers, construction percent, no access, for rent or sale, garbage, interior state) is rebuilt at most once per game minute and on layout change, and sent as a list of units whose state changed.
+Layout (structure rows, lobby heights, units, sites, transports, shafts) changes only on build and demolish commands, construction progress and layout events. The simulation thread builds a new immutable `LayoutSnapshot` when the layout version changes, as the web runner's `layoutVersion` does, and the frame carries a reference to it. That allocation is rare and accepted. Unit visual state (day or night variant, occupied, people inside, sleepers, construction percent, no access, for rent or sale, garbage, interior state) is rebuilt at most once per game minute and on layout change. The simulation thread draws the changed units into the chunks it rebuilds, so the frame carries the chunks and the unit-state version, not a list of the units whose state changed. Only the tests read the version.
 
 Person looks are computed once per person on the simulation thread, the first time a person id is seen, by a C# port of `personLook.ts`, and stored in a look table that the frame indexes. The look table is uploaded to the GPU only when it changes.
 
@@ -127,7 +127,7 @@ The view building is a C# port of the parts of `packages/host/src/views/snapshot
 
 ### Interpolation
 
-The render side draws one publish behind the simulation, as the web client draws one delta behind. Each frame, the main thread computes a render step from the clock and turns it into `t = (renderStep - fromStep) / (step - fromStep)`, clamped to 0..1, and sets it as a shader global. People and cars lerp from their from position to their to position in the vertex shader. The render step never goes backwards. After a stall (the daily step) the render step eases forward over a few frames instead of jumping; a gap of more than 6 steps times the speed snaps, as `CAR_SNAP_GAP_STEPS` does today.
+The render side draws one publish behind the simulation, as the web client draws one delta behind. Each frame, the main thread computes a render step from the clock, moved back by the lag the taken frame was published with (so while the simulation runs behind the clock, the render step follows the published frames instead of running ahead to each new step and waiting there), and turns it into `t = (renderStep - fromStep) / (step - fromStep)`, clamped to 0..1, and sets it as a shader global. People and cars lerp from their from position to their to position in the vertex shader. The render step never goes backwards. After a stall (the daily step) the render step eases forward over a few frames instead of jumping; a gap of more than 6 steps times the speed snaps, as `CAR_SNAP_GAP_STEPS` does today.
 
 Animation that does not come from the simulation (walk and idle frames, people moving inside units, cloud drift, event loops) runs on an animation clock that runs at the game speed and stops when paused, like `animationClock.ts`. Inside-unit motion is a port of `insideMotion.ts` evaluated in the people vertex shader from the person id and the animation clock, so it costs nothing on the CPU. If the port does not fit in a shader, it moves to a Burst job; it never runs per person in managed code on the main thread.
 
@@ -162,7 +162,7 @@ One world unit is one grid column, 8 art pixels. A floor is 4 units tall, so one
 | Layer | z (units) | What |
 | --- | --- | --- |
 | Overlays | -1.0 | Heat overlay, unit overlay checker, the cell pick marker of the console. Project 4 adds ghost and selection here. |
-| Front effects | -0.6 | Fire fronts, smoke, bomb blasts, water, wedding petals and bells. |
+| Front effects | -0.6 | Fire fronts, smoke, bomb blasts, water, wedding petals and bells. The helicopter flies at -0.65. |
 | Corridor people | -0.4 | People walking, waiting and on stairs, and their balloons later. |
 | Front transports | -0.2 | Stairs and escalators. |
 | Tower front | 0 | Slab edges, columns, exterior edges, lobby doors, unit signs and tapes, garbage bags. |
@@ -214,9 +214,10 @@ The buffer is uploaded once per published frame (about 480 KB for 15,000 people)
 - Clouds: `cloud-a` and `cloud-b` quads, scattered as `makeClouds` does, drifting with the animation clock, tinted by phase.
 - City: hills and three skyline planes tiled from the `skyline` strips, each with a different offset, scaled so the strip reads at the same art size, tinted toward the sky color with distance. The parallax between them and the tower gives the depth; depth of field blurs them.
 - Light: one directional light from the front left, whose color and intensity follow the sky keys (full white at day so the back wall shows the art's own colors at noon, orange at dusk, low blue at night), plus ambient from the sky color. Faces lit head-on get exactly the art's colors at noon; side walls and ceilings come out darker, which is where the 3D reads.
+- Camera-facing faces (back walls and what is drawn on them, props, people and car fronts) keep the art's own colors at every phase, with only a mild tint from the key color: the key brought to full brightness and mixed toward white until every channel is at least 0.85 (`LightKeys.BackWallTint`). The night sprites already carry the night's darkening, as the web draws them unlit, so the key's night intensity on top made them unreadable. The phase key's intensity and color act on side faces, slab undersides and the diffuse term.
 - Night: unit emission from the night sprites (above), lobby lights, and the bloom.
 - Weather: as on the web, `cloudy` only brings the full cloud cover (sunny clears it). The overcast tint and alpha over the sky and the light, the gray of the clouds and the dimming of the stars and the moon come from the rain alone. An earlier version of this line gave `cloudy` the overcast, which the web does not do. `rain` also adds two scrolling rain sheets, one in front of the tower at `z = -20` and one behind at `z = 60`, with the web's slant and fade times. Transitions ease over the web's 6 and 14 seconds of game time.
-- Events: fire, smoke, bomb, roaches, helicopter, Santa and wedding effects are animated quads from a port of `eventPlan.ts`, at the front effects layer, or the sky layer for the helicopter and Santa above the tower top.
+- Events: fire, smoke, bomb, roaches, helicopter, Santa and wedding effects are animated quads from a port of `eventPlan.ts`, at the front effects layer. The helicopter flies in the tower plane at `z = -0.65`, just in front of the other effects, one floor over the fire it waters, as `eventLayer.ts` places it; on the sky layer the tower hid it. Santa flies on the sky layer (`z = 1500`) above the tower top.
 
 ## Camera
 
@@ -259,7 +260,7 @@ Project 3 needs to drive the game before project 4 exists. All of this lives in 
 
 Reference machines: the dev PC (Ryzen 7 5800X, RTX 3060 Ti), where everything is measured, and the target mid-range PC (Ryzen 5 3600, GTX 1660 Super, 16 GB), which the dev numbers must leave room for. The test case is the 15k tower at speed 5, 1920 by 1080, zoom 2 over its busiest floors, at noon and at night with rain.
 
-- Frame: 60 frames a second with VSync. On the dev PC, the 99th percentile frame is under 12 ms over a 5 minute run. That margin is what the mid-range PC needs to stay under 16.7 ms at the 95th percentile and under 20 ms at the 99th.
+- Frame: 60 frames a second with VSync. On the dev PC, the 99th percentile frame is under 12 ms over a 5 minute run, and the 99th percentile time between frames is under 17.5 ms, so frames dropped because the GPU or the present was late are counted too. That margin is what the mid-range PC needs to stay under 16.7 ms at the 95th percentile and under 20 ms at the 99th.
 - Main thread: under 4 ms a frame on the dev PC in a steady frame, under 8 ms in the frame that applies a build command's chunk rebuild.
 - GPU: under 6 ms a frame on the dev PC at 1080p, post-processing included, with post under 1.5 ms.
 - Draw calls: under 300 per frame at zoom 1.
@@ -271,37 +272,40 @@ The performance report (`scripts/unity/perf.ps1`) builds a development Mono play
 
 ### Measured
 
-Measured on 2026-12-03 on the dev PC (Ryzen 7 5800X, RTX 3060 Ti), Unity 6000.6.3f1, Mono development player, incremental GC, `perf.ps1 -Budgets full` (run stamp `2026-12-03-1435`). The 15k tower at speed 5, 1920 by 1080, zoom 2. The noon and night-rain passes run 300 seconds each, the zoom pass 30 seconds at zoom 1, and the post-off pass 60 seconds at night with rain and post-processing off.
+Measured on 2026-12-03 on the dev PC (Ryzen 7 5800X, RTX 3060 Ti), Unity 6000.6.3f1, Mono development player, incremental GC, `perf.ps1 -Budgets full` (run stamp `2026-12-03-1546`). The 15k tower at speed 5, 1920 by 1080, zoom 2. The noon and night-rain passes run 300 seconds each, the zoom pass 30 seconds at zoom 1, and the post-off pass 60 seconds at night with rain and post-processing off.
 
-Two measures differ from the text above. With VSync on, the frame time Unity reports cannot go under 16.7 ms, so the 12 ms frame budget is checked on the frame's work: the larger of the main thread and render thread CPU times from `FrameTimingManager`. And the `Draw Calls Count` profiler counter, like every Render counter, is not available in a player, so draw calls are the sum of the draws the client's renderers submit. That sum leaves out URP's own fixed passes (ground meshes, post-processing blits).
+Two measures differ from the text above. With VSync on, the frame time Unity reports cannot go under 16.7 ms, so the 12 ms frame budget is checked on the frame's work: the larger of the main thread and render thread CPU times from `FrameTimingManager`. The frame time itself is checked against 17.5 ms at the 99th percentile, which a dropped frame (about 33 ms) breaks once more than 1 frame in 100 drops. And the `Draw Calls Count` profiler counter, like every Render counter, is not available in a player, so draw calls are the sum of the draws the client's renderers submit. That sum leaves out URP's own fixed passes (ground meshes, post-processing blits).
 
 | Budget | Noon | Night with rain | Limit |
 | --- | --- | --- | --- |
-| Frame work p99 | 1.48 ms | 1.40 ms | under 12 ms |
-| Main thread p99, steady | 1.48 ms | 1.39 ms | under 4 ms |
-| Main thread p99, rebuild frame | 1.39 ms | 1.50 ms | under 8 ms |
-| GPU p50 / p99 | 0.57 / 1.04 ms | 0.56 / 0.98 ms | under 6 ms |
+| Frame work p99 | 1.53 ms | 1.49 ms | under 12 ms |
+| Frame time p99 (VSync) | 16.70 ms | 16.70 ms | under 17.5 ms |
+| Main thread p99, steady | 1.53 ms | 1.48 ms | under 4 ms |
+| Main thread p99, rebuild frame | 1.54 ms | 1.51 ms | under 8 ms |
+| GPU p50 / p99 | 0.57 / 1.06 ms | 0.57 / 1.09 ms | under 6 ms |
 | Post-processing (night GPU p50 minus post off) | | 0.19 ms | under 1.5 ms |
-| Client draw calls | 26 | 26 | under 300 at zoom 1 (25 measured there) |
-| Step p50 | 10.69 ms | 10.58 ms | at most 5.8 ms |
-| Publish p50 | 0.29 ms | 0.29 ms | under 0.5 ms |
-| Main thread frames over the allocation baseline | 2 of about 18,000 | 5 of about 18,000 | 0 |
+| Client draw calls | 26 | 26 | under 300 at zoom 1 (30 measured there) |
+| Step p50 | 10.88 ms | 10.63 ms | at most 5.8 ms |
+| Publish p50 | 0.28 ms | 0.29 ms | under 0.5 ms |
+| Main thread frames over the allocation baseline | 6 of about 18,000 | 5 of about 18,000 | 0 |
 | GC frames over 25 ms | 0 | 0 | 0 |
-| GC frames over 16.7 ms a minute | 0.6 | 0.6 | at most 1 |
-| Save clone | 29.3 ms | 31.6 ms | under 10 ms |
-| Serialize and gzip | 2.08 s | 1.23 s | under 3 s |
-| Largest frame during a save | 16.7 ms | 16.7 ms | under 25 ms |
-| Load | 2.11 s | 2.07 s | under 5 s |
+| GC frames over 16.7 ms a minute | 0.8 | 0.2 | at most 1 |
+| Save clone | 30.8 ms | 29.7 ms | under 10 ms |
+| Serialize and gzip | 2.13 s | 1.32 s | under 3 s |
+| Largest frame during a save | 33.3 ms | 16.7 ms | under 25 ms |
+| Load | 2.19 s | 2.12 s | under 5 s |
 
-The simulation thread grows the heap by about 53 KB a step in the engine and 27 KB in the client at noon (623 KB and 63 KB before this milestone's fixes), with 39 collections in the 5 minutes (228 before).
+The simulation thread grows the heap by about 56 KB a step in the engine and 28 KB in the client at noon (623 KB and 63 KB before this milestone's fixes), with 39 collections in the 5 minutes (228 before).
 
-Three budgets are missed.
+Four budgets are missed.
 
-The step median is 10.6 to 10.7 ms against 5.8. A standalone Mono run of the same tower puts about 11.5 ms of a 13 ms step in the trek (people's route planning) and 1.5 to 2 ms in heat. The allocation cuts lowered the GC count but not the step time. Meeting this budget needs a faster trek or a faster runtime (IL2CPP, which is the user's call).
+The step median is 10.6 to 10.9 ms against 5.8. A standalone Mono run of the same tower puts about 11.5 ms of a 13 ms step in the trek (people's route planning) and 1.5 to 2 ms in heat. The allocation cuts lowered the GC count but not the step time. Meeting this budget needs a faster trek or a faster runtime (IL2CPP, which is the user's call).
 
-The save clone is 28 to 32 ms against 10. The same clone takes 6 to 7 ms in the standalone Mono run and about 21 ms in the player with no collection during it, and switching incremental GC off did not change it, so the cause is in how the player's Mono runs this code. It was not isolated. The clone runs on the simulation thread, and no frame went over 16.7 ms during a save.
+The save clone is 29 to 31 ms against 10. The same clone takes 6 to 7 ms in the standalone Mono run and about 21 ms in the player with no collection during it, and switching incremental GC off did not change it. That points at how the development player's Mono runs this code, but the exact cause was not found. The clone runs on the simulation thread.
 
-The main thread allocation gate counts the `GC.Alloc` samples in each frame against a 20 second baseline taken with the client off, where Unity's own allocations give 2 or 3 samples a frame. In 2 frames at noon and 5 at night a frame had 4. Every such frame had a new render frame and an engine event, none had a collection, and the client's path from an engine event to an effect allocates nothing that was found. Making the effect buffers and the placement list larger did not change the count. The source is not found.
+In the noon pass one frame during a save took 33.3 ms, a single dropped frame, against 25. No collection caused it (no GC frame over 25 ms in the pass), and the night pass and the run before this one (stamp `2026-12-03-1435`) had no frame over 16.7 ms during a save. Whether the save worker's gzip, which runs while the frame is drawn, causes it was not isolated.
+
+The main thread allocation gate counts the `GC.Alloc` samples in each frame against a 20 second baseline taken with the client off, where Unity's own allocations give 2 or 3 samples a frame. In 6 frames at noon and 5 at night a frame had 4. Every such frame had a new render frame, all but two had an engine event, none had a collection, and the client's path from an engine event to an effect allocates nothing that was found. Making the effect buffers and the placement list larger did not change the count. The source is not found.
 
 ## Testing
 
