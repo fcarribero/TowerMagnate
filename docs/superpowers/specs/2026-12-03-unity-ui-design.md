@@ -108,7 +108,7 @@ Picked: A, UI Toolkit. It is the recommendation in the brief, and nothing found 
 - A. A watch list. The main thread tells the host which targets have a window open (units, people, shafts, a lobby). The simulation thread refreshes their views about once a real second into preallocated objects inside the render frames, as the web host's `inspections.ts` pushes `inspect` messages for watched targets. Windows read their view from the newest frame.
 - B. Queries. Each open window calls `SimHost.Ask` once a second and gets a fresh result object.
 
-Picked: A for anything refreshed while a window stays open; B for one-off lookups (the person's trip path when a person is selected, the unit under a notice). A reuses its objects, so an open window costs no allocation per refresh, its data arrives with the frame it belongs to, and the simulation does the work once per second for all windows together. B allocates a closure and a result per call, which is fine for a click but not for four windows refreshed every second for an hour.
+Picked: A for anything refreshed while a window stays open; B for one-off lookups (the tower's stored notices when a tower loads, see "On a new tower"). A reuses its objects, so an open window costs no allocation per refresh, its data arrives with the frame it belongs to, and the simulation does the work once per second for all windows together. B allocates a closure and a result per call, which is fine for a click but not for four windows refreshed every second for an hour.
 
 ### Placement check (green or red ghost)
 
@@ -265,15 +265,19 @@ The UI reads three things: the render frame, engine events, and the answers to i
 
 The inspection slot views are ports of the shapes of `packages/host/src/views/inspect.ts` (`inspectUnit`, `inspectSite`, `inspectLobby`, `inspectShaft`, `inspectPerson`, with `unitDetails`, `serviceDetails`, `parkingDetails`, `cinemaDetails`, `venueDetails`, `leaseDetails`, `condoDetails`, `hotelDetails`, `housekeepingDetails`), `progress-view.ts` (stars progress), `client-events.ts` and `notice-params.ts`, written as C# classes in `Client.Core` with lists that are cleared and refilled, never replaced. Strings in them are the state's own string instances (names, ids), so copying a view copies references. A slot whose target is gone has `Status = Gone`, and the window shows `ui.goneFromTower`.
 
-The main thread changes the watch list with `SimHost.Watch(InspectTarget)` and `SimHost.Unwatch(InspectTarget)`, new calls that go through the inbound queue like `SetSpeed`. They run when a window opens or closes, not per frame.
+The main thread changes the watch list with `SimHost.Watch(InspectTarget)` and `SimHost.Unwatch(InspectTarget)`, new calls that go through the inbound queue like `SetSpeed`. They run when a window opens or closes, not per frame. A watch past a kind's slot count is refused with an error in the log; the `WindowStack` limits make that a bug, not a player path.
+
+Files: `UiState` and its blocks in `Core/Frames/UiState.cs`; the view classes and their builders in `Core/Ui/Inspect/` (`UnitInspection`, `PersonInspection`, `ShaftInspection`, `LobbyInspection` and the builders that fill them from a `TowerState`); the refresh in a `UiStateRefresher` that `SimHost` calls from its publish, the way it calls `ChunkRefresher` today.
 
 Engine events reach the UI through `SimHost.EventRaised` on the main thread, already drained per frame. The UI turns them into notices, dialogs, floating amounts, skip-ahead ends and auto-pause, in the same order the web does from its `events` messages. Events are engine objects the simulation already allocated; turning a news event into a notice string allocates on that frame, which is allowed (see "Performance budget").
+
+On a new tower. A frame with a new `TowerEpoch` (a load, a dev tower, a server-won replace, a new tower) resets the UI's tower-bound state: inspection windows, the fixed panel, the selection, open dialogs, the toast, floating amounts, the notice queue and the Avisos store close or empty, and every watch is dropped. Windows about the tower as a whole (Finanzas, Mapa, Objetivos and the like) stay open and show the new tower's blocks. The tool goes back to the Lupa. The UI then calls `SimHost.Ask(new NoticesQuery())` once, which returns the tower's stored notices (the state's notice list, oldest first, as the web's snapshot carries them), and seeds Avisos with the newest 50 without putting them on the news line or counting them as unread. The welcome dialog shows when the first frame of the epoch has step 0 and no units; the stars dialog shows when it has `StarsPending`.
 
 Text without allocation in the HUD. UI Toolkit labels take a `string`, so changing a number would make a new string each time. The HUD avoids that:
 
 - `DigitText` is an element made of up to 16 child labels, one per character, each set to a cached one-character string ("0" to "9", ".", "$", "-", "∞", "°", ":"). Writing a number fills a `char` buffer on the stack and sets only the children whose character changed. Money, population, temperature and the time use it. Archivo Black has no kerning between digits, so per-character labels look the same as one text run; the builder confirms this on the shots.
 - The date line is three labels: the weekday (7 cached strings, normal and tag form), "11 de noviembre" (366 strings built once at startup from the calendar's month lengths), and ", año " plus a `DigitText` year.
-- The level ruler uses a pool of 140 tags (enough for zoom 1 at 2160 lines), each set to cached strings ("1" to "100", "S1" to "S10", "Catedral" for 101 to 104), and moves them with `style.translate`, which allocates nothing.
+- The level ruler uses a pool of 70 tags per side (zoom 1 at 2160 lines shows 68 levels), each set to cached strings ("1" to "100", "S1" to "S10", "Catedral" for 101 to 104), and moves them with `style.translate`, which allocates nothing.
 - Presenters write a value only when it changed since the last frame (an `int` or `double` compare), so a frame where nothing changed does not touch the panel at all.
 
 Windows may allocate when they refresh (once a second each) and when the player acts. The finance table, unit rows and the like are built with `string.Format`-style formatting from the string table on refresh.
@@ -294,13 +298,15 @@ Things drawn in the tower's space go in the 3D scene at the overlay layer (`z = 
 - Ghost: the footprint of what would be built, a translucent fill and a 1 art pixel outline, `leaf` when the placement check passes and `cloth-red` when it fails. Stairs span two levels in the ghost, as the web's preview does.
 - Demolish outline: `cloth-red` around what the Topadora would remove, the run while dragging on floor or sky lobby.
 - Inspect hover frame: a frame around the unit under the pointer while the Lupa is active.
-- Selection marker: the green bobbing arrow over the selected person (2 art pixels over the head, 2 pixel bob, 900 ms period) and the yellow path of the person's trip (a query on selection, refreshed once a real second while selected), as `selectionMarker.ts` draws them.
+- Selection marker: the green bobbing arrow over the selected person (2 art pixels over the head, 2 pixel bob, 900 ms period) and the yellow path of the person's trip, as `selectionMarker.ts` draws them. The path is the `path` field of the person's inspection slot (the host's `plannedPath`, at most 128 cells, as `inspectPerson` cuts it), so it refreshes with the slot once a real second. The selected person is the one whose person window or fixed panel is in front.
 
 Marker quads are written into a preallocated buffer of 512 instances and uploaded only when the pointer cell, the tool, the plan or the selection changed; one draw call.
 
 Markers that follow people (the 3 x 2 `lamp` mark over followed people, the request balloon with its exclamation mark over people who asked for something) are drawn by a `PersonMarkRenderer` that draws the same people buffer a second time with a marker shader. The simulation thread sets bit 14 (followed) and bit 15 (requester) of `PersonRecord.bits`, which are free today; the vertex shader collapses every instance without those bits to a degenerate quad. Author's call: this keeps the markers on the people's interpolated positions for free, at the cost of one extra instanced draw of 15,000 mostly empty quads, which the builder measures (expected well under 0.1 ms of GPU).
 
 Screen-space items tied to the tower are UI elements positioned each frame from `Camera.WorldToScreenPoint` and converted with `RuntimePanelUtils.ScreenToPanel`: the ghost cost label next to the pointer, floating amounts (a pool of 16 labels, rising 16 UI pixels over 1 real second), the fixed unit panel next to its unit, and the Lupa hover tooltip.
+
+`MarkerRenderer`, `PersonMarkRenderer` and `PortraitBaker` live in `Client.Scene`, which cannot reference `Client.Ui`. The Ui assembly drives them through plain calls with `Client.Core` types (a list of marker quads, a person id and look index), so the dependency stays one way. `TowerBootstrap` creates them in `Awake` with the other renderers and exposes them as properties, as it does for `ChunkRenderer`.
 
 ### Toolbar and tools
 
@@ -417,7 +423,7 @@ The UI has full-screen states over the 3D scene and the in-game screen. The `Sta
 
 The login and register windows are the web's (`ui.md` 10, `AuthScreen.tsx`, `authValidation.ts`): 240 wide, the window frame, over a night skyline backdrop, the game name above in an ink block with yellow text. Login has Usuario and Contraseña, button Entrar ("Entrando..." while running), the link "¿No tenés cuenta? Creá una"; Enter submits. Register has Usuario (hint "De 3 a 20 caracteres: a-z, 0-9 y _"), Contraseña (hint "Al menos 8 caracteres"), Repetir contraseña, button Crear cuenta ("Creando..."), link "¿Ya tenés cuenta? Entrá". Validation on submit, messages under the field with a 2 px red border, server messages without a field above the button: wrong credentials, username taken, rate limited, network error, password too long (128), from `auth.*`. The backdrop is drawn by an element with `Painter2D` from the web's `auth.css` colors (`--auth-sky-top`, `--auth-sky-mid`, `--auth-sky-bottom`, `--auth-ground`, `--auth-tower-near`, `--auth-tower-far`), opaque, so the scene behind it is hidden. Author's call: a drawn backdrop rather than the live scene, because before login there is no tower to show and after a logout the old tower should not be on screen for the next user.
 
-`AccountFlow` (Core) moves the login, register and logout logic out of `ConsoleRunner` so the UI and the console share it:
+`AccountFlow` (Core) moves the login, register and logout logic out of `ConsoleRunner` so the UI and the console share it. The console's `login`, `logout` and `play` commands keep their syntax and English output, and call `AccountFlow`. While the console has focus the UI's shortcuts are off, and while a UI text field has focus the backquote goes to the field and does not open the console. The console stays IMGUI and draws over the UI panel; the builder checks the order on the first shot with both and, if the panel covers the console, raises the console's `GUI.depth` or lowers the panel's sort order.
 
 - `LoginAsync(user, password)` and `RegisterAsync(user, password)`: `TowerApi` with `x-session-mode: token`; on success the session (token, user id, username, developer flag) is saved with `SessionStore.Save`, then `TowerBootstrap.PlayAsync` runs. `TowerApi` and `Session` gain the `developer` flag from the login and me answers; `session.json` stores it.
 - `LogoutAsync()`: sets speed 0, calls `SaveNow` and waits for it with the 5 second quit-save limit ("Guardando..." on the Menú row), then `TowerApi.LogoutAsync` with the session's token, `SessionStore.Clear`, and `TowerBootstrap.EndSession`. The login screen shows when the logout call ends, whether or not the server answered, as the web does.
@@ -453,6 +459,8 @@ The project 3 carryover (`.superpowers/sdd/project4-carryover-login.md`) is clos
 
 Alt+Enter switches full screen, Unity's default, and the setting follows the switch.
 
+The display settings apply through `Screen.SetResolution(width, height, FullScreenMode)` (Windowed, ExclusiveFullScreen, FullScreenWindow) and `QualitySettings.vSyncCount` (1 or 0), at start and when Aceptar is pressed in Configuración. A run with `-tmShots`, `-tmPerf` or `-runTests` neither reads nor writes `settings.json`, so screenshots and measurements always use the defaults (VSync on, size 100 percent, speed from the launch arguments).
+
 ### Input and shortcuts
 
 | Key or button | Action | Owner |
@@ -482,7 +490,7 @@ UI Toolkit runs its own event handling from the Input System without an `EventSy
 
 The web client's UI text is Spanish (Rioplatense, with voseo), through a keyed string table (`ui/strings.ts` over `ui/spanishStrings.ts`, 909 lines). It has no second language; `ui.md` says all UI text is Spanish. The brief's rule ("English as in the web client unless the web client has localization") rests on the web being English, which it is not. Author's call: the Unity client ships the web's Spanish texts with the same keys, so the game a player knows stays the same. The table structure allows an English table later (a second JSON file and a setting) without touching presenters. This is the first question for the user.
 
-`Ui/Resources/Strings/es.json` is generated once from `spanishStrings.ts` by `scripts/unity/strings.mjs` (a Node script that imports the module and writes the object as JSON with the keys sorted) and committed. After that the JSON is the source; the web is frozen and project 5 deletes it. `StringTable` (Core) loads it, fills `{name}` placeholders, caches uppercase forms, and returns `error.unknown` for an unknown error code. New keys this project adds, with their text (the builder adds them to `es.json`):
+`Ui/Resources/Strings/es.json` is generated once from `spanishStrings.ts` by `scripts/unity/strings.ts` (run with `pnpm exec tsx scripts/unity/strings.ts`; it imports `SPANISH_STRINGS` and writes the object as JSON with the keys sorted and two-space indent) and committed. After that the JSON is the source; the web is frozen and project 5 deletes it. `StringTable` (Core) loads it, fills `{name}` placeholders, caches uppercase forms, and returns `error.unknown` for an unknown error code. Keys that code names directly are `const string` fields of `Core/Ui/StringKeys.cs`, so a test can check each against the JSON; keys built from data (`unit.<id>`, `error.<CODE>`, `news.<key>`, `calendar.*`) are checked by the completeness tests under "Testing". New keys this project adds, with their text (the builder adds them to `es.json`):
 
 | Key | Text |
 | --- | --- |
@@ -533,12 +541,15 @@ EditMode (`TowerMagnate.Client.Tests.EditMode`, plain C# for everything in `Core
 - Build and demolish plans, the hand grab, the drag batching, the confirm rules (ports of `buildPlan.test.ts`, `demolishPlan.test.ts`, `bindBuildInput.test.ts`, `bindDemolishInput.test.ts`).
 - Window stack limits and ordering; notice queue timing (4 s, the jump past 5); unread count; Avisos store of 50.
 - Elevator and schedule drafts, finance table, stars, goals, weather, skip ahead, auto pause (ports of the web tests).
-- Inspection view builders against JSON fixtures written by the TypeScript host's `inspect.ts` on the fixture towers (a new script in `scripts/engine-cs/` next to the project 3 fixture scripts), field by field.
+- Inspection view builders against JSON fixtures written by the TypeScript host's `inspect.ts` and `progress-view.ts` on the fixture towers, field by field: a new section `inspect` in `scripts/engine-cs/client-fixtures.ts` (run with `pnpm exec tsx scripts/engine-cs/client-fixtures.ts --only inspect`), writing to `packages/engine-cs/fixtures/client/`, as project 3's view ports were checked. The section inspects every unit, a sample of 50 people, every shaft and every lobby of `every-unit` and `vertical-slice` at their fixture step.
+- Notice text: `client-events.ts`, `notice-params.ts` and `noticeText.ts` ported, checked against a fixture section `notices` that runs each news rule with sample parameters through the TypeScript code.
 - `AccountFlow` with the fake HTTP handler: login, register, each error code to its string key, logout with and without a server, the developer flag, new tower with the local copy deleted.
 - N2 to N6, one test each, as listed above.
 - `IconPaths`: every path parses and stays inside the 24 x 24 grid.
 
 PlayMode (`TowerMagnate.Client.Tests.PlayMode`):
+
+The Ui assembly is loaded in every PlayMode run, so its hook attaches the UI to every bootstrap. Project 3's tests that measure the scene alone set `TowerBootstrap.UiHook = null` in their setup; the player and batch editor take a new launch argument `-tmNoUi` (in `LaunchArguments`) for the same, and `-tmUiGallery` opens the UI gallery screen. Both arguments are read by the Dev assembly, so a release build always has the UI.
 
 - The UI attaches and the first frame has no errors in the log, with a dev tower and with no tower (login state).
 - Layout at 1280 x 720, 1920 x 1080, 2560 x 1440 and 3840 x 2160, with the panel rendering into a `RenderTexture` of that size (`PanelSettings.targetTexture`), so no window of that size is needed in batch mode: the top bar is 38 UI pixels tall, the build bar 100, the news line 27, nothing in the bars overlaps, the window buttons are in the Menú at 1280 and in the bar at 1920, a dragged window cannot leave the window area.
@@ -546,21 +557,37 @@ PlayMode (`TowerMagnate.Client.Tests.PlayMode`):
 - The HUD allocates nothing in 300 steady frames (the existing `AllocationTests` pattern, now with the UI on).
 - A login round trip against the local stack (`pnpm stack`), marked to run only when the server answers, through the login screen's fields and button.
 
-Screenshots: `ShotPlan.Shot` gains a `ui` object, and `ShotRunner` composites the UI over the camera image:
+Screenshots: `ShotPlan.Shot` gains a `ui` object, and `ShotRunner` composites the UI over the camera image. Example:
 
 ```json
 "ui": {
-  "screen": "game",              // game, login, register, connecting, stale, cannotPlay, failed
-  "tool": "office",              // a tool id, default inspect
+  "screen": "game",
+  "tool": "office",
   "category": "offices-and-housing",
-  "pointer": [120.5, 12],        // world point under the pointer, for ghost and hover
+  "pointer": [120.5, 12],
+  "drag": [[100, 12], [140, 12]],
   "open": ["finance", "map", "unit:u12", "person:p77", "shaft:s3", "avisos", "menu", "settings"],
   "overlay": "evaluation",
-  "dialog": "fire",              // a decision, info or confirm dialog id to show
-  "notices": ["news.unitRented:12"],
-  "scale": 1.0                   // the size setting
+  "dialog": "fire",
+  "notices": ["unitRented"],
+  "size": 1.0
 }
 ```
+
+| Field | Meaning | Default |
+| --- | --- | --- |
+| `screen` | `game`, `login`, `register`, `connecting`, `loading`, `stale`, `cannotPlay`, `failed`, `tooSmall`, `gallery` | `game` |
+| `tool` | a tool id (`inspect`, `bulldozer`, `hand` or a unit type) | `inspect` |
+| `category` | the open category tab | the tool's category, else `structure` |
+| `pointer` | the world point (x, y) under the pointer, for the ghost, hover frames and tooltips | none |
+| `drag` | a press at the first world point held at the second, for drag ghosts | none |
+| `open` | windows to open, in order; inspection windows name their target id | none |
+| `overlay` | an overlay id | `normal` |
+| `dialog` | a dialog id to show (`bomb`, `fire`, `starsUp`, `towerRank`, `welcome`, a confirm id, a start-state id) | none |
+| `notices` | news keys to push through the notice queue with sample parameters, the last one on the line | none |
+| `size` | the "Tamaño de la interfaz" setting | 1.0 |
+
+`ShotPlan.Parse` checks the fields as it checks the others and names the shot in its error.
 
 For a shot with `ui`, the panel renders into a second `RenderTexture` of the shot size, the runner waits one player loop for the panel to repaint, and a blit with a premultiplied-alpha "over" material puts it on the camera image before the PNG is written. A shot without `ui` stays as today. The fixed UI shots cover: each start screen, the HUD at the four resolutions, every window, each dialog kind, each overlay with its legend, a ghost green and red, a drag of floor and of a shaft, the Topadora outline, the fixed unit panel, the news line with an alert, and a UI gallery shot (`-tmUiGallery`, a dev screen with every control in every state, the Unity counterpart of the web's `kit.html`). An agent looks at the PNGs after each milestone, next to the reference file opened in a browser at 1280 x 800.
 
