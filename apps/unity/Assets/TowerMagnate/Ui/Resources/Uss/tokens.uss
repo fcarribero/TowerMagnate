@@ -1,0 +1,102 @@
+/*
+ * The web's tokens (apps/web/src/ui/tokens.css) with the same names, in UI pixels.
+ * calc(n * var(--tm-px)) is written as npx; the UI scale is applied by the panel.
+ * A border token holds its width and a shadow token its offset; the color is --obra-ink.
+ * UiAssetsTests checks every value against tokens.css. Only this file writes colors and sizes as literals.
+ */
+:root {
+    --obra-ink: #111111;
+    --obra-paper: #fffaf0;
+    --obra-paper-shade: #e6e1d4;
+    --obra-field: #ffffff;
+    --obra-yellow: #ffd400;
+    --obra-red: #ff3b2f;
+    --obra-blue: #2f6bff;
+    --obra-green: #18c46a;
+    --obra-muted: #777777;
+    --obra-rule: #cccccc;
+    --obra-scrim: rgba(17, 17, 17, 0.4);
+
+    /* Tower and sky palette for floaters, build feedback and the login backdrop. */
+    --tm-ink: #141218;
+    --tm-slate: #4f4e5c;
+    --tm-gray: #7b7a86;
+    --tm-silver: #a9a8b0;
+    --tm-cloud: #d6d4d0;
+    --tm-white: #f4f1e8;
+    --tm-sky-deep: #3d6fb6;
+    --tm-lamp: #f2d36b;
+    --tm-cloth-red: #b0353a;
+    --tm-dusk: #e0875a;
+    --tm-leaf: #4f8a3e;
+    --tm-soil: #5a3a26;
+    /* Used only by the web kit demo page; kept so the names match. */
+    --kit-demo-backdrop: #10183a;
+    --auth-sky-top: #0a0f2b;
+    --auth-sky-mid: #1d2a5c;
+    --auth-sky-bottom: #3a3f6e;
+    --auth-ground: #0b0f24;
+    --auth-tower-near: #151a36;
+    --auth-tower-far: #1b2142;
+
+    /* The web's value is a list of eight text shadows. USS has none; this is the outline width. */
+    --tm-outline: 1px;
+    --border-control: 2px;
+    --border-window: 2px;
+    --border-dialog: 3px;
+
+    --shadow-control: 2px;
+    --shadow-window: 5px;
+    --shadow-dialog: 8px;
+
+    /* Chrome of the floating bars. */
+    --chrome-gap: 8px;
+    --chrome-top-height: 38px;
+    --chrome-news-height: 27px;
+    --chrome-bottom-height: 100px;
+    /* Where the tower view ends: news + gap + build bar. */
+    --chrome-stage-bottom: 135px;
+    /* The lowest free line above the build bar and the news line: news + build bar + 2 gaps. */
+    --chrome-bottom-edge: 143px;
+    --block-shadow: 3px;
+
+    --space-1: 2px;
+    --space-2: 4px;
+    --space-3: 6px;
+    --space-4: 8px;
+    --space-5: 10px;
+    --space-6: 12px;
+
+    --size-hazard-stripe: 6px;
+    /* The web's values are gradients. USS has none; these are the stripe widths StripeFill draws. */
+    --size-hazard-stripe-image: 6px;
+    --size-lock-stripe: 4px;
+    --size-press-offset: 2px;
+
+    --motion-hover: 0.08s;
+    --motion-hover-offset: -2px;
+
+    /* Font assets made by UiSetup. --font-text is the web's name for the body face. */
+    --font-display: url("project://database/Assets/TowerMagnate/Ui/Fonts/ArchivoBlack.asset");
+    --font-text: url("project://database/Assets/TowerMagnate/Ui/Fonts/SpaceGrotesk500.asset");
+    --font-body: url("project://database/Assets/TowerMagnate/Ui/Fonts/SpaceGrotesk500.asset");
+    --font-body-bold: url("project://database/Assets/TowerMagnate/Ui/Fonts/SpaceGrotesk700.asset");
+    --font-mono: url("project://database/Assets/TowerMagnate/Ui/Fonts/IBMPlexMono600.asset");
+
+    /*
+     * The web's values are font shorthands. USS has none, so each holds the font size of the UI spec.
+     * The window title is 12 and the dialog title 16, as the spec states (the web's shorthands say 10 and 20).
+     */
+    --text-status-value: 11px;
+    --text-status-label: 8px;
+    --text-news: 10px;
+    --text-window-title: 12px;
+    --text-window-subtitle: 8px;
+    --text-dialog-title: 16px;
+    --text-body: 9px;
+    --text-body-strong: 9px;
+    --text-button: 9px;
+    --text-tile-label: 8px;
+    --text-price: 8px;
+    --text-number-large: 14px;
+}
