@@ -26,12 +26,23 @@ namespace TowerMagnate.Engine
 
         private static void DropEmptyStops(Shaft shaft)
         {
+            // Nothing to drop: the record would be rebuilt with the same entries in the same order.
+            if (!AnyEmptyStop(shaft.Queues)) return;
             var kept = new JsRecord<StopQueues>();
             foreach (var entry in shaft.Queues.Entries)
             {
                 if (entry.Value.Up.Count + entry.Value.Down.Count > 0) kept.Set(entry.Key, entry.Value);
             }
             shaft.Queues = kept;
+        }
+
+        private static bool AnyEmptyStop(JsRecord<StopQueues> queues)
+        {
+            foreach (var stop in queues.Values)
+            {
+                if (stop.Up.Count + stop.Down.Count == 0) return true;
+            }
+            return false;
         }
 
         public static double QueueLength(Shaft shaft, double level, string direction) =>
