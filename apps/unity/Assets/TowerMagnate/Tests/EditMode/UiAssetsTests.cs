@@ -43,7 +43,6 @@ namespace TowerMagnate.Client.Tests.EditMode
             ["--font-display"] = "a CSS font family list; USS holds the font asset URL",
             ["--font-text"] = "a CSS font family list; USS holds the font asset URL",
             ["--font-mono"] = "a CSS font family list; USS holds the font asset URL",
-            ["--kit-demo-backdrop"] = "used only by the web kit demo page",
         };
 
         /// <summary>The text sizes of the UI spec (Global Constraints), held by the --text-* stand-ins.</summary>
@@ -146,6 +145,10 @@ namespace TowerMagnate.Client.Tests.EditMode
         [TestCase(".a { margin-top: 4px; }", 1)]
         [TestCase(".a { padding: var(--space-2) 2px; }", 1)]
         [TestCase(".a { border-left-width: 2px; }", 1)]
+        [TestCase(".a { border: 2px solid var(--obra-ink); }", 1)]
+        [TestCase(".a { border-left: 3px solid var(--obra-ink); }", 1)]
+        [TestCase(".a { border-top: var(--border-control) solid var(--obra-ink); }", 0)]
+        [TestCase(".a { border: 0; border-color: var(--obra-ink); border-top-left-radius: 4px; }", 0)]
         [TestCase(".a { border-width: var(--border-control); margin: var(--space-1); }", 0)]
         [TestCase(".a { width: 20px; height: 18px; }", 0)]
         [TestCase("/* color: #fff; */ .a { left: 8px; }", 0)]
@@ -181,7 +184,8 @@ namespace TowerMagnate.Client.Tests.EditMode
                         problems.Add(property + ": literal color " + value);
                         continue;
                     }
-                    if (!Regex.IsMatch(property, @"^(border(-[a-z]+)*-width|margin(-[a-z]+)?|padding(-[a-z]+)?)$")) continue;
+                    // The border shorthands count too: their only number is the width.
+                    if (!Regex.IsMatch(property, @"^(border(-(left|top|right|bottom))?(-width)?|margin(-[a-z]+)?|padding(-[a-z]+)?)$")) continue;
                     var bare = Var.Replace(value, "");
                     foreach (Match number in Regex.Matches(bare, @"-?\d*\.?\d+"))
                     {
