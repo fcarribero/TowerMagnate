@@ -1,0 +1,148 @@
+using System;
+using TowerMagnate.Client.Core;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace TowerMagnate.Client.Scene
+{
+    /// <summary>
+    /// Camera bindings, as cameraInput.ts in the web client: middle-button drag pans, the wheel scrolls
+    /// (Shift for sideways), arrows and WASD step a floor or 8 columns, Ctrl+wheel and + / - zoom.
+    /// Left and right click do nothing.
+    /// </summary>
+    [RequireComponent(typeof(TowerCamera))]
+    public sealed class CameraInput : MonoBehaviour
+    {
+        const float WheelLinePixels = 16f;
+        const float WheelZoomThreshold = 100f;
+        const float WheelNotchDelta = 120f;
+        const float KeyRepeatDelay = 0.3f;
+        const float KeyRepeatInterval = 0.1f;
+        const int KeyScrollColumns = 8;
+
+        /// <summary>Set by tools that take the keyboard (the dev console). While it returns true the keys are ignored.</summary>
+        public static Func<bool>? KeysBlocked;
+
+        TowerCamera? tower;
+        bool dragging;
+        Vec2 dragAnchor;
+        float zoomDelta;
+        Key heldKey;
+        float heldTime;
+        float nextRepeat;
+
+        void Awake() => tower = GetComponent<TowerCamera>();
+
+        void Update()
+        {
+            var cam = tower;
+            if (cam == null) return;
+            var mouse = Mouse.current;
+            if (mouse != null) HandleMouse(cam, mouse);
+            var keyboard = Keyboard.current;
+            if (keyboard != null && KeysBlocked?.Invoke() != true) HandleKeys(cam, keyboard);
+            else heldKey = Key.None;
+        }
+
+        void HandleMouse(TowerCamera cam, Mouse mouse)
+        {
+            var pointer = mouse.position.ReadValue();
+            if (mouse.middleButton.wasPressedThisFrame)
+            {
+                dragging = true;
+                dragAnchor = cam.ScreenToFront(pointer);
+            }
+            if (!mouse.middleButton.isPressed) dragging = false;
+            if (dragging)
+            {
+                // The world point grabbed on z = 0 stays under the pointer.
+                var now = cam.ScreenToFront(pointer);
+                cam.MoveBy(dragAnchor.X - now.X, dragAnchor.Y - now.Y);
+            }
+
+            var scroll = mouse.scroll.ReadValue();
+            var notches = scroll.y / WheelNotchDelta;
+            var sideways = scroll.x / WheelNotchDelta;
+            if (notches == 0f && sideways == 0f) return;
+            var keyboard = Keyboard.current;
+            var ctrl = keyboard != null && keyboard.ctrlKey.isPressed;
+            var shift = keyboard != null && keyboard.shiftKey.isPressed;
+            if (ctrl)
+            {
+                zoomDelta += notches * WheelZoomThreshold;
+                if (Mathf.Abs(zoomDelta) < WheelZoomThreshold) return;
+                var direction = zoomDelta > 0f ? 1 : -1;
+                zoomDelta = 0f;
+                cam.StepZoom(direction, pointer);
+                return;
+            }
+            var unitsPerPixel = cam.UnitsPerPixel;
+            var vertical = shift ? 0f : notches;
+            var horizontal = shift ? notches : sideways;
+            cam.MoveBy(horizontal * WheelLinePixels * unitsPerPixel, vertical * WheelLinePixels * unitsPerPixel);
+        }
+
+        void HandleKeys(TowerCamera cam, Keyboard keyboard)
+        {
+            if (keyboard.equalsKey.wasPressedThisFrame || keyboard.numpadPlusKey.wasPressedThisFrame) cam.StepZoom(1, null);
+            if (keyboard.minusKey.wasPressedThisFrame || keyboard.numpadMinusKey.wasPressedThisFrame) cam.StepZoom(-1, null);
+
+            var key = HeldScrollKey(keyboard);
+            if (key == Key.None)
+            {
+                heldKey = Key.None;
+                return;
+            }
+            if (key != heldKey || keyboard[key].wasPressedThisFrame)
+            {
+                heldKey = key;
+                heldTime = 0f;
+                nextRepeat = KeyRepeatDelay;
+                Step(cam, key);
+                return;
+            }
+            heldTime += Time.unscaledDeltaTime;
+            while (heldTime >= nextRepeat)
+            {
+                Step(cam, key);
+                nextRepeat += KeyRepeatInterval;
+            }
+        }
+
+        static Key HeldScrollKey(Keyboard k)
+        {
+            if (k.leftArrowKey.isPressed) return Key.LeftArrow;
+            if (k.rightArrowKey.isPressed) return Key.RightArrow;
+            if (k.upArrowKey.isPressed) return Key.UpArrow;
+            if (k.downArrowKey.isPressed) return Key.DownArrow;
+            if (k.aKey.isPressed) return Key.A;
+            if (k.dKey.isPressed) return Key.D;
+            if (k.wKey.isPressed) return Key.W;
+            if (k.sKey.isPressed) return Key.S;
+            return Key.None;
+        }
+
+        static void Step(TowerCamera cam, Key key)
+        {
+            switch (key)
+            {
+                case Key.LeftArrow:
+                case Key.A:
+                    cam.MoveBy(-KeyScrollColumns, 0f);
+                    break;
+                case Key.RightArrow:
+                case Key.D:
+                    cam.MoveBy(KeyScrollColumns, 0f);
+                    break;
+                case Key.UpArrow:
+                case Key.W:
+                    cam.MoveBy(0f, WorldMap.FloorHeight);
+                    break;
+                case Key.DownArrow:
+                case Key.S:
+                    cam.MoveBy(0f, -WorldMap.FloorHeight);
+                    break;
+            }
+        }
+    }
+}

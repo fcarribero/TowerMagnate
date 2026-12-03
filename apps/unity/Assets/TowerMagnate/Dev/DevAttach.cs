@@ -30,7 +30,8 @@ namespace TowerMagnate.Client.Dev
             overlay.LogLines = args.OverlayLog;
             target.AddComponent<DevKeys>();
             var runner = target.AddComponent<ConsoleRunner>();
-            target.AddComponent<DevConsole>();
+            var console = target.AddComponent<DevConsole>();
+            CameraInput.KeysBlocked = () => console != null && console.HasFocus;
 
             var startup = new List<string>();
             if (args.Hour != null) startup.Add("hour " + args.Hour.Value.ToString(CultureInfo.InvariantCulture));

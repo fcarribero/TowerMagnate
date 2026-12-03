@@ -29,6 +29,11 @@ namespace TowerMagnate.Client.Scene
         /// <summary>The host. It exists from Start on; reading it earlier throws.</summary>
         public SimHost Host => host ?? throw new InvalidOperationException("The host is created in TowerBootstrap.Start");
 
+        /// <summary>The tower camera, made in Awake.</summary>
+        public TowerCamera TowerCamera => towerCamera ?? throw new InvalidOperationException("The camera is made in TowerBootstrap.Awake");
+
+        TowerCamera? towerCamera;
+
         /// <summary>The newest frame taken from the host, null until the first one.</summary>
         public RenderFrame? Frame { get; private set; }
 
@@ -44,6 +49,19 @@ namespace TowerMagnate.Client.Scene
         void Awake()
         {
             atlases = AtlasLibrary.LoadFromStreamingAssets();
+            towerCamera = CreateCamera();
+        }
+
+        static TowerCamera CreateCamera()
+        {
+            // Tower.unity has no camera of its own; the one made here is the only one.
+            var cameraObject = new GameObject("TowerCamera") { tag = "MainCamera" };
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.07f, 0.09f, 0.14f);
+            var tower = cameraObject.AddComponent<TowerCamera>();
+            cameraObject.AddComponent<CameraInput>();
+            return tower;
         }
 
         void Start()
@@ -82,6 +100,7 @@ namespace TowerMagnate.Client.Scene
             host?.Dispose();
             atlases?.Dispose();
             atlases = null;
+            if (towerCamera != null) Destroy(towerCamera.gameObject);
         }
     }
 }
