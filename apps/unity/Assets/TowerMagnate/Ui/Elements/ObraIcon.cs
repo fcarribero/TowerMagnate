@@ -17,6 +17,19 @@ namespace TowerMagnate.Client.Ui
         /// <summary>Line segments for an arc that is not a circle (none of the web's icons has one).</summary>
         const int EllipseSegments = 16;
 
+        /// <summary>
+        /// Line segments for each rounded corner of a rect. Painter2D's arc folds when its radius is
+        /// barely more than half the stroke (rx 1 against 0.9), which filled the inner corners of
+        /// lock, cab and transport; short straight segments with round joins do not.
+        /// </summary>
+        const int CornerSegments = 4;
+
+        /// <summary>How far a control point that sits on its end point moves toward the other one.</summary>
+        const float Nudge = 0.01f;
+
+        /// <summary>Points closer than this (grid units) are the same point.</summary>
+        const float Same = 1e-4f;
+
         string? icon;
         IconShape? shape;
 
@@ -58,6 +71,8 @@ namespace TowerMagnate.Client.Ui
             painter.lineCap = LineCap.Round;
             painter.lineJoin = LineJoin.Round;
             painter.BeginPath();
+            // The pen and the start of the subpath, in grid units.
+            float penX = 0f, penY = 0f, startX = 0f, startY = 0f;
             for (var index = 0; index < shape.Count; index++)
             {
                 var command = shape[index];
@@ -65,13 +80,35 @@ namespace TowerMagnate.Client.Ui
                 {
                     case IconCommandKind.MoveTo:
                         painter.MoveTo(At(command.X, command.Y));
+                        startX = command.X;
+                        startY = command.Y;
                         break;
                     case IconCommandKind.LineTo:
                         painter.LineTo(At(command.X, command.Y));
                         break;
                     case IconCommandKind.CubicTo:
-                        painter.BezierCurveTo(At(command.X1, command.Y1), At(command.X2, command.Y2), At(command.X, command.Y));
+                    {
+                        // A control point on its end point leaves the curve without a direction there,
+                        // and the stroke drew a stray dot (the eye's tips). Moving it 1 percent toward
+                        // the other control point gives the direction the curve tends to, and keeps the shape.
+                        var x1 = command.X1;
+                        var y1 = command.Y1;
+                        var x2 = command.X2;
+                        var y2 = command.Y2;
+                        if (Near(x1, y1, penX, penY))
+                        {
+                            x1 += (command.X2 - command.X1) * Nudge;
+                            y1 += (command.Y2 - command.Y1) * Nudge;
+                        }
+                        if (Near(x2, y2, command.X, command.Y))
+                        {
+                            x2 += (command.X1 - command.X2) * Nudge;
+                            y2 += (command.Y1 - command.Y2) * Nudge;
+                        }
+                        if (Near(x1, y1, penX, penY) || Near(x2, y2, command.X, command.Y)) painter.LineTo(At(command.X, command.Y));
+                        else painter.BezierCurveTo(At(x1, y1), At(x2, y2), At(command.X, command.Y));
                         break;
+                    }
                     case IconCommandKind.ArcTo:
                         if (command.Rx <= 0f)
                         {
@@ -92,7 +129,8 @@ namespace TowerMagnate.Client.Ui
                         }
                         break;
                     case IconCommandKind.Close:
-                        painter.ClosePath();
+                        // A path that already ends on its start gets no zero-length closing segment: it drew dots.
+                        if (!Near(penX, penY, startX, startY)) painter.ClosePath();
                         break;
                     case IconCommandKind.Circle:
                         painter.MoveTo(At(command.X + command.Rx, command.Y));
@@ -103,6 +141,8 @@ namespace TowerMagnate.Client.Ui
                         DrawRect(painter, command, origin, scale);
                         break;
                 }
+                penX = command.X;
+                penY = command.Y;
             }
             painter.Stroke();
         }
@@ -125,17 +165,28 @@ namespace TowerMagnate.Client.Ui
                 painter.ClosePath();
                 return;
             }
-            var radius = r * scale;
             painter.MoveTo(at(left + r, top));
             painter.LineTo(at(right - r, top));
-            painter.Arc(at(right - r, top + r), radius, Angle.Degrees(-90f), Angle.Degrees(0f));
+            Corner(painter, at(right - r, top + r), r * scale, -90f);
             painter.LineTo(at(right, bottom - r));
-            painter.Arc(at(right - r, bottom - r), radius, Angle.Degrees(0f), Angle.Degrees(90f));
+            Corner(painter, at(right - r, bottom - r), r * scale, 0f);
             painter.LineTo(at(left + r, bottom));
-            painter.Arc(at(left + r, bottom - r), radius, Angle.Degrees(90f), Angle.Degrees(180f));
+            Corner(painter, at(left + r, bottom - r), r * scale, 90f);
             painter.LineTo(at(left, top + r));
-            painter.Arc(at(left + r, top + r), radius, Angle.Degrees(180f), Angle.Degrees(270f));
+            Corner(painter, at(left + r, top + r), r * scale, 180f);
             painter.ClosePath();
         }
+
+        /// <summary>A quarter turn clockwise on screen from the given angle, as short lines.</summary>
+        static void Corner(Painter2D painter, Vector2 center, float radius, float fromDegrees)
+        {
+            for (var step = 1; step <= CornerSegments; step++)
+            {
+                var angle = (fromDegrees + 90f * step / CornerSegments) * Mathf.Deg2Rad;
+                painter.LineTo(new Vector2(center.x + radius * Mathf.Cos(angle), center.y + radius * Mathf.Sin(angle)));
+            }
+        }
+
+        static bool Near(float ax, float ay, float bx, float by) => Mathf.Abs(ax - bx) < Same && Mathf.Abs(ay - by) < Same;
     }
 }

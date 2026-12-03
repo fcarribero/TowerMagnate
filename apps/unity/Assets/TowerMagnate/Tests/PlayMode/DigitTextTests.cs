@@ -83,6 +83,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.Greater(recorder.sampleBlockCount, 0, "a known allocation is counted");
 
             var samples = 0;
+            digits.Writes = 0;
             for (var frame = 0; frame < Frames; frame++)
             {
                 recorder.enabled = true;
@@ -92,6 +93,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 samples += recorder.sampleBlockCount;
             }
             Assert.AreEqual(0, samples, "GC.Alloc samples inside SetMoney over " + Frames + " frames");
+            Assert.GreaterOrEqual(digits.Writes, Frames, "every frame wrote at least one character");
             Assert.IsNotNull(kept);
         }
     }

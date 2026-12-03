@@ -29,6 +29,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         [Test]
         public void EveryIconStaysInsideTheGrid()
         {
+            Assert.IsNotEmpty(IconPaths.All);
             var problems = new List<string>();
             foreach (var pair in IconPaths.All)
             {

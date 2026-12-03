@@ -27,6 +27,9 @@ namespace TowerMagnate.Client.Ui
         /// </summary>
         const string CopyPrefix = "--shadowed-";
 
+        /// <summary>The tokens controls.uss copies onto .tm-shadowed.</summary>
+        static readonly string[] Tokens = { "--shadow-control", "--shadow-window", "--shadow-dialog" };
+
         string? shadowToken;
         CustomStyleProperty<string> property;
 
@@ -58,9 +61,9 @@ namespace TowerMagnate.Client.Ui
             set
             {
                 if (value == shadowToken) return;
-                if (value != null && !value.StartsWith(TokenPrefix, System.StringComparison.Ordinal))
+                if (value != null && System.Array.IndexOf(Tokens, value) < 0)
                 {
-                    throw new System.ArgumentException("A shadow token starts with " + TokenPrefix + ": " + value, nameof(value));
+                    throw new System.ArgumentException("No shadow token " + value + "; controls.uss copies only " + string.Join(", ", Tokens), nameof(value));
                 }
                 shadowToken = value;
                 property = value == null ? default : new CustomStyleProperty<string>(CopyPrefix + value.Substring(TokenPrefix.Length));

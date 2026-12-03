@@ -160,6 +160,7 @@ namespace TowerMagnate.Client.Dev
             money.Add(digits);
             money.Add(Text(UiFormat.Money(SampleMoney), "tm-gallery__display", "tm-gallery__plain-number"));
             drawn.Add(money);
+            drawn.Add(OpenDropdown(prices));
             gallery.Add(drawn);
 
             var icons = Box("tm-gallery__column");
@@ -185,6 +186,36 @@ namespace TowerMagnate.Client.Dev
             icons.Add(Row(selectedBox));
             gallery.Add(icons);
             return gallery;
+        }
+
+        /// <summary>
+        /// A dropdown with its list open below it, as Unity's DropdownField opens it, and the third
+        /// row highlighted as the pointer would leave it, so a shot shows the list's look. The list
+        /// closes itself when the panel resizes or loses focus, so each panel update opens it again
+        /// while it is closed and the gallery is shown.
+        /// </summary>
+        static VisualElement OpenDropdown(List<string> choices)
+        {
+            var field = Field(new DropdownField(choices, 1), "tm-dropdown", "tm-gallery__open-dropdown");
+            field.schedule.Execute(() =>
+            {
+                if (field.panel == null || field.worldBound.width <= 0f) return;
+                var root = field.panel.visualTree;
+                var open = root.Q(className: "unity-base-dropdown");
+                if (open != null)
+                {
+                    // A list opened before the layout settled sits away from the field: open it again.
+                    var list = open.Q(className: "unity-base-dropdown__container-outer");
+                    if (list == null || (System.Math.Abs(list.worldBound.x - field.worldBound.x) <= 1f && System.Math.Abs(list.worldBound.width - field.worldBound.width) <= 1f)) return;
+                    open.RemoveFromHierarchy();
+                }
+                var menu = new GenericDropdownMenu();
+                for (var index = 0; index < choices.Count; index++) menu.AddItem(choices[index], index == field.index, () => { });
+                menu.DropDown(field.worldBound, field, DropdownMenuSizeMode.Fixed);
+                var items = root.Query(className: "unity-base-dropdown__item").ToList();
+                if (items.Count > 2) items[2].AddToClassList(ControlsUss.DropdownActiveItem);
+            }).Every(0);
+            return field;
         }
 
         static VisualElement Box(string className)

@@ -202,7 +202,13 @@
 
 .tm-dropdown > .unity-base-popup-field__input,
 .tm-dropdown:hover > .unity-base-popup-field__input,
-.tm-dropdown:focus > .unity-base-popup-field__input {
+.tm-dropdown:focus > .unity-base-popup-field__input,
+.tm-dropdown:active > .unity-base-popup-field__input,
+.tm-dropdown:checked > .unity-base-popup-field__input,
+.tm-dropdown > .unity-base-popup-field__input:hover,
+.tm-dropdown > .unity-base-popup-field__input:focus,
+.tm-dropdown > .unity-base-popup-field__input:active,
+.tm-dropdown > .unity-base-popup-field__input:checked {
     margin: 0;
     padding: 0;
     border-width: var(--border-control);
@@ -212,6 +218,16 @@
     color: var(--obra-ink);
     -unity-font-definition: var(--font-body-bold);
     font-size: var(--text-body-strong);
+}
+
+/* The default theme's open (:active) and hover looks use more classes; these outrank them. */
+.tm-dropdown.unity-base-popup-field:hover:enabled > .unity-base-popup-field__input.unity-popup-field__input,
+.tm-dropdown.unity-base-popup-field:active:enabled > .unity-base-popup-field__input.unity-popup-field__input,
+.tm-dropdown.unity-base-popup-field:focus:enabled > .unity-base-popup-field__input.unity-popup-field__input,
+.tm-dropdown.unity-base-popup-field:checked:enabled > .unity-base-popup-field__input.unity-popup-field__input {
+    border-color: var(--obra-ink);
+    background-color: var(--obra-field);
+    color: var(--obra-ink);
 }
 
 .tm-dropdown.tm-focus > .unity-base-popup-field__input {
@@ -241,6 +257,62 @@
 .tm-dropdown:disabled > .unity-base-popup-field__input {
     background-color: var(--obra-paper-shade);
     color: var(--obra-muted);
+}
+
+/*
+ * The open list (Unity's GenericDropdownMenu, added to the panel root): paper with a window
+ * border, rows 14 tall, the hovered or highlighted row yellow. Every dropdown of the game uses it.
+ */
+/* The default theme draws a soft shadow image around the list, over the field; the kit has none. */
+.unity-base-dropdown__container-outer {
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-image: none;
+    background-color: transparent;
+}
+
+.unity-base-dropdown__container-inner {
+    margin: 0;
+    padding: 0;
+    border-width: var(--border-window);
+    border-color: var(--obra-ink);
+    border-radius: 0;
+    background-color: var(--obra-paper);
+}
+
+.unity-base-dropdown__item {
+    height: 14px;
+    min-height: 14px;
+    margin: 0;
+    padding: 0 var(--space-2);
+    background-color: var(--obra-paper);
+    color: var(--obra-ink);
+}
+
+.unity-base-dropdown__item:hover,
+.unity-base-dropdown__item:hover:enabled,
+.unity-base-dropdown__item.tm-dropdown-item--active {
+    background-color: var(--obra-yellow);
+}
+
+.unity-base-dropdown__item:disabled {
+    color: var(--obra-muted);
+}
+
+.unity-base-dropdown__label {
+    margin: 0;
+    padding: 0;
+    color: var(--obra-ink);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-body-strong);
+    -unity-text-align: middle-left;
+}
+
+/* The web's list marks the chosen row by highlight only. */
+.unity-base-dropdown__checkmark {
+    display: none;
 }
 
 /* Checkbox: 10 x 10, white; checked ink with a yellow check. */
@@ -401,7 +473,9 @@
     background-color: var(--obra-ink);
 }
 
+/* The bar takes the bottom 2 of the face, so the text sits above it. */
 .tm-price-tile--selected {
+    padding-bottom: var(--space-1);
     background-color: var(--obra-yellow);
 }
 
@@ -421,7 +495,8 @@
     background-color: var(--obra-field);
 }
 
-.tm-scroll .unity-scroller--vertical {
+.tm-scroll .unity-scroller--vertical,
+.unity-base-dropdown .unity-scroller--vertical {
     width: 6px;
     min-width: 6px;
     margin: 0;
@@ -432,22 +507,27 @@
 }
 
 .tm-scroll .unity-scroller__low-button,
-.tm-scroll .unity-scroller__high-button {
+.tm-scroll .unity-scroller__high-button,
+.unity-base-dropdown .unity-scroller__low-button,
+.unity-base-dropdown .unity-scroller__high-button {
     display: none;
 }
 
-.tm-scroll .unity-scroller--vertical > .unity-scroller__slider {
+.tm-scroll .unity-scroller--vertical > .unity-scroller__slider,
+.unity-base-dropdown .unity-scroller--vertical > .unity-scroller__slider {
     width: auto;
     min-width: 0;
     margin: 0;
     flex-grow: 1;
 }
 
-.tm-scroll .unity-scroller--vertical .unity-base-slider__drag-container {
+.tm-scroll .unity-scroller--vertical .unity-base-slider__drag-container,
+.unity-base-dropdown .unity-scroller--vertical .unity-base-slider__drag-container {
     margin: 0;
 }
 
-.tm-scroll .unity-scroller--vertical .unity-base-slider__tracker {
+.tm-scroll .unity-scroller--vertical .unity-base-slider__tracker,
+.unity-base-dropdown .unity-scroller--vertical .unity-base-slider__tracker {
     width: auto;
     left: 0;
     right: 0;
@@ -457,7 +537,9 @@
 }
 
 .tm-scroll .unity-scroller--vertical .unity-base-slider__dragger,
-.tm-scroll .unity-scroller--vertical .unity-base-slider__dragger:hover {
+.tm-scroll .unity-scroller--vertical .unity-base-slider__dragger:hover,
+.unity-base-dropdown .unity-scroller--vertical .unity-base-slider__dragger,
+.unity-base-dropdown .unity-scroller--vertical .unity-base-slider__dragger:hover {
     width: auto;
     left: 0;
     right: 0;
@@ -467,7 +549,8 @@
     background-color: var(--obra-ink);
 }
 
-.tm-scroll .unity-scroller--vertical .unity-base-slider__dragger-border {
+.tm-scroll .unity-scroller--vertical .unity-base-slider__dragger-border,
+.unity-base-dropdown .unity-scroller--vertical .unity-base-slider__dragger-border {
     display: none;
 }
 
@@ -475,7 +558,7 @@
     height: 14px;
     margin: 0;
     padding: 0 var(--space-2);
-    border-bottom-width: var(--size-press-offset);
+    border-bottom-width: var(--border-control);
     border-color: var(--obra-rule);
     color: var(--obra-ink);
     -unity-font-definition: var(--font-body);
@@ -608,6 +691,11 @@
 .tm-gallery__item {
     flex-shrink: 0;
     margin-bottom: var(--space-3);
+}
+
+.tm-gallery__open-dropdown {
+    width: 120px;
+    margin-top: var(--space-4);
 }
 
 .tm-gallery__progress {

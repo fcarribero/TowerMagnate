@@ -45,6 +45,7 @@
     --border-window: 2px;
     --border-dialog: 3px;
 
+    /* controls.uss copies these three onto .tm-shadowed as --shadowed-*; rename them together. */
     --shadow-control: 2px;
     --shadow-window: 5px;
     --shadow-dialog: 8px;
