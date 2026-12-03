@@ -39,9 +39,6 @@ namespace TowerMagnate.Client.Core
         /// <summary>The sprites the geometry looks up. Set before adding rows.</summary>
         public AtlasCatalog Catalog { get; set; } = null!;
 
-        /// <summary>Whether a chunk takes instances.</summary>
-        public bool IsOpen(int chunk) => chunks[chunk].Open;
-
         /// <summary>Empties a chunk and opens it for instances.</summary>
         public void Clear(int chunk)
         {

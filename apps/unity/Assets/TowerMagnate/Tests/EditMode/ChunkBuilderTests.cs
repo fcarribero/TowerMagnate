@@ -124,6 +124,51 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(Boxes(set.Chunks[2]).Count(), Boxes(again.Chunks[2]).Count());
         }
 
+        [Test]
+        public void AStateOnlyRefreshKeepsEveryChunk()
+        {
+            var catalog = TestCatalog.Instance;
+            var state = EngineApi.DeserializeState(File.ReadAllText(Path.Combine(FixturePaths.Root, "states", "state-every-unit.json")));
+            var layout = LayoutBuilder.Build(state, 1, catalog);
+            var set = ChunkBuilder.Update(null, null, layout, Array.Empty<string>(), catalog);
+            Assert.IsNotEmpty(layout.Units);
+
+            // The unit state tracker gives a new layout object with the same Version when only state changed.
+            var units = (UnitVisual[])layout.Units.Clone();
+            units[0].Occupied = !units[0].Occupied;
+            units[0].Variant = units[0].Variant == UnitVariant.Occupied ? UnitVariant.Empty : UnitVariant.Occupied;
+            var refreshed = layout.WithUnits(units, layout.Sites);
+            var after = ChunkBuilder.Update(set, layout, refreshed, new[] { units[0].Id }, catalog);
+
+            for (var chunk = 0; chunk < ChunkSet.ChunkCount; chunk++)
+            {
+                Assert.AreSame(set.Chunks[chunk], after.Chunks[chunk], "chunk " + chunk + " is kept");
+            }
+        }
+
+        [Test]
+        public void ABoxTallerThanAChunkIsCutAtTheChunkEdgesWithNoGapOrOverlap()
+        {
+            // From inside chunk 0 (y -40 to -8) to inside chunk 2 (y 24 to 56).
+            var box = new BoxInstance { Min = new Vec3(10f, -20f, 0f), Max = new Vec3(11f, 40f, 3f), BackSprite = BoxInstance.NoSprite };
+            var into = new ChunkAccumulator { Catalog = TestCatalog.Instance };
+            for (var chunk = 0; chunk < ChunkSet.ChunkCount; chunk++) into.Clear(chunk);
+            into.AddBox(5, 0, ChunkBatch.LayerBox, box);
+            var pieces = Enumerable.Range(0, ChunkSet.ChunkCount).Select(chunk => Boxes(into.Finish(chunk, 1)).ToList()).ToList();
+            CollectionAssert.AreEqual(new[] { 1, 1, 1 }, pieces.Take(3).Select(list => list.Count).ToArray());
+            Assert.IsTrue(pieces.Skip(3).All(list => list.Count == 0), "nothing past chunk 2");
+            Assert.AreEqual((-20f, -8f), (pieces[0][0].Min.Y, pieces[0][0].Max.Y));
+            Assert.AreEqual((-8f, 24f), (pieces[1][0].Min.Y, pieces[1][0].Max.Y));
+            Assert.AreEqual((24f, 40f), (pieces[2][0].Min.Y, pieces[2][0].Max.Y));
+
+            // Only the middle chunk open: only its piece is kept.
+            into.Clear(1);
+            into.AddBox(5, 0, ChunkBatch.LayerBox, box);
+            var middle = Boxes(into.Finish(1, 2)).ToList();
+            Assert.AreEqual(1, middle.Count);
+            Assert.AreEqual((-8f, 24f), (middle[0].Min.Y, middle[0].Max.Y));
+        }
+
         internal static IEnumerable<BoxInstance> Boxes(ChunkData chunk) =>
             chunk.Batches.Where(batch => batch.Kind == MeshKind.Box).SelectMany(batch => batch.Boxes.Take(batch.Count));
 

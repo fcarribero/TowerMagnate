@@ -160,8 +160,7 @@ namespace TowerMagnate.Client.Core
         ChunkSet? chunks;
         /// <summary>The layout the chunks were built from; null when the next build must rebuild every chunk.</summary>
         LayoutSnapshot? chunkLayout;
-        readonly List<int> dirtyChunks = new List<int>();
-        readonly int[] dirtyChunkBuffer = new int[ChunkSet.ChunkCount];
+        static readonly int[] AllChunks = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 };
 
         public SimHost(SimHostOptions options)
         {
@@ -689,22 +688,21 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>
         /// Rebuilds the chunks the last change touched: on a new layout the chunks whose structure or
-        /// covered cells differ (every chunk for a new tower), on new unit state the chunks of the units
-        /// that changed. Chunks that did not change are shared with the previous set.
+        /// covered cells differ (every chunk for a new tower). New unit state alone rebuilds nothing,
+        /// since the chunks draw only the structure. Chunks that did not change are shared with the
+        /// previous set.
         /// </summary>
         void RefreshChunks(AtlasCatalog catalog)
         {
             var current = unitState.Layout;
             if (current == null || ReferenceEquals(current, chunkLayout)) return;
-            dirtyChunks.Clear();
-            if (chunkLayout == null || chunks == null) ChunkBuilder.DirtyChunks(null, current, dirtyChunks);
-            else if (current.Version != chunkLayout.Version) ChunkBuilder.DirtyChunks(chunkLayout, current, dirtyChunks);
-            else ChunkBuilder.DirtyChunksOfUnits(current, refreshedIds, dirtyChunks);
+            // A new tower rebuilds every chunk; a set kept from the tower before lets the versions go on from it.
+            var next = chunkLayout == null
+                ? ChunkBuilder.Build(current, chunks, AllChunks, catalog)
+                : ChunkBuilder.Update(chunks, chunkLayout, current, refreshedIds, catalog);
             chunkLayout = current;
-            if (chunks != null && dirtyChunks.Count == 0) return;
-            dirtyChunks.CopyTo(dirtyChunkBuffer);
-            // With no set yet every chunk is built; a set kept from another tower is rebuilt whole by the dirty list.
-            chunks = ChunkBuilder.Build(current, chunks, new ReadOnlySpan<int>(dirtyChunkBuffer, 0, dirtyChunks.Count), catalog);
+            if (ReferenceEquals(next, chunks)) return;
+            chunks = next;
             dirty = true;
         }
 

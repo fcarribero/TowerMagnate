@@ -11,6 +11,24 @@ namespace TowerMagnate.Client.Core
     public static class ChunkBuilder
     {
         [ThreadStatic] static ChunkAccumulator? accumulator;
+        [ThreadStatic] static CoveredCache? coveredCache;
+
+        /// <summary>
+        /// The set for the current layout, given the set built from an earlier layout. A new layout
+        /// version rebuilds the chunks it touches (every chunk when there is no earlier set). A new
+        /// layout object with the same version carries only new unit state for the units with
+        /// changedIds. The structure draws no unit state: covered cells come from placements, which
+        /// change only with the version. So a state-only refresh returns chunks itself and nothing is
+        /// rebuilt or uploaded. A task that draws unit state rebuilds the chunks of changedIds here.
+        /// </summary>
+        public static ChunkSet Update(ChunkSet? chunks, LayoutSnapshot? built, LayoutSnapshot current, IReadOnlyList<string> changedIds, AtlasCatalog catalog)
+        {
+            if (chunks != null && built != null && current.Version == built.Version) return chunks;
+            var dirty = new List<int>();
+            DirtyChunks(chunks == null ? null : built, current, dirty);
+            if (chunks != null && dirty.Count == 0) return chunks;
+            return Build(current, chunks, dirty.ToArray(), catalog);
+        }
 
         /// <summary>
         /// A new set with the dirty chunks rebuilt and every other chunk taken from previous. With no
@@ -33,7 +51,10 @@ namespace TowerMagnate.Client.Core
                 foreach (var chunk in dirtyChunks) rebuild[chunk] = true;
             }
 
-            // A chunk takes the levels inside it and the level just under it, whose roof and parapet rise into it.
+            // A chunk takes the levels inside it and the level just under it, whose roof and parapet rise
+            // into it. A box that rises more than one level above its row would lose its piece in a chunk
+            // rebuilt without its row: geometry like that (shafts, tall rooms in later tasks) must be
+            // added per chunk or widen this range.
             var plan = new bool[LayoutSnapshot.LevelCount];
             for (var chunk = 0; chunk < rebuild.Length; chunk++)
             {
@@ -44,7 +65,7 @@ namespace TowerMagnate.Client.Core
                 for (var index = first; index <= last; index++) plan[index] = true;
             }
 
-            var source = SourceOf(layout, CoveredRows(layout.Units));
+            var source = SourceOf(layout, CoveredOf(layout));
             for (var index = 0; index < plan.Length; index++)
             {
                 if (!plan[index]) continue;
@@ -83,8 +104,8 @@ namespace TowerMagnate.Client.Core
                     if (before.Rows[index]?.Cells == after.Rows[index]?.Cells) continue;
                     foreach (var level in StructurePlan.LevelsAffectedBy(WorldMap.LevelOfIndex(index))) MarkLevel(WorldMap.LevelIndex(level), dirty);
                 }
-                var coveredBefore = CoveredRows(before.Units);
-                var coveredAfter = CoveredRows(after.Units);
+                var coveredBefore = CoveredOf(before);
+                var coveredAfter = CoveredOf(after);
                 for (var index = 0; index < LayoutSnapshot.LevelCount; index++)
                 {
                     if (coveredBefore[index] != coveredAfter[index]) MarkLevel(index, dirty);
@@ -129,25 +150,6 @@ namespace TowerMagnate.Client.Core
             }
         }
 
-        /// <summary>Adds to into, in order and once each, the chunks of the levels where the units and sites with these ids stand.</summary>
-        public static void DirtyChunksOfUnits(LayoutSnapshot layout, IReadOnlyList<string> ids, List<int> into)
-        {
-            var dirty = new bool[ChunkSet.ChunkCount];
-            if (ids.Count > 0)
-            {
-                var wanted = new HashSet<string>(ids, StringComparer.Ordinal);
-                foreach (var unit in layout.Units)
-                {
-                    if (wanted.Contains(unit.Id)) MarkLevels(unit.Level, unit.Height, dirty);
-                }
-                foreach (var site in layout.Sites)
-                {
-                    if (wanted.Contains(site.Id)) MarkLevels(site.Level, site.Height, dirty);
-                }
-            }
-            Collect(dirty, into);
-        }
-
         /// <summary>
         /// The cells under placed units by dense level index, as unitCover.ts marks them: 'u' under a
         /// unit, 'o' under a rooftop unit, null for a level with none. Structure and transport units
@@ -180,6 +182,32 @@ namespace TowerMagnate.Client.Core
             var covered = new string?[rows.Length];
             for (var index = 0; index < rows.Length; index++) covered[index] = rows[index] == null ? null : new string(rows[index]);
             return covered;
+        }
+
+        /// <summary>
+        /// The covered rows of a layout, from a cache of the last two layouts (a diff reads the old and
+        /// the new one). Placements change only with the layout version, and the unit state tracker
+        /// keeps the same Rows array for a state-only refresh, so the Rows array identifies them.
+        /// </summary>
+        static string?[] CoveredOf(LayoutSnapshot layout)
+        {
+            var cache = coveredCache ??= new CoveredCache();
+            if (ReferenceEquals(cache.KeyA, layout.Rows) && cache.KeyA != null) return cache.RowsA!;
+            if (ReferenceEquals(cache.KeyB, layout.Rows) && cache.KeyB != null) return cache.RowsB!;
+            var rows = CoveredRows(layout.Units);
+            cache.KeyB = cache.KeyA;
+            cache.RowsB = cache.RowsA;
+            cache.KeyA = layout.Rows;
+            cache.RowsA = rows;
+            return rows;
+        }
+
+        sealed class CoveredCache
+        {
+            public StructureRow?[]? KeyA;
+            public string?[]? RowsA;
+            public StructureRow?[]? KeyB;
+            public string?[]? RowsB;
         }
 
         static StructureSource SourceOf(LayoutSnapshot layout, string?[] covered) => new StructureSource

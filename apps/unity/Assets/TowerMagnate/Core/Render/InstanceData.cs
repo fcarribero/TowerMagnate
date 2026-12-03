@@ -19,7 +19,10 @@ namespace TowerMagnate.Client.Core
         public const uint NightEmissive = 1u << 1;
         /// <summary>The back face takes SideColor even when it is in the face mask.</summary>
         public const uint FlatBack = 1u << 2;
-        /// <summary>A closed box seen from outside (slabs, edges, roofs); faces outside the mask take SideColor.</summary>
+        /// <summary>
+        /// A closed box seen from outside (slabs, edges, roofs). Reserved: the shader does not read it,
+        /// because a box without OpenFront is drawn closed and faces outside the mask take SideColor anyway.
+        /// </summary>
         public const uint ClosedSolid = 1u << 3;
 
         public const int FaceFront = 0;

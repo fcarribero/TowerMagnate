@@ -61,7 +61,7 @@ namespace TowerMagnate.Client.Scene
             towerCamera = CreateCamera();
             lighting = SceneLighting.Create(towerCamera.GetComponent<Camera>());
             chunkRenderer = gameObject.AddComponent<ChunkRenderer>();
-            chunkRenderer.Init(atlases);
+            chunkRenderer.Init(atlases, towerCamera.GetComponent<Camera>());
             ground = GroundRenderer.Create();
             FrameTaken += ApplyFrame;
         }

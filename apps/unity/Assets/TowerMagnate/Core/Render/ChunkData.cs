@@ -1,5 +1,3 @@
-using System;
-
 namespace TowerMagnate.Client.Core
 {
     /// <summary>
@@ -19,7 +17,5 @@ namespace TowerMagnate.Client.Core
             Batches = batches;
             Bounds = bounds;
         }
-
-        public static ChunkData EmptyAt(int version) => new ChunkData(version, Array.Empty<ChunkBatch>(), Bounds3.Empty);
     }
 }

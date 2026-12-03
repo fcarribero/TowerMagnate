@@ -25,12 +25,13 @@ namespace TowerMagnate.Client.Scene
         readonly Plane[] planes = new Plane[6];
 
         AtlasLibrary? atlases;
+        Camera? towerCamera;
         Material? boxMaterial;
         Material? quadMaterial;
         Mesh? cube;
         Mesh? quad;
 
-        /// <summary>Test hook: the chunks drawn for the last camera that rendered.</summary>
+        /// <summary>Test hook: the chunks drawn the last time the tower camera rendered, for the screen or a shot.</summary>
         public int LastDrawnChunks { get; private set; }
 
         /// <summary>Test hook: how many chunks the last Apply uploaded.</summary>
@@ -39,10 +40,14 @@ namespace TowerMagnate.Client.Scene
         /// <summary>Test hook: the Version of the chunk now on the GPU, -1 before any.</summary>
         public int UploadedVersion(int chunk) => versions[chunk];
 
-        /// <summary>Gives the renderer its atlases and makes its materials and meshes. Call once, right after AddComponent.</summary>
-        public void Init(AtlasLibrary library)
+        /// <summary>
+        /// Gives the renderer its atlases and the one camera it draws for, and makes its materials and
+        /// meshes. Call once, right after AddComponent.
+        /// </summary>
+        public void Init(AtlasLibrary library, Camera camera)
         {
             atlases = library;
+            towerCamera = camera;
             boxMaterial = MakeMaterial(BoxShader);
             quadMaterial = MakeMaterial(QuadShader);
             cube = Meshes.UnitCube();
@@ -111,7 +116,9 @@ namespace TowerMagnate.Client.Scene
 
         void Draw(ScriptableRenderContext context, Camera camera)
         {
-            if (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView) return;
+            // Only the tower camera, whether it renders for the screen or for a shot's render request:
+            // a stacked overlay camera or the editor's Scene view would draw the tower a second time.
+            if (camera != towerCamera) return;
             if (boxMaterial == null || quadMaterial == null || cube == null || quad == null) return;
             GeometryUtility.CalculateFrustumPlanes(camera, planes);
             var drawn = 0;
