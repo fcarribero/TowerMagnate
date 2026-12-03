@@ -52,15 +52,6 @@ namespace TowerMagnate.Client.Core
             }
         }
 
-        /// <summary>carViews of a whole tower, in the order of its shaft record.</summary>
-        public static List<CarView> Collect(TowerState state)
-        {
-            var shafts = new List<Shaft>(state.Shafts.Values);
-            var cars = new List<CarView>();
-            Collect(shafts, cars);
-            return cars;
-        }
-
         /// <summary>
         /// A car's phase is what it does in its next step: after the doors open (openDoors in
         /// elevators.ts) it dwells or closes, so the doors are open in both; "opening" has not

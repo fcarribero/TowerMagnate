@@ -233,12 +233,21 @@ namespace TowerMagnate.Client.Tests.EditMode
         [Test]
         public void LeavingACarGlidesWithTheCarFromWhereItWasDrawn()
         {
-            // p8 got off at the stop the car reached this frame: it lerps from its place in the car,
-            // so it moves with the car floor and walks out on the way. Into a unit it snaps.
-            var last = Frame(Riding(8, 101.5f, 8.5f, 1456), Riding(9, 102.5f, 8.5f, 1456));
+            // The car stood at the stop in the last frame: p8 walks out from its place in the car.
+            // Into a unit it snaps.
+            var last = Frame(Riding(8, 101.5f, 12.5f, 1456), Riding(9, 102.5f, 12.5f, 1456));
             var merged = Merged(last, Record(8, 98.5f, 12.5f, PeopleViews.ModeWalk), Record(9, 96.5f, 12.5f, PeopleViews.ModeInside));
-            AssertFrom(merged[0], 101.5f, 8.5f);
+            AssertFrom(merged[0], 101.5f, 12.5f);
             AssertSnapped(merged[1]);
+        }
+
+        [Test]
+        public void LeavingACarThatWasFloorsAwaySnaps()
+        {
+            // The car was four floors below at the last fill: p8 does not slide across the slabs.
+            var last = Frame(Riding(8, 101.5f, 8.5f, 1456));
+            var merged = Merged(last, Record(8, 98.5f, 12.5f, PeopleViews.ModeWalk));
+            AssertSnapped(merged[0]);
         }
 
         [Test]

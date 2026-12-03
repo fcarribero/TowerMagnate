@@ -3,8 +3,9 @@
 // mirrored in z like an open-front room so its inside faces the camera, with the open car sprite on
 // the back and side faces and the sprite's edge color on the floor and ceiling. _Part 1 draws two door
 // leaf quads per car at z = 0.5 (instance 2n is car n's left leaf, 2n + 1 its right one), as wide as
-// _LeafWidths says. Both lerp the car floor from fromY to toY by _LerpT, as the riders do, and light
-// with TowerLit like the unit boxes.
+// _LeafWidths says. Both lerp the car floor from fromY to toY by _LerpT, as the riders do (a car
+// leaving a stop with its doors open waits for them first, CarBoxT), and light with TowerLit like the
+// unit boxes.
 Shader "TowerMagnate/Car"
 {
     SubShader
@@ -61,6 +62,7 @@ Shader "TowerMagnate/Car"
             // World units the car's sides are pulled in from the shaft's (UnitGeometry.Inset).
             #define CAR_INSET 0.01
             #define SHAFT_EXPRESS 2u
+            #define CAR_OPEN_AT_FROM 2u
             // The door opening inside the car sprite (doorOpeningOf in elevatorPlan.ts).
             #define DOOR_INSET_PX 3.0
             #define DOOR_TOP_PX 4.0
@@ -86,7 +88,6 @@ Shader "TowerMagnate/Car"
             };
 
             float CarWidthPx(uint type) { return type == SHAFT_EXPRESS ? 48.0 : 32.0; }
-            float ShaftWidthPx(uint type) { return type == SHAFT_EXPRESS ? 48.0 : 32.0; }
 
             Varyings Vert(Attributes input)
             {
@@ -95,9 +96,9 @@ Shader "TowerMagnate/Car"
                 uint index = leaves ? input.instanceID >> 1 : input.instanceID;
                 CarRecord car = _Cars[index];
                 float widthPx = CarWidthPx(car.shaftType);
-                // CarOrigin: the car is centred in its shaft and stands on the floor.
-                float left = car.x + round((ShaftWidthPx(car.shaftType) - widthPx) * 0.5) * TOWER_ART_PIXEL;
-                float floorY = lerp(car.fromY, car.toY, _LerpT);
+                // CarOrigin: the car is as wide as its shaft, so it starts at the shaft's left column.
+                float left = car.x;
+                float floorY = lerp(car.fromY, car.toY, CarBoxT(car.fromY != car.toY && (car.doorBits & CAR_OPEN_AT_FROM) != 0u, _LerpT));
                 float3 local = input.positionOS;
                 float3 normal = input.normalOS;
                 uint face = (uint)round(input.uv.x);

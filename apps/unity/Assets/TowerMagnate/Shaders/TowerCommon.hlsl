@@ -97,4 +97,12 @@ float3 TowerLit(float3 albedo, float3 normalWS, float3 emission)
     return albedo * min(1.0, diffuse + max(ambient, _AmbientFloor)) + emission;
 }
 
+// CarRecord.DepartHold and BoxT: a car that leaves a stop with its doors open, and its riders, wait
+// at the stop for that share of the frame while the doors close, and move over the rest.
+#define CAR_DEPART_HOLD 0.4
+float CarBoxT(bool departs, float t)
+{
+    return departs ? saturate((t - CAR_DEPART_HOLD) / (1.0 - CAR_DEPART_HOLD)) : t;
+}
+
 #endif

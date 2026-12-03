@@ -5,7 +5,7 @@ namespace TowerMagnate.Client.Core
     /// <summary>
     /// A shaft as the pieces ElevatorPlan.PlanShaft plans, 4 columns wide (6 for an express shaft)
     /// and z = 0 to 3: the body, brick or see-through body of each level as a flat back wall just in
-    /// front of the floor wall, the hall door frame of each stop at the tower front, the machine
+    /// front of the floor wall, the hall door frame of each stop just in front of it, behind the car, the machine
     /// room above the top level and the pit below the bottom one, and a flat gray side wall at each
     /// edge from the floor of the bottom level to the ceiling of the top one. Pieces go to the chunk
     /// of their own y, so a shaft across a chunk edge is cut there: each chunk draws its own levels.
@@ -17,6 +17,12 @@ namespace TowerMagnate.Client.Core
         public const int ExpressWidth = 6;
         /// <summary>The shaft's back wall: in front of the floor wall at z = 3, which shows through the see-through body at a stop.</summary>
         public const float BackWallZ = 2.95f;
+        /// <summary>
+        /// The hall door frames: in front of the back wall and behind the car (z 0.5 to 2.5), as the
+        /// web draws them in the shaft layer under the cars. At the tower front their inner bars would
+        /// cross the car's doors and riders.
+        /// </summary>
+        public const float LandingZ = 2.9f;
 
         const float Px = WorldMap.ArtPixel;
         const string Landing = "/landing";
@@ -47,7 +53,7 @@ namespace TowerMagnate.Client.Core
                 {
                     var quad = new QuadInstance
                     {
-                        Origin = new Vec3(minX, minY, StructureGeometry.FrontZ),
+                        Origin = new Vec3(minX, minY, LandingZ),
                         Size = new Vec2(maxX - minX, maxY - minY),
                         Sprite = sprite.Index,
                         Tint = White,

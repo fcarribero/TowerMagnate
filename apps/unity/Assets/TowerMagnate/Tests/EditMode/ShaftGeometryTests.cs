@@ -116,7 +116,7 @@ namespace TowerMagnate.Client.Tests.EditMode
 
             var landing = chunks.SelectMany(ChunkBuilderTests.Quads).Single();
             Assert.AreEqual(SpriteIndex(prefix + "landing"), landing.Sprite);
-            Assert.AreEqual(new Vec3(100f, WorldMap.FloorY(2), StructureGeometry.FrontZ), landing.Origin);
+            Assert.AreEqual(new Vec3(100f, WorldMap.FloorY(2), ShaftGeometry.LandingZ), landing.Origin);
 
             foreach (var side in chunks.SelectMany(ChunkBuilderTests.Boxes).Where(IsSide))
             {

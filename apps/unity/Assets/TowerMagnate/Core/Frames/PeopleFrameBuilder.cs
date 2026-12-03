@@ -188,15 +188,18 @@ namespace TowerMagnate.Client.Core
             }
             record.fromX = record.toX;
             record.fromY = cars![car].fromY + (record.toY - cars[car].toY);
+            if (CarRecord.Departs(cars[car])) record.bits |= PersonRecord.CarHoldBit;
         }
 
         /// <summary>
-        /// A rider who got off since the last frame and walks or waits now: it lerps from where it was
-        /// drawn in the car, which is where the car starts this frame, so it glides with the car to
-        /// the stop, as the web keeps it in the car until then, and walks out on the way.
+        /// A rider who got off since the last frame and walks or waits now, and whose car stood at its
+        /// stop already in the last frame (the rider was drawn on the floor it walks on now): it walks
+        /// out of the car from where it was drawn. A rider whose car was on another floor at the last
+        /// fill snaps, so nobody slides across a slab at corridor depth.
         /// </summary>
         static bool LeavesTheCar(in PersonRecord before, in PersonRecord record) =>
-            before.Mode == PeopleViews.ModeRide && (record.Mode == PeopleViews.ModeWalk || record.Mode == PeopleViews.ModeWait);
+            before.Mode == PeopleViews.ModeRide && before.toY == record.toY
+            && (record.Mode == PeopleViews.ModeWalk || record.Mode == PeopleViews.ModeWait);
 
         static void Snap(ref PersonRecord record)
         {

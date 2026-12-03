@@ -48,9 +48,12 @@ namespace TowerMagnate.Client.Core
         /// <summary>
         /// Adds the pieces of one level row. slabGaps are column spans, sorted by start, where something
         /// taller than the floor stands across it (a unit of several floors above its lowest level, or
-        /// a shaft): the slabs leave them out, so they do not cut through it.
+        /// a shaft): the slabs leave them out, so they do not cut through it. shafts are the column
+        /// spans of the shafts on this level: a lobby door over a shaft's columns is left out, so the
+        /// car in the shaft is not drawn behind the door at the tower front.
         /// </summary>
-        public static void AddRow(int level, IReadOnlyList<StructurePiece> pieces, ChunkAccumulator into, IReadOnlyList<(int from, int to)>? slabGaps = null)
+        public static void AddRow(int level, IReadOnlyList<StructurePiece> pieces, ChunkAccumulator into, IReadOnlyList<(int from, int to)>? slabGaps = null,
+            IReadOnlyList<(int from, int to)>? shafts = null)
         {
             if (level == 0 || level < WorldMap.LowestLevel || level > WorldMap.HighestLevel) return;
             var row = new Row(level, into, slabGaps);
@@ -66,7 +69,7 @@ namespace TowerMagnate.Client.Core
                         row.Flat(piece, BackZ);
                         break;
                     case Kind.Door:
-                        row.Quad(piece, FrontZ);
+                        if (!Overlaps(piece.X * Px, (piece.X + row.SpriteWidth(piece)) * Px, shafts)) row.Quad(piece, FrontZ);
                         break;
                     case Kind.WallOverlay:
                         row.Quad(piece, WallPropZ);
@@ -104,6 +107,17 @@ namespace TowerMagnate.Client.Core
                 row.Bedrock();
             }
             if (soil != null) row.Soil(soil, openings!);
+        }
+
+        /// <summary>Whether the world x range from to to overlaps any of the column spans.</summary>
+        static bool Overlaps(float from, float to, IReadOnlyList<(int from, int to)>? spans)
+        {
+            if (spans == null) return false;
+            for (var i = 0; i < spans.Count; i++)
+            {
+                if (from < spans[i].to && to > spans[i].from) return true;
+            }
+            return false;
         }
 
         static Kind KindOf(string subject)

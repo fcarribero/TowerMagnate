@@ -248,7 +248,7 @@
       "width": 1920,
       "height": 1080,
       "speed": 1,
-      "waitSteps": 0,
+      "waitSteps": 61,
       "commands": [],
       "sequence": { "count": 8, "intervalMs": 100 }
     }

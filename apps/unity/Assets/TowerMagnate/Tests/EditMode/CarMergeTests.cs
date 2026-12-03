@@ -159,6 +159,35 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void DepartingCarWaitsForItsDoorsWithItsRiders()
+        {
+            var key = 91u * 16;
+            var lastCars = Filled(null, Car(91, 0, 10, open: true), Car(92, 0, 20));
+            var last = PeopleFrame(Rider(5, key, 0, Floor(10)));
+            last.Cars = lastCars.Cars;
+            last.CarCount = lastCars.CarCount;
+            // Car 91 leaves floor 10 with its doors open there; car 92 was moving already.
+            var cars = Filled(last, Car(91, 0, 12), Car(92, 0, 21));
+            var departing = cars.Cars[0];
+            var moving = cars.Cars[1];
+            Assert.IsTrue(CarRecord.Departs(departing));
+            Assert.IsFalse(CarRecord.Departs(moving));
+
+            foreach (var t in new[] { 0f, 0.2f, CarRecord.DepartHold })
+            {
+                Assert.AreEqual(0f, CarRecord.BoxT(departing, t), "the box waits at its stop at t " + t);
+            }
+            Assert.AreEqual(0.5f, CarRecord.BoxT(departing, CarRecord.DepartHold + (1f - CarRecord.DepartHold) * 0.5f), 1e-5f);
+            Assert.AreEqual(1f, CarRecord.BoxT(departing, 1f), 1e-5f);
+            Assert.AreEqual(0.2f, CarRecord.BoxT(moving, 0.2f), "a car already on its way does not wait");
+
+            var people = MergedPeople(last, cars, Rider(5, key, 0, Floor(12)), Rider(6, 92u * 16, 0, Floor(21)));
+            Assert.AreNotEqual(0u, people[0].bits & PersonRecord.CarHoldBit, "the rider waits with its car");
+            Assert.AreEqual(0u, people[1].bits & PersonRecord.CarHoldBit);
+            Assert.AreEqual((uint)PeopleViews.ModeRide, people[0].bits & PersonRecord.ModeMask, "the mode is kept");
+        }
+
+        [Test]
         public void RiderOfACarMissingFromTheFrameSnaps()
         {
             var cars = Filled(null, Car(4, 0, 12));
@@ -190,7 +219,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var frame = new RenderFrame();
             PeopleFrameBuilder.Fill(state, frame, null, new LookTable(TestCatalog.Instance), layout);
 
-            Assert.AreEqual(CarViews.Collect(state).Count, frame.CarCount);
+            Assert.AreEqual(TestCars.Of(state).Count, frame.CarCount);
             var riders = 0;
             for (var index = 0; index < frame.PeopleCount; index++)
             {

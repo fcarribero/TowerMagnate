@@ -17,11 +17,11 @@ namespace TowerMagnate.Client.Tests.EditMode
             return new string(cells);
         }
 
-        static (List<BoxInstance> boxes, List<QuadInstance> quads) Geometry(int level, StructureSource source)
+        static (List<BoxInstance> boxes, List<QuadInstance> quads) Geometry(int level, StructureSource source, IReadOnlyList<(int from, int to)>? shafts = null)
         {
             var into = new ChunkAccumulator { Catalog = TestCatalog.Instance };
             for (var chunk = 0; chunk < ChunkSet.ChunkCount; chunk++) into.Clear(chunk);
-            StructureGeometry.AddRow(level, StructurePlan.PlanRow(level, source), into);
+            StructureGeometry.AddRow(level, StructurePlan.PlanRow(level, source), into, null, shafts);
             var boxes = new List<BoxInstance>();
             var quads = new List<QuadInstance>();
             for (var chunk = 0; chunk < ChunkSet.ChunkCount; chunk++)
@@ -131,6 +131,24 @@ namespace TowerMagnate.Client.Tests.EditMode
 
             var wall = Sprite("structure/lobby-1-wall/day");
             Assert.IsTrue(boxes.Any(box => box.BackSprite == wall && Near(box.Min.Z, 3f) && Near(box.Min.X, 0f) && Near(box.Max.X, 41f)), "the lobby back wall");
+        }
+
+        [Test]
+        public void LobbyDoorOverAShaftIsLeftOut()
+        {
+            // A shaft at columns 1 to 5 stands where the left door would be: the car in it is drawn
+            // at z 0.5 to 2.5, so a door at the tower front would hide the car and its riders.
+            var doorLeft = Sprite("structure/lobby-door-left/day");
+            var doorRight = Sprite("structure/lobby-door-right/day");
+            var (_, quads) = Geometry(1, SourceWith(1, Row('l', 0, 40), null, 1), new[] { (1, 5) });
+            Assert.IsFalse(quads.Any(quad => quad.Sprite == doorLeft), "no door over the shaft");
+            Assert.AreEqual(1, quads.Count(quad => quad.Sprite == doorRight), "the other door stays");
+            Assert.IsFalse(quads.Any(quad => Near(quad.Origin.Z, StructureGeometry.FrontZ) && quad.Origin.X < 5f && quad.Origin.X + quad.Size.X > 1f),
+                "nothing at the tower front over the shaft");
+
+            // A shaft clear of both doors leaves them.
+            var (_, clear) = Geometry(1, SourceWith(1, Row('l', 0, 40), null, 1), new[] { (10, 14) });
+            Assert.AreEqual(2, clear.Count(quad => quad.Sprite == doorLeft || quad.Sprite == doorRight));
         }
 
         [Test]

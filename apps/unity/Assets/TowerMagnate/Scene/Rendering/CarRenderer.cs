@@ -165,7 +165,7 @@ namespace TowerMagnate.Client.Scene
         /// <summary>
         /// Eases every car's doors toward where they should be at lerp factor t, by dt real seconds, and
         /// uploads the leaf widths. A car moving between two floors keeps its doors closed until it
-        /// arrives; a car standing still takes the doors of its "from" position for the first half
+        /// arrives, and one leaving a stop shuts them within CarRecord.DepartHold of the frame; a car standing still takes the doors of its "from" position for the first half
         /// of the frame and those of its "to" position after. Main thread, once per rendered frame.
         /// </summary>
         public void Advance(float t, float dt)
@@ -178,6 +178,8 @@ namespace TowerMagnate.Client.Scene
                 ref readonly var car = ref records[index];
                 var open = DoorsOpenAt(car, t);
                 openness[index] = (float)ElevatorPlan.StepOpenness(openness[index], open, amount);
+                // A departing car waits for its doors: they are shut by the time it moves.
+                if (CarRecord.Departs(car)) openness[index] = Math.Min(openness[index], Math.Max(0f, 1f - t / CarRecord.DepartHold));
                 widths[index] = ElevatorPlan.DoorLeafWidth((byte)car.shaftType, openness[index]);
             }
             leafWidths.SetData(widths, 0, 0, count);

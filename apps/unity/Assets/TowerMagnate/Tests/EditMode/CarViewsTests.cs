@@ -43,7 +43,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 CollectionAssert.AreEqual(want["stops"]!.Select(stop => (int)stop).ToArray(), got.Stops, label + " stops");
             }
 
-            var cars = CarViews.Collect(state);
+            var cars = TestCars.Of(state);
             var expected = (JArray)fixture["cars"]!;
             Assert.Greater(expected.Count, 0, "the fixture has cars");
             Assert.AreEqual(expected.Count, cars.Count, "car count");

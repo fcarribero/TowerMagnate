@@ -26,5 +26,25 @@ namespace TowerMagnate.Client.Core
 
         public const uint OpenAtTo = 1u << 0;
         public const uint OpenAtFrom = 1u << 1;
+
+        /// <summary>
+        /// The share of the frame a car that leaves a stop with its doors open waits at its "from"
+        /// position while the doors close (Car.shader and People.shader hold it as BoxT does).
+        /// </summary>
+        public const float DepartHold = 0.4f;
+
+        /// <summary>Whether the car leaves a stop this frame with its doors open there.</summary>
+        public static bool Departs(in CarRecord car) => car.fromY != car.toY && (car.doorBits & OpenAtFrom) != 0;
+
+        /// <summary>
+        /// How far along from fromY to toY the car floor is at lerp factor t: a departing car waits
+        /// for DepartHold of the frame, then moves over the rest.
+        /// </summary>
+        public static float BoxT(in CarRecord car, float t)
+        {
+            if (!Departs(car)) return t;
+            var moved = (t - DepartHold) / (1f - DepartHold);
+            return moved < 0f ? 0f : moved > 1f ? 1f : moved;
+        }
     }
 }

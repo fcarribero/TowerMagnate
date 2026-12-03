@@ -23,7 +23,8 @@ namespace TowerMagnate.Client.Core
         /// Bits 0-2 mode (PeopleViews.Mode*), bit 3 facing left, bits 4-5 stress (0 normal, 1
         /// stressed, 2 very stressed), bit 6 carrying, bit 7 uniform, bit 8 wedding guest tint,
         /// bit 9 flight up, bit 10 the flight's exit is in span, bit 11 the flight is an escalator,
-        /// bit 12 landing: the person stepped off a flight since the last frame, bits 16-23 flight
+        /// bit 12 landing: the person stepped off a flight since the last frame, bit 13 a rider
+        /// whose car waits for its doors to close before it moves, bits 16-23 flight
         /// progress 0 to 255 (done / steps). Bits 24-31: on a flight with its exit, the steps left
         /// on it (up to 255); landing, the share of the publish spent on the flight, 0 to 255.
         /// </summary>
@@ -47,6 +48,8 @@ namespace TowerMagnate.Client.Core
         public const int FlightExitBit = 1 << 10;
         public const int EscalatorBit = 1 << 11;
         public const int LandingBit = 1 << 12;
+        /// <summary>A rider whose car leaves a stop with its doors open: it waits with the car (CarRecord.BoxT).</summary>
+        public const int CarHoldBit = 1 << 13;
         public const int FlightProgressShift = 16;
         public const int FlightLeftShift = 24;
         public const int FlightShareShift = 24;

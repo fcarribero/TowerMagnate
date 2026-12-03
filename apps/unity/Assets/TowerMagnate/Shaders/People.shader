@@ -74,6 +74,7 @@ Shader "TowerMagnate/People"
             #define BIT_GUEST 256u
             #define BIT_ESCALATOR 2048u
             #define BIT_LANDING 4096u
+            #define BIT_CAR_HOLD 8192u
 
             // Depth by mode: walking, waiting and on stairs in front of the tower; inside rooms; in cars.
             #define Z_CORRIDOR -0.4
@@ -169,6 +170,8 @@ Shader "TowerMagnate/People"
                 }
                 else if (mode == MODE_RIDE)
                 {
+                    // On the car's lerp, waiting with it while its doors close.
+                    feet = lerp(from, to, CarBoxT((person.bits & BIT_CAR_HOLD) != 0u, _LerpT));
                     z = Z_RIDE;
                 }
 

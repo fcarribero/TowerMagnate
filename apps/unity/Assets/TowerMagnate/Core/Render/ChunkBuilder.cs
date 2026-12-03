@@ -14,6 +14,7 @@ namespace TowerMagnate.Client.Core
         [ThreadStatic] static CoveredCache? coveredCache;
         [ThreadStatic] static StateScratch? stateScratch;
         [ThreadStatic] static List<(int from, int to)>[]? slabGaps;
+        [ThreadStatic] static List<(int from, int to)>[]? shaftSpans;
 
         /// <summary>
         /// The set for the current layout, given the set built from an earlier layout. A new layout
@@ -68,6 +69,18 @@ namespace TowerMagnate.Client.Core
                 if (list.Count > 1) list.Sort(GapOrder.Instance);
             }
             return gaps;
+        }
+
+        /// <summary>The column spans of the shafts on each planned level, from bottom to top. The lists are reused between builds on a thread.</summary>
+        static List<(int from, int to)>[] ShaftSpans(LayoutSnapshot layout, bool[] plan)
+        {
+            var spans = shaftSpans ??= NewGapLists();
+            for (var index = 0; index < spans.Length; index++) spans[index].Clear();
+            foreach (var shaft in layout.Shafts)
+            {
+                AddGap(spans, plan, WorldMap.LevelIndex(shaft.Bottom), WorldMap.LevelIndex(shaft.Top), shaft.X, shaft.X + ShaftGeometry.WidthOf(shaft.Type));
+            }
+            return spans;
         }
 
         sealed class GapOrder : IComparer<(int from, int to)>
@@ -200,12 +213,15 @@ namespace TowerMagnate.Client.Core
 
             var source = SourceOf(layout, CoveredOf(layout));
             var gaps = SlabGaps(layout, plan);
+            var shafts = ShaftSpans(layout, plan);
             for (var index = 0; index < plan.Length; index++)
             {
                 if (!plan[index]) continue;
                 var level = WorldMap.LevelOfIndex(index);
                 var levelGaps = gaps[index];
-                StructureGeometry.AddRow(level, StructurePlan.PlanRow(level, source), into, levelGaps.Count == 0 ? null : levelGaps);
+                var levelShafts = shafts[index];
+                StructureGeometry.AddRow(level, StructurePlan.PlanRow(level, source), into, levelGaps.Count == 0 ? null : levelGaps,
+                    levelShafts.Count == 0 ? null : levelShafts);
             }
             foreach (var unit in layout.Units)
             {
@@ -289,6 +305,7 @@ namespace TowerMagnate.Client.Core
                 }
                 MarkPlacements(Placements(before), Placements(after), dirty);
                 MarkPlacements(ShaftPlacements(before), ShaftPlacements(after), dirty);
+                MarkStopChanges(before, after, dirty);
                 MarkPlacements(TransportPlacements(before), TransportPlacements(after), dirty);
             }
         }
@@ -313,7 +330,7 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>
         /// Where each shaft stands, by id: its type, column, the level of its pit (under the bottom
-        /// level) and the levels up to its machine room (over the top level), and its stops.
+        /// level) and the levels up to its machine room (over the top level). Stops are compared by MarkStopChanges.
         /// </summary>
         static Dictionary<string, (string type, int x, int level, int height, long state)> ShaftPlacements(LayoutSnapshot layout)
         {
@@ -322,11 +339,37 @@ namespace TowerMagnate.Client.Core
             {
                 var pit = Math.Max(0, WorldMap.LevelIndex(shaft.Bottom) - 1);
                 var machineRoom = Math.Min(LayoutSnapshot.LevelCount - 1, WorldMap.LevelIndex(shaft.Top) + 1);
-                var stops = 17L;
-                foreach (var stop in shaft.Stops) stops = stops * 31 + stop;
-                placements[shaft.Id] = ("shaft", shaft.X, WorldMap.LevelOfIndex(pit), machineRoom - pit + 1, shaft.Type | (stops << 8));
+                placements[shaft.Id] = ("shaft", shaft.X, WorldMap.LevelOfIndex(pit), machineRoom - pit + 1, shaft.Type);
             }
             return placements;
+        }
+
+        /// <summary>Marks the levels of every shaft that is in both layouts with other stops: its hall door frames moved.</summary>
+        static void MarkStopChanges(LayoutSnapshot before, LayoutSnapshot after, bool[] dirty)
+        {
+            foreach (var shaft in after.Shafts)
+            {
+                foreach (var old in before.Shafts)
+                {
+                    if (old.Id != shaft.Id) continue;
+                    if (!SameStops(old.Stops, shaft.Stops))
+                    {
+                        var bottom = WorldMap.LevelIndex(shaft.Bottom);
+                        MarkLevels(shaft.Bottom, WorldMap.LevelIndex(shaft.Top) - bottom + 1, dirty);
+                    }
+                    break;
+                }
+            }
+        }
+
+        static bool SameStops(int[] a, int[] b)
+        {
+            if (a.Length != b.Length) return false;
+            for (var i = 0; i < a.Length; i++)
+            {
+                if (a[i] != b[i]) return false;
+            }
+            return true;
         }
 
         /// <summary>Where each stair and escalator stands, by id: its type, column and lower level, over the two levels it joins.</summary>
