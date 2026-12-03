@@ -255,9 +255,11 @@ namespace TowerMagnate.Client.Dev
 
         async Task LogoutAsync()
         {
-            var api = bootstrap.Api;
+            // The running session's API holds its token; without one, the stored session's token.
+            var stored = bootstrap.Sessions.Load();
+            var api = bootstrap.SessionApi ?? (stored == null ? null : bootstrap.Api?.WithToken(stored.Token));
             var number = lineNumber;
-            var status = "no server is configured";
+            var status = bootstrap.Api == null ? "no server is configured" : "no session";
             if (api != null && api.Token != null)
             {
                 var result = await api.LogoutAsync(CancellationToken.None);

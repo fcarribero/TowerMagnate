@@ -308,6 +308,78 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void SessionsKeepTheirOwnTokenUserAndLocalCopy()
+        {
+            using var rig = new Rig();
+            Assert.IsTrue(rig.Sessions.Save(new Session("token-a", 7, "ann")));
+            var localA = SaveAtStep(3, 12);
+            rig.LocalFor(7).Write(localA, new LocalSaveMeta { Step = 12, BasedOnServerSavedAt = Time(SavedAt) });
+            rig.Handler.Fail(new HttpRequestException("connection refused"));
+            var flow = rig.Flow();
+            var a = (StartOutcome.Offline)Run(flow.StartAsync(None));
+
+            // User B logs in and starts while A's session still runs.
+            Assert.IsTrue(rig.Sessions.Save(new Session("token-b", 8, "bob")));
+            rig.Handler.Json(HttpStatusCode.OK, Play("play-b", 4, null));
+            var b = (StartOutcome.Online)Run(flow.StartAsync(None));
+
+            // A's reconnect after that: the server has a newer save of A's tower.
+            var requestsBefore = rig.Handler.Requests.Count;
+            rig.Handler.Json(HttpStatusCode.OK, Play("play-a2", 3, NewerSavedAt))
+                .Bytes(HttpStatusCode.OK, SaveAtStep(3, 40), (TowerApi.SchemaVersionHeader, "1"), (TowerApi.SavedAtHeader, NewerSavedAt));
+            var outcome = Run(a.Session!.ReconnectAsync(a.Meta, None));
+
+            var wins = (ReconnectOutcome.ServerWins)outcome;
+            foreach (var request in rig.Handler.Requests.Skip(requestsBefore)) Assert.AreEqual("Bearer token-a", request.Headers["Authorization"]);
+            StringAssert.StartsWith(Path.GetFullPath(rig.LocalFor(7).Directory), Path.GetFullPath(wins.ConflictPath), "A's conflict file is in A's folder");
+            Assert.IsFalse(Directory.Exists(rig.LocalFor(8).Directory) && Directory.GetFiles(rig.LocalFor(8).Directory).Length > 0, "nothing of A in B's folder");
+            Assert.AreEqual("token-a", a.Session.Api.Token);
+            Assert.AreEqual(7, a.Session.UserId);
+            Assert.AreEqual("token-b", b.Session!.Api.Token);
+            Assert.AreEqual(8, b.Session.UserId);
+            Assert.IsNull(rig.Api.Token, "the shared API keeps no session token");
+        }
+
+        [Test]
+        public void ServerWinsWithoutALocalCopyStillGivesAConflictPath()
+        {
+            using var rig = new Rig();
+            rig.LoggedIn(7);
+            rig.LocalFor(7).Write(SaveAtStep(3, 12), new LocalSaveMeta { Step = 12, BasedOnServerSavedAt = Time(SavedAt) });
+            rig.Handler.Fail(new HttpRequestException("connection refused"));
+            var flow = rig.Flow();
+            var offline = (StartOutcome.Offline)Run(flow.StartAsync(None));
+            rig.LocalFor(7).Delete();
+            rig.Handler.Json(HttpStatusCode.OK, Play("play-9", 3, NewerSavedAt))
+                .Bytes(HttpStatusCode.OK, SaveAtStep(3, 40), (TowerApi.SchemaVersionHeader, "1"), (TowerApi.SavedAtHeader, NewerSavedAt));
+
+            var wins = (ReconnectOutcome.ServerWins)Run(flow.ReconnectAsync(offline.Meta, None));
+
+            StringAssert.StartsWith("conflict-", Path.GetFileName(wins.ConflictPath));
+            Assert.IsFalse(File.Exists(wins.ConflictPath), "the coordinator writes the live tower there");
+        }
+
+        [Test]
+        public void UnuploadedLocalCopyThatLosesAtStartIsKeptAsConflict()
+        {
+            using var rig = new Rig();
+            rig.LoggedIn(7);
+            var local = SaveAtStep(3, 50);
+            rig.LocalFor(7).Write(local, new LocalSaveMeta { Step = 50, BasedOnServerSavedAt = Time(SavedAt), Uploaded = false });
+            var server = SaveAtStep(3, 70);
+            rig.Handler.Json(HttpStatusCode.OK, Play("play-10", 3, NewerSavedAt))
+                .Bytes(HttpStatusCode.OK, server, (TowerApi.SchemaVersionHeader, "1"), (TowerApi.SavedAtHeader, NewerSavedAt));
+
+            var online = (StartOutcome.Online)Run(rig.Flow().StartAsync(None));
+
+            Assert.IsFalse(online.FromLocalCopy);
+            Assert.AreEqual(EngineApi.HashState(EngineApi.FromGzip(server)), HashOf(online.Source));
+            Assert.IsNotNull(online.ConflictPath, "the losing local copy was kept");
+            CollectionAssert.AreEqual(local, File.ReadAllBytes(online.ConflictPath!));
+            Assert.IsFalse(rig.LocalFor(7).TryRead(out _, out _), "latest.tmsave was renamed");
+        }
+
+        [Test]
         public void UploadedLocalCopyIsNotPreferredOverTheServerSave()
         {
             using var rig = new Rig();

@@ -549,7 +549,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var fromServer = TowerSource.New(9);
             rig.Saves.PlayToken = null;
             rig.Saves.Reconnect = Answers(rig, calls,
-                new ReconnectOutcome.ServerWins(fromServer, "play-won", "C:/towers/7/conflict-20261203-101500.tmsave", Time("2026-12-03T11:00:00.000Z")));
+                new ReconnectOutcome.ServerWins(fromServer, "play-won", ConflictPath(rig), Time("2026-12-03T11:00:00.000Z")));
             var won = new ConcurrentQueue<(TowerSource Source, string Path)>();
             rig.Saves.ServerWon += (source, path) => won.Enqueue((source, path));
             rig.Clock.NowMs = 0;
@@ -560,7 +560,7 @@ namespace TowerMagnate.Client.Tests.EditMode
 
             var (source, path) = won.Single();
             Assert.AreSame(fromServer, source);
-            Assert.AreEqual("C:/towers/7/conflict-20261203-101500.tmsave", path);
+            Assert.AreEqual(ConflictPath(rig), path);
             // The tower that lost is never saved again, not even on quit: a new session saves the server's tower.
             rig.Saves.Changed();
             rig.At(400_000);
@@ -705,6 +705,120 @@ namespace TowerMagnate.Client.Tests.EditMode
 
             Assert.AreEqual(SaveStatus.Saved, ended.Single());
             Assert.AreEqual(1, rig.Server.Puts.Length);
+        }
+
+        static string ConflictPath(Rig rig) => Path.Combine(rig.Local.Directory, "conflict-20261203-101500.tmsave");
+
+        [Test]
+        public void ServerWinsWritesTheLiveTowerToTheConflictFile([Values(true, false)] bool withLocalCopy)
+        {
+            using var rig = new Rig(serializeOnWorker: true);
+            var calls = new ConcurrentQueue<double>();
+            rig.Saves.PlayToken = null;
+            var path = ConflictPath(rig);
+            rig.Saves.Reconnect = (meta, ct) =>
+            {
+                calls.Enqueue(rig.Clock.NowMs);
+                // As StartFlow does: the local copy, if any, is renamed to the conflict path first.
+                if (withLocalCopy) File.Move(Path.Combine(rig.Local.Directory, "latest.tmsave"), path);
+                return Task.FromResult<ReconnectOutcome>(new ReconnectOutcome.ServerWins(TowerSource.New(9), "play-won", path, Time("2026-12-03T11:00:00.000Z")));
+            };
+            var won = new ConcurrentQueue<string>();
+            rig.Saves.ServerWon += (source, conflict) =>
+            {
+                // The conflict file is complete before the tower is replaced.
+                won.Enqueue(File.Exists(conflict) ? conflict : "missing");
+            };
+            rig.Clock.NowMs = 0;
+            rig.Saves.GoOffline(new LocalSaveMeta { Step = 0, BasedOnServerSavedAt = Time(ServerSavedAt) });
+            if (withLocalCopy)
+            {
+                rig.Saves.SaveNow();
+                rig.TickUntil(() => rig.Local.TryRead(out _, out _) && !rig.Saves.InFlight, "a local copy at step 0");
+            }
+            StepTower(rig.State, 7);
+
+            rig.At(5000);
+            rig.TickUntil(() => won.Count == 1, "ServerWon");
+
+            Assert.AreEqual(path, won.Single());
+            Assert.AreEqual(7, EngineApi.FromGzip(File.ReadAllBytes(path)).Step, "the conflict file holds the live tower");
+            Assert.IsFalse(rig.Local.TryRead(out _, out _), "no latest.tmsave left from the losing tower");
+        }
+
+        [Test]
+        public void QuitAfterLogoutWritesTheLocalCopyOnly([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            rig.At(0);
+            StepTower(rig.State, 3);
+            rig.Saves.EndSession();
+
+            rig.Saves.SaveNowAndWait(rig.State, TimeSpan.FromSeconds(5));
+
+            Assert.AreEqual(SaveStatus.Stopped, rig.Saves.Status);
+            Assert.AreEqual(0, rig.Server.Puts.Length, "nothing uploads after logout");
+            Assert.IsTrue(rig.Local.TryRead(out var local, out var meta));
+            Assert.AreEqual(3, EngineApi.FromGzip(local).Step);
+            Assert.IsFalse(meta.Uploaded);
+        }
+
+        [Test]
+        public void QuitWaitsForARunningReconnectBeforeItWrites([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            rig.Saves.PlayToken = null;
+            var started = new ManualResetEventSlim(false);
+            var renamed = 0;
+            rig.Saves.Reconnect = async (meta, ct) =>
+            {
+                started.Set();
+                // Ignores the cancellation, then renames the local copy as a ServerWins would.
+                await Task.Delay(300).ConfigureAwait(false);
+                var latest = Path.Combine(rig.Local.Directory, "latest.tmsave");
+                if (File.Exists(latest))
+                {
+                    File.Move(latest, ConflictPath(rig));
+                    Interlocked.Increment(ref renamed);
+                }
+                return new ReconnectOutcome.Failed(ApiStatus.Unreachable);
+            };
+            rig.Clock.NowMs = 0;
+            rig.Saves.GoOffline(new LocalSaveMeta { Step = 0 });
+            rig.Saves.SaveNow();
+            rig.TickUntil(() => rig.Local.TryRead(out _, out _) && !rig.Saves.InFlight, "a local copy");
+            rig.At(5000);
+            Assert.IsTrue(started.Wait(5000), "the reconnect started");
+            StepTower(rig.State, 5);
+
+            rig.Saves.SaveNowAndWait(rig.State, TimeSpan.FromSeconds(5));
+
+            Assert.AreEqual(1, Volatile.Read(ref renamed), "the reconnect ended before the quit wrote");
+            Assert.IsTrue(rig.Local.TryRead(out var local, out _), "the quit copy is not renamed away");
+            Assert.AreEqual(5, EngineApi.FromGzip(local).Step);
+        }
+
+        [Test]
+        public void PausedSessionStartsNoReconnectAndNoSave([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            var calls = new ConcurrentQueue<double>();
+            rig.Saves.PlayToken = null;
+            rig.Saves.Reconnect = Answers(rig, calls, new ReconnectOutcome.UploadLocal("play-new"));
+            rig.Clock.NowMs = 0;
+            rig.Saves.GoOffline(new LocalSaveMeta { Step = 0 });
+            rig.At(0);
+            rig.Saves.Pause();
+            Assert.IsFalse(rig.Saves.NetworkBusy);
+
+            rig.At(60_000);
+            rig.TickFor(50);
+            Assert.AreEqual(0, calls.Count, "no reconnect while paused");
+            Assert.IsFalse(rig.Local.TryRead(out _, out _), "no save while paused");
+
+            rig.Saves.Resume();
+            rig.TickUntil(() => rig.Server.Puts.Length == 1 && !rig.Saves.InFlight, "the upload after resuming");
+            Assert.AreEqual("play-new", rig.Server.Puts.Single().PlayToken);
         }
 
         [Test]

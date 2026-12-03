@@ -108,13 +108,34 @@ namespace TowerMagnate.Client.Core
             MoveOver(metaTemp, MetaPath);
         }
 
+        /// <summary>Whether latest.tmsave exists, usable or not.</summary>
+        public bool HasSave => File.Exists(SavePath);
+
+        /// <summary>A free conflict-&lt;yyyyMMdd-HHmmss&gt;.tmsave path in this folder. Creates nothing.</summary>
+        public string ConflictPath(DateTimeOffset now)
+        {
+            var stamp = now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+            var path = Path.Combine(directory, "conflict-" + stamp + ".tmsave");
+            for (var n = 2; File.Exists(path); n++) path = Path.Combine(directory, "conflict-" + stamp + "-" + n + ".tmsave");
+            return path;
+        }
+
+        /// <summary>Writes a conflict file through a temporary file, replacing what is at path.</summary>
+        public void WriteConflict(string path, byte[] gzip)
+        {
+            if (path == null) throw new ArgumentNullException(nameof(path));
+            if (gzip == null) throw new ArgumentNullException(nameof(gzip));
+            System.IO.Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var temp = path + TempSuffix;
+            WriteDurably(temp, gzip);
+            MoveOver(temp, path);
+        }
+
         /// <summary>Renames latest.tmsave to conflict-&lt;yyyyMMdd-HHmmss&gt;.tmsave, drops its meta and returns the new path.</summary>
         public string KeepAsConflict(DateTimeOffset now)
         {
             if (!File.Exists(SavePath)) throw new InvalidOperationException("There is no local save to keep");
-            var stamp = now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-            var path = Path.Combine(directory, "conflict-" + stamp + ".tmsave");
-            for (var n = 2; File.Exists(path); n++) path = Path.Combine(directory, "conflict-" + stamp + "-" + n + ".tmsave");
+            var path = ConflictPath(now);
             File.Move(SavePath, path);
             if (File.Exists(MetaPath)) File.Delete(MetaPath);
             return path;

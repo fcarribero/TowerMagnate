@@ -67,23 +67,30 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsTrue(sessions.Save(register.Result.Value!));
             var flow = new StartFlow(api, sessions, LocalFor, new FakeMillis(), log);
 
-            // First run: a new tower, a floor, speed 0, a save.
+            // First run: a new tower, a lobby and a floor, speed 0, a save.
             var start = flow.StartAsync(CancellationToken.None);
             yield return Until(() => start.IsCompleted, 15, "the first start");
             var online = start.Result as StartOutcome.Online;
             Assert.IsNotNull(online, "online start, got " + start.Result.GetType().Name);
             Assert.IsNull(online!.ServerSavedAt, "a new tower");
             first = new SimHost(new SimHostOptions { Log = log, InitialSpeed = 1 });
-            first.Start(online.Source, Saves(api, flow, online));
+            first.Start(online.Source, Saves(online));
             yield return UntilFrame(first, frame => frame.Phase == HostPhase.Running, "the first tower");
 
+            CommandResultHolder? lobby = null;
+            first.Submit(new TowerMagnate.Engine.Shared.BuildLobbyCommand { Level = 1, X0 = 10, X1 = 40, Height = 1 },
+                r => lobby = new CommandResultHolder(r.Ok, r.Error, r.Step));
+            yield return Until(() => { first.DrainResults(); return lobby != null; }, 10, "the lobby result");
+            Assert.IsTrue(lobby!.Ok, "the lobby: " + lobby.Error);
             var floor = (ConsoleAction.Cmd)ConsoleParser.Parse("floor 2 10 40");
             CommandResultHolder? result = null;
-            first.SubmitJson(floor.Json, r => result = new CommandResultHolder(r.Ok, r.Error));
+            first.SubmitJson(floor.Json, r => result = new CommandResultHolder(r.Ok, r.Error, r.Step));
             yield return Until(() => { first.DrainResults(); return result != null; }, 10, "the floor result");
-            Debug.Log("SaveRoundTripTests: floor 2 10 40 " + (result!.Ok ? "accepted" : "rejected: " + result.Error));
-            // Some steps at speed 1, so the save holds more than the seed's tower.
-            yield return UntilFrame(first, frame => frame.Step >= 12, "12 steps");
+            Assert.IsTrue(result!.Ok, "floor 2 10 40: " + result.Error);
+            var commandStep = result.Step;
+            Debug.Log("SaveRoundTripTests: lobby at step " + lobby.Step + ", floor 2 10 40 at step " + commandStep);
+            // Some steps at speed 1 after the commands, so the save holds them and more.
+            yield return UntilFrame(first, frame => frame.Step >= commandStep + 12, "12 steps past the floor");
             first.SetSpeed(0);
             yield return UntilFrame(first, frame => frame.Speed == 0, "speed 0");
 
@@ -107,7 +114,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsNotNull(again!.ServerSavedAt, "started from the server save");
             Assert.IsFalse(again.FromLocalCopy, "the local copy was uploaded");
             second = new SimHost(new SimHostOptions { Log = log, InitialSpeed = 0 });
-            second.Start(again.Source, Saves(api, flow, again));
+            second.Start(again.Source, Saves(again));
             yield return UntilFrame(second, frame => frame.Phase == HostPhase.Running, "the second tower");
 
             string? after = null;
@@ -117,7 +124,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             second.Ask(new StepQuery(), answer => step = answer);
             yield return Until(() => { second.DrainResults(); return step != null; }, 10, "the step");
             Debug.Log("SaveRoundTripTests: step " + step + ", hash " + before + " then " + after);
-            Assert.GreaterOrEqual(step!.Value, 12, "the save is past the seed's tower");
+            Assert.Greater(step!.Value, commandStep, "the save is past the accepted floor");
             Assert.AreEqual(before, after);
         }
 
@@ -125,11 +132,13 @@ namespace TowerMagnate.Client.Tests.PlayMode
         {
             public readonly bool Ok;
             public readonly string? Error;
+            public readonly double Step;
 
-            public CommandResultHolder(bool ok, string? error)
+            public CommandResultHolder(bool ok, string? error, double step)
             {
                 Ok = ok;
                 Error = error;
+                Step = step;
             }
         }
 
@@ -145,8 +154,8 @@ namespace TowerMagnate.Client.Tests.PlayMode
 
         LocalSaveStore LocalFor(long userId) => new LocalSaveStore(Path.Combine(root, "towers", userId.ToString(CultureInfo.InvariantCulture)));
 
-        SaveCoordinator Saves(TowerApi api, StartFlow flow, StartOutcome.Online online) =>
-            new SaveCoordinator(new SaveScheduler(new FakeMillis()), api, LocalFor(flow.UserId), true, new UnityLog())
+        static SaveCoordinator Saves(StartOutcome.Online online) =>
+            new SaveCoordinator(new SaveScheduler(new FakeMillis()), online.Session!.Api, online.Session.Local, true, new UnityLog())
             {
                 PlayToken = online.PlayToken,
                 ServerSavedAt = online.ServerSavedAt,

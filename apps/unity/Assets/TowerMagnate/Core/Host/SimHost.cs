@@ -42,6 +42,8 @@ namespace TowerMagnate.Client.Core
             Freeze,
             SaveNow,
             StopSaving,
+            PauseSaves,
+            ResumeSaves,
         }
 
         readonly struct Inbound
@@ -60,12 +62,15 @@ namespace TowerMagnate.Client.Core
             public readonly bool SwapSaves;
             public readonly SaveCoordinator? Saves;
             public readonly Action<SaveStatus>? OnSaved;
+            public readonly Action? OnIdle;
 
             public Inbound(InboundKind kind, string id = "", Command? command = null, string? json = null,
                 Action<CommandResult>? onResult = null, double value = 0, Action<TowerState>? query = null,
                 DevRequest? dev = null, TowerSource? source = null, Action<string>? onFailed = null,
-                bool swapSaves = false, SaveCoordinator? saves = null, Action<SaveStatus>? onSaved = null)
+                bool swapSaves = false, SaveCoordinator? saves = null, Action<SaveStatus>? onSaved = null,
+                Action? onIdle = null)
             {
+                OnIdle = onIdle;
                 Kind = kind;
                 Id = id;
                 Command = command;
@@ -136,6 +141,8 @@ namespace TowerMagnate.Client.Core
         TimeSpan quitSaveLimit;
         /// <summary>Written by the simulation thread only.</summary>
         volatile HostPhase phase = HostPhase.Empty;
+        /// <summary>PauseSaves callbacks not answered yet. Simulation thread only.</summary>
+        readonly List<Action> idleWaiters = new List<Action>();
 
         // Simulation thread only.
         readonly StepStats stats = new StepStats();
@@ -276,7 +283,7 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public bool Frozen => frozen;
 
-        /// <summary>Freezes the speed, in order with the other requests. Call SetSpeed(0) first.</summary>
+        /// <summary>Sets the speed to 0 and freezes it there, in order with the other requests.</summary>
         public void Freeze() => Send(new Inbound(InboundKind.Freeze));
 
         /// <summary>
@@ -286,8 +293,25 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public void SaveNow(Action<SaveStatus>? onFinished = null) => Send(new Inbound(InboundKind.SaveNow, onSaved: onFinished));
 
-        /// <summary>Ends the server session (logout): its coordinator is retired and the tower plays on unsaved.</summary>
+        /// <summary>
+        /// Ends the server session (logout): nothing more is uploaded and the tower plays on. The
+        /// quit save still writes the local copy, not uploaded, for the user who was logged in.
+        /// </summary>
         public void StopSaving() => Send(new Inbound(InboundKind.StopSaving));
+
+        /// <summary>
+        /// Before a new start: the current coordinator starts no new save or reconnect, and onIdle
+        /// runs in DrainResults once no reconnect or conflict write of it is running (at once when
+        /// there is none, or when the host has stopped). ResumeSaves undoes it when the start fails.
+        /// </summary>
+        public void PauseSaves(Action onIdle)
+        {
+            if (onIdle == null) throw new ArgumentNullException(nameof(onIdle));
+            Send(new Inbound(InboundKind.PauseSaves, onIdle: onIdle));
+        }
+
+        /// <summary>Undoes PauseSaves for the current coordinator.</summary>
+        public void ResumeSaves() => Send(new Inbound(InboundKind.ResumeSaves));
 
         public void SetSpeed(int speed)
         {
@@ -441,7 +465,15 @@ namespace TowerMagnate.Client.Core
                 case InboundKind.SaveNow:
                     Answer(item.OnSaved, SaveStatus.Stopped);
                     return;
+                case InboundKind.PauseSaves:
+                    Callback(item.OnIdle);
+                    return;
             }
+        }
+
+        void Callback(Action? callback)
+        {
+            if (callback != null) outbound.Enqueue(new Outbound(null, null, null, callback));
         }
 
         void Answer(Action<SaveStatus>? onSaved, SaveStatus status)
@@ -479,6 +511,8 @@ namespace TowerMagnate.Client.Core
             }
             finally
             {
+                foreach (var waiter in idleWaiters) Callback(waiter);
+                idleWaiters.Clear();
                 RejectPending(HostErrors.HostStopped);
                 FailInbound(HostErrors.HostStopped, state?.Step ?? 0);
             }
@@ -497,6 +531,14 @@ namespace TowerMagnate.Client.Core
             if (saves == null || state == null || localOnly) return;
             saves.Tick(state, dev.RealMoney);
             if (saves.Status != publishedSave) dirty = true;
+        }
+
+        /// <summary>Answers the PauseSaves callers once the coordinator has no reconnect or conflict write running.</summary>
+        void AnswerIdle()
+        {
+            if (idleWaiters.Count == 0 || (saves != null && saves.NetworkBusy)) return;
+            foreach (var waiter in idleWaiters) Callback(waiter);
+            idleWaiters.Clear();
         }
 
         SaveStatus CurrentSaveStatus() => localOnly ? SaveStatus.LocalOnly : saves?.Status ?? SaveStatus.Idle;
@@ -526,6 +568,7 @@ namespace TowerMagnate.Client.Core
                     RefreshLayout();
                     TickSaves();
                 }
+                AnswerIdle();
                 if (dirty && buffer.CanPublish)
                 {
                     Publish();
@@ -587,11 +630,20 @@ namespace TowerMagnate.Client.Core
                     return;
                 case InboundKind.Freeze:
                     frozen = true;
+                    Volatile.Write(ref requestedSpeed, 0);
+                    if (state != null) clock.SetSpeed(0, state.Step);
                     dirty = true;
                     return;
                 case InboundKind.StopSaving:
-                    saves?.Retire();
+                    saves?.EndSession();
                     dirty = true;
+                    return;
+                case InboundKind.PauseSaves:
+                    saves?.Pause();
+                    idleWaiters.Add(item.OnIdle!);
+                    return;
+                case InboundKind.ResumeSaves:
+                    saves?.Resume();
                     return;
                 case InboundKind.SaveNow:
                     if (saves == null || state == null || localOnly)

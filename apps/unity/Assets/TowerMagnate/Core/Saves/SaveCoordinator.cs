@@ -57,6 +57,14 @@ namespace TowerMagnate.Client.Core
         bool held;
         string? heldToken;
         DateTimeOffset? heldSavedAt;
+        /// <summary>After ServerWins: the live tower being written to the conflict file, then the ServerWon to raise.</summary>
+        Task? conflictWriting;
+        TowerSource? wonSource;
+        string? wonPath;
+        /// <summary>Set by Pause: no new save or reconnect starts; finished ones are still taken in.</summary>
+        bool paused;
+        /// <summary>Set by EndSession (logout): nothing uploads and no reconnect result is used; the quit save still writes the local copy.</summary>
+        bool ended;
 
         /// <summary>Set by Retire: this session saves nothing more, not even locally. The worker reads it.</summary>
         volatile bool retired;
@@ -133,6 +141,42 @@ namespace TowerMagnate.Client.Core
 
         internal bool InFlight => scheduler.InFlight;
 
+        /// <summary>
+        /// True while a reconnect or a conflict file write runs. Those may rename or write files in
+        /// this session's folder, so a new start waits for them before it reads that folder.
+        /// </summary>
+        internal bool NetworkBusy =>
+            (reconnecting != null && !reconnecting.IsCompleted) || (conflictWriting != null && !conflictWriting.IsCompleted);
+
+        /// <summary>Simulation thread: no new save or reconnect starts until Resume. Finished ones are still taken in.</summary>
+        internal void Pause()
+        {
+            Own();
+            paused = true;
+        }
+
+        /// <summary>Simulation thread: undoes Pause.</summary>
+        internal void Resume()
+        {
+            Own();
+            paused = false;
+        }
+
+        /// <summary>
+        /// Simulation thread, on logout: nothing more is uploaded, a save or reconnect in flight is
+        /// cancelled and its result is not used. Unlike Retire, the quit save still writes the
+        /// local copy (not uploaded) for the user who was logged in.
+        /// </summary>
+        internal void EndSession()
+        {
+            Own();
+            ended = true;
+            scheduler.Stop();
+            currentCancel?.Cancel();
+            reconnectCancel?.Cancel();
+            NotifyWaiters();
+        }
+
         public SaveStatus Status
         {
             get
@@ -167,12 +211,17 @@ namespace TowerMagnate.Client.Core
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             Own();
-            if (retired || held) return;
+            if (retired) return;
+            if (held)
+            {
+                FinishServerWon();
+                return;
+            }
             scheduler.Start();
             lastRealMoney = realMoney;
             Drain();
-            if (offline) TickOffline();
-            if (retired || held || reconnecting != null) return;
+            if (offline) TickOffline(state);
+            if (retired || held || paused || reconnecting != null) return;
             if (scheduler.Tick()) Begin(state, realMoney);
         }
 
@@ -246,8 +295,17 @@ namespace TowerMagnate.Client.Core
             if (retired || held) return;
             scheduler.Start();
             Drain();
-            // A reconnect may rename the local copy; the quit save does not wait for it.
-            reconnectCancel?.Cancel();
+            // A reconnect may rename the local copy: it is cancelled, and the local write below waits
+            // for it (at most CancelWait) so that a late rename cannot move the quit copy away.
+            if (reconnecting != null)
+            {
+                reconnectCancel?.Cancel();
+                var left = limit - watch.Elapsed;
+                if (!Wait(reconnecting, left < CancelWait ? left : CancelWait))
+                {
+                    log.Warning("The quit save did not wait longer for the reconnect; it writes the local copy now");
+                }
+            }
 
             byte[] bytes;
             double step;
@@ -341,7 +399,7 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>Offline: takes in a finished reconnect, or starts one when its delay has passed and no save is in flight.</summary>
-        void TickOffline()
+        void TickOffline(TowerState state)
         {
             var now = scheduler.Clock.NowMs;
             if (reconnecting != null)
@@ -354,18 +412,19 @@ namespace TowerMagnate.Client.Core
                 ReconnectOutcome? outcome = null;
                 if (task.Status == TaskStatus.RanToCompletion) outcome = task.Result;
                 else log.Warning("The reconnect failed: " + (task.Exception?.GetBaseException().Message ?? "cancelled"));
-                Reconnected(outcome, now);
+                if (ended) return;
+                Reconnected(outcome, now, state);
                 return;
             }
             var reconnect = Reconnect;
-            if (reconnect == null || scheduler.InFlight || scheduler.Dead || now < reconnectDue) return;
+            if (paused || reconnect == null || scheduler.InFlight || scheduler.Dead || now < reconnectDue) return;
             var meta = offlineMeta!.Copy();
             var cancel = reconnectCancel = new CancellationTokenSource();
             var ct = cancel.Token;
             reconnecting = Task.Run(() => reconnect(meta, ct));
         }
 
-        void Reconnected(ReconnectOutcome? outcome, double now)
+        void Reconnected(ReconnectOutcome? outcome, double now, TowerState state)
         {
             switch (outcome)
             {
@@ -382,8 +441,10 @@ namespace TowerMagnate.Client.Core
                     held = true;
                     heldToken = wins.PlayToken;
                     heldSavedAt = wins.ServerSavedAt;
-                    log.Warning("Back online: the server had a newer save, which replaces the tower; the local copy was kept as " + wins.ConflictPath);
-                    RaiseServerWon(wins.FromServer, wins.ConflictPath);
+                    wonSource = wins.FromServer;
+                    wonPath = wins.ConflictPath;
+                    WriteConflict(state, wins.ConflictPath);
+                    FinishServerWon();
                     return;
                 case ReconnectOutcome.Failed failed when failed.Status == ApiStatus.NotLoggedIn:
                     log.Warning("The server no longer accepts the session; saving stopped");
@@ -397,6 +458,51 @@ namespace TowerMagnate.Client.Core
                     reconnectDue = now + SaveScheduler.RetryDelaysMs[reconnectIndex];
                     return;
             }
+        }
+
+        /// <summary>
+        /// After ServerWins: the live tower is cloned here, then serialized and written to the
+        /// conflict path on the worker, over the renamed local copy if there was one.
+        /// </summary>
+        void WriteConflict(TowerState state, string path)
+        {
+            TowerState clone;
+            try
+            {
+                clone = SavePipeline.CloneForSave(state, lastRealMoney);
+            }
+            catch (Exception error)
+            {
+                log.Error("Could not clone the tower for the conflict file; only the renamed local copy (if any) is kept: " + error);
+                return;
+            }
+            var store = local;
+            var bytes = SavePipeline.SerializeAsync(clone, serializeOnWorker);
+            conflictWriting = Task.Run(async () =>
+            {
+                try
+                {
+                    store.WriteConflict(path, await bytes.ConfigureAwait(false));
+                }
+                catch (Exception error)
+                {
+                    log.Error("Could not write the live tower to the conflict file " + path + ": " + error.Message);
+                }
+            });
+        }
+
+        /// <summary>Raises ServerWon once the conflict file is written, unless paused.</summary>
+        void FinishServerWon()
+        {
+            if (wonSource == null || paused) return;
+            if (conflictWriting != null && !conflictWriting.IsCompleted) return;
+            conflictWriting = null;
+            var source = wonSource;
+            var path = wonPath!;
+            wonSource = null;
+            wonPath = null;
+            log.Warning("Back online: the server had a newer save, which replaces the tower; this tower was kept as " + path);
+            RaiseServerWon(source, path);
         }
 
         void Begin(TowerState state, double? realMoney)

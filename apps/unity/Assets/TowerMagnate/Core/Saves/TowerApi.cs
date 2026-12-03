@@ -42,6 +42,12 @@ namespace TowerMagnate.Client.Core
             this.server = server ?? throw new ArgumentNullException(nameof(server));
         }
 
+        /// <summary>
+        /// A client for one session: the same HttpClient and server, its own Token. Each start gets
+        /// one, so a later start never changes the token an earlier session still uses.
+        /// </summary>
+        public TowerApi WithToken(string? token) => new TowerApi(http, server) { Token = token, Timeout = Timeout };
+
         public Task<ApiResult<Session>> LoginAsync(string user, string password, CancellationToken ct) =>
             SignInAsync("/api/auth/login", user, password, ApiStatus.Stale, ct);
 

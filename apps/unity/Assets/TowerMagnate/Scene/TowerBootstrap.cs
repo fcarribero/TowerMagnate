@@ -20,6 +20,8 @@ namespace TowerMagnate.Client.Scene
     public sealed class TowerBootstrap : MonoBehaviour
     {
         static readonly TimeSpan QuitSaveLimit = TimeSpan.FromSeconds(5);
+        /// <summary>The longest a new start waits for the running session's reconnect or conflict write.</summary>
+        static readonly TimeSpan PauseWait = TimeSpan.FromSeconds(15);
         const float NoticeSeconds = 10f;
 
         public const string LoadingMessage = "Loading tower...";
@@ -63,9 +65,15 @@ namespace TowerMagnate.Client.Scene
         TowerApi? api;
         SessionStore? sessions;
         StartFlow? startFlow;
+        /// <summary>The save session of the tower that runs, or null (none, or after logout).</summary>
+        SaveSession? session;
+        /// <summary>The coordinator of the tower that runs. Events of any other coordinator are ignored. Read on the simulation thread.</summary>
+        volatile SaveCoordinator? liveSaves;
         string dataPath = "";
         string? message;
-        /// <summary>When the message goes away, in realtimeSinceStartup; 0 keeps it until the next start.</summary>
+        /// <summary>How long the message shows once it is on screen; 0 keeps it until the next start.</summary>
+        float messageSeconds;
+        /// <summary>When the message goes away, in realtimeSinceStartup; 0 until it was first on screen.</summary>
         float messageUntil;
 
         /// <summary>The structure renderer, made in Awake.</summary>
@@ -98,14 +106,17 @@ namespace TowerMagnate.Client.Scene
         /// <summary>True when the last start gave no tower (a login is needed, or nothing to play) and none runs.</summary>
         public bool Blocked { get; private set; }
 
-        /// <summary>The account routes and saves, or null when no server is configured.</summary>
+        /// <summary>The account routes (login, register), or null when no server is configured. It never holds a session token.</summary>
         public TowerApi? Api => api;
+
+        /// <summary>The API of the running save session, with its session token, or null.</summary>
+        public TowerApi? SessionApi => session?.Api;
 
         /// <summary>The stored session. Exists from Start on.</summary>
         public SessionStore Sessions => sessions ?? throw new InvalidOperationException("The session store is made in TowerBootstrap.Start");
 
-        /// <summary>The user of the last start that found a session, or 0.</summary>
-        public long UserId => startFlow?.UserId ?? 0;
+        /// <summary>The user of the running save session, or 0.</summary>
+        public long UserId => session?.UserId ?? 0;
 
         /// <summary>The message on screen now, or null.</summary>
         public string? Message => message;
@@ -177,10 +188,13 @@ namespace TowerMagnate.Client.Scene
             StartOutcome outcome;
             try
             {
+                // The running session must not rename or write files in a folder this start reads.
+                if (hostStarted) await PauseSavesAsync();
                 outcome = await startFlow.StartAsync(quitting.Token);
             }
             catch (OperationCanceledException)
             {
+                Starting = false;
                 return (new StartOutcome.CannotPlay("The game is quitting."), -1);
             }
             catch (Exception error)
@@ -192,14 +206,31 @@ namespace TowerMagnate.Client.Scene
             {
                 Starting = false;
             }
-            return (outcome, Apply(outcome));
+            var epoch = Apply(outcome);
+            if (epoch < 0 && hostStarted) Host.ResumeSaves();
+            return (outcome, epoch);
         }
 
-        /// <summary>Main thread: ends the server session after a logout. The tower plays on unsaved.</summary>
+        /// <summary>Pauses the running session's saves and waits (at most PauseWait) until no reconnect or conflict write of it runs.</summary>
+        async Task PauseSavesAsync()
+        {
+            var idle = new TaskCompletionSource<bool>();
+            Host.PauseSaves(() => idle.TrySetResult(true));
+            if (await Task.WhenAny(idle.Task, Task.Delay(PauseWait, quitting.Token)) != idle.Task)
+            {
+                quitting.Token.ThrowIfCancellationRequested();
+                Debug.LogWarning("TowerBootstrap: the running session's reconnect did not end within " + PauseWait.TotalSeconds + " s; starting anyway");
+            }
+        }
+
+        /// <summary>
+        /// Main thread: ends the server session after a logout. Nothing more uploads and the tower
+        /// plays on; the quit save still writes the local copy for the user who was logged in.
+        /// </summary>
         public void EndSession()
         {
             Host.StopSaving();
-            if (api != null) api.Token = null;
+            session = null;
         }
 
         int Apply(StartOutcome outcome)
@@ -208,15 +239,17 @@ namespace TowerMagnate.Client.Scene
             {
                 case StartOutcome.Online online:
                 {
-                    Show(null, 0);
-                    var saves = MakeSaves(online.PlayToken, online.ServerSavedAt);
+                    Show(online.ConflictPath == null ? null
+                        : "Your local copy was not uploaded and the server had another save. The local copy was kept as " + online.ConflictPath + ".",
+                        NoticeSeconds);
+                    var saves = MakeSaves(online.Session!, online.PlayToken, online.ServerSavedAt);
                     var epoch = Launch(online.Source, saves);
                     if (online.FromLocalCopy) Host.SaveNow();
                     return epoch;
                 }
                 case StartOutcome.Offline offline:
                 {
-                    var saves = MakeSaves(null, offline.Meta.BasedOnServerSavedAt);
+                    var saves = MakeSaves(offline.Session!, null, offline.Meta.BasedOnServerSavedAt);
                     saves.GoOffline(offline.Meta);
                     Show(OfflineMessage, NoticeSeconds);
                     return Launch(offline.FromLocal, saves);
@@ -247,40 +280,51 @@ namespace TowerMagnate.Client.Scene
         }
 
         /// <summary>
-        /// A coordinator for the current user's server session, seeded with the play token and the
-        /// savedAt the tower comes from. Its events run on the simulation thread.
+        /// A coordinator for one save session: its API, local copy and reconnect, seeded with the play
+        /// token and the savedAt the tower comes from. It becomes the live coordinator here; its
+        /// events run on the simulation thread and do nothing once another one is live.
         /// </summary>
-        SaveCoordinator MakeSaves(string? playToken, DateTimeOffset? serverSavedAt)
+        SaveCoordinator MakeSaves(SaveSession owner, string? playToken, DateTimeOffset? serverSavedAt)
         {
-            var flow = startFlow!;
             var simulation = Host;
-            var saves = new SaveCoordinator(new SaveScheduler(new TickMillisClock(simulation.Ticks)), api!, LocalFor(flow.UserId), true, log)
+            var saves = new SaveCoordinator(new SaveScheduler(new TickMillisClock(simulation.Ticks)), owner.Api, owner.Local, true, log)
             {
                 PlayToken = playToken,
                 ServerSavedAt = serverSavedAt,
-                Reconnect = flow.ReconnectAsync,
+                Reconnect = owner.ReconnectAsync,
             };
             saves.ServerWon += (source, path) =>
             {
+                if (!ReferenceEquals(liveSaves, saves)) return;
                 // The coordinator takes the new play token once this tower is loaded.
                 simulation.Replace(source);
-                fromSimulation.Enqueue(() => Show("The server had a newer save. Your local copy was kept as " + path + ".", NoticeSeconds));
+                fromSimulation.Enqueue(() => Show("The server had a newer save. This tower was kept as " + path + ".", NoticeSeconds));
             };
             saves.Stale += () =>
             {
-                simulation.SetSpeed(0);
+                if (!ReferenceEquals(liveSaves, saves)) return;
                 simulation.Freeze();
                 fromSimulation.Enqueue(() => Show(StaleMessage, 0));
             };
-            saves.Unauthenticated += () => fromSimulation.Enqueue(() => LoginNeeded?.Invoke(SessionEndedMessage));
+            saves.Unauthenticated += () =>
+            {
+                if (!ReferenceEquals(liveSaves, saves)) return;
+                fromSimulation.Enqueue(() => LoginNeeded?.Invoke(SessionEndedMessage));
+            };
+            session = owner;
+            liveSaves = saves;
             return saves;
         }
 
-        /// <summary>Shows a message, for some seconds or (0) until the next start; null clears it.</summary>
+        /// <summary>
+        /// Shows a message, for some seconds or (0) until the next start; null clears it. The
+        /// seconds count from when it is first on screen, not hidden by the loading text.
+        /// </summary>
         void Show(string? text, float seconds)
         {
             message = text;
-            messageUntil = text != null && seconds > 0 ? Time.realtimeSinceStartup + seconds : 0;
+            messageSeconds = text != null ? seconds : 0;
+            messageUntil = 0;
         }
 
         void Update()
@@ -299,8 +343,12 @@ namespace TowerMagnate.Client.Scene
         void UpdateLabel()
         {
             if (label == null) return;
-            if (message != null && messageUntil > 0 && Time.realtimeSinceStartup > messageUntil) message = null;
             var loading = Starting || (hostStarted && (Frame == null || Frame.Phase == HostPhase.Loading));
+            if (message != null && messageSeconds > 0 && !loading)
+            {
+                if (messageUntil == 0) messageUntil = Time.realtimeSinceStartup + messageSeconds;
+                else if (Time.realtimeSinceStartup > messageUntil) message = null;
+            }
             var text = loading ? LoadingMessage : message;
             if (!ReferenceEquals(text, label.Text)) label.Text = text;
         }
