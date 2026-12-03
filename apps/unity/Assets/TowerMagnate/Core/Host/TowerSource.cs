@@ -21,8 +21,29 @@ namespace TowerMagnate.Client.Core
         /// <summary>A name for logs and messages.</summary>
         public string Label { get; set; }
 
+        /// <summary>
+        /// Null, or a step: every unit of a seeded-look type (Units.SeededLookTypes) gets the look the
+        /// engine gives it when someone moves in on that step (Units.ReseedLook), as if each had a new
+        /// occupant then. For dev shots: the dev towers were written with few or no looks.
+        /// </summary>
+        public double? LookStep { get; set; }
+
         /// <summary>Simulation thread only.</summary>
         internal abstract TowerState Load();
+
+        /// <summary>The tower with LookStep applied. Simulation thread only.</summary>
+        internal TowerState LoadWithLooks()
+        {
+            var state = Load();
+            if (LookStep is double step)
+            {
+                foreach (var unit in state.Units.Values)
+                {
+                    TowerMagnate.Engine.Units.ReseedLook(unit, step);
+                }
+            }
+            return state;
+        }
 
         public static TowerSource New(uint seed) => new NewTower(seed);
 

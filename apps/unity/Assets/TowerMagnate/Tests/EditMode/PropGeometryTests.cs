@@ -83,6 +83,40 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.Greater(drawn, 1000);
         }
 
+        [TestCase("office", "bookshelf")]
+        [TestCase("condo", "wardrobe")]
+        [TestCase("gym", "lockers")]
+        [TestCase("office", "vending-machine")]
+        [TestCase("office", "plant-tall")]
+        public void TallPiecesStandInFrontOfTheBackWall(string type, string kind)
+        {
+            var entry = InteriorSpecs.ByType[type].KindOf(kind);
+            Assert.AreEqual(0, entry.Layer, kind + " is a back-row piece");
+            Assert.AreEqual(PropDepth.TallFurniture, Interior.DepthClassOf(entry), type + " " + kind);
+            Assert.Less(PropGeometry.DepthOf(PropDepth.TallFurniture), PropGeometry.DepthOf(PropDepth.FloorFurniture));
+            Assert.Greater(PropGeometry.DepthOf(PropDepth.TallFurniture), PropGeometry.DepthOf(PropDepth.FrontFurniture));
+        }
+
+        [Test]
+        public void EveryClassFollowsLayerAndHeight()
+        {
+            var tall = 0;
+            foreach (var spec in InteriorSpecs.ByType.Values)
+            {
+                foreach (var entry in spec.Catalog)
+                {
+                    var expected = entry.Mount == InteriorMount.Wall ? PropDepth.WallProp
+                        : entry.Layer == 1 ? PropDepth.FrontFurniture
+                        : entry.Height >= Interior.TallFurnitureHeight ? PropDepth.TallFurniture
+                        : PropDepth.FloorFurniture;
+                    Assert.AreEqual(expected, Interior.DepthClassOf(entry), spec.UnitType + " " + entry.Kind);
+                    if (expected == PropDepth.TallFurniture) tall++;
+                }
+            }
+            // The tall class is a real share of the catalog, not one odd piece.
+            Assert.Greater(tall, 40);
+        }
+
         [Test]
         public void DepthComesFromThePropClass()
         {
@@ -93,10 +127,10 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(2.9f, PropGeometry.DepthOf(PropDepth.Curtain));
 
             Assert.AreEqual(PropDepth.WallProp, Interior.DepthClassOf(InteriorSpecs.Office.KindOf("clock")));
-            Assert.AreEqual(PropDepth.FloorFurniture, Interior.DepthClassOf(InteriorSpecs.Office.KindOf("bookshelf")));
+            Assert.AreEqual(PropDepth.FloorFurniture, Interior.DepthClassOf(InteriorSpecs.Office.KindOf("plant-small")));
             Assert.AreEqual(PropDepth.FrontFurniture, Interior.DepthClassOf(InteriorSpecs.Office.KindOf("workstation")));
             Assert.AreEqual(PropDepth.FrontFurniture, Interior.DepthClassOf(InteriorSpecs.SingleRoom.KindOf("bed-single")));
-            Assert.AreEqual(PropDepth.TallFurniture, Interior.DepthClassOf(InteriorSpecs.MedicalCenter.KindOf("iv-stand")));
+            Assert.AreEqual(PropDepth.FrontFurniture, Interior.DepthClassOf(InteriorSpecs.MedicalCenter.KindOf("iv-stand")));
 
             // Each quad of a room stands at the depth of its placement's class, in placement order.
             var catalog = TestCatalog.Instance;

@@ -12,7 +12,7 @@ namespace TowerMagnate.Client.Core
         /// <summary>INTERIOR_SHADE_COLOR: night-deep from the palette, as 0xRRGGBB.</summary>
         public const uint ShadeColor = 0x10183a;
 
-        /// <summary>A layer 1 prop at least this many pixels tall stands in the room as tall furniture; a lower one is front furniture.</summary>
+        /// <summary>A floor prop of the back row (layer 0) at least this many pixels tall is tall furniture; a lower one is floor furniture.</summary>
         public const int TallFurnitureHeight = 16;
 
         const string DaySuffix = "_day";
@@ -22,8 +22,8 @@ namespace TowerMagnate.Client.Core
 
         [ThreadStatic] static Dictionary<(InteriorSpec spec, uint seed), InteriorLayout>? layouts;
 
-        /// <summary>Layouts kept per thread before the cache starts over; far more than the rooms a tower can hold.</summary>
-        const int CacheLimit = 8192;
+        /// <summary>Layouts kept per thread before the cache starts over; more than the furnished rooms of the 15k-unit save.</summary>
+        const int CacheLimit = 32768;
 
         static Dictionary<InteriorSpec, InteriorSpec> BuryAll()
         {
@@ -149,15 +149,18 @@ namespace TowerMagnate.Client.Core
             spec.Group + "/curtains/" + curtains + "_" + window.Width + "x" + window.Height;
 
         /// <summary>
-        /// How far back a prop stands: wall props on the wall; layer 0 floor props against the back
-        /// wall; layer 1 props in the middle of the room, the tall ones behind the low ones (counters,
-        /// beds, desks, tables). Layer 1 always stands in front of layer 0, as the TypeScript draws it.
+        /// How far back a prop stands: wall props on the wall; layer 0 (back row) floor props against
+        /// the back wall when low, and a little in front of it when at least TallFurnitureHeight tall
+        /// (bookshelves, wardrobes, lockers, vending machines, tall plants), so they stand out from the
+        /// wall; layer 1 (front row) props in the middle of the room (counters, beds, desks, tables).
+        /// Layer 1 always stands in front of layer 0, as the TypeScript draws it, and two props of one
+        /// layer never overlap, so tall and low back-row props never cross.
         /// </summary>
         public static PropDepth DepthClassOf(InteriorKind entry)
         {
             if (entry.Mount == InteriorMount.Wall) return PropDepth.WallProp;
-            if (entry.Layer == 0) return PropDepth.FloorFurniture;
-            return entry.Height >= TallFurnitureHeight ? PropDepth.TallFurniture : PropDepth.FrontFurniture;
+            if (entry.Layer != 0) return PropDepth.FrontFurniture;
+            return entry.Height >= TallFurnitureHeight ? PropDepth.TallFurniture : PropDepth.FloorFurniture;
         }
 
         /// <summary>

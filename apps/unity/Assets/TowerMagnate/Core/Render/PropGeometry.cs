@@ -9,7 +9,8 @@ namespace TowerMagnate.Client.Core
     /// of its class, between the open front of the room (z = 0) and its back wall (z = 3), so the
     /// furniture moves against the back wall as the camera pans. The props of a room take the room's
     /// shade. Simulation thread; each thread keeps its own caches, so a rebuild of known rooms makes
-    /// no new placements or sprite ids.
+    /// no new placements or sprite ids. A room's quads are kept for every state it has been drawn in,
+    /// so a room going from open to closed and back finds both.
     /// </summary>
     public static class PropGeometry
     {
@@ -35,24 +36,61 @@ namespace TowerMagnate.Client.Core
         sealed class Caches
         {
             public AtlasCatalog? Catalog;
-            public readonly Dictionary<(InteriorSpec spec, uint seed, string state), RoomQuads[]> Rooms =
-                new Dictionary<(InteriorSpec, uint, string), RoomQuads[]>();
-            /// <summary>The day sprite and depth of each lobby and rooftop subject, such as "lobby/sofa".</summary>
-            public readonly Dictionary<string, (SpriteRef sprite, float z)> Subjects = new Dictionary<string, (SpriteRef, float)>(StringComparer.Ordinal);
+            /// <summary>Each furnished room by spec and seed, with its quads in every state drawn so far.</summary>
+            public readonly Dictionary<(InteriorSpec spec, uint seed), Dictionary<string, FurnishedRoom>> Rooms =
+                new Dictionary<(InteriorSpec, uint), Dictionary<string, FurnishedRoom>>();
+            /// <summary>The day sprite, size and depth of each lobby and rooftop subject, such as "lobby/sofa".</summary>
+            public readonly Dictionary<string, Subject> Subjects = new Dictionary<string, Subject>(StringComparer.Ordinal);
+        }
+
+        readonly struct Subject
+        {
+            public readonly SpriteRef Sprite;
+            public readonly int Width, Height;
+            public readonly float Z;
+
+            public Subject(SpriteRef sprite, int width, int height, float z)
+            {
+                Sprite = sprite;
+                Width = width;
+                Height = height;
+                Z = z;
+            }
         }
 
         /// <summary>The quads of one atlas of a furnished room in a state, relative to the room's bottom-left corner.</summary>
-        sealed class RoomQuads
+        internal sealed class RoomQuads
         {
             public int Atlas;
             public QuadInstance[] Quads = Array.Empty<QuadInstance>();
             public Vec3 Min, Max;
         }
 
+        /// <summary>
+        /// A furnished room in one state: the shade over its box and props (Interior.ShadeOf) and its
+        /// props as quads. Made once per room and state and kept, so a rebuild reuses it.
+        /// </summary>
+        public sealed class FurnishedRoom
+        {
+            internal FurnishedRoom(uint shade, RoomQuads[] quads)
+            {
+                Shade = shade;
+                Quads = quads;
+            }
+
+            /// <summary>Packed as BoxInstance.Shade; 0 for none.</summary>
+            public uint Shade { get; }
+
+            internal RoomQuads[] Quads { get; }
+        }
+
         [ThreadStatic] static Caches? caches;
 
-        /// <summary>Rooms kept per thread before the cache starts over.</summary>
-        const int RoomCacheLimit = 8192;
+        /// <summary>
+        /// Rooms kept per thread before the cache starts over: more than the furnished rooms of the
+        /// 15k-unit save, so no tower refills it on every rebuild.
+        /// </summary>
+        public const int RoomCacheLimit = 32768;
 
         public static float DepthOf(PropDepth depth)
         {
@@ -96,33 +134,55 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>
+        /// The furnished room of a unit drawn as a bare room (UnitSprites.BareRoom) in the state it is
+        /// in, from the cache when it was drawn before; null for a unit drawn from fixed sprites.
+        /// </summary>
+        public static FurnishedRoom? RoomOf(UnitVisual unit, UnitSprites sprites, AtlasCatalog catalog)
+        {
+            if (!sprites.BareRoom) return null;
+            var typeSpec = Interior.SpecOf(unit.Type, unit.InteriorSeed);
+            if (typeSpec == null) return null;
+            var spec = sprites.Buried ? Interior.Underground(typeSpec) : typeSpec;
+            var state = UnitPlan.InteriorState(unit);
+            var rooms = CachesFor(catalog).Rooms;
+            var key = (spec, (uint)unit.InteriorSeed);
+            if (!rooms.TryGetValue(key, out var states))
+            {
+                if (rooms.Count >= RoomCacheLimit) rooms.Clear();
+                states = new Dictionary<string, FurnishedRoom>(StringComparer.Ordinal);
+                rooms.Add(key, states);
+            }
+            if (!states.TryGetValue(state, out var room))
+            {
+                var placements = Interior.PlaceInState(spec, Interior.LayoutFor(spec, unit.InteriorSeed), state, catalog).ToArray();
+                var shade = Interior.ShadeOf(spec, state);
+                room = new FurnishedRoom(shade, QuadsOf(placements, shade));
+                states.Add(state, room);
+            }
+            return room;
+        }
+
+        /// <summary>
         /// The furniture of a unit drawn as a bare room (UnitSprites.BareRoom), in the chunk of its
         /// lowest level, beside its box. Nothing for a unit drawn from fixed sprites.
         /// </summary>
         public static void Add(UnitVisual unit, UnitSprites sprites, ChunkAccumulator into)
         {
-            if (!sprites.BareRoom) return;
             var catalog = into.Catalog ?? throw new InvalidOperationException("ChunkAccumulator.Catalog is not set");
-            var typeSpec = Interior.SpecOf(unit.Type, unit.InteriorSeed);
-            if (typeSpec == null) return;
-            var spec = sprites.Buried ? Interior.Underground(typeSpec) : typeSpec;
-            var state = UnitPlan.InteriorState(unit);
-            var rooms = CachesFor(catalog).Rooms;
-            var key = (spec, (uint)unit.InteriorSeed, state);
-            if (!rooms.TryGetValue(key, out var quads))
-            {
-                if (rooms.Count >= RoomCacheLimit) rooms.Clear();
-                var placements = Interior.PlaceInState(spec, Interior.LayoutFor(spec, unit.InteriorSeed), state, catalog).ToArray();
-                quads = QuadsOf(placements, Interior.ShadeOf(spec, state));
-                rooms.Add(key, quads);
-            }
+            Add(unit, RoomOf(unit, sprites, catalog), into);
+        }
 
+        /// <summary>The furniture of a room found by RoomOf, at the unit's place; nothing for null.</summary>
+        public static void Add(UnitVisual unit, FurnishedRoom? room, ChunkAccumulator into)
+        {
+            if (room == null) return;
             var index = WorldMap.LevelIndex(unit.Level);
             var floorY = WorldMap.FloorY(unit.Level);
+            var quads = room.Quads;
             for (var i = 0; i < quads.Length; i++)
             {
-                var room = quads[i];
-                into.AddQuads(index, room.Atlas, ChunkBatch.LayerQuad, room.Quads, unit.X, floorY, room.Min, room.Max);
+                var atlas = quads[i];
+                into.AddQuads(index, atlas.Atlas, ChunkBatch.LayerQuad, atlas.Quads, unit.X, floorY, atlas.Min, atlas.Max);
             }
         }
 
@@ -167,6 +227,30 @@ namespace TowerMagnate.Client.Core
             return atlases;
         }
 
+        static Subject SubjectOf(string subject, AtlasCatalog catalog)
+        {
+            var subjects = CachesFor(catalog).Subjects;
+            if (subjects.TryGetValue(subject, out var found)) return found;
+            var depth = subject.StartsWith(StructurePlan.LobbySubjectPrefix, StringComparison.Ordinal)
+                ? LobbyDepth(subject.Substring(StructurePlan.LobbySubjectPrefix.Length))
+                : RooftopDepth(subject.Substring(StructurePlan.RooftopSubjectPrefix.Length));
+            var sprite = catalog.Find(subject + "/day");
+            var width = 0;
+            var height = 0;
+            if (!sprite.IsNone)
+            {
+                var size = catalog.PixelsOf(sprite);
+                width = size.W;
+                height = size.H;
+            }
+            found = new Subject(sprite, width, height, depth);
+            subjects.Add(subject, found);
+            return found;
+        }
+
+        /// <summary>The width in art pixels of a lobby or rooftop subject's day sprite, 0 when it has none; cached per subject.</summary>
+        public static int StructurePropWidth(string subject, AtlasCatalog catalog) => SubjectOf(subject, catalog).Width;
+
         /// <summary>
         /// A lobby or rooftop piece of the structure plan ("lobby/sofa", "rooftop/vent") as a quad in
         /// the chunk of its row, at its depth. The piece stands on Y or hangs from it, in art pixels
@@ -175,29 +259,19 @@ namespace TowerMagnate.Client.Core
         public static void AddStructureProp(int level, StructurePiece piece, ChunkAccumulator into)
         {
             var catalog = into.Catalog ?? throw new InvalidOperationException("ChunkAccumulator.Catalog is not set");
-            var subjects = CachesFor(catalog).Subjects;
-            if (!subjects.TryGetValue(piece.Subject, out var found))
-            {
-                var depth = piece.Subject.StartsWith(StructurePlan.LobbySubjectPrefix, StringComparison.Ordinal)
-                    ? LobbyDepth(piece.Subject.Substring(StructurePlan.LobbySubjectPrefix.Length))
-                    : RooftopDepth(piece.Subject.Substring(StructurePlan.RooftopSubjectPrefix.Length));
-                found = (catalog.Find(piece.Subject + "/day"), depth);
-                subjects.Add(piece.Subject, found);
-            }
-            var (sprite, z) = found;
-            if (sprite.IsNone) return;
-            var size = catalog.PixelsOf(sprite);
+            var found = SubjectOf(piece.Subject, catalog);
+            if (found.Sprite.IsNone) return;
             var topY = WorldMap.FloorY(level) + WorldMap.FloorHeight;
-            var topPx = piece.AnchorBottom ? piece.Y - size.H : piece.Y;
+            var topPx = piece.AnchorBottom ? piece.Y - found.Height : piece.Y;
             var maxY = topY - topPx * Px;
             var quad = new QuadInstance
             {
-                Origin = new Vec3(piece.X * Px, maxY - size.H * Px, z),
-                Size = new Vec2(size.W * Px, size.H * Px),
-                Sprite = sprite.Index,
+                Origin = new Vec3(piece.X * Px, maxY - found.Height * Px, found.Z),
+                Size = new Vec2(found.Width * Px, found.Height * Px),
+                Sprite = found.Sprite.Index,
                 Tint = White,
             };
-            into.AddQuad(WorldMap.LevelIndex(level), sprite.Atlas, ChunkBatch.LayerQuad, quad);
+            into.AddQuad(WorldMap.LevelIndex(level), found.Sprite.Atlas, ChunkBatch.LayerQuad, quad);
         }
     }
 }

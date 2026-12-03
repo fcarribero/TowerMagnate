@@ -528,13 +528,12 @@ function carViewsSection(): void {
   write('car-views.json', { states });
 }
 
-/** Seeds whose layouts the interior section writes, and the first of them whose placements it writes in every state. */
+/** Seeds whose layouts, and placements in every state, the interior section writes. */
 const INTERIOR_SEEDS = Array.from({ length: 20 }, (_, i) => i + 1);
-const PLACEMENT_SEEDS = 3;
 
 /**
  * Every interior spec, above ground and (when it has windows) below: the spec itself, the layout
- * of seeds 1 to 20, and for seeds 1 to 3 what buildInterior draws in each state, read back from
+ * of seeds 1 to 20, and for the same seeds what buildInterior draws in each state, read back from
  * the Pixi sprites it makes. The sprite x of a flipped prop is its right edge, as Pixi places it.
  */
 function interiorSection(): void {
@@ -553,7 +552,6 @@ function interiorSection(): void {
       for (const seed of INTERIOR_SEEDS) {
         const layout = interiorLayoutFor(spec, seed);
         layouts[seed] = layout;
-        if (seed > PLACEMENT_SEEDS) continue;
         const byState: Record<string, unknown> = {};
         for (const state of spec.states) {
           const room = buildInterior(registry, spec, layout, { state, time: 'day' });

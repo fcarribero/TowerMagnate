@@ -393,7 +393,8 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Assert.IsFalse(withPeople.Contains("rooftop/" + kind.Kind + "/day"), kind.Kind);
             }
 
-            // Unit boxes: every placed unit type in every variant, taken or not, someone inside or not, above and below ground.
+            // Unit boxes: every placed unit type in every variant, taken or not, someone inside or not,
+            // above and below ground, with and without a seed (a seeded type falls back from its bare room).
             foreach (var type in TowerMagnate.Engine.Shared.Balance.UnitCatalog.Keys.Where(UnitPlan.IsPlacedUnit))
             {
                 foreach (UnitVariant variant in Enum.GetValues(typeof(UnitVariant)))
@@ -402,13 +403,20 @@ namespace TowerMagnate.Client.Tests.EditMode
                     {
                         foreach (var level in new[] { 2, -2 })
                         {
-                            var unit = new UnitVisual { Id = "u1", Type = type, X = 10, Level = level, Width = 4, Height = 1, Variant = variant, Occupied = taken, Inside = taken };
-                            var sprites = UnitPlan.SpritesOf(unit, catalog);
-                            if (sprites.Day.IsNone) continue;
-                            foreach (var sprite in new[] { sprites.Day, sprites.Night })
+                            foreach (var seeded in new[] { false, true })
                             {
-                                var id = catalog.IdOf(sprite);
-                                Assert.IsFalse(PersonArt.UnitSpriteShowsAPerson(id), type + " " + variant + " taken " + taken + " level " + level + " shows " + id);
+                                var unit = new UnitVisual
+                                {
+                                    Id = "u1", Type = type, X = 10, Level = level, Width = 4, Height = 1, Variant = variant, Occupied = taken, Inside = taken,
+                                    HasInteriorSeed = seeded, InteriorSeed = seeded ? 12345 : 0,
+                                };
+                                var sprites = UnitPlan.SpritesOf(unit, catalog);
+                                if (sprites.Day.IsNone) continue;
+                                foreach (var sprite in new[] { sprites.Day, sprites.Night })
+                                {
+                                    var id = catalog.IdOf(sprite);
+                                    Assert.IsFalse(PersonArt.UnitSpriteShowsAPerson(id), type + " " + variant + " taken " + taken + " level " + level + " seeded " + seeded + " shows " + id);
+                                }
                             }
                         }
                     }
@@ -434,6 +442,62 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual("empty", PersonArt.PeopleFreeState("party"));
             Assert.AreEqual("closed", PersonArt.PeopleFreeState("sleeping"));
             Assert.AreEqual("vacant", PersonArt.PeopleFreeState("vacant"));
+        }
+
+        [Test]
+        public void UnitStatesMatchPeopleByWholeWord()
+        {
+            Assert.IsTrue(PersonArt.UnitStateShowsAPerson("occupied"));
+            Assert.IsTrue(PersonArt.UnitStateShowsAPerson("occupied-underground"));
+            Assert.IsTrue(PersonArt.UnitStateShowsAPerson("party-underground"));
+            Assert.IsTrue(PersonArt.UnitStateShowsAPerson("show"));
+            Assert.IsFalse(PersonArt.UnitStateShowsAPerson("showroom"));
+            Assert.IsFalse(PersonArt.UnitStateShowsAPerson("busybody"));
+            Assert.IsFalse(PersonArt.UnitStateShowsAPerson("wedding"));
+            Assert.IsFalse(PersonArt.UnitStateShowsAPerson("empty-underground"));
+            Assert.AreEqual("showroom", PersonArt.PeopleFreeState("showroom"));
+            Assert.IsTrue(PersonArt.UnitSpriteShowsAPerson("units/security/occupied-underground_night"));
+            Assert.IsTrue(PersonArt.UnitSpriteShowsAPerson("units/cinema/show_day"));
+            Assert.IsFalse(PersonArt.UnitSpriteShowsAPerson("units/shop/showroom_day"));
+            Assert.IsFalse(PersonArt.UnitSpriteShowsAPerson("units/cathedral/wedding_day"));
+        }
+
+        static string StateJson(string name) => File.ReadAllText(Path.Combine(FixturePaths.Root, "states", "state-" + name + ".json"));
+
+        [Test]
+        public void LookStepGivesSeededTypesTheLookTheEngineGives()
+        {
+            var plain = TowerSource.FromJson(StateJson("every-unit")).LoadWithLooks();
+            Assert.AreEqual(6, plain.Units.Values.Count(u => u.Look != null), "without a step the tower keeps the few looks it was written with");
+
+            var source = TowerSource.FromJson(StateJson("every-unit"));
+            source.LookStep = 0;
+            var built = source.LoadWithLooks();
+            var seeded = 0;
+            foreach (var unit in built.Units.Values)
+            {
+                if (Array.IndexOf(TowerMagnate.Engine.Units.SeededLookTypes, unit.Type) < 0)
+                {
+                    Assert.AreEqual(plain.Units[unit.Id].Look, unit.Look, unit.Id + " " + unit.Type);
+                    continue;
+                }
+                // The units were placed at step 0, so these are the looks they would have had when built.
+                Assert.AreEqual(0, unit.PlacedAtStep, unit.Id);
+                Assert.AreEqual(TowerMagnate.Engine.Units.LookSeed(unit.Id, unit.X, unit.Level, 0), unit.Look, unit.Id + " " + unit.Type);
+                seeded++;
+            }
+            Assert.AreEqual(2 * TowerMagnate.Engine.Units.SeededLookTypes.Length, seeded);
+        }
+
+        [TestCase(0, "retail-shop-electronics", "retail-shop")]
+        [TestCase(11, "retail-shop-books", "retail-shop-grocery")]
+        public void LookStepPicksTheRetailLines(double step, string first, string second)
+        {
+            var source = TowerSource.FromJson(StateJson("every-unit"));
+            source.LookStep = step;
+            var units = source.LoadWithLooks().Units;
+            Assert.AreEqual(first, Interior.SpecOf("retail-shop", unchecked((int)(uint)units["u19"].Look!.Value))!.UnitType);
+            Assert.AreEqual(second, Interior.SpecOf("retail-shop", unchecked((int)(uint)units["u20"].Look!.Value))!.UnitType);
         }
     }
 }

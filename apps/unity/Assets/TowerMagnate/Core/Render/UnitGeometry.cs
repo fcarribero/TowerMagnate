@@ -19,7 +19,15 @@ namespace TowerMagnate.Client.Core
 
         static readonly uint OpenRoom = BoxInstance.OpenFront | BoxInstance.SpriteOn(BoxInstance.FaceBack);
 
+        /// <summary>The box of a unit; a bare room takes the shade of its furnished room (PropGeometry.RoomOf).</summary>
         public static void Add(UnitVisual unit, UnitSprites sprites, ChunkAccumulator into)
+        {
+            var catalog = into.Catalog ?? throw new InvalidOperationException("ChunkAccumulator.Catalog is not set");
+            Add(unit, sprites, into, PropGeometry.RoomOf(unit, sprites, catalog)?.Shade ?? 0u);
+        }
+
+        /// <summary>The box of a unit, with the room shade already found (BoxInstance.Shade, used for a bare room only).</summary>
+        public static void Add(UnitVisual unit, UnitSprites sprites, ChunkAccumulator into, uint roomShade)
         {
             var catalog = into.Catalog ?? throw new InvalidOperationException("ChunkAccumulator.Catalog is not set");
             var floorY = WorldMap.FloorY(unit.Level);
@@ -45,16 +53,9 @@ namespace TowerMagnate.Client.Core
                 box.NightSprite = sprites.Night.IsNone || sprites.Night.Atlas != sprites.Day.Atlas ? sprites.Day.Index : sprites.Night.Index;
                 box.SideColor = catalog.EdgeColor(sprites.Day);
                 box.Flags = OpenRoom;
-                if (sprites.BareRoom) box.Shade = RoomShade(unit);
+                if (sprites.BareRoom) box.Shade = roomShade;
             }
             into.AddWhole(WorldMap.LevelIndex(unit.Level), atlas, ChunkBatch.LayerBox, box);
-        }
-
-        /// <summary>The shade over a furnished room in the state it is in (Interior.ShadeOf); 0 for a type with no spec.</summary>
-        static uint RoomShade(UnitVisual unit)
-        {
-            var spec = Interior.SpecOf(unit.Type, unit.InteriorSeed);
-            return spec == null ? 0u : Interior.ShadeOf(spec, UnitPlan.InteriorState(unit));
         }
     }
 }

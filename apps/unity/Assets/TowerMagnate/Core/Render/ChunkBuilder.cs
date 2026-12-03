@@ -233,8 +233,10 @@ namespace TowerMagnate.Client.Core
                 if (bottom < 0 || bottom >= LayoutSnapshot.LevelCount || !rebuild[ChunkSet.ChunkOfLevelIndex(bottom)]) continue;
                 if (!UnitPlan.IsPlacedUnit(unit.Type)) continue;
                 var sprites = UnitPlan.SpritesOf(unit, catalog);
-                UnitGeometry.Add(unit, sprites, into);
-                PropGeometry.Add(unit, sprites, into);
+                // The furnished room is found once: its shade goes on the box and its quads beside it.
+                var room = PropGeometry.RoomOf(unit, sprites, catalog);
+                UnitGeometry.Add(unit, sprites, into, room?.Shade ?? 0u);
+                PropGeometry.Add(unit, room, into);
             }
             foreach (var shaft in layout.Shafts)
             {

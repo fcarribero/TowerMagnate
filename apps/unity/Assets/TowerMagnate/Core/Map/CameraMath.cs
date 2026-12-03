@@ -8,6 +8,8 @@ namespace TowerMagnate.Client.Core
         public const float DefaultFovDegrees = 10f;
         public static readonly int[] ZoomStops = { 1, 2, 3, 4 };
         public const float ZoomEaseSeconds = 0.15f;
+        /// <summary>The highest zoom a screenshot may ask for, past the player's stops, to look at props up close.</summary>
+        public const int CloseUpZoom = 8;
         public const float SideMarginColumns = 40f;
         public const float TopMarginUnits = 40f;
 

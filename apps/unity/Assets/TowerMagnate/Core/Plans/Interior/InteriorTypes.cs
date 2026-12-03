@@ -241,9 +241,10 @@ namespace TowerMagnate.Client.Core
 
     /// <summary>
     /// How far back a prop quad stands. Wall props and curtains hang just in front of the back wall;
-    /// floor furniture stands against it; tall and front furniture stand in the middle of the room
-    /// (front furniture is counters, beds, desks and tables). Overlays (shutters, grime) cover the
-    /// whole room from the front.
+    /// low floor furniture stands against it; tall furniture (bookshelves, wardrobes, lockers, vending
+    /// machines, tall plants) stands a little in front of it; front furniture (counters, beds, desks
+    /// and tables) stands in the middle of the room. Overlays (shutters, grime) cover the whole room
+    /// from the front.
     /// </summary>
     public enum PropDepth : byte
     {

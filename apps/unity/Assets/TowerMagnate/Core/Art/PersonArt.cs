@@ -14,10 +14,13 @@ namespace TowerMagnate.Client.Core
         public static readonly string[] Words = { "occupied", "sleep", "maid", "guest", "worker", "person", "people" };
 
         /// <summary>
-        /// Unit states whose art shows people besides Words: shop and food customers (busy), a cinema
-        /// audience (show) and party guests (party). Found by looking at the units atlas.
+        /// Unit states whose art shows people: workers, residents, guests and patients (occupied),
+        /// sleepers (sleeping), shop and food customers (busy), a cinema audience (show) and party
+        /// guests (party). Found by looking at every state of the units atlas. A state matches by
+        /// whole word between hyphens, so "occupied-underground" matches and a state such as
+        /// "showroom" does not.
         /// </summary>
-        public static readonly string[] UnitStateWords = { "busy", "show", "party" };
+        public static readonly string[] UnitStates = { "occupied", "sleeping", "busy", "show", "party" };
 
         const string UndergroundSuffix = "-underground";
 
@@ -31,12 +34,28 @@ namespace TowerMagnate.Client.Core
         /// <summary>Whether a unit sprite id such as "units/security/occupied_day" shows people, from its state.</summary>
         public static bool UnitSpriteShowsAPerson(string spriteId)
         {
-            var slash = spriteId.LastIndexOf('/');
-            return ContainsAny(spriteId, slash + 1, Words) || ContainsAny(spriteId, slash + 1, UnitStateWords);
+            var from = spriteId.LastIndexOf('/') + 1;
+            var time = spriteId.IndexOf('_', from);
+            return StateHasAPersonWord(spriteId, from, time < 0 ? spriteId.Length : time);
         }
 
-        /// <summary>Whether a unit state such as "occupied-underground" shows people.</summary>
-        public static bool UnitStateShowsAPerson(string state) => ContainsAny(state, 0, Words) || ContainsAny(state, 0, UnitStateWords);
+        /// <summary>Whether a unit state such as "occupied-underground" shows people: one of its hyphen-separated words is in UnitStates.</summary>
+        public static bool UnitStateShowsAPerson(string state) => StateHasAPersonWord(state, 0, state.Length);
+
+        static bool StateHasAPersonWord(string text, int from, int to)
+        {
+            var start = from;
+            for (var i = from; i <= to; i++)
+            {
+                if (i < to && text[i] != '-') continue;
+                foreach (var word in UnitStates)
+                {
+                    if (word.Length == i - start && string.CompareOrdinal(text, start, word, 0, word.Length) == 0) return true;
+                }
+                start = i + 1;
+            }
+            return false;
+        }
 
         /// <summary>
         /// The state a unit is drawn in instead of one that shows people: the room with nobody in

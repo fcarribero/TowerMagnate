@@ -89,7 +89,7 @@ namespace TowerMagnate.Client.Dev
             // The camera frames the shot as a screen of the shot's size would, limits included.
             var towerCamera = bootstrap.TowerCamera;
             towerCamera.RenderSize = new Vector2Int(shot.Width, shot.Height);
-            towerCamera.SetZoom(shot.Zoom, null);
+            towerCamera.SetZoom(shot.Zoom, null, CameraMath.CloseUpZoom);
             towerCamera.Advance(CameraMath.ZoomEaseSeconds);
             towerCamera.CenterOn(shot.Center[0], shot.Center[1]);
 
@@ -133,10 +133,18 @@ namespace TowerMagnate.Client.Dev
         static TowerSource LoadTower(ShotPlan.Shot shot)
         {
             var seed = shot.NewTowerSeed;
-            if (seed == null) return DevTowers.Load(shot.Tower);
-            var source = TowerSource.New(seed.Value);
-            // Local-only, like the console's new tower, so the hour line may run it.
-            source.LocalOnly = true;
+            TowerSource source;
+            if (seed == null)
+            {
+                source = DevTowers.Load(shot.Tower);
+            }
+            else
+            {
+                source = TowerSource.New(seed.Value);
+                // Local-only, like the console's new tower, so the hour line may run it.
+                source.LocalOnly = true;
+            }
+            source.LookStep = shot.LookStep;
             return source;
         }
 

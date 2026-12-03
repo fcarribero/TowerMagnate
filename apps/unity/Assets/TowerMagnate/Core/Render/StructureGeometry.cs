@@ -185,12 +185,8 @@ namespace TowerMagnate.Client.Core
                 atlas = catalog.Find(Prefix + "floor/day").Atlas;
             }
 
-            /// <summary>The width in art pixels of a lobby or rooftop piece, whose sprite is subject/day in its own atlas.</summary>
-            public int PropWidth(StructurePiece piece)
-            {
-                var sprite = catalog.Find(piece.Subject + "/day");
-                return sprite.IsNone ? 0 : catalog.PixelsOf(sprite).W;
-            }
+            /// <summary>The width in art pixels of a lobby or rooftop piece, whose sprite is subject/day in its own atlas (cached by PropGeometry).</summary>
+            public int PropWidth(StructurePiece piece) => PropGeometry.StructurePropWidth(piece.Subject, catalog);
 
             public int SpriteWidth(StructurePiece piece)
             {

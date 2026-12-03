@@ -905,7 +905,7 @@ namespace TowerMagnate.Client.Core
             try
             {
                 BeforeLoad?.Invoke(source);
-                loaded = source.Load();
+                loaded = source.LoadWithLooks();
             }
             catch (Exception error)
             {
