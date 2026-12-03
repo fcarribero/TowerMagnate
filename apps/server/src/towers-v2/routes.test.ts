@@ -266,6 +266,22 @@ describe('v2 tower routes', () => {
       expectError(await getSave(player), 404, 'noSave');
     });
 
+    it('keeps one user from reading or writing the tower of another', async () => {
+      const ana = await newPlayer();
+      const beto = await newPlayer();
+      const anaPlay = await playBody(ana);
+      await put(ana, anaPlay.token, saveOf(7));
+
+      expectError(await getSave(beto), 404, 'noTower');
+      expectError(await put(beto, anaPlay.token, saveOf(8)), 404, 'noTower');
+
+      await playBody(beto);
+      expectError(await put(beto, anaPlay.token, saveOf(9)), 409, 'staleToken');
+      expect(await savesOf(await userIdOf(ana))).toEqual([saveOf(7)]);
+      expect(await savesOf(await userIdOf(beto))).toEqual([]);
+      expectError(await getSave(beto), 404, 'noSave');
+    });
+
     it('answers 404 noTower for an upload before the first play', async () => {
       const player = await newPlayer();
       expectError(await put(player, 'any-token', saveOf(1)), 404, 'noTower');
