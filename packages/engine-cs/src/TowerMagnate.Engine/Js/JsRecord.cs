@@ -31,6 +31,10 @@ namespace TowerMagnate.Engine
         private SortedDictionary<uint, Slot>? _indexKeys;
         /// <summary>Entries with the other keys, in insertion order.</summary>
         private readonly List<Slot> _otherKeys;
+        /// <summary>Goes up each time an index key is added or removed; see IndexOrder.</summary>
+        private int _indexVersion;
+        private List<Slot>? _indexOrder;
+        private int _indexOrderVersion;
 
         public JsRecord()
         {
@@ -101,7 +105,11 @@ namespace TowerMagnate.Engine
             }
             var slot = new Slot(key, value);
             _values[key] = slot;
-            if (TryParseIndex(key, out var index)) (_indexKeys ??= new SortedDictionary<uint, Slot>()).Add(index, slot);
+            if (TryParseIndex(key, out var index))
+            {
+                (_indexKeys ??= new SortedDictionary<uint, Slot>()).Add(index, slot);
+                _indexVersion++;
+            }
             else _otherKeys.Add(slot);
         }
 
@@ -109,53 +117,179 @@ namespace TowerMagnate.Engine
         {
             if (!_values.TryGetValue(key, out var slot)) return false;
             _values.Remove(key);
-            if (TryParseIndex(key, out var index)) _indexKeys!.Remove(index);
+            if (TryParseIndex(key, out var index))
+            {
+                _indexKeys!.Remove(index);
+                _indexVersion++;
+            }
             else _otherKeys.Remove(slot);
             return true;
         }
 
-        public IEnumerable<string> Keys
+        /// <summary>The keys in JS order. A struct, so a foreach over it allocates nothing.</summary>
+        public KeyView Keys => new KeyView(this);
+
+        /// <summary>The values in JS order. A struct, so a foreach over it allocates nothing.</summary>
+        public ValueView Values => new ValueView(this);
+
+        /// <summary>The entries in JS order. A struct, so a foreach over it allocates nothing.</summary>
+        public EntryView Entries => new EntryView(this);
+
+        /// <summary>
+        /// The index-keyed slots in ascending order, kept in a list that is built again only after an
+        /// index key was added or removed, so an enumeration does not walk the sorted dictionary.
+        /// </summary>
+        private List<Slot>? IndexOrder()
         {
-            get
+            if (_indexKeys == null) return null;
+            if (_indexOrder == null || _indexOrderVersion != _indexVersion)
             {
-                if (_indexKeys != null)
+                _indexOrder ??= new List<Slot>(_indexKeys.Count);
+                _indexOrder.Clear();
+                foreach (var slot in _indexKeys.Values) _indexOrder.Add(slot);
+                _indexOrderVersion = _indexVersion;
+            }
+            return _indexOrder;
+        }
 
+        /// <summary>
+        /// Walks the index-keyed slots, then the other keys in insertion order. Like the sorted dictionary
+        /// and the list it replaces, it throws when a key of the part it is in was added or removed meanwhile.
+        /// </summary>
+        private struct SlotEnumerator
+        {
+            private readonly JsRecord<T> _record;
+            private readonly List<Slot>? _index;
+            private readonly int _version;
+            private int _position;
+            private bool _inOthers;
+            private List<Slot>.Enumerator _others;
+
+            public SlotEnumerator(JsRecord<T> record)
+            {
+                _record = record;
+                _index = record.IndexOrder();
+                _version = record._indexVersion;
+                _position = 0;
+                _inOthers = false;
+                _others = default;
+                Current = null!;
+            }
+
+            public Slot Current { get; private set; }
+
+            public bool MoveNext()
+            {
+                if (!_inOthers)
                 {
-
-                    foreach (var slot in _indexKeys.Values) yield return slot.Key;
-
+                    if (_index != null)
+                    {
+                        if (_record._indexVersion != _version) throw new InvalidOperationException("Collection was modified; enumeration operation may not execute.");
+                        if (_position < _index.Count)
+                        {
+                            Current = _index[_position++];
+                            return true;
+                        }
+                    }
+                    _inOthers = true;
+                    _others = _record._otherKeys.GetEnumerator();
                 }
-                foreach (var slot in _otherKeys) yield return slot.Key;
+                if (_others.MoveNext())
+                {
+                    Current = _others.Current;
+                    return true;
+                }
+                return false;
             }
         }
 
-        public IEnumerable<T> Values
+        public readonly struct KeyView : IEnumerable<string>
         {
-            get
+            private readonly JsRecord<T> _record;
+
+            internal KeyView(JsRecord<T> record) => _record = record;
+
+            public Enumerator GetEnumerator() => new Enumerator(_record);
+
+            IEnumerator<string> IEnumerable<string>.GetEnumerator() => GetEnumerator();
+
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+            public struct Enumerator : IEnumerator<string>
             {
-                if (_indexKeys != null)
+                private SlotEnumerator _slots;
 
-                {
+                internal Enumerator(JsRecord<T> record) => _slots = new SlotEnumerator(record);
 
-                    foreach (var slot in _indexKeys.Values) yield return slot.Value;
+                public string Current => _slots.Current.Key;
 
-                }
-                foreach (var slot in _otherKeys) yield return slot.Value;
+                object System.Collections.IEnumerator.Current => Current;
+
+                public bool MoveNext() => _slots.MoveNext();
+
+                public void Reset() => throw new NotSupportedException();
+
+                public void Dispose() { }
             }
         }
 
-        public IEnumerable<KeyValuePair<string, T>> Entries
+        public readonly struct ValueView : IEnumerable<T>
         {
-            get
+            private readonly JsRecord<T> _record;
+
+            internal ValueView(JsRecord<T> record) => _record = record;
+
+            public Enumerator GetEnumerator() => new Enumerator(_record);
+
+            IEnumerator<T> IEnumerable<T>.GetEnumerator() => GetEnumerator();
+
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+            public struct Enumerator : IEnumerator<T>
             {
-                if (_indexKeys != null)
+                private SlotEnumerator _slots;
 
-                {
+                internal Enumerator(JsRecord<T> record) => _slots = new SlotEnumerator(record);
 
-                    foreach (var slot in _indexKeys.Values) yield return new KeyValuePair<string, T>(slot.Key, slot.Value);
+                public T Current => _slots.Current.Value;
 
-                }
-                foreach (var slot in _otherKeys) yield return new KeyValuePair<string, T>(slot.Key, slot.Value);
+                object? System.Collections.IEnumerator.Current => Current;
+
+                public bool MoveNext() => _slots.MoveNext();
+
+                public void Reset() => throw new NotSupportedException();
+
+                public void Dispose() { }
+            }
+        }
+
+        public readonly struct EntryView : IEnumerable<KeyValuePair<string, T>>
+        {
+            private readonly JsRecord<T> _record;
+
+            internal EntryView(JsRecord<T> record) => _record = record;
+
+            public Enumerator GetEnumerator() => new Enumerator(_record);
+
+            IEnumerator<KeyValuePair<string, T>> IEnumerable<KeyValuePair<string, T>>.GetEnumerator() => GetEnumerator();
+
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+            public struct Enumerator : IEnumerator<KeyValuePair<string, T>>
+            {
+                private SlotEnumerator _slots;
+
+                internal Enumerator(JsRecord<T> record) => _slots = new SlotEnumerator(record);
+
+                public KeyValuePair<string, T> Current => new KeyValuePair<string, T>(_slots.Current.Key, _slots.Current.Value);
+
+                object System.Collections.IEnumerator.Current => Current;
+
+                public bool MoveNext() => _slots.MoveNext();
+
+                public void Reset() => throw new NotSupportedException();
+
+                public void Dispose() { }
             }
         }
 
