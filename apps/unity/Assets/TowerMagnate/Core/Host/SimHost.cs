@@ -257,6 +257,9 @@ namespace TowerMagnate.Client.Core
         /// <summary>Test hook: runs on the simulation thread just before a source is loaded. Set before Start.</summary>
         internal Action<TowerSource>? BeforeLoad;
 
+        /// <summary>Test hook: makes the engine in place of SimHostOptions.Engine and EngineApi.CreateEngine. Set before Start.</summary>
+        internal Func<TowerEngine>? EngineFactory;
+
         internal bool IsThreadAlive => thread != null && thread.IsAlive;
 
         /// <summary>Starts the simulation thread, which loads the source and then runs at InitialSpeed.</summary>
@@ -534,7 +537,18 @@ namespace TowerMagnate.Client.Core
         {
             try
             {
-                engine = options.Engine ?? EngineApi.CreateEngine(new EngineRules(EngineApi.TowerCommandHandlers, EngineApi.TowerSystems));
+                try
+                {
+                    engine = EngineFactory != null
+                        ? EngineFactory()
+                        : options.Engine ?? EngineApi.CreateEngine(new EngineRules(EngineApi.TowerCommandHandlers, EngineApi.TowerSystems));
+                }
+                catch (Exception error)
+                {
+                    // A broken install. The host stays up in the Failed phase (Load fails without an engine),
+                    // so the main thread gets a Failed frame instead of waiting for a tower forever.
+                    Fail("The engine could not start: " + error);
+                }
                 Load(startSource!, false);
                 while (!stopping)
                 {
@@ -996,6 +1010,11 @@ namespace TowerMagnate.Client.Core
             // The Loading frame goes out when the last frame was taken; Phase shows Loading either way.
             if (buffer.CanPublish) Publish();
 
+            if (engine == null)
+            {
+                Fail("Could not load " + source.Label + ": the engine did not start");
+                return;
+            }
             TowerState loaded;
             try
             {

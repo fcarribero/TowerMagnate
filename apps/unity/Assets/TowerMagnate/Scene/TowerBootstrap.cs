@@ -25,6 +25,7 @@ namespace TowerMagnate.Client.Scene
         const float NoticeSeconds = 10f;
 
         public const string LoadingMessage = "Loading tower...";
+        public const string FailedMessage = "The tower could not run. The log has the error.";
         public const string LoginNeededMessage = "A login is needed.";
         public const string StaleMessage = "This tower was opened on another computer. Restart to play here.";
         public const string SessionEndedMessage = "Session ended: type login <user> <password>";
@@ -465,7 +466,9 @@ namespace TowerMagnate.Client.Scene
                 if (messageUntil == 0) messageUntil = Time.realtimeSinceStartup + messageSeconds;
                 else if (Time.realtimeSinceStartup > messageUntil) message = null;
             }
-            var text = loading ? LoadingMessage : message;
+            // A failed load or a host that could not start: the log has the error.
+            var failed = hostStarted && Frame != null && Frame.Phase == HostPhase.Failed;
+            var text = loading ? LoadingMessage : failed ? FailedMessage : message;
             if (!ReferenceEquals(text, label.Text)) label.Text = text;
         }
 

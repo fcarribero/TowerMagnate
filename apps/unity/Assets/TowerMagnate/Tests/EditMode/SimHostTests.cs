@@ -290,6 +290,30 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void EngineThatCannotStartPublishesAFailedFrame()
+        {
+            var log = new TestLog();
+            using var host = NewHost(new FakeTicks(), log, 1);
+            host.EngineFactory = () => throw new InvalidOperationException("broken install");
+            using var reader = new HostReader(host);
+            host.Start(TowerSource.New(1));
+            reader.WaitFor(frame => frame.Phase == HostPhase.Failed);
+            Assert.AreEqual(HostPhase.Failed, host.Phase);
+            Assert.IsTrue(host.IsThreadAlive, "the simulation thread keeps running");
+            Assert.IsTrue(log.Errors.Any(error => error.Contains("broken install")), "the error is logged");
+
+            var results = new ConcurrentQueue<CommandResult>();
+            host.Submit(Floor(2, 10, 40), results.Enqueue);
+            HostReader.Until(() => results.Count == 1, "the result");
+            results.TryPeek(out var result);
+            Assert.AreEqual(HostErrors.HostFailed, result.Error);
+
+            // Another tower cannot load without an engine either, and says so in a frame of its epoch.
+            var epoch = host.Replace(TowerSource.New(2));
+            reader.WaitFor(frame => frame.Phase == HostPhase.Failed && frame.TowerEpoch == epoch);
+        }
+
+        [Test]
         public void AQueryThatThrowsCallsItsFailure()
         {
             var log = new TestLog();
