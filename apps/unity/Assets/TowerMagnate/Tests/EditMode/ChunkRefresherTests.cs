@@ -34,6 +34,51 @@ namespace TowerMagnate.Client.Tests.EditMode
         static int UnitIn(LayoutSnapshot layout, int chunk, int skip = 0) =>
             Enumerable.Range(0, layout.Units.Length).Where(i => ChunkOf(layout.Units[i]) == chunk).Skip(skip).First();
 
+        static LayoutSnapshot SiteLayout(int version, int? percent) => new LayoutSnapshot(
+            version,
+            new StructureRow?[LayoutSnapshot.LevelCount],
+            0,
+            new byte[LayoutSnapshot.LevelCount],
+            Array.Empty<UnitVisual>(),
+            percent == null
+                ? Array.Empty<SiteVisual>()
+                : new[] { new SiteVisual { Id = "u40", Type = "office", X = 30, Level = 6, Width = 9, Height = 1, Percent = percent.Value } },
+            Array.Empty<TransportVisual>(),
+            Array.Empty<ShaftVisual>(),
+            new HashSet<string>());
+
+        [Test]
+        public void ASiteThatLeavesWhileRisingRebuildsItsChunkAtMostOnce()
+        {
+            var catalog = TestCatalog.Instance;
+            var ticks = new FakeTicks();
+            var refresher = new ChunkRefresher(ticks) { Animation = new AnimationClock(ticks) };
+            refresher.Forget();
+            try
+            {
+                Assert.IsTrue(refresher.Refresh(SiteLayout(1, 40), Array.Empty<string>(), catalog));
+                ticks.Advance(1.0);
+                Assert.IsTrue(refresher.Refresh(SiteLayout(2, 44), Array.Empty<string>(), catalog), "a new stage starts its rise");
+                // The site is demolished (or finished) while it rises.
+                var gone = SiteLayout(3, null);
+                Assert.IsTrue(refresher.Refresh(gone, Array.Empty<string>(), catalog), "the site's chunk is drawn without it");
+
+                // Past the end of the rise: at most one more rebuild, then none on later refreshes.
+                ticks.Advance(5.0);
+                var rebuilds = 0;
+                for (var i = 0; i < 3; i++)
+                {
+                    if (refresher.Refresh(gone, Array.Empty<string>(), catalog)) rebuilds++;
+                    ticks.Advance(1.0);
+                }
+                Assert.LessOrEqual(rebuilds, 1, "the ended reveal of a site that left is spent once");
+            }
+            finally
+            {
+                ChunkBuilder.ForgetSites();
+            }
+        }
+
         [Test]
         public void StateChangesWaitForTheFlushInterval()
         {

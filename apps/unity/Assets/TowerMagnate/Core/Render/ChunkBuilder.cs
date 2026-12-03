@@ -19,6 +19,8 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>Sites in siteStages whose reveal is still on their chunk's quad, so DueReveals can stop early.</summary>
         [ThreadStatic] static int liveReveals;
+        /// <summary>DueReveals' list of the sites it has just spent, reused so it allocates nothing.</summary>
+        [ThreadStatic] static List<string>? spentReveals;
 
         /// <summary>The stage a site was last built into a chunk with, and the reveal of that stage.</summary>
         struct DrawnStage
@@ -243,20 +245,32 @@ namespace TowerMagnate.Client.Core
         /// Marks in into the chunks of sites whose reveal has ended by nowMs (unwrapped
         /// AnimationClock.NowMs), so a rebuild takes the reveal off the quad. The shader's reveal clock
         /// wraps every ConstructionReveal.ClockPeriodMs, and a quad left with an old reveal would rise
-        /// again after one period. Returns whether it marked any. Simulation thread; no allocation.
+        /// again after one period. Each ended reveal is marked once and then spent, so the caller must
+        /// rebuild the marked chunks; a site that has left the layout (finished or demolished) is
+        /// marked once too, and its chunk is not rebuilt again for it. Returns whether it marked any.
+        /// Simulation thread; no allocation once the spent list has grown.
         /// </summary>
         public static bool DueReveals(double nowMs, bool[] into)
         {
             if (liveReveals <= 0 || siteStages == null || double.IsNaN(nowMs)) return false;
-            var any = false;
+            var spent = spentReveals ??= new List<string>();
+            spent.Clear();
             foreach (var entry in siteStages)
             {
                 var drawn = entry.Value;
                 if (drawn.Reveal.IsNone || nowMs < drawn.EndMs) continue;
                 into[drawn.Chunk] = true;
-                any = true;
+                spent.Add(entry.Key);
             }
-            return any;
+            foreach (var id in spent)
+            {
+                var drawn = siteStages[id];
+                drawn.Reveal = SiteReveal.None;
+                drawn.EndMs = double.NaN;
+                siteStages[id] = drawn;
+                liveReveals--;
+            }
+            return spent.Count > 0;
         }
 
         /// <summary>

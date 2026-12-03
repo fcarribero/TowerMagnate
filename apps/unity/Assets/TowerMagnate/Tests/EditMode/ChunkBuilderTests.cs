@@ -335,14 +335,14 @@ namespace TowerMagnate.Client.Tests.EditMode
                 var due = new bool[ChunkSet.ChunkCount];
                 Assert.IsFalse(ChunkBuilder.DueReveals(now + 100, due), "still rising");
                 var end = now + ConstructionReveal.RunDurationMs(9);
-                Assert.IsTrue(ChunkBuilder.DueReveals(end, due), "the rise has ended");
                 var chunk = ChunkSet.ChunkOfLevelIndex(WorldMap.LevelIndex(6));
-                CollectionAssert.AreEqual(Enumerable.Range(0, ChunkSet.ChunkCount).Select(c => c == chunk), due, "only the site's chunk");
 
-                // Another chunk's rebuild keeps the reveal; the site's own chunk drops it.
+                // Another chunk's rebuild after the end keeps the reveal for the site's own chunk.
                 var other = chunk == 0 ? 1 : 0;
                 set = ChunkBuilder.Build(WithSite(2, 44), set, new[] { other }, catalog, end);
-                Assert.IsTrue(ChunkBuilder.DueReveals(end, new bool[ChunkSet.ChunkCount]), "kept while its chunk is not rebuilt");
+                Assert.IsTrue(ChunkBuilder.DueReveals(end, due), "the rise has ended");
+                CollectionAssert.AreEqual(Enumerable.Range(0, ChunkSet.ChunkCount).Select(c => c == chunk), due, "only the site's chunk");
+                Assert.IsFalse(ChunkBuilder.DueReveals(end, new bool[ChunkSet.ChunkCount]), "an ended reveal is marked once");
                 set = ChunkBuilder.Build(WithSite(2, 44), set, new[] { chunk }, catalog, end);
                 Assert.AreEqual(0u, SiteWall(set).Flags & QuadInstance.Reveal, "the rebuilt wall has no reveal");
                 Assert.IsFalse(ChunkBuilder.DueReveals(end + 1e9, new bool[ChunkSet.ChunkCount]), "nothing left to take off");
