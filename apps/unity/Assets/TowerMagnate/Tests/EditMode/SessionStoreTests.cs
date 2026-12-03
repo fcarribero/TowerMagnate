@@ -87,5 +87,37 @@ namespace TowerMagnate.Client.Tests.EditMode
             store.Save(new Session("abc", 0, null));
             Assert.IsNull(store.Load()!.Username);
         }
+
+        [TestCase("{ \"token\": \"t\", \"userId\": \"abc\" }")]
+        [TestCase("{ \"token\": \"t\", \"userId\": {} }")]
+        [TestCase("{ \"token\": {}, \"userId\": 1 }")]
+        [TestCase("{ \"token\": \"t\", \"username\": [] }")]
+        [TestCase("[1]")]
+        [TestCase("")]
+        public void WronglyTypedFileFallsThroughToNull(string content)
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "session.json"), content);
+            Assert.IsNull(new SessionStore(dir, NoEnv).Load());
+        }
+
+        [Test]
+        public void SaveThatCannotWriteReturnsFalseAndClearDoesNotThrow()
+        {
+            Directory.CreateDirectory(dir);
+            var blocker = Path.Combine(dir, "blocker");
+            File.WriteAllText(blocker, "x");
+            var store = new SessionStore(Path.Combine(blocker, "sub"), NoEnv);
+            Assert.IsFalse(store.Save(new Session("abc", 1, "a")));
+            Assert.IsTrue(store.Clear());
+        }
+
+        [Test]
+        public void SaveAndClearReturnTrueOnSuccess()
+        {
+            var store = new SessionStore(dir, NoEnv);
+            Assert.IsTrue(store.Save(new Session("abc", 1, "a")));
+            Assert.IsTrue(store.Clear());
+        }
     }
 }

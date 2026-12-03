@@ -41,7 +41,7 @@ namespace TowerMagnate.Client.Core
                 if (!File.Exists(path)) return null;
                 return (string?)JObject.Parse(File.ReadAllText(path))["url"];
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is Newtonsoft.Json.JsonException)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is Newtonsoft.Json.JsonException || e is InvalidCastException || e is FormatException || e is ArgumentException)
             {
                 return null;
             }

@@ -61,5 +61,17 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(new Uri("http://localhost:4101"), ServerAddress.Resolve(n => "", dir, true));
             Assert.AreEqual(new Uri("http://localhost:4101"), ServerAddress.Resolve(n => "no-scheme", dir, true));
         }
+
+        [TestCase("{ \"url\": {} }")]
+        [TestCase("{ \"url\": [] }")]
+        [TestCase("{ \"url\": 5 }")]
+        [TestCase("[1]")]
+        [TestCase("")]
+        public void WronglyTypedFileFallsThroughToTheNextSource(string content)
+        {
+            File.WriteAllText(Path.Combine(dir, "server.json"), content);
+            Assert.IsNull(ServerAddress.Resolve(NoEnv, dir, false));
+            Assert.AreEqual(new Uri("http://localhost:4101"), ServerAddress.Resolve(NoEnv, dir, true));
+        }
     }
 }

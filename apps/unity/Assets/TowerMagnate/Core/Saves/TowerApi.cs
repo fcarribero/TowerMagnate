@@ -43,13 +43,13 @@ namespace TowerMagnate.Client.Core
         }
 
         public Task<ApiResult<Session>> LoginAsync(string user, string password, CancellationToken ct) =>
-            SignInAsync("/api/auth/login", user, password, ct);
+            SignInAsync("/api/auth/login", user, password, ApiStatus.Stale, ct);
 
         public Task<ApiResult<Session>> RegisterAsync(string user, string password, CancellationToken ct) =>
-            SignInAsync("/api/auth/register", user, password, ct);
+            SignInAsync("/api/auth/register", user, password, ApiStatus.UsernameTaken, ct);
 
         public Task<ApiResult<Session>> MeAsync(CancellationToken ct) =>
-            SendAsync(HttpMethod.Get, "/api/auth/me", null, HttpCompletionOption.ResponseContentRead,
+            SendAsync(HttpMethod.Get, "/api/auth/me", null, HttpCompletionOption.ResponseHeadersRead,
                 async response =>
                 {
                     var json = ParseJson(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
@@ -58,13 +58,13 @@ namespace TowerMagnate.Client.Core
 
         public async Task<ApiResult> LogoutAsync(CancellationToken ct)
         {
-            var result = await SendAsync<bool>(HttpMethod.Post, "/api/auth/logout", null, HttpCompletionOption.ResponseContentRead,
+            var result = await SendAsync<bool>(HttpMethod.Post, "/api/auth/logout", null, HttpCompletionOption.ResponseHeadersRead,
                 _ => Task.FromResult(true), ct).ConfigureAwait(false);
             return result;
         }
 
         public Task<ApiResult<PlayInfo>> PlayAsync(CancellationToken ct) =>
-            SendAsync(HttpMethod.Post, "/api/v2/tower/play", null, HttpCompletionOption.ResponseContentRead,
+            SendAsync(HttpMethod.Post, "/api/v2/tower/play", null, HttpCompletionOption.ResponseHeadersRead,
                 async response =>
                 {
                     var json = ParseJson(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
@@ -78,7 +78,7 @@ namespace TowerMagnate.Client.Core
                 }, ct);
 
         public Task<ApiResult<SaveDownload>> GetSaveAsync(CancellationToken ct) =>
-            SendAsync(HttpMethod.Get, "/api/v2/tower/save", null, HttpCompletionOption.ResponseContentRead,
+            SendAsync(HttpMethod.Get, "/api/v2/tower/save", null, HttpCompletionOption.ResponseHeadersRead,
                 async response =>
                 {
                     var bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
@@ -107,7 +107,7 @@ namespace TowerMagnate.Client.Core
                     content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
                     return content;
                 },
-                HttpCompletionOption.ResponseContentRead, _ => Task.FromResult(true), ct,
+                HttpCompletionOption.ResponseHeadersRead, _ => Task.FromResult(true), ct,
                 request =>
                 {
                     request.Headers.TryAddWithoutValidation(PlayTokenHeader, playToken);
@@ -128,19 +128,20 @@ namespace TowerMagnate.Client.Core
 
         public Task<ApiResult<uint>> ResetAsync(CancellationToken ct) =>
             SendAsync(HttpMethod.Post, "/api/v2/tower/reset", () => JsonBody(new JObject { ["confirm"] = true }),
-                HttpCompletionOption.ResponseContentRead,
+                HttpCompletionOption.ResponseHeadersRead,
                 async response => Required<uint>(ParseJson(await response.Content.ReadAsStringAsync().ConfigureAwait(false)), "seed"), ct);
 
-        Task<ApiResult<Session>> SignInAsync(string path, string user, string password, CancellationToken ct) =>
+        Task<ApiResult<Session>> SignInAsync(string path, string user, string password, ApiStatus conflict, CancellationToken ct) =>
             SendAsync(HttpMethod.Post, path, () => JsonBody(new JObject { ["username"] = user, ["password"] = password }),
-                HttpCompletionOption.ResponseContentRead,
+                HttpCompletionOption.ResponseHeadersRead,
                 async response =>
                 {
                     var json = ParseJson(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
                     var userId = RequiredUser(json, out var name);
                     return new Session(Required<string>(json, "token"), userId, name);
                 }, ct,
-                request => request.Headers.TryAddWithoutValidation(SessionModeHeader, "token"));
+                request => request.Headers.TryAddWithoutValidation(SessionModeHeader, "token"),
+                conflict);
 
         Task<ApiResult<T>> SendAsync<T>(
             HttpMethod method,
@@ -149,7 +150,8 @@ namespace TowerMagnate.Client.Core
             HttpCompletionOption completion,
             Func<HttpResponseMessage, Task<T>> read,
             CancellationToken ct,
-            Action<HttpRequestMessage>? configure = null) => SendCore(method, path, body, completion, read, ct, configure);
+            Action<HttpRequestMessage>? configure = null,
+            ApiStatus conflict = ApiStatus.Stale) => SendCore(method, path, body, completion, read, ct, configure, conflict);
 
         async Task<ApiResult<T>> SendCore<T>(
             HttpMethod method,
@@ -158,29 +160,36 @@ namespace TowerMagnate.Client.Core
             HttpCompletionOption completion,
             Func<HttpResponseMessage, Task<T>> read,
             CancellationToken ct,
-            Action<HttpRequestMessage>? configure)
+            Action<HttpRequestMessage>? configure,
+            ApiStatus conflict)
         {
+            var token = string.IsNullOrWhiteSpace(Token) ? null : Token!.Trim();
+            if (token != null && token.Any(c => c < ' ' || c == '\u007f'))
+            {
+                return new ApiResult<T>(ApiStatus.NotLoggedIn, null, 0);
+            }
             using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct))
             {
                 timeout.CancelAfter(Timeout);
+                var status = 0;
                 try
                 {
-                    using (var request = new HttpRequestMessage(method, new Uri(server, path)))
+                    using (var request = new HttpRequestMessage(method, new Uri(BaseUri(server), path.TrimStart('/'))))
                     {
-                        if (Token != null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
+                        if (token != null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
                         configure?.Invoke(request);
                         if (body != null) request.Content = body();
 
                         using (var response = await http.SendAsync(request, completion, timeout.Token).ConfigureAwait(false))
                         {
-                            var status = (int)response.StatusCode;
+                            status = (int)response.StatusCode;
                             if (status >= 200 && status < 300)
                             {
-                                var value = await read(response).ConfigureAwait(false);
+                                var value = await WithToken(read(response), timeout.Token).ConfigureAwait(false);
                                 return new ApiResult<T>(ApiStatus.Ok, null, status, value);
                             }
-                            var code = await ReadCode(response).ConfigureAwait(false);
-                            return new ApiResult<T>(Map(status, code), code, status);
+                            var code = await WithToken(ReadCode(response), timeout.Token).ConfigureAwait(false);
+                            return new ApiResult<T>(Map(status, code, conflict), code, status);
                         }
                     }
                 }
@@ -192,9 +201,9 @@ namespace TowerMagnate.Client.Core
                 {
                     return new ApiResult<T>(ApiStatus.Unreachable, null, 0);
                 }
-                catch (Exception e) when (e is JsonException || e is FormatException || e is OverflowException || e is InvalidDataException)
+                catch (Exception e) when (IsMalformed(e))
                 {
-                    return new ApiResult<T>(ApiStatus.ServerError, null, 200);
+                    return new ApiResult<T>(ApiStatus.ServerError, null, status);
                 }
             }
         }
@@ -207,13 +216,38 @@ namespace TowerMagnate.Client.Core
                 var text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                 return (string?)ParseJson(text)["code"];
             }
-            catch (Exception e) when (e is JsonException || e is InvalidCastException || e is InvalidDataException)
+            catch (Exception e) when (!(e is OperationCanceledException))
             {
                 return null;
             }
         }
 
-        static ApiStatus Map(int status, string? code)
+        /// <summary>
+        /// Gives up waiting for a body read when the token is cancelled. HttpClient is asked for the
+        /// headers only, so the timeout has to cover the body here.
+        /// </summary>
+        static async Task<T> WithToken<T>(Task<T> task, CancellationToken ct)
+        {
+            var cancelled = new TaskCompletionSource<bool>();
+            using (ct.Register(() => cancelled.TrySetResult(true)))
+            {
+                if (await Task.WhenAny(task, cancelled.Task).ConfigureAwait(false) != task)
+                {
+                    task.ContinueWith(t => { _ = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+                    throw new OperationCanceledException(ct);
+                }
+                return await task.ConfigureAwait(false);
+            }
+        }
+
+        static bool IsMalformed(Exception e) =>
+            e is JsonException || e is InvalidCastException || e is FormatException || e is OverflowException || e is ArgumentException || e is InvalidDataException;
+
+        /// <summary>The server address with a trailing slash, so relative paths keep any path prefix.</summary>
+        static Uri BaseUri(Uri server) =>
+            server.AbsolutePath.EndsWith("/") ? server : new UriBuilder(server) { Path = server.AbsolutePath + "/" }.Uri;
+
+        static ApiStatus Map(int status, string? code, ApiStatus conflict)
         {
             if (status == 401) return ApiStatus.NotLoggedIn;
             if (status == 404)
@@ -228,7 +262,7 @@ namespace TowerMagnate.Client.Core
                 if (code == "resetNotConfirmed") return ApiStatus.ResetNotConfirmed;
                 return ApiStatus.Invalid;
             }
-            if (status == 409) return ApiStatus.Stale;
+            if (status == 409) return conflict;
             if (status == 413) return ApiStatus.TooLarge;
             if (status == 429) return ApiStatus.RateLimited;
             if (status >= 500) return ApiStatus.ServerError;

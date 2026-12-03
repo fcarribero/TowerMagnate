@@ -22,9 +22,15 @@ namespace TowerMagnate.Client.Tests.EditMode
     public sealed class UnreadableContent : HttpContent
     {
         public bool Disposed;
+        readonly Exception error;
+
+        public UnreadableContent(Exception? error = null)
+        {
+            this.error = error ?? new InvalidOperationException("The body was read.");
+        }
 
         protected override Task SerializeToStreamAsync(System.IO.Stream stream, TransportContext? context) =>
-            throw new InvalidOperationException("The body was read.");
+            throw error;
 
         protected override bool TryComputeLength(out long length)
         {
@@ -46,7 +52,7 @@ namespace TowerMagnate.Client.Tests.EditMode
 
         public readonly List<RecordedRequest> Requests = new List<RecordedRequest>();
 
-        /// <summary>Wait before answering, cancelled with the request.</summary>
+        /// <summary>Wait before answering. Infinite means only the cancellation of the request releases it.</summary>
         public TimeSpan Delay = TimeSpan.Zero;
 
         public RecordedRequest Last => Requests[Requests.Count - 1];
@@ -93,7 +99,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 recorded.Body = await request.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
             }
             Requests.Add(recorded);
-            if (Delay > TimeSpan.Zero) await Task.Delay(Delay, cancellationToken).ConfigureAwait(false);
+            if (Delay != TimeSpan.Zero) await Task.Delay(Delay, cancellationToken).ConfigureAwait(false);
             if (queue.Count == 0) throw new InvalidOperationException("No response queued for " + request.Method + " " + request.RequestUri);
             return queue.Dequeue()();
         }

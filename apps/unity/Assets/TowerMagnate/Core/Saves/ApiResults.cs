@@ -17,6 +17,7 @@ namespace TowerMagnate.Client.Core
         RateLimited,
         Unreachable,
         ServerError,
+        UsernameTaken,
     }
 
     /// <summary>What a save upload came to. Rejected (400, 413) is not retried until the next scheduled save.</summary>

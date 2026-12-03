@@ -55,31 +55,57 @@ namespace TowerMagnate.Client.Core
                 if (string.IsNullOrEmpty(token)) return null;
                 return new Session(token!, (long?)json["userId"] ?? 0, (string?)json["username"]);
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is Newtonsoft.Json.JsonException || e is InvalidCastException)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is Newtonsoft.Json.JsonException || e is InvalidCastException || e is FormatException || e is OverflowException || e is ArgumentException)
             {
                 return null;
             }
         }
 
-        /// <summary>Writes a temporary file, then renames it over session.json, so a crash never leaves half a file.</summary>
-        public void Save(Session session)
+        /// <summary>
+        /// Writes a temporary file, flushes it to disk, then renames it over session.json, so a crash
+        /// never leaves half a file. Returns false when the disk refuses (full, locked, read-only);
+        /// the session then lasts only for this run.
+        /// </summary>
+        public bool Save(Session session)
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var json = new JObject
+            try
             {
-                ["token"] = session.Token,
-                ["userId"] = session.UserId,
-                ["username"] = session.Username,
-            };
-            File.WriteAllText(tempPath, json.ToString(Newtonsoft.Json.Formatting.None), new UTF8Encoding(false));
-            if (File.Exists(path)) File.Replace(tempPath, path, null);
-            else File.Move(tempPath, path);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                var json = new JObject
+                {
+                    ["token"] = session.Token,
+                    ["userId"] = session.UserId,
+                    ["username"] = session.Username,
+                };
+                var bytes = new UTF8Encoding(false).GetBytes(json.ToString(Newtonsoft.Json.Formatting.None));
+                using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
+                if (File.Exists(path)) File.Replace(tempPath, path, null);
+                else File.Move(tempPath, path);
+                return true;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
 
-        public void Clear()
+        /// <summary>Deletes the saved session. Returns false when a file could not be removed.</summary>
+        public bool Clear()
         {
-            if (File.Exists(path)) File.Delete(path);
-            if (File.Exists(tempPath)) File.Delete(tempPath);
+            try
+            {
+                if (File.Exists(path)) File.Delete(path);
+                if (File.Exists(tempPath)) File.Delete(tempPath);
+                return true;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
     }
 }

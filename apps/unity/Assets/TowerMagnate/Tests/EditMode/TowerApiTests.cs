@@ -19,7 +19,7 @@ namespace TowerMagnate.Client.Tests.EditMode
 
         static T Run<T>(Task<T> task)
         {
-            Assert.IsTrue(task.Wait(TimeSpan.FromSeconds(20)), "the call did not finish");
+            Assert.IsTrue(task.Wait(TimeSpan.FromSeconds(4)), "the call did not finish");
             return task.Result;
         }
 
@@ -355,24 +355,143 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(TimeSpan.FromSeconds(10), TowerApi.DefaultTimeout);
         }
 
-        [Test]
+        [Test, Timeout(5000)]
         public void TimeoutIsUnreachable()
         {
-            var handler = new FakeHttpHandler { Delay = TimeSpan.FromSeconds(11) }.Json(HttpStatusCode.OK, "{}");
+            var handler = new FakeHttpHandler { Delay = Timeout.InfiniteTimeSpan }.Json(HttpStatusCode.OK, "{}");
             var api = Make(handler);
             api.Timeout = TimeSpan.FromMilliseconds(100);
             var result = Run(api.PlayAsync(None));
             Assert.AreEqual(ApiStatus.Unreachable, result.Status);
         }
 
-        [Test]
+        [Test, Timeout(5000)]
         public void CancellationByTheCallerStillThrows()
         {
-            var handler = new FakeHttpHandler { Delay = TimeSpan.FromSeconds(11) }.Json(HttpStatusCode.OK, "{}");
-            using var cts = new CancellationTokenSource(50);
-            var task = Make(handler).PlayAsync(cts.Token);
-            var ex = Assert.Throws<AggregateException>(() => task.Wait(TimeSpan.FromSeconds(20)));
-            Assert.IsTrue(ex!.InnerExceptions.All(e => e is OperationCanceledException));
+            var handler = new FakeHttpHandler { Delay = Timeout.InfiniteTimeSpan }.Json(HttpStatusCode.OK, "{}");
+            using (var cts = new CancellationTokenSource())
+            {
+                var task = Make(handler).PlayAsync(cts.Token);
+                cts.Cancel();
+                var ex = Assert.Throws<AggregateException>(() => task.Wait(TimeSpan.FromSeconds(4)));
+                Assert.IsTrue(ex!.InnerExceptions.All(e => e is OperationCanceledException));
+            }
+        }
+
+        [Test]
+        public void RegisterConflictIsUsernameTaken()
+        {
+            var handler = new FakeHttpHandler().Json(HttpStatusCode.Conflict, "{\"error\":\"Ese usuario ya existe.\"}");
+            var result = Run(Make(handler).RegisterAsync("a", "b", None));
+            Assert.AreEqual(ApiStatus.UsernameTaken, result.Status);
+            Assert.AreEqual(409, result.HttpStatus);
+        }
+
+        [Test]
+        public void LoginConflictIsStillStale()
+        {
+            var handler = new FakeHttpHandler().Json(HttpStatusCode.Conflict, "{}");
+            Assert.AreEqual(ApiStatus.Stale, Run(Make(handler).LoginAsync("a", "b", None)).Status);
+        }
+
+        static ApiStatus StatusOf<T>(Func<TowerApi, Task<ApiResult<T>>> call, string json)
+        {
+            return Run(call(Make(new FakeHttpHandler().Json(HttpStatusCode.OK, json)))).Status;
+        }
+
+        [Test]
+        public void WronglyTypedSuccessBodiesAreServerErrorsAndNeverThrow()
+        {
+            const string play = "{\"token\":\"t\",\"seed\":{},\"save\":null}";
+            Assert.AreEqual(ApiStatus.ServerError, StatusOf(a => a.PlayAsync(None), play));
+            Assert.AreEqual(ApiStatus.ServerError, StatusOf(a => a.PlayAsync(None), "{\"token\":[],\"seed\":1,\"save\":null}"));
+            Assert.AreEqual(ApiStatus.ServerError, StatusOf(a => a.PlayAsync(None), "{\"token\":\"t\",\"seed\":1,\"save\":{\"schemaVersion\":\"x\",\"savedAt\":{},\"bytes\":1}}"));
+            Assert.AreEqual(ApiStatus.ServerError, StatusOf(a => a.LoginAsync("a", "b", None), "{\"user\":{\"id\":1,\"username\":{}},\"token\":\"t\"}"));
+            Assert.AreEqual(ApiStatus.ServerError, StatusOf(a => a.LoginAsync("a", "b", None), "{\"user\":{\"id\":{},\"username\":\"a\"},\"token\":\"t\"}"));
+            Assert.AreEqual(ApiStatus.ServerError, StatusOf(a => a.MeAsync(None), "{\"user\":{\"id\":1,\"username\":{}}}"));
+            Assert.AreEqual(ApiStatus.ServerError, StatusOf(a => a.ResetAsync(None), "{\"seed\":{}}"));
+            Assert.AreEqual(ApiStatus.ServerError, StatusOf(a => a.ResetAsync(None), "{\"seed\":-1}"));
+            Assert.AreEqual(ApiStatus.ServerError, StatusOf(a => a.ResetAsync(None), "[1,2]"));
+            Assert.AreEqual(ApiStatus.Ok, StatusOf(a => a.LoginAsync("a", "b", None), "{\"user\":{\"id\":1,\"username\":\"a\"},\"token\":\"t\"}"));
+        }
+
+        [Test]
+        public void MalformedSuccessBodyKeepsTheRealHttpStatus()
+        {
+            var handler = new FakeHttpHandler().Json(HttpStatusCode.Created, "{\"user\":{\"id\":1,\"username\":{}},\"token\":\"t\"}");
+            var result = Run(Make(handler).RegisterAsync("a", "b", None));
+            Assert.AreEqual(ApiStatus.ServerError, result.Status);
+            Assert.AreEqual(201, result.HttpStatus);
+        }
+
+        [Test]
+        public void EmptyOrWhitespaceTokenSendsNoAuthorizationHeader()
+        {
+            foreach (var token in new[] { "", "   " })
+            {
+                var handler = new FakeHttpHandler().Json(HttpStatusCode.OK, "{\"token\":\"p\",\"seed\":1,\"save\":null}");
+                var api = Make(handler);
+                api.Token = token;
+                Run(api.PlayAsync(None));
+                Assert.IsFalse(handler.Last.Headers.ContainsKey("Authorization"));
+            }
+        }
+
+        [Test]
+        public void TokenWithControlCharactersIsNotLoggedInAndSendsNothing()
+        {
+            var handler = new FakeHttpHandler();
+            var api = Make(handler);
+            api.Token = "bad\ntoken";
+            var result = Run(api.PlayAsync(None));
+            Assert.AreEqual(ApiStatus.NotLoggedIn, result.Status);
+            Assert.AreEqual(0, handler.Requests.Count);
+        }
+
+        [TestCase("https://host/game", "/game/api/v2/tower/play")]
+        [TestCase("https://host/game/", "/game/api/v2/tower/play")]
+        [TestCase("https://host", "/api/v2/tower/play")]
+        public void ServerPathPrefixIsKept(string server, string expectedPath)
+        {
+            var handler = new FakeHttpHandler().Json(HttpStatusCode.OK, "{\"token\":\"p\",\"seed\":1,\"save\":null}");
+            Run(new TowerApi(new HttpClient(handler), new Uri(server)).PlayAsync(None));
+            Assert.AreEqual(expectedPath, handler.Last.Uri!.AbsolutePath);
+        }
+
+        static ApiStatus GetSaveWith(params (string, string)[] headers) =>
+            Run(Make(new FakeHttpHandler().Bytes(HttpStatusCode.OK, new byte[] { 1 }, headers)).GetSaveAsync(None)).Status;
+
+        [Test]
+        public void MissingOrMalformedSaveHeadersAreServerErrors()
+        {
+            const string at = "2026-12-03T10:00:00.000Z";
+            Assert.AreEqual(ApiStatus.ServerError, GetSaveWith(("x-save-schema-version", "1")));
+            Assert.AreEqual(ApiStatus.ServerError, GetSaveWith(("x-saved-at", at)));
+            Assert.AreEqual(ApiStatus.ServerError, GetSaveWith(("x-save-schema-version", "1"), ("x-saved-at", "nonsense")));
+            Assert.AreEqual(ApiStatus.ServerError, GetSaveWith(("x-save-schema-version", "abc"), ("x-saved-at", at)));
+            Assert.AreEqual(ApiStatus.ServerError, GetSaveWith(("x-save-schema-version", "99999999999"), ("x-saved-at", at)));
+            Assert.AreEqual(ApiStatus.Ok, GetSaveWith(("x-save-schema-version", "1"), ("x-saved-at", at)));
+        }
+
+        [Test]
+        public void LatestSavedAtWithMissingOrMalformedHeaderIsServerError()
+        {
+            Assert.AreEqual(ApiStatus.ServerError, Run(Make(new FakeHttpHandler().Status(HttpStatusCode.OK)).LatestSavedAtAsync(None)).Status);
+            var bad = new FakeHttpHandler().Json(HttpStatusCode.OK, "", ("x-saved-at", "nonsense"));
+            Assert.AreEqual(ApiStatus.ServerError, Run(Make(bad).LatestSavedAtAsync(None)).Status);
+        }
+
+        [Test]
+        public void ErrorBodyThatFailsToReadKeepsTheMappedStatus()
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.Conflict) { Content = new UnreadableContent(new System.IO.IOException("reset")) };
+            var handler = new FakeHttpHandler().Enqueue(response);
+            Assert.AreEqual(UploadOutcome.Stale, Run(Make(handler).PutSaveAsync(new byte[] { 1 }, "t", None)));
+
+            response = new HttpResponseMessage(HttpStatusCode.Unauthorized) { Content = new UnreadableContent(new HttpRequestException("x")) };
+            var result = Run(Make(new FakeHttpHandler().Enqueue(response)).PlayAsync(None));
+            Assert.AreEqual(ApiStatus.NotLoggedIn, result.Status);
+            Assert.AreEqual(401, result.HttpStatus);
         }
     }
 }
