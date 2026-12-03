@@ -20,7 +20,18 @@ namespace TowerMagnate.Client.Tests.EditMode
         {
             var buffer = Make();
             Assert.IsFalse(buffer.TryTake(out var frame));
+            Assert.IsNotNull(frame);
             Assert.AreSame(buffer.Front, frame);
+        }
+
+        [Test]
+        public void PublishBeforeTakeThrows()
+        {
+            var buffer = Make();
+            buffer.Publish();
+            Assert.Throws<InvalidOperationException>(() => buffer.Publish());
+            Assert.IsTrue(buffer.TryTake(out _));
+            Assert.DoesNotThrow(() => buffer.Publish());
         }
 
         [Test]
@@ -70,7 +81,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 }
             }) { IsBackground = true };
 
-            string failure = null;
+            string? failure = null;
             var reader = new Thread(() =>
             {
                 long expected = 1;
@@ -112,7 +123,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void PreviousFrameIsNeverBack()
         {
             var buffer = Make();
-            Frame last = null;
+            Frame? last = null;
             for (var n = 1; n <= 1000; n++)
             {
                 var published = buffer.Back;
