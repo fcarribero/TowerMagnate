@@ -52,6 +52,9 @@ namespace TowerMagnate.Client.Core
 
         public double StepsPerSecond => StepsPerRealSecond * Anchor.Multiplier;
 
+        /// <summary>The tick time of the last TargetStep call. Simulation thread only.</summary>
+        internal long LastPoll => lastPoll;
+
         public void SetSpeed(int newSpeed, double currentStep)
         {
             if (newSpeed < 0 || newSpeed >= Multipliers.Length)

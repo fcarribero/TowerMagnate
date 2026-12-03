@@ -1,5 +1,6 @@
-# Brings apps/unity up to date with the repository: the engine DLL and PDB with engine.stamp, the art atlases
-# and the dev towers. Every Unity test, screenshot and performance script runs it first.
+# Brings apps/unity up to date with the repository: the engine DLL and PDB with engine.stamp, the art atlases,
+# the dev towers and the trace engine variants of the EditMode tests. Every Unity test, screenshot and
+# performance script runs it first.
 # Usage: powershell -ExecutionPolicy Bypass -File scripts/unity/sync.ps1 [-SkipArt] [-SkipTowers]
 param([switch]$SkipArt, [switch]$SkipTowers)
 
@@ -60,3 +61,10 @@ if (-not $SkipTowers) {
     }
     Write-Host 'sync: dev towers'
 }
+
+# 5. The trace engine variants for HostDeterminismTests. unity-check/Assets/Runtime/ stays their one home;
+# the copy in Generated/ is ignored by git.
+$generated = Join-Path $UnityProject 'Assets\TowerMagnate\Tests\EditMode\Generated'
+New-Item -ItemType Directory -Force $generated | Out-Null
+Copy-IfChanged (Join-Path $RepoRoot 'packages\engine-cs\unity-check\Assets\Runtime\TraceEngines.cs') $generated
+Write-Host 'sync: trace engines'

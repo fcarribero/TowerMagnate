@@ -1,0 +1,77 @@
+using System;
+using TowerMagnate.Engine;
+
+namespace TowerMagnate.Client.Core
+{
+    /// <summary>A developer action, applied on the simulation thread in order with commands and queries.</summary>
+    public abstract class DevRequest
+    {
+        private protected DevRequest() { }
+
+        internal abstract void Apply(DevContext context);
+
+        /// <summary>Runs this many steps now, whatever the speed.</summary>
+        public static DevRequest RunSteps(int steps)
+        {
+            if (steps < 0) throw new ArgumentOutOfRangeException(nameof(steps));
+            return new RunStepsRequest(steps);
+        }
+
+        /// <summary>Runs to the next time the clock shows this hour (0 to 24, decimals allowed). Dev towers only.</summary>
+        public static DevRequest RunToHour(double hour)
+        {
+            if (!(hour >= 0 && hour < 24)) throw new ArgumentOutOfRangeException(nameof(hour));
+            return new RunToHourRequest(hour);
+        }
+
+        public static DevRequest InfiniteMoney(bool on) => new InfiniteMoneyRequest(on);
+
+        sealed class RunStepsRequest : DevRequest
+        {
+            readonly int steps;
+
+            public RunStepsRequest(int steps)
+            {
+                this.steps = steps;
+            }
+
+            internal override void Apply(DevContext context) => context.StepBudget += steps;
+        }
+
+        sealed class RunToHourRequest : DevRequest
+        {
+            readonly double hour;
+
+            public RunToHourRequest(double hour)
+            {
+                this.hour = hour;
+            }
+
+            internal override void Apply(DevContext context)
+            {
+                if (!context.IsDevTower)
+                {
+                    context.Log.Warning("RunToHour is for dev towers only; ignored");
+                    return;
+                }
+                var step = context.State.Step;
+                var stepsPerHour = Clock.StepsPerDay / 24;
+                var target = Math.Floor(step / Clock.StepsPerDay) * Clock.StepsPerDay + Math.Round(hour * stepsPerHour);
+                if (target <= step) target += Clock.StepsPerDay;
+                context.StepBudget = (int)(target - step);
+            }
+        }
+
+        sealed class InfiniteMoneyRequest : DevRequest
+        {
+            readonly bool on;
+
+            public InfiniteMoneyRequest(bool on)
+            {
+                this.on = on;
+            }
+
+            internal override void Apply(DevContext context) => context.SetInfiniteMoney(on);
+        }
+    }
+}

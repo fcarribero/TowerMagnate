@@ -1,3 +1,6 @@
+// The Unity client's EditMode tests compile a copy of this file with nullable checks on; this file is written without them.
+#nullable disable
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
