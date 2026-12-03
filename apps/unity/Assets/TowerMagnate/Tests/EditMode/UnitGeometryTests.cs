@@ -104,7 +104,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             // color. Column 3 holds one prop pixel, column 6 one dark pixel that is skipped: the median is the wall.
             const string json = "{\"frames\":{"
                 + "\"structure/floor/day\":{\"frame\":{\"x\":0,\"y\":0,\"w\":1,\"h\":1}},"
-                + "\"units/security/occupied_day\":{\"frame\":{\"x\":0,\"y\":0,\"w\":10,\"h\":8}}}}";
+                + "\"units/security/closed_day\":{\"frame\":{\"x\":0,\"y\":0,\"w\":10,\"h\":8}}}}";
             var catalog = AtlasCatalog.Parse(new[] { ("units", json, 10, 8) });
             var clear = BoxInstance.Rgba(0, 0, 0, 0);
             var outline = BoxInstance.Rgba(0, 0, 0);
@@ -128,14 +128,13 @@ namespace TowerMagnate.Client.Tests.EditMode
 
             var colors = new[] { catalog.EdgeColorsOf(0, pixels) };
             var edged = catalog.WithEdgeColors(colors);
-            var sprite = edged.Find("units/security/occupied_day");
+            var sprite = edged.Find("units/security/closed_day");
             Assert.AreEqual(wall.ToString("x8"), edged.EdgeColor(sprite).ToString("x8"));
             colors[0][sprite.Index] = 0;
             Assert.AreEqual(wall, edged.EdgeColor(sprite), "the catalog keeps its own copy");
 
+            // An empty security office is drawn closed.
             var unit = Unit("security", 10, 3, 16, 1);
-            unit.Occupied = true;
-            unit.Variant = UnitVariant.Occupied;
             var sprites = UnitPlan.SpritesOf(unit, edged);
             Assert.AreEqual(sprite.Index, sprites.Day.Index);
             var into = OpenAll(edged);

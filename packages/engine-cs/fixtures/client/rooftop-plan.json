@@ -1,0 +1,4096 @@
+{
+ "cases": [
+  {
+   "tower": "hundred-floor",
+   "level": 100,
+   "from": 0,
+   "to": 374,
+   "props": [
+    {
+     "kind": "water-tank",
+     "column": 1,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 5,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 10,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 13,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 17,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 20,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 22,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 26,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 29,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 31,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 34,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 37,
+     "widthTiles": 1
+    },
+    {
+     "kind": "penthouse",
+     "column": 39,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 43,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 49,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 53,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 57,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 62,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 65,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 68,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 72,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 74,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 77,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 82,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 88,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 90,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 93,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 96,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 100,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 104,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 106,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 109,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 113,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 116,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 122,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 126,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 129,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 132,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 134,
+     "widthTiles": 3
+    },
+    {
+     "kind": "stack",
+     "column": 141,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 144,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 148,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 152,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 159,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 163,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 166,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 169,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 171,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 174,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 176,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 179,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 181,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 184,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 187,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 191,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 193,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 197,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 201,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 206,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 211,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 221,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 225,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 227,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 229,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 232,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 235,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 238,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 240,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 243,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 247,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 251,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 254,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 257,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 261,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 263,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 270,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 274,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 279,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 281,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 286,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 290,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 293,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 297,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 300,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 303,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 306,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 310,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 313,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 316,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 323,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 326,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 328,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 332,
+     "widthTiles": 3
+    },
+    {
+     "kind": "stack",
+     "column": 336,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 339,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 344,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 347,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 350,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 352,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 354,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 358,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 361,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 364,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 367,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 373,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "every-unit",
+   "level": 40,
+   "from": 0,
+   "to": 374,
+   "props": [
+    {
+     "kind": "vent",
+     "column": 1,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 3,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 5,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 8,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 10,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 14,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 17,
+     "widthTiles": 1
+    },
+    {
+     "kind": "penthouse",
+     "column": 20,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 26,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 29,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 32,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 34,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 39,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 41,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 46,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 49,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 51,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 53,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 56,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 61,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 63,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 66,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 68,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 74,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 80,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 86,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 88,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 91,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 94,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 96,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 103,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 106,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 109,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 112,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 115,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 118,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 121,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 124,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 127,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 130,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 136,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 138,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 141,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 146,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 149,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 152,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 155,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 157,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 161,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 165,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 168,
+     "widthTiles": 3
+    },
+    {
+     "kind": "stack",
+     "column": 173,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 176,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 180,
+     "widthTiles": 3
+    },
+    {
+     "kind": "water-tank",
+     "column": 185,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 190,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 194,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 196,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 199,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 201,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 203,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 205,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 207,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 210,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 213,
+     "widthTiles": 1
+    },
+    {
+     "kind": "penthouse",
+     "column": 216,
+     "widthTiles": 3
+    },
+    {
+     "kind": "water-tank",
+     "column": 220,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 225,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 227,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 230,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 233,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 235,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 239,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 243,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 245,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 247,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 250,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 254,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 256,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 259,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 262,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 265,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 268,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 273,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 276,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 279,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 283,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 286,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 290,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 293,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 298,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 301,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 305,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 308,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 312,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 315,
+     "widthTiles": 1
+    },
+    {
+     "kind": "penthouse",
+     "column": 317,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 323,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 325,
+     "widthTiles": 1
+    },
+    {
+     "kind": "penthouse",
+     "column": 331,
+     "widthTiles": 3
+    },
+    {
+     "kind": "stack",
+     "column": 335,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 338,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 342,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 347,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 350,
+     "widthTiles": 3
+    },
+    {
+     "kind": "water-tank",
+     "column": 356,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 361,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 364,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 366,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 370,
+     "widthTiles": 3
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": -3,
+   "from": 0,
+   "to": 2,
+   "props": []
+  },
+  {
+   "tower": "extra",
+   "level": -3,
+   "from": 4,
+   "to": 9,
+   "props": [
+    {
+     "kind": "dish",
+     "column": 6,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": -3,
+   "from": 10,
+   "to": 40,
+   "props": [
+    {
+     "kind": "water-tank",
+     "column": 11,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 14,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 19,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 22,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 25,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 30,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 33,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 35,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": -3,
+   "from": 120,
+   "to": 374,
+   "props": [
+    {
+     "kind": "antenna",
+     "column": 121,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 123,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 126,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 128,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 132,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 136,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 139,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 142,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 145,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 147,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 153,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 155,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 158,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 162,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 165,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 167,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 169,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 172,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 174,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 179,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 184,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 191,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 195,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 197,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 201,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 203,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 210,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 213,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 220,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 223,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 226,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 229,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 232,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 234,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 238,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 240,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 242,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 244,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 249,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 252,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 254,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 264,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 267,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 270,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 276,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 280,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 283,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 286,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 291,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 295,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 301,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 304,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 308,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 311,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 314,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 317,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 321,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 323,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 326,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 330,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 332,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 338,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 343,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 348,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 352,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 357,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 361,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 363,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 365,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 368,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 1,
+   "from": 0,
+   "to": 2,
+   "props": [
+    {
+     "kind": "vent",
+     "column": 1,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 1,
+   "from": 4,
+   "to": 9,
+   "props": [
+    {
+     "kind": "vent",
+     "column": 5,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 7,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 1,
+   "from": 10,
+   "to": 40,
+   "props": [
+    {
+     "kind": "stack",
+     "column": 11,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 14,
+     "widthTiles": 1
+    },
+    {
+     "kind": "penthouse",
+     "column": 17,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 24,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 27,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 34,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 39,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 1,
+   "from": 120,
+   "to": 374,
+   "props": [
+    {
+     "kind": "vent",
+     "column": 121,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 123,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 125,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 129,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 133,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 135,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 137,
+     "widthTiles": 3
+    },
+    {
+     "kind": "penthouse",
+     "column": 143,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 148,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 153,
+     "widthTiles": 1
+    },
+    {
+     "kind": "penthouse",
+     "column": 157,
+     "widthTiles": 3
+    },
+    {
+     "kind": "antenna",
+     "column": 161,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 163,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 172,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 174,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 176,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 182,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 185,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 190,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 194,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 197,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 199,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 202,
+     "widthTiles": 3
+    },
+    {
+     "kind": "antenna",
+     "column": 207,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 209,
+     "widthTiles": 1
+    },
+    {
+     "kind": "penthouse",
+     "column": 211,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 216,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 221,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 225,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 231,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 233,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 235,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 239,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 243,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 246,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 249,
+     "widthTiles": 3
+    },
+    {
+     "kind": "antenna",
+     "column": 253,
+     "widthTiles": 1
+    },
+    {
+     "kind": "penthouse",
+     "column": 257,
+     "widthTiles": 3
+    },
+    {
+     "kind": "penthouse",
+     "column": 262,
+     "widthTiles": 3
+    },
+    {
+     "kind": "penthouse",
+     "column": 267,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 272,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 275,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 280,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 284,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 287,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 291,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 294,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 296,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 301,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 303,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 307,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 310,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 312,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 316,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 319,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 322,
+     "widthTiles": 3
+    },
+    {
+     "kind": "water-tank",
+     "column": 326,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 329,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 332,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 336,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 339,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 342,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 345,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 348,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 351,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 355,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 357,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 360,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 362,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 365,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 367,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 371,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 2,
+   "from": 0,
+   "to": 2,
+   "props": [
+    {
+     "kind": "stack",
+     "column": 1,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 2,
+   "from": 4,
+   "to": 9,
+   "props": [
+    {
+     "kind": "antenna",
+     "column": 5,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 2,
+   "from": 10,
+   "to": 40,
+   "props": [
+    {
+     "kind": "air-conditioner",
+     "column": 11,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 14,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 17,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 23,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 26,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 30,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 33,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 39,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 2,
+   "from": 120,
+   "to": 374,
+   "props": [
+    {
+     "kind": "air-conditioner",
+     "column": 121,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 124,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 127,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 132,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 136,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 138,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 142,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 144,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 149,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 153,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 156,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 160,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 164,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 167,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 171,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 175,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 178,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 181,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 185,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 189,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 192,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 196,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 199,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 202,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 205,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 209,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 213,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 216,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 219,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 221,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 226,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 228,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 232,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 234,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 237,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 240,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 244,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 246,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 249,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 253,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 260,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 263,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 265,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 268,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 272,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 276,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 278,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 283,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 287,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 290,
+     "widthTiles": 3
+    },
+    {
+     "kind": "penthouse",
+     "column": 294,
+     "widthTiles": 3
+    },
+    {
+     "kind": "stack",
+     "column": 298,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 300,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 304,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 309,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 312,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 315,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 319,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 325,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 328,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 331,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 337,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 341,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 345,
+     "widthTiles": 3
+    },
+    {
+     "kind": "water-tank",
+     "column": 349,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 352,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 355,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 357,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 359,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 361,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 365,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 369,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 372,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 15,
+   "from": 0,
+   "to": 2,
+   "props": []
+  },
+  {
+   "tower": "extra",
+   "level": 15,
+   "from": 4,
+   "to": 9,
+   "props": [
+    {
+     "kind": "vent",
+     "column": 8,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 15,
+   "from": 10,
+   "to": 40,
+   "props": [
+    {
+     "kind": "vent",
+     "column": 13,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 20,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 22,
+     "widthTiles": 3
+    },
+    {
+     "kind": "antenna",
+     "column": 26,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 28,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 36,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 15,
+   "from": 120,
+   "to": 374,
+   "props": [
+    {
+     "kind": "vent",
+     "column": 122,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 127,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 130,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 133,
+     "widthTiles": 3
+    },
+    {
+     "kind": "water-tank",
+     "column": 137,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 140,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 149,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 152,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 154,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 160,
+     "widthTiles": 3
+    },
+    {
+     "kind": "stack",
+     "column": 166,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 169,
+     "widthTiles": 3
+    },
+    {
+     "kind": "water-tank",
+     "column": 176,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 179,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 183,
+     "widthTiles": 1
+    },
+    {
+     "kind": "penthouse",
+     "column": 186,
+     "widthTiles": 3
+    },
+    {
+     "kind": "antenna",
+     "column": 190,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 196,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 202,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 206,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 209,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 211,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 215,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 218,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 222,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 224,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 227,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 231,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 233,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 235,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 242,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 246,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 250,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 253,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 256,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 261,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 263,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 266,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 270,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 277,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 282,
+     "widthTiles": 3
+    },
+    {
+     "kind": "antenna",
+     "column": 287,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 290,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 295,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 298,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 304,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 309,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 312,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 315,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 318,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 322,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 327,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 330,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 333,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 336,
+     "widthTiles": 3
+    },
+    {
+     "kind": "water-tank",
+     "column": 341,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 347,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 357,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 360,
+     "widthTiles": 3
+    },
+    {
+     "kind": "antenna",
+     "column": 364,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 367,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 372,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 33,
+   "from": 0,
+   "to": 2,
+   "props": [
+    {
+     "kind": "vent",
+     "column": 1,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 33,
+   "from": 4,
+   "to": 9,
+   "props": [
+    {
+     "kind": "vent",
+     "column": 6,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 8,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 33,
+   "from": 10,
+   "to": 40,
+   "props": [
+    {
+     "kind": "water-tank",
+     "column": 11,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 14,
+     "widthTiles": 3
+    },
+    {
+     "kind": "antenna",
+     "column": 18,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 21,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 24,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 27,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 31,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 35,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 38,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 33,
+   "from": 120,
+   "to": 374,
+   "props": [
+    {
+     "kind": "stack",
+     "column": 121,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 123,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 127,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 130,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 133,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 136,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 138,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 141,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 147,
+     "widthTiles": 3
+    },
+    {
+     "kind": "antenna",
+     "column": 153,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 155,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 157,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 159,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 165,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 170,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 173,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 175,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 177,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 183,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 185,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 191,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 195,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 198,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 201,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 205,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 210,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 219,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 224,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 230,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 232,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 236,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 240,
+     "widthTiles": 3
+    },
+    {
+     "kind": "antenna",
+     "column": 245,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 247,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 251,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 256,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 258,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 260,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 264,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 267,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 272,
+     "widthTiles": 3
+    },
+    {
+     "kind": "penthouse",
+     "column": 276,
+     "widthTiles": 3
+    },
+    {
+     "kind": "water-tank",
+     "column": 280,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 285,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 288,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 291,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 293,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 297,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 300,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 303,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 307,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 310,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 314,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 320,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 323,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 326,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 330,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 335,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 337,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 340,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 344,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 347,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 353,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 356,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 358,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 361,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 365,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 368,
+     "widthTiles": 3
+    },
+    {
+     "kind": "antenna",
+     "column": 372,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 99,
+   "from": 0,
+   "to": 2,
+   "props": []
+  },
+  {
+   "tower": "extra",
+   "level": 99,
+   "from": 4,
+   "to": 9,
+   "props": [
+    {
+     "kind": "antenna",
+     "column": 7,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 99,
+   "from": 10,
+   "to": 40,
+   "props": [
+    {
+     "kind": "vent",
+     "column": 11,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 13,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 17,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 20,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 24,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 27,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 29,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 31,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 34,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 99,
+   "from": 120,
+   "to": 374,
+   "props": [
+    {
+     "kind": "vent",
+     "column": 121,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 124,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 129,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 132,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 139,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 141,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 145,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 147,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 152,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 156,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 160,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 162,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 166,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 170,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 173,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 180,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 183,
+     "widthTiles": 1
+    },
+    {
+     "kind": "penthouse",
+     "column": 185,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 189,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 193,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 197,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 202,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 205,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 209,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 211,
+     "widthTiles": 1
+    },
+    {
+     "kind": "penthouse",
+     "column": 213,
+     "widthTiles": 3
+    },
+    {
+     "kind": "penthouse",
+     "column": 217,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 221,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 226,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 229,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 232,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 234,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 236,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 241,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 244,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 248,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 259,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 264,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 269,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 272,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 275,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 277,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 281,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 283,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 285,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 288,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 292,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 296,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 300,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 305,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 308,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 311,
+     "widthTiles": 3
+    },
+    {
+     "kind": "water-tank",
+     "column": 315,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 321,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 323,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 325,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 327,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 331,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 334,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 336,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 338,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 342,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 346,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 351,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 354,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 358,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 360,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 362,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 369,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 100,
+   "from": 0,
+   "to": 2,
+   "props": [
+    {
+     "kind": "stack",
+     "column": 1,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 100,
+   "from": 4,
+   "to": 9,
+   "props": [
+    {
+     "kind": "air-conditioner-bank",
+     "column": 5,
+     "widthTiles": 3
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 100,
+   "from": 10,
+   "to": 40,
+   "props": [
+    {
+     "kind": "penthouse",
+     "column": 12,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 16,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 18,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 21,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 26,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 29,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 31,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 34,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 37,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 39,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 100,
+   "from": 120,
+   "to": 374,
+   "props": [
+    {
+     "kind": "vent",
+     "column": 122,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 126,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 129,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 132,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 134,
+     "widthTiles": 3
+    },
+    {
+     "kind": "stack",
+     "column": 141,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 144,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 148,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 152,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 159,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 163,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 166,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 169,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 171,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 174,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 176,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 179,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 181,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 184,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 187,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 191,
+     "widthTiles": 1
+    },
+    {
+     "kind": "antenna",
+     "column": 193,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 197,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 201,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 206,
+     "widthTiles": 3
+    },
+    {
+     "kind": "dish",
+     "column": 211,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 221,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 225,
+     "widthTiles": 1
+    },
+    {
+     "kind": "stack",
+     "column": 227,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 229,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 232,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 235,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 238,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 240,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 243,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 247,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 251,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 254,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 257,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 261,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 263,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 270,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 274,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 279,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 281,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 286,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 290,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 293,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 297,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 300,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 303,
+     "widthTiles": 2
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 306,
+     "widthTiles": 3
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 310,
+     "widthTiles": 2
+    },
+    {
+     "kind": "water-tank",
+     "column": 313,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 316,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 323,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 326,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 328,
+     "widthTiles": 2
+    },
+    {
+     "kind": "penthouse",
+     "column": 332,
+     "widthTiles": 3
+    },
+    {
+     "kind": "stack",
+     "column": 336,
+     "widthTiles": 1
+    },
+    {
+     "kind": "dish",
+     "column": 339,
+     "widthTiles": 2
+    },
+    {
+     "kind": "antenna",
+     "column": 344,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner",
+     "column": 347,
+     "widthTiles": 2
+    },
+    {
+     "kind": "stack",
+     "column": 350,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 352,
+     "widthTiles": 1
+    },
+    {
+     "kind": "air-conditioner-bank",
+     "column": 354,
+     "widthTiles": 3
+    },
+    {
+     "kind": "vent",
+     "column": 358,
+     "widthTiles": 1
+    },
+    {
+     "kind": "water-tank",
+     "column": 361,
+     "widthTiles": 2
+    },
+    {
+     "kind": "dish",
+     "column": 364,
+     "widthTiles": 2
+    },
+    {
+     "kind": "vent",
+     "column": 367,
+     "widthTiles": 1
+    },
+    {
+     "kind": "vent",
+     "column": 373,
+     "widthTiles": 1
+    }
+   ]
+  }
+ ]
+}

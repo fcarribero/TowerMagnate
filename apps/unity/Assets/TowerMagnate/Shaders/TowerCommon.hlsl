@@ -14,7 +14,8 @@ struct BoxInstance
     uint nightSprite;
     uint sideColor;
     uint flags;
-    uint2 pad;
+    uint shade;
+    uint pad;
 };
 
 // Matches QuadInstance in Core/Render/InstanceData.cs: 36 bytes, nine 4-byte fields.
@@ -34,6 +35,10 @@ struct QuadInstance
 #define TOWER_FLAT_BACK 4u
 #define TOWER_CLOSED_SOLID 8u
 #define TOWER_QUAD_FLIP_X 1u
+#define TOWER_QUAD_SHADED 2u
+
+// INTERIOR_SHADE_COLOR (#10183a), sRGB: the shade laid over a furnished room.
+#define TOWER_ROOM_SHADE float3(16.0 / 255.0, 24.0 / 255.0, 58.0 / 255.0)
 
 #define TOWER_FACE_FRONT 0
 #define TOWER_FACE_BACK 1
@@ -83,6 +88,15 @@ float4 SampleSprite(uint daySprite, uint nightSprite, float2 artPixels)
     if (_NightWeight <= 0.0) return day;
     float4 night = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(nightSprite, artPixels));
     return lerp(day, night, _NightWeight);
+}
+
+// The shade over a furnished room (BoxInstance.Shade): the day alpha in the low byte, the night alpha in
+// the next, blended by _NightWeight. Mixed in sRGB, as the web lays a translucent rectangle over the room.
+float3 ApplyRoomShade(float3 linearColor, uint shade)
+{
+    if (shade == 0u) return linearColor;
+    float alpha = lerp((shade & 0xFFu) / 255.0, ((shade >> 8) & 0xFFu) / 255.0, _NightWeight);
+    return SRGBToLinear(lerp(LinearToSRGB(linearColor), TOWER_ROOM_SHADE, alpha));
 }
 
 // The main light and the ambient, with the diffuse term normalized to the back wall: a surface facing

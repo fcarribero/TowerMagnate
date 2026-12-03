@@ -71,14 +71,18 @@ namespace TowerMagnate.Client.Core
             return gaps;
         }
 
-        /// <summary>The column spans of the shafts on each planned level, from bottom to top. The lists are reused between builds on a thread.</summary>
+        /// <summary>
+        /// The column spans of the shafts on each planned level, from the pit under the bottom level to
+        /// the machine room over the top one: the web draws the shaft over the lobby doors and props
+        /// and the roof props there. The lists are reused between builds on a thread.
+        /// </summary>
         static List<(int from, int to)>[] ShaftSpans(LayoutSnapshot layout, bool[] plan)
         {
             var spans = shaftSpans ??= NewGapLists();
             for (var index = 0; index < spans.Length; index++) spans[index].Clear();
             foreach (var shaft in layout.Shafts)
             {
-                AddGap(spans, plan, WorldMap.LevelIndex(shaft.Bottom), WorldMap.LevelIndex(shaft.Top), shaft.X, shaft.X + ShaftGeometry.WidthOf(shaft.Type));
+                AddGap(spans, plan, WorldMap.LevelIndex(shaft.Bottom) - 1, WorldMap.LevelIndex(shaft.Top) + 1, shaft.X, shaft.X + ShaftGeometry.WidthOf(shaft.Type));
             }
             return spans;
         }
@@ -228,7 +232,9 @@ namespace TowerMagnate.Client.Core
                 var bottom = WorldMap.LevelIndex(unit.Level);
                 if (bottom < 0 || bottom >= LayoutSnapshot.LevelCount || !rebuild[ChunkSet.ChunkOfLevelIndex(bottom)]) continue;
                 if (!UnitPlan.IsPlacedUnit(unit.Type)) continue;
-                UnitGeometry.Add(unit, UnitPlan.SpritesOf(unit, catalog), into);
+                var sprites = UnitPlan.SpritesOf(unit, catalog);
+                UnitGeometry.Add(unit, sprites, into);
+                PropGeometry.Add(unit, sprites, into);
             }
             foreach (var shaft in layout.Shafts)
             {

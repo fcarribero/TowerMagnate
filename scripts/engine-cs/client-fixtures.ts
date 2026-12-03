@@ -26,7 +26,22 @@ import { STEPS_PER_HOUR, STEPS_PER_MINUTE } from '../../packages/engine/src/cale
 import { flightPose, type FlightSpan } from '../../apps/web/src/render/flightMotion';
 import { insideLook } from '../../apps/web/src/render/insideMotion';
 import { skyPhaseAt, skyTimeAt, timeOfDayAt } from '../../apps/web/src/render/timeOfDay';
-import { interiorSpecOf } from '../../apps/web/src/render/interior';
+import {
+  INTERIOR_SPECS,
+  buildInterior,
+  interiorLayoutFor,
+  interiorSpecOf,
+  undergroundSpec,
+  type InteriorSpec,
+} from '../../apps/web/src/render/interior';
+// @ts-expect-error -- pixi.js is a dependency of apps/web only: imported by path, the file view.ts loads, it has no types from here.
+import { Sprite, Texture, TextureSource } from '../../apps/web/node_modules/pixi.js/lib/index.mjs';
+import {
+  LOBBY_KINDS,
+  planLobbyPictures,
+  planLobbyProps,
+} from '../../apps/web/src/render/lobbyPlan';
+import { planRooftopProps } from '../../apps/web/src/render/rooftopPlan';
 import { coveredRows } from '../../apps/web/src/render/unitCover';
 import {
   HIGHEST_LEVEL,
@@ -513,6 +528,172 @@ function carViewsSection(): void {
   write('car-views.json', { states });
 }
 
+/** Seeds whose layouts the interior section writes, and the first of them whose placements it writes in every state. */
+const INTERIOR_SEEDS = Array.from({ length: 20 }, (_, i) => i + 1);
+const PLACEMENT_SEEDS = 3;
+
+/**
+ * Every interior spec, above ground and (when it has windows) below: the spec itself, the layout
+ * of seeds 1 to 20, and for seeds 1 to 3 what buildInterior draws in each state, read back from
+ * the Pixi sprites it makes. The sprite x of a flipped prop is its right edge, as Pixi places it.
+ */
+function interiorSection(): void {
+  const registry = {
+    texture: (id: string) =>
+      new Texture({ source: new TextureSource({ width: 1, height: 1 }), label: id }),
+  } as unknown as Parameters<typeof buildInterior>[0];
+  const specs: Record<string, unknown> = {};
+  for (const found of Object.values(INTERIOR_SPECS)) {
+    const variants: [string, InteriorSpec][] = [[found.unitType, found]];
+    if (found.windows.length > 0)
+      variants.push([`${found.unitType}/underground`, undergroundSpec(found)]);
+    for (const [key, spec] of variants) {
+      const layouts: Record<string, unknown> = {};
+      const placements: Record<string, unknown> = {};
+      for (const seed of INTERIOR_SEEDS) {
+        const layout = interiorLayoutFor(spec, seed);
+        layouts[seed] = layout;
+        if (seed > PLACEMENT_SEEDS) continue;
+        const byState: Record<string, unknown> = {};
+        for (const state of spec.states) {
+          const room = buildInterior(registry, spec, layout, { state, time: 'day' });
+          byState[state] = room.children
+            .filter((child) => child instanceof Sprite)
+            .map((child) => ({
+              id: (child as unknown as { texture: { label: string } }).texture.label,
+              x: child.x,
+              y: child.y,
+              flip: child.scale.x < 0,
+            }));
+        }
+        placements[seed] = byState;
+      }
+      specs[key] = { spec, layouts, placements };
+    }
+  }
+  write(
+    'interior.json',
+    {
+      retailLines: [0, 1, 2, 3].map(
+        (line) => interiorSpecOf('retail-shop', (line << 30) >>> 0)?.unitType,
+      ),
+      specs,
+    },
+    true,
+  );
+}
+
+/** The lobby runs of a snapshot: main lobby on level 1, sky lobbies, and any other lobby row. */
+function lobbyRuns(rows: Map<Level, string>): { level: Level; from: number; to: number }[] {
+  const runs: { level: Level; from: number; to: number }[] = [];
+  for (const [level, row] of rows) {
+    let column = 0;
+    while (column < row.length) {
+      if (row[column] !== 'l') {
+        column += 1;
+        continue;
+      }
+      let end = column;
+      while (end + 1 < row.length && row[end + 1] === 'l') end += 1;
+      runs.push({ level, from: column, to: end });
+      column = end + 1;
+    }
+  }
+  return runs;
+}
+
+function snapshotRows(name: string): Map<Level, string> {
+  const snapshot = buildSnapshot(loadState(name), null);
+  const rows = new Map<Level, string>();
+  for (const [level, row] of Object.entries(snapshot.grid.levels))
+    rows.set(Number(level), row.structure);
+  return rows;
+}
+
+const SKY_LOBBY_LEVELS = [15, 30, 45, 60, 75, 90];
+const MAIN_LOBBY_END_MARGIN = 3;
+
+/**
+ * Spans the fixture towers lack (they have no sky lobby and one roof each): a few widths on the
+ * sky lobby levels and on other levels, so every branch of the plans is compared.
+ */
+function extraSpans(
+  tower: string,
+  levels: readonly Level[],
+): { tower: string; level: Level; from: number; to: number }[] {
+  const spans: { tower: string; level: Level; from: number; to: number }[] = [];
+  for (const level of levels) {
+    for (const [from, to] of [
+      [0, 2],
+      [4, 9],
+      [10, 40],
+      [120, 374],
+    ] as const)
+      spans.push({ tower, level, from, to });
+  }
+  return spans;
+}
+
+/** planLobbyProps and planLobbyPictures over every lobby run of hundred-floor and every-unit, with the options structurePlan uses. */
+function lobbyPlanSection(): void {
+  const cases: unknown[] = [];
+  const runs = ['hundred-floor', 'every-unit'].flatMap((name) =>
+    lobbyRuns(snapshotRows(name)).map((run) => ({ tower: name, ...run })),
+  );
+  runs.push(...extraSpans('extra', [1, ...SKY_LOBBY_LEVELS, 5, 47]));
+  {
+    for (const { tower: name, ...run } of runs) {
+      const main = run.level === 1;
+      const sky = SKY_LOBBY_LEVELS.includes(run.level);
+      const endMargin = main ? MAIN_LOBBY_END_MARGIN : undefined;
+      const kinds = sky ? LOBBY_KINDS.filter((kind) => kind.sky === true) : undefined;
+      cases.push({
+        tower: name,
+        ...run,
+        endMargin: endMargin ?? null,
+        sky,
+        props: planLobbyProps(run.level, run, { endMargin, kinds }),
+        pictures: planLobbyPictures(run.level, run, { endMargin }),
+      });
+    }
+  }
+  write('lobby-plan.json', { cases });
+}
+
+/** planRooftopProps over every roof span of hundred-floor and every-unit: built cells, not ruins, under an empty cell. */
+function rooftopPlanSection(): void {
+  const cases: unknown[] = [];
+  for (const name of ['hundred-floor', 'every-unit']) {
+    const rows = snapshotRows(name);
+    for (const [level, row] of rows) {
+      const above = rows.get(level === -1 ? 1 : level + 1) ?? '';
+      let column = 0;
+      while (column < row.length) {
+        const free = (at: number) =>
+          at < row.length && row[at] !== '.' && row[at] !== 'r' && (above[at] ?? '.') === '.';
+        if (!free(column)) {
+          column += 1;
+          continue;
+        }
+        let end = column;
+        while (free(end + 1)) end += 1;
+        cases.push({
+          tower: name,
+          level,
+          from: column,
+          to: end,
+          props: planRooftopProps(level, { from: column, to: end }),
+        });
+        column = end + 1;
+      }
+    }
+  }
+  for (const { level, from, to } of extraSpans('extra', [-3, 1, 2, 15, 33, 99, 100])) {
+    cases.push({ tower: 'extra', level, from, to, props: planRooftopProps(level, { from, to }) });
+  }
+  write('rooftop-plan.json', { cases });
+}
+
 const SECTIONS: Record<string, () => void> = {
   layout: layoutSection,
   'structure-plan': structurePlanSection,
@@ -524,6 +705,9 @@ const SECTIONS: Record<string, () => void> = {
   'time-of-day': timeOfDaySection,
   'elevator-plan': elevatorPlanSection,
   'car-views': carViewsSection,
+  interior: interiorSection,
+  'lobby-plan': lobbyPlanSection,
+  'rooftop-plan': rooftopPlanSection,
 };
 
 function main(): void {

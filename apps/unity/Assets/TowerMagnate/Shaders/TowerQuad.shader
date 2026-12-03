@@ -1,4 +1,4 @@
-// Instanced quads facing the camera (normal -z): doors, wall overlays and, later, props and signs.
+// Instanced quads facing the camera (normal -z): doors, wall overlays, props and, later, signs.
 // Each instance stretches the unit quad from its origin by its size and shows one whole sprite.
 Shader "TowerMagnate/TowerQuad"
 {
@@ -56,8 +56,12 @@ Shader "TowerMagnate/TowerQuad"
                 QuadInstance quad = _Instances[input.instance];
                 float4 rect = _UvRects[quad.sprite];
                 float2 spriteSize = round((rect.zw - rect.xy) / _AtlasTexel.xy) + 1.0;
-                float4 albedo = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(quad.sprite, input.uv * spriteSize)) * UnpackRgba(quad.tint);
+                float4 albedo = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(quad.sprite, input.uv * spriteSize));
+                // A shaded prop's tint is its room's shade, not a multiply.
+                bool shaded = (quad.flags & TOWER_QUAD_SHADED) != 0u;
+                if (!shaded) albedo *= UnpackRgba(quad.tint);
                 clip(albedo.a - 0.5);
+                if (shaded) albedo.rgb = ApplyRoomShade(albedo.rgb, quad.tint);
                 return float4(TowerLit(albedo.rgb, float3(0.0, 0.0, -1.0), 0.0), 1.0);
             }
             ENDHLSL

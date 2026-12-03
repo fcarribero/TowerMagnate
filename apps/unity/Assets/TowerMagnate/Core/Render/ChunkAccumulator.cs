@@ -91,6 +91,27 @@ namespace TowerMagnate.Client.Core
             target.Bounds = target.Bounds.Encapsulate(quad.Origin, max);
         }
 
+        /// <summary>
+        /// Adds quads of one atlas and layer, given relative to an offset, whole to the chunk of a
+        /// level: one batch lookup and one bounds update for all of them. localMin and localMax bound
+        /// the quads before the offset, as AddQuad bounds each quad.
+        /// </summary>
+        public void AddQuads(int levelIndex, int atlas, int layer, QuadInstance[] quads, float offsetX, float offsetY, Vec3 localMin, Vec3 localMax)
+        {
+            var target = chunks[ChunkSet.ChunkOfLevelIndex(levelIndex)];
+            if (!target.Open || quads.Length == 0) return;
+            var list = BatchOf(target, MeshKind.Quad, atlas, layer).Quads;
+            for (var i = 0; i < quads.Length; i++)
+            {
+                var quad = quads[i];
+                quad.Origin = new Vec3(quad.Origin.X + offsetX, quad.Origin.Y + offsetY, quad.Origin.Z);
+                list.Add(quad);
+            }
+            target.Bounds = target.Bounds.Encapsulate(
+                new Vec3(localMin.X + offsetX, localMin.Y + offsetY, localMin.Z),
+                new Vec3(localMax.X + offsetX, localMax.Y + offsetY, localMax.Z));
+        }
+
         /// <summary>Closes a chunk and returns its data. The chunk must be open.</summary>
         public ChunkData Finish(int chunk, int version)
         {

@@ -151,27 +151,28 @@ namespace TowerMagnate.Client.Tests.EditMode
         {
             var catalog = TestCatalog.Instance;
             var layout = EveryUnit(catalog);
-            var set = ChunkBuilder.Update(null, null, layout, Array.Empty<string>(), catalog);
 
-            // A housekeeping room drawn from its own sprites: occupied, then closed when nobody is in.
+            // An office with someone inside is lit; when they leave it is closed, and its bare room takes the shade.
             var units = (UnitVisual[])layout.Units.Clone();
-            var index = Array.FindIndex(units, unit => unit.Type == "housekeeping" && unit.Occupied);
-            Assert.GreaterOrEqual(index, 0, "an occupied housekeeping room");
+            var index = Array.FindIndex(units, unit => unit.Type == "office" && unit.Occupied && unit.HasInteriorSeed);
+            Assert.GreaterOrEqual(index, 0, "a let office");
+            units[index].Inside = true;
+            units[index].Variant = UnitVariant.Occupied;
+            var lit = layout.WithUnits((UnitVisual[])units.Clone(), layout.Sites);
+            var set = ChunkBuilder.Build(lit, null, AllChunks, catalog);
             var chunk = ChunkSet.ChunkOfLevelIndex(WorldMap.LevelIndex(units[index].Level));
             Assert.AreNotEqual(ChunkSet.LevelsPerChunk - 1, WorldMap.LevelIndex(units[index].Level) % ChunkSet.LevelsPerChunk, "not on a chunk edge");
-            var before = catalog.Find("units/housekeeping/occupied_day").Index;
-            var after = catalog.Find("units/housekeeping/closed_day").Index;
-            Assert.IsTrue(Boxes(set.Chunks[chunk]).Any(box => StartsAt(box, units[index].X) && box.BackSprite == before), "drawn occupied");
+            var closedShade = Interior.ShadeOf(InteriorSpecs.Office, "closed");
+            Assert.IsTrue(Boxes(set.Chunks[chunk]).Any(box => StartsAt(box, units[index].X) && box.Shade == 0), "drawn lit");
 
-            units[index].Occupied = false;
             units[index].Inside = false;
             units[index].Variant = UnitVariant.Empty;
             // The unit state tracker gives a new layout object with the same Version when only state changed.
-            var refreshed = layout.WithUnits(units, layout.Sites);
-            var next = ChunkBuilder.Update(set, layout, refreshed, new[] { units[index].Id }, catalog);
+            var refreshed = lit.WithUnits(units, layout.Sites);
+            var next = ChunkBuilder.Update(set, lit, refreshed, new[] { units[index].Id }, catalog);
 
             AssertOnlyRebuilt(set, next, chunk);
-            Assert.IsTrue(Boxes(next.Chunks[chunk]).Any(box => StartsAt(box, units[index].X) && box.BackSprite == after), "drawn closed");
+            Assert.IsTrue(Boxes(next.Chunks[chunk]).Any(box => StartsAt(box, units[index].X) && box.Shade == closedShade), "drawn closed");
             Assert.AreEqual(Boxes(set.Chunks[chunk]).Count(), Boxes(next.Chunks[chunk]).Count(), "same boxes");
         }
 

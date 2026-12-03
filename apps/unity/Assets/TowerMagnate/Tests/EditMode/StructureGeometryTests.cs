@@ -28,7 +28,8 @@ namespace TowerMagnate.Client.Tests.EditMode
             {
                 var data = into.Finish(chunk, 1);
                 boxes.AddRange(ChunkBuilderTests.Boxes(data));
-                quads.AddRange(ChunkBuilderTests.Quads(data));
+                // Structure quads only: lobby and rooftop props are quads of their own atlases (PropGeometryTests).
+                quads.AddRange(data.Batches.Where(batch => batch.Atlas == StructureAtlas).SelectMany(batch => batch.Quads));
             }
             return (boxes, quads);
         }
@@ -40,6 +41,8 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Covered = index => index == WorldMap.LevelIndex(level) ? covered : null,
                 MainLobbyHeight = mainLobbyHeight,
             };
+
+        static int StructureAtlas => TestCatalog.Instance.Find("structure/floor/day").Atlas;
 
         static uint Sprite(string id)
         {
@@ -152,12 +155,20 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
-        public void PropsAreLeftOutForNow()
+        public void PropsAreQuadsOfTheirOwnAtlas()
         {
             var pieces = StructurePlan.PlanRow(1, SourceWith(1, Row('l', 0, 120), null, 1));
-            Assert.IsTrue(pieces.Any(piece => piece.Subject.StartsWith(StructurePlan.LobbySubjectPrefix, StringComparison.Ordinal)), "the plan has lobby props");
+            var props = pieces.Count(piece => piece.Subject.StartsWith(StructurePlan.LobbySubjectPrefix, StringComparison.Ordinal));
+            Assert.Greater(props, 0, "the plan has lobby props");
             var (_, quads) = Geometry(1, SourceWith(1, Row('l', 0, 120), null, 1));
-            Assert.AreEqual(2, quads.Count, "only the two doors become quads");
+            Assert.AreEqual(2, quads.Count, "the two doors are the structure's quads");
+
+            var into = new ChunkAccumulator { Catalog = TestCatalog.Instance };
+            for (var chunk = 0; chunk < ChunkSet.ChunkCount; chunk++) into.Clear(chunk);
+            StructureGeometry.AddRow(1, pieces, into);
+            var lobby = TestCatalog.Instance.Find("lobby/sofa/day").Atlas;
+            var drawn = Enumerable.Range(0, ChunkSet.ChunkCount).Sum(chunk => into.Finish(chunk, 1).Batches.Where(batch => batch.Atlas == lobby).Sum(batch => batch.Count));
+            Assert.AreEqual(props, drawn, "one lobby quad per prop and picture");
         }
 
         [Test]

@@ -10,7 +10,8 @@ namespace TowerMagnate.Client.Core
     /// z = 0 to 3, and its edge walls, roof and parapets are closed boxes over the same depth with their
     /// sprite on the front face. Lobby doors are quads at the tower front (z = 0). Below ground the
     /// soil is a flat face at z = 0 around the basement runs, so they show as a cut-away, and bedrock
-    /// lies under the lowest level. Lobby and rooftop props are left out until their task.
+    /// lies under the lowest level. Lobby and rooftop props are quads (PropGeometry); a lobby prop over a
+    /// shaft's columns is left out, as a door is.
     /// </summary>
     public static class StructureGeometry
     {
@@ -35,7 +36,6 @@ namespace TowerMagnate.Client.Core
 
         enum Kind
         {
-            Skip,
             BackWall,
             Door,
             WallOverlay,
@@ -43,14 +43,17 @@ namespace TowerMagnate.Client.Core
             LeftEdge,
             RightEdge,
             Soil,
+            LobbyProp,
+            RooftopProp,
         }
 
         /// <summary>
         /// Adds the pieces of one level row. slabGaps are column spans, sorted by start, where something
         /// taller than the floor stands across it (a unit of several floors above its lowest level, or
         /// a shaft): the slabs leave them out, so they do not cut through it. shafts are the column
-        /// spans of the shafts on this level: a lobby door over a shaft's columns is left out, so the
-        /// car in the shaft is not drawn behind the door at the tower front.
+        /// spans of the shafts on this level, pit and machine room included: a lobby door over a
+        /// shaft's columns is left out, so the car in the shaft is not drawn behind the door at the
+        /// tower front, and so are lobby and rooftop props, which the shaft would cover in the web.
         /// </summary>
         public static void AddRow(int level, IReadOnlyList<StructurePiece> pieces, ChunkAccumulator into, IReadOnlyList<(int from, int to)>? slabGaps = null,
             IReadOnlyList<(int from, int to)>? shafts = null)
@@ -95,6 +98,14 @@ namespace TowerMagnate.Client.Core
                     case Kind.Soil:
                         soil = piece.Subject;
                         break;
+                    case Kind.LobbyProp:
+                        // Left out over a shaft, as the doors are: the car would show behind it.
+                        if (shafts == null || !Overlaps(piece.X * Px, (piece.X + row.PropWidth(piece)) * Px, shafts)) PropGeometry.AddStructureProp(level, piece, into);
+                        break;
+                    case Kind.RooftopProp:
+                        // Left out where a shaft's machine room rises through the roof.
+                        if (shafts == null || !Overlaps(piece.X * Px, (piece.X + row.PropWidth(piece)) * Px, shafts)) PropGeometry.AddStructureProp(level, piece, into);
+                        break;
                 }
             }
 
@@ -122,8 +133,8 @@ namespace TowerMagnate.Client.Core
 
         static Kind KindOf(string subject)
         {
-            if (subject.StartsWith(StructurePlan.LobbySubjectPrefix, StringComparison.Ordinal)) return Kind.Skip;
-            if (subject.StartsWith(StructurePlan.RooftopSubjectPrefix, StringComparison.Ordinal)) return Kind.Skip;
+            if (subject.StartsWith(StructurePlan.LobbySubjectPrefix, StringComparison.Ordinal)) return Kind.LobbyProp;
+            if (subject.StartsWith(StructurePlan.RooftopSubjectPrefix, StringComparison.Ordinal)) return Kind.RooftopProp;
             if (subject.StartsWith("soil-", StringComparison.Ordinal)) return Kind.Soil;
             switch (subject)
             {
@@ -172,6 +183,13 @@ namespace TowerMagnate.Client.Core
                 this.into = into;
                 catalog = into.Catalog ?? throw new InvalidOperationException("ChunkAccumulator.Catalog is not set");
                 atlas = catalog.Find(Prefix + "floor/day").Atlas;
+            }
+
+            /// <summary>The width in art pixels of a lobby or rooftop piece, whose sprite is subject/day in its own atlas.</summary>
+            public int PropWidth(StructurePiece piece)
+            {
+                var sprite = catalog.Find(piece.Subject + "/day");
+                return sprite.IsNone ? 0 : catalog.PixelsOf(sprite).W;
             }
 
             public int SpriteWidth(StructurePiece piece)

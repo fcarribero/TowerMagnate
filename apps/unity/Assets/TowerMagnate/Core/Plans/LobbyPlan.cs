@@ -2,6 +2,21 @@ using System.Collections.Generic;
 
 namespace TowerMagnate.Client.Core
 {
+    /// <summary>A planned lobby prop or picture: its kind, the first tile column it covers and its width.</summary>
+    public readonly struct LobbyProp
+    {
+        public readonly string Kind;
+        public readonly int Column;
+        public readonly int WidthTiles;
+
+        public LobbyProp(string kind, int column, int widthTiles)
+        {
+            Kind = kind;
+            Column = column;
+            WidthTiles = widthTiles;
+        }
+    }
+
     /// <summary>Port of lobbyPlan.ts: furniture and pictures for a lobby run.</summary>
     public static class LobbyPlan
     {
@@ -27,7 +42,7 @@ namespace TowerMagnate.Client.Core
         public static readonly PropKind[] SkyKinds = FilterSky();
 
         /// <summary>Pictures hung on the lobby wall, above the furniture.</summary>
-        public static readonly PropKind[] Pictures =
+        public static readonly PropKind[] PictureKinds =
         {
             new PropKind("picture-hills", 2, 2),
             new PropKind("picture-sea", 2, 2),
@@ -63,18 +78,18 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>
         /// Props for one lobby run, from to to in tile columns, both included. A prop never repeats
-        /// the kind right before it when another kind fits. A null endMargin means the default.
+        /// the kind right before it when another kind fits. A sky lobby passes SkyKinds.
         /// </summary>
-        public static List<PlannedProp> PlanProps(int level, int from, int to, int? endMargin = null, PropKind[]? kinds = null) =>
-            Plan(level, from, to, endMargin ?? DefaultEndMarginTiles, kinds ?? Kinds, Salt, BareChance, GapTiles);
+        public static List<LobbyProp> Props(int level, int from, int to, int endMargin = DefaultEndMarginTiles, PropKind[]? kinds = null) =>
+            Plan(level, from, to, endMargin, kinds ?? Kinds, Salt, BareChance, GapTiles);
 
         /// <summary>Pictures for one lobby run, planned like the furniture but on their own noise.</summary>
-        public static List<PlannedProp> PlanPictures(int level, int from, int to, int? endMargin = null) =>
-            Plan(level, from, to, endMargin ?? DefaultEndMarginTiles, Pictures, PictureSalt, PictureBareChance, PictureGapTiles);
+        public static List<LobbyProp> Pictures(int level, int from, int to, int endMargin = DefaultEndMarginTiles) =>
+            Plan(level, from, to, endMargin, PictureKinds, PictureSalt, PictureBareChance, PictureGapTiles);
 
-        static List<PlannedProp> Plan(int level, int from, int to, int margin, PropKind[] kinds, int salt, double bareChance, int gap)
+        static List<LobbyProp> Plan(int level, int from, int to, int margin, PropKind[] kinds, int salt, double bareChance, int gap)
         {
-            var props = new List<PlannedProp>();
+            var props = new List<LobbyProp>();
             var last = to - margin;
             var column = from + margin;
             var previous = "";
@@ -99,7 +114,7 @@ namespace TowerMagnate.Client.Core
                     if (kind.Kind != previous) others.Add(kind);
                 }
                 var choice = RooftopPlan.Pick(others.Count > 0 ? others : fitting, RooftopPlan.Noise(level, column, salt + 1));
-                props.Add(new PlannedProp(choice.Kind, column, choice.WidthTiles));
+                props.Add(new LobbyProp(choice.Kind, column, choice.WidthTiles));
                 previous = choice.Kind;
                 column += choice.WidthTiles + gap;
             }

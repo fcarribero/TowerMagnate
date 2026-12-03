@@ -1,0 +1,7855 @@
+{
+ "cases": [
+  {
+   "tower": "hundred-floor",
+   "level": 1,
+   "from": 0,
+   "to": 374,
+   "endMargin": 3,
+   "sky": false,
+   "props": [
+    {
+     "kind": "armchair",
+     "column": 3,
+     "widthTiles": 1
+    },
+    {
+     "kind": "umbrella-stand",
+     "column": 5,
+     "widthTiles": 1
+    },
+    {
+     "kind": "notice-board",
+     "column": 9,
+     "widthTiles": 1
+    },
+    {
+     "kind": "loveseat",
+     "column": 11,
+     "widthTiles": 2
+    },
+    {
+     "kind": "reception-desk",
+     "column": 17,
+     "widthTiles": 3
+    },
+    {
+     "kind": "loveseat",
+     "column": 26,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 30,
+     "widthTiles": 2
+    },
+    {
+     "kind": "reception-desk",
+     "column": 34,
+     "widthTiles": 3
+    },
+    {
+     "kind": "flower-vase",
+     "column": 39,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 45,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 50,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 52,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 55,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 58,
+     "widthTiles": 1
+    },
+    {
+     "kind": "notice-board",
+     "column": 60,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 62,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 64,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 66,
+     "widthTiles": 3
+    },
+    {
+     "kind": "loveseat",
+     "column": 76,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 79,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 87,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 91,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 95,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 98,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 102,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 104,
+     "widthTiles": 1
+    },
+    {
+     "kind": "notice-board",
+     "column": 112,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 114,
+     "widthTiles": 3
+    },
+    {
+     "kind": "flower-pot",
+     "column": 119,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 130,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 138,
+     "widthTiles": 1
+    },
+    {
+     "kind": "loveseat",
+     "column": 144,
+     "widthTiles": 2
+    },
+    {
+     "kind": "side-table",
+     "column": 153,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 156,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 160,
+     "widthTiles": 1
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 167,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 171,
+     "widthTiles": 2
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 175,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 179,
+     "widthTiles": 1
+    },
+    {
+     "kind": "loveseat",
+     "column": 181,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-vase",
+     "column": 184,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 186,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 193,
+     "widthTiles": 3
+    },
+    {
+     "kind": "armchair",
+     "column": 199,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 201,
+     "widthTiles": 3
+    },
+    {
+     "kind": "armchair",
+     "column": 208,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 211,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-pot",
+     "column": 215,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 218,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 220,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 226,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-vase",
+     "column": 229,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 231,
+     "widthTiles": 3
+    },
+    {
+     "kind": "flower-vase",
+     "column": 235,
+     "widthTiles": 1
+    },
+    {
+     "kind": "umbrella-stand",
+     "column": 238,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 241,
+     "widthTiles": 1
+    },
+    {
+     "kind": "umbrella-stand",
+     "column": 245,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 250,
+     "widthTiles": 2
+    },
+    {
+     "kind": "armchair",
+     "column": 257,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 267,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 282,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-vase",
+     "column": 286,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 299,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 302,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 304,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 306,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 310,
+     "widthTiles": 1
+    },
+    {
+     "kind": "notice-board",
+     "column": 313,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 318,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 332,
+     "widthTiles": 2
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 335,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 337,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 340,
+     "widthTiles": 3
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 346,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 348,
+     "widthTiles": 2
+    },
+    {
+     "kind": "side-table",
+     "column": 354,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 356,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 360,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 366,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 371,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-vase",
+     "column": 4,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 7,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 12,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 15,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 20,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 24,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 28,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 35,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 38,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-hills",
+     "column": 43,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 48,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 52,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 58,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 61,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 66,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 71,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 75,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-hills",
+     "column": 81,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 86,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 91,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 95,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 100,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 104,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 108,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 114,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 122,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 129,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 134,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 139,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 144,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 151,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 154,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 157,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 161,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 164,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 168,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 173,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 177,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 180,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 184,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 187,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 198,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 201,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 208,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 216,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 219,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 224,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 229,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 232,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 239,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 242,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 246,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 251,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 258,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 263,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 266,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 271,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 275,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 278,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 282,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 289,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 294,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 298,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 301,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 304,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 307,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 318,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 321,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 325,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 331,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 336,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 339,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 347,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 353,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 356,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 359,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 362,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 365,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "every-unit",
+   "level": 1,
+   "from": 0,
+   "to": 374,
+   "endMargin": 3,
+   "sky": false,
+   "props": [
+    {
+     "kind": "armchair",
+     "column": 3,
+     "widthTiles": 1
+    },
+    {
+     "kind": "umbrella-stand",
+     "column": 5,
+     "widthTiles": 1
+    },
+    {
+     "kind": "notice-board",
+     "column": 9,
+     "widthTiles": 1
+    },
+    {
+     "kind": "loveseat",
+     "column": 11,
+     "widthTiles": 2
+    },
+    {
+     "kind": "reception-desk",
+     "column": 17,
+     "widthTiles": 3
+    },
+    {
+     "kind": "loveseat",
+     "column": 26,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 30,
+     "widthTiles": 2
+    },
+    {
+     "kind": "reception-desk",
+     "column": 34,
+     "widthTiles": 3
+    },
+    {
+     "kind": "flower-vase",
+     "column": 39,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 45,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 50,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 52,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 55,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 58,
+     "widthTiles": 1
+    },
+    {
+     "kind": "notice-board",
+     "column": 60,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 62,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 64,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 66,
+     "widthTiles": 3
+    },
+    {
+     "kind": "loveseat",
+     "column": 76,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 79,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 87,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 91,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 95,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 98,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 102,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 104,
+     "widthTiles": 1
+    },
+    {
+     "kind": "notice-board",
+     "column": 112,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 114,
+     "widthTiles": 3
+    },
+    {
+     "kind": "flower-pot",
+     "column": 119,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 130,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 138,
+     "widthTiles": 1
+    },
+    {
+     "kind": "loveseat",
+     "column": 144,
+     "widthTiles": 2
+    },
+    {
+     "kind": "side-table",
+     "column": 153,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 156,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 160,
+     "widthTiles": 1
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 167,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 171,
+     "widthTiles": 2
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 175,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 179,
+     "widthTiles": 1
+    },
+    {
+     "kind": "loveseat",
+     "column": 181,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-vase",
+     "column": 184,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 186,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 193,
+     "widthTiles": 3
+    },
+    {
+     "kind": "armchair",
+     "column": 199,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 201,
+     "widthTiles": 3
+    },
+    {
+     "kind": "armchair",
+     "column": 208,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 211,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-pot",
+     "column": 215,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 218,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 220,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 226,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-vase",
+     "column": 229,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 231,
+     "widthTiles": 3
+    },
+    {
+     "kind": "flower-vase",
+     "column": 235,
+     "widthTiles": 1
+    },
+    {
+     "kind": "umbrella-stand",
+     "column": 238,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 241,
+     "widthTiles": 1
+    },
+    {
+     "kind": "umbrella-stand",
+     "column": 245,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 250,
+     "widthTiles": 2
+    },
+    {
+     "kind": "armchair",
+     "column": 257,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 267,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 282,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-vase",
+     "column": 286,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 299,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 302,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 304,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 306,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 310,
+     "widthTiles": 1
+    },
+    {
+     "kind": "notice-board",
+     "column": 313,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 318,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 332,
+     "widthTiles": 2
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 335,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 337,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 340,
+     "widthTiles": 3
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 346,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 348,
+     "widthTiles": 2
+    },
+    {
+     "kind": "side-table",
+     "column": 354,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 356,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 360,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 366,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 371,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-vase",
+     "column": 4,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 7,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 12,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 15,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 20,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 24,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 28,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 35,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 38,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-hills",
+     "column": 43,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 48,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 52,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 58,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 61,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 66,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 71,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 75,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-hills",
+     "column": 81,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 86,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 91,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 95,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 100,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 104,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 108,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 114,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 122,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 129,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 134,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 139,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 144,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 151,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 154,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 157,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 161,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 164,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 168,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 173,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 177,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 180,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 184,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 187,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 198,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 201,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 208,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 216,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 219,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 224,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 229,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 232,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 239,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 242,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 246,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 251,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 258,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 263,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 266,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 271,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 275,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 278,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 282,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 289,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 294,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 298,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 301,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 304,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 307,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 318,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 321,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 325,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 331,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 336,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 339,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 347,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 353,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 356,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 359,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 362,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 365,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 1,
+   "from": 0,
+   "to": 2,
+   "endMargin": 3,
+   "sky": false,
+   "props": [],
+   "pictures": []
+  },
+  {
+   "tower": "extra",
+   "level": 1,
+   "from": 4,
+   "to": 9,
+   "endMargin": 3,
+   "sky": false,
+   "props": [],
+   "pictures": []
+  },
+  {
+   "tower": "extra",
+   "level": 1,
+   "from": 10,
+   "to": 40,
+   "endMargin": 3,
+   "sky": false,
+   "props": [
+    {
+     "kind": "sofa",
+     "column": 17,
+     "widthTiles": 3
+    },
+    {
+     "kind": "loveseat",
+     "column": 26,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 30,
+     "widthTiles": 2
+    },
+    {
+     "kind": "reception-desk",
+     "column": 34,
+     "widthTiles": 3
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-abstract",
+     "column": 13,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 17,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 20,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 24,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 28,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 35,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 1,
+   "from": 120,
+   "to": 374,
+   "endMargin": 3,
+   "sky": false,
+   "props": [
+    {
+     "kind": "flower-vase",
+     "column": 130,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 138,
+     "widthTiles": 1
+    },
+    {
+     "kind": "loveseat",
+     "column": 144,
+     "widthTiles": 2
+    },
+    {
+     "kind": "side-table",
+     "column": 153,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 156,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 160,
+     "widthTiles": 1
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 167,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 171,
+     "widthTiles": 2
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 175,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 179,
+     "widthTiles": 1
+    },
+    {
+     "kind": "loveseat",
+     "column": 181,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-vase",
+     "column": 184,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 186,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 193,
+     "widthTiles": 3
+    },
+    {
+     "kind": "armchair",
+     "column": 199,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 201,
+     "widthTiles": 3
+    },
+    {
+     "kind": "armchair",
+     "column": 208,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 211,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-pot",
+     "column": 215,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 218,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 220,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 226,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-vase",
+     "column": 229,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 231,
+     "widthTiles": 3
+    },
+    {
+     "kind": "flower-vase",
+     "column": 235,
+     "widthTiles": 1
+    },
+    {
+     "kind": "umbrella-stand",
+     "column": 238,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 241,
+     "widthTiles": 1
+    },
+    {
+     "kind": "umbrella-stand",
+     "column": 245,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 250,
+     "widthTiles": 2
+    },
+    {
+     "kind": "armchair",
+     "column": 257,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 267,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 282,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-vase",
+     "column": 286,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 299,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 302,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 304,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 306,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 310,
+     "widthTiles": 1
+    },
+    {
+     "kind": "notice-board",
+     "column": 313,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 318,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 332,
+     "widthTiles": 2
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 335,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 337,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 340,
+     "widthTiles": 3
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 346,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 348,
+     "widthTiles": 2
+    },
+    {
+     "kind": "side-table",
+     "column": 354,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 356,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 360,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 366,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 371,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-sea",
+     "column": 123,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 129,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 134,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 139,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 144,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 151,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 154,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 157,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 161,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 164,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 168,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 173,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 177,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 180,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 184,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 187,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 198,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 201,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 208,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 216,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 219,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 224,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 229,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 232,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 239,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 242,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 246,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 251,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 258,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 263,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 266,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 271,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 275,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 278,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 282,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 289,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 294,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 298,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 301,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 304,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 307,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 318,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 321,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 325,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 331,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 336,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 339,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 347,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 353,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 356,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 359,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 362,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 365,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 15,
+   "from": 0,
+   "to": 2,
+   "endMargin": null,
+   "sky": true,
+   "props": [],
+   "pictures": []
+  },
+  {
+   "tower": "extra",
+   "level": 15,
+   "from": 4,
+   "to": 9,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-small",
+     "column": 6,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-sea",
+     "column": 5,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 15,
+   "from": 10,
+   "to": 40,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-tall",
+     "column": 12,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 16,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 19,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 22,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 26,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 29,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 35,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 37,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-portrait",
+     "column": 12,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 18,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 24,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 30,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 34,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 38,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 15,
+   "from": 120,
+   "to": 374,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "bench",
+     "column": 123,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 131,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 136,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 139,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 142,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 146,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 150,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 152,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 155,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 157,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 160,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 167,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 171,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 174,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 183,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 186,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 189,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 192,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 200,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 204,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 207,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 211,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 216,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 220,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 222,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 226,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 233,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 243,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 246,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 249,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 254,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 257,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 261,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 266,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 268,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 273,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 275,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 278,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 280,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 285,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 288,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 292,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 294,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 298,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 300,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 303,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 306,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 309,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 311,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 314,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 316,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 320,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 322,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 325,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 327,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 330,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 334,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 337,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 340,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 350,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 352,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 355,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 359,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 364,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 366,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 371,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-sea",
+     "column": 125,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 130,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 135,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 138,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 142,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 146,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 149,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 155,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 158,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 161,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 164,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 167,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 170,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 176,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 179,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 182,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 186,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 192,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 196,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 204,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 208,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-vase",
+     "column": 213,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 219,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 223,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 227,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 236,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 239,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 247,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 250,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 253,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 258,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 262,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 265,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 270,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 276,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 283,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 290,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 294,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 302,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 307,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 310,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 314,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-vase",
+     "column": 319,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 323,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 327,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 331,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 337,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 343,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 348,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 351,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 355,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 359,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 366,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 370,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 30,
+   "from": 0,
+   "to": 2,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-tall",
+     "column": 1,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": []
+  },
+  {
+   "tower": "extra",
+   "level": 30,
+   "from": 4,
+   "to": 9,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-small",
+     "column": 5,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 8,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-mountains",
+     "column": 5,
+     "widthTiles": 3
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 30,
+   "from": 10,
+   "to": 40,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-small",
+     "column": 12,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 14,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 17,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 20,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 22,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 25,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 33,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 39,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-vase",
+     "column": 13,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 16,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 20,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 24,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 30,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 38,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 30,
+   "from": 120,
+   "to": 374,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-small",
+     "column": 121,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 124,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 128,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 133,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 141,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 154,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 163,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 165,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 169,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 173,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 177,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 181,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 187,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 193,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 196,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 199,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 207,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 210,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 215,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 222,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 224,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 229,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 231,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 236,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 238,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 241,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 248,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 257,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 261,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 263,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 265,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 271,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 273,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 276,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 280,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 283,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 286,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 292,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 294,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 297,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 301,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 305,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 308,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 321,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 325,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 330,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 333,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 335,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 337,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 346,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 354,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 358,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 360,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 363,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 365,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 372,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-sea",
+     "column": 122,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 127,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 132,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 137,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-hills",
+     "column": 145,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 149,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 153,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 157,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 161,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 167,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 178,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 182,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-hills",
+     "column": 192,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 196,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 200,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 205,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 210,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 217,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 225,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 234,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 237,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 242,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 246,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 250,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 254,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 257,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 269,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 273,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-sea",
+     "column": 278,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 282,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 286,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 289,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 294,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 301,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 304,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 310,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 315,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 320,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 323,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 329,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 333,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 339,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 343,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 350,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 353,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 360,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 365,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 369,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 45,
+   "from": 0,
+   "to": 2,
+   "endMargin": null,
+   "sky": true,
+   "props": [],
+   "pictures": []
+  },
+  {
+   "tower": "extra",
+   "level": 45,
+   "from": 4,
+   "to": 9,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-small",
+     "column": 8,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-portrait",
+     "column": 5,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 45,
+   "from": 10,
+   "to": 40,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-small",
+     "column": 16,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 18,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 23,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 25,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 27,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 30,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 32,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 35,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 38,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-pair",
+     "column": 12,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 17,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 25,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 32,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 37,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 45,
+   "from": 120,
+   "to": 374,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "bench",
+     "column": 122,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 127,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 130,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 136,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 138,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 142,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 147,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 150,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 152,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 156,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 159,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 164,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 168,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 170,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 174,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 183,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 190,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 193,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 195,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 200,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 209,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 211,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 213,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 215,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 217,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 219,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 223,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 226,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 229,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 243,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 247,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 250,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 256,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 263,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 265,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 267,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 275,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 277,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 283,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 291,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 294,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 296,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 300,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 303,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 307,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 312,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 318,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 327,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 329,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 335,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 338,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 342,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 344,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 346,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 349,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 356,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 358,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 360,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 362,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 367,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 371,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 373,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-sea",
+     "column": 122,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 126,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 130,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 137,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 141,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 145,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 149,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 155,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 160,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 165,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 169,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 173,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 176,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 182,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 185,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 188,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 191,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 195,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 200,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 205,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 211,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 214,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 219,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 225,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 228,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 232,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-pair",
+     "column": 240,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 244,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 249,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 252,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 258,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 268,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 273,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 280,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 285,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 288,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 296,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 301,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 305,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 308,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-hills",
+     "column": 314,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 319,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 325,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 332,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 336,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 340,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 344,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 350,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 354,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 357,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 361,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-hills",
+     "column": 367,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 372,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 60,
+   "from": 0,
+   "to": 2,
+   "endMargin": null,
+   "sky": true,
+   "props": [],
+   "pictures": []
+  },
+  {
+   "tower": "extra",
+   "level": 60,
+   "from": 4,
+   "to": 9,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "bench",
+     "column": 5,
+     "widthTiles": 2
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-portrait",
+     "column": 6,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 60,
+   "from": 10,
+   "to": 40,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-tall",
+     "column": 14,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 16,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 20,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 24,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 26,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 30,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 33,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 37,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-hills",
+     "column": 11,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 15,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 18,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 22,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 25,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 29,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-sea",
+     "column": 35,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 39,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 60,
+   "from": 120,
+   "to": 374,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-small",
+     "column": 121,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 125,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 129,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 136,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 141,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 144,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 147,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 156,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 161,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 164,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 181,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 187,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 192,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 200,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 210,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 214,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 217,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 219,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 227,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 230,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 238,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 240,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 245,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 247,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 252,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 255,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 257,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 260,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 262,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 268,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 271,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 276,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 284,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 295,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 299,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 306,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 312,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 317,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 323,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 336,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 338,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 342,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 344,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 353,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 356,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 362,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 364,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 366,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 368,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 370,
+     "widthTiles": 2
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-pair",
+     "column": 121,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 126,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 130,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 136,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 139,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 142,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 148,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 153,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 156,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 166,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 169,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 172,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 176,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 180,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 183,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 186,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 192,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 196,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 202,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 206,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 209,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 215,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 218,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 221,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 225,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 228,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 232,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 236,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 240,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 245,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 254,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 258,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 261,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 264,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 269,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 272,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 276,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-hills",
+     "column": 282,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 289,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 292,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 296,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 300,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 305,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 309,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 312,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 316,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 320,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 327,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 332,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 336,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 342,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 346,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 353,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 356,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 360,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 366,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 369,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 373,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 75,
+   "from": 0,
+   "to": 2,
+   "endMargin": null,
+   "sky": true,
+   "props": [],
+   "pictures": []
+  },
+  {
+   "tower": "extra",
+   "level": 75,
+   "from": 4,
+   "to": 9,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "bench",
+     "column": 5,
+     "widthTiles": 2
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-hills",
+     "column": 6,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 75,
+   "from": 10,
+   "to": 40,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-tall",
+     "column": 11,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 15,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 17,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 27,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 30,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 35,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 37,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-vase",
+     "column": 11,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 14,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 19,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 24,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 27,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 31,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 34,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 38,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 75,
+   "from": 120,
+   "to": 374,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "bench",
+     "column": 122,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 125,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 128,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 132,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 138,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 141,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 148,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 151,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 154,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 156,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 158,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 161,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 163,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 168,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 170,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 172,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 175,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 177,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 184,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 189,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 191,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 197,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 205,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 208,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 211,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 215,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 220,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 223,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 231,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 235,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 238,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 241,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 245,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 250,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 259,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 263,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 266,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 272,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 274,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 277,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 281,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 285,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 288,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 291,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 294,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 303,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 306,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 310,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 313,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 316,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 322,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 324,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 328,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 334,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 338,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 346,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 351,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 355,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 357,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 360,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 363,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 365,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 368,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 370,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 373,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-hills",
+     "column": 122,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 126,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 131,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 136,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 140,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 145,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 151,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 155,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 161,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 170,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 174,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 178,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 181,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 185,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 190,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 194,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 200,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 206,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 209,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 215,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 221,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 245,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 249,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 253,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 259,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 262,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 265,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 269,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 272,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 277,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 281,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-sea",
+     "column": 286,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 290,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 293,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 300,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 307,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 310,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 314,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 319,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 324,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 328,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 332,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 337,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 343,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 346,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 351,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 354,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 363,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 367,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 371,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 90,
+   "from": 0,
+   "to": 2,
+   "endMargin": null,
+   "sky": true,
+   "props": [],
+   "pictures": [
+    {
+     "kind": "picture-abstract",
+     "column": 1,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 90,
+   "from": 4,
+   "to": 9,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-small",
+     "column": 5,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 7,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-portrait",
+     "column": 5,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 8,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 90,
+   "from": 10,
+   "to": 40,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-small",
+     "column": 17,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 20,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 24,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 26,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 28,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 35,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 38,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-mountains",
+     "column": 14,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-sea",
+     "column": 19,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 25,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 32,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 38,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 90,
+   "from": 120,
+   "to": 374,
+   "endMargin": null,
+   "sky": true,
+   "props": [
+    {
+     "kind": "plant-small",
+     "column": 122,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 124,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 129,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 132,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 139,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 143,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 146,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 148,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 151,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 155,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 157,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 161,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 163,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 166,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 170,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 173,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 175,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 183,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 189,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 192,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 194,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 203,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 205,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 207,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 212,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 219,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 222,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 224,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 227,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 230,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 240,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 245,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 248,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 251,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 254,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 256,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 259,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 261,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 263,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 270,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 274,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 279,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 285,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 291,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 297,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 299,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 307,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 310,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 316,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 320,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 326,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 336,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 338,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 344,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 349,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 351,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 353,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 355,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 359,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 361,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 369,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 372,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-vase",
+     "column": 123,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 127,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 130,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 133,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 138,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 142,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 145,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 148,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 151,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 154,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 157,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 160,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 164,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 170,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 177,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 182,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 187,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 192,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 195,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 199,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 205,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 210,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 213,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 219,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 223,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 228,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 234,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 238,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 244,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 254,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 259,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 263,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 266,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 269,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 272,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 278,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 281,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 284,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 288,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 292,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 298,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 302,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 306,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 310,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 316,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 319,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 326,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-sea",
+     "column": 331,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 335,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 341,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 345,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 349,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 352,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 360,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 366,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 371,
+     "widthTiles": 2
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 5,
+   "from": 0,
+   "to": 2,
+   "endMargin": null,
+   "sky": false,
+   "props": [],
+   "pictures": [
+    {
+     "kind": "picture-vase",
+     "column": 1,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 5,
+   "from": 4,
+   "to": 9,
+   "endMargin": null,
+   "sky": false,
+   "props": [
+    {
+     "kind": "loveseat",
+     "column": 5,
+     "widthTiles": 2
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-portrait",
+     "column": 5,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 8,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 5,
+   "from": 10,
+   "to": 40,
+   "endMargin": null,
+   "sky": false,
+   "props": [
+    {
+     "kind": "bench",
+     "column": 13,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 16,
+     "widthTiles": 1
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 23,
+     "widthTiles": 1
+    },
+    {
+     "kind": "umbrella-stand",
+     "column": 26,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 29,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 33,
+     "widthTiles": 2
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-abstract",
+     "column": 14,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 17,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 22,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 25,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 29,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 33,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 37,
+     "widthTiles": 3
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 5,
+   "from": 120,
+   "to": 374,
+   "endMargin": null,
+   "sky": false,
+   "props": [
+    {
+     "kind": "coffee-table",
+     "column": 127,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 131,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 134,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 137,
+     "widthTiles": 1
+    },
+    {
+     "kind": "notice-board",
+     "column": 139,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 141,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 143,
+     "widthTiles": 3
+    },
+    {
+     "kind": "flower-vase",
+     "column": 151,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 153,
+     "widthTiles": 1
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 158,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 165,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 169,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 175,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 179,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 188,
+     "widthTiles": 1
+    },
+    {
+     "kind": "reception-desk",
+     "column": 192,
+     "widthTiles": 3
+    },
+    {
+     "kind": "armchair",
+     "column": 197,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 200,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 202,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 209,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 211,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 217,
+     "widthTiles": 3
+    },
+    {
+     "kind": "notice-board",
+     "column": 221,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 223,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 226,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 230,
+     "widthTiles": 2
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 237,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 241,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 244,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 248,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 250,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 254,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 257,
+     "widthTiles": 1
+    },
+    {
+     "kind": "notice-board",
+     "column": 262,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 266,
+     "widthTiles": 2
+    },
+    {
+     "kind": "sofa",
+     "column": 272,
+     "widthTiles": 3
+    },
+    {
+     "kind": "coffee-table",
+     "column": 279,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-vase",
+     "column": 284,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 288,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 290,
+     "widthTiles": 2
+    },
+    {
+     "kind": "sofa",
+     "column": 295,
+     "widthTiles": 3
+    },
+    {
+     "kind": "plant-tall",
+     "column": 299,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 301,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 304,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 307,
+     "widthTiles": 1
+    },
+    {
+     "kind": "loveseat",
+     "column": 309,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 313,
+     "widthTiles": 1
+    },
+    {
+     "kind": "umbrella-stand",
+     "column": 317,
+     "widthTiles": 1
+    },
+    {
+     "kind": "loveseat",
+     "column": 320,
+     "widthTiles": 2
+    },
+    {
+     "kind": "coffee-table",
+     "column": 324,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 329,
+     "widthTiles": 2
+    },
+    {
+     "kind": "side-table",
+     "column": 334,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 339,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 341,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 345,
+     "widthTiles": 3
+    },
+    {
+     "kind": "side-table",
+     "column": 352,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 355,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 357,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 359,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 361,
+     "widthTiles": 1
+    },
+    {
+     "kind": "reception-desk",
+     "column": 364,
+     "widthTiles": 3
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 368,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 370,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 373,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-portrait",
+     "column": 121,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 124,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 128,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 137,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 141,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 144,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 149,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 153,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 156,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 160,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 167,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 171,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-vase",
+     "column": 178,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 182,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 189,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-sea",
+     "column": 197,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 202,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 207,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 212,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 215,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-hills",
+     "column": 220,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 225,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-pair",
+     "column": 232,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 236,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 240,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 244,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-vase",
+     "column": 250,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 255,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 259,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 263,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 269,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 272,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 275,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 279,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 283,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 288,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 292,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 295,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 300,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 304,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 307,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 311,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 314,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 317,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 320,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 325,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 330,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 334,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 339,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 342,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-sea",
+     "column": 349,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 355,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 366,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 369,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 373,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 47,
+   "from": 0,
+   "to": 2,
+   "endMargin": null,
+   "sky": false,
+   "props": [
+    {
+     "kind": "plant-small",
+     "column": 1,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-portrait",
+     "column": 1,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 47,
+   "from": 4,
+   "to": 9,
+   "endMargin": null,
+   "sky": false,
+   "props": [
+    {
+     "kind": "reception-desk",
+     "column": 6,
+     "widthTiles": 3
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-vase",
+     "column": 5,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 47,
+   "from": 10,
+   "to": 40,
+   "endMargin": null,
+   "sky": false,
+   "props": [
+    {
+     "kind": "loveseat",
+     "column": 12,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-vase",
+     "column": 16,
+     "widthTiles": 1
+    },
+    {
+     "kind": "loveseat",
+     "column": 21,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 25,
+     "widthTiles": 2
+    },
+    {
+     "kind": "loveseat",
+     "column": 29,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 36,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 38,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-sea",
+     "column": 12,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 17,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 23,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 27,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 32,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 36,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 39,
+     "widthTiles": 1
+    }
+   ]
+  },
+  {
+   "tower": "extra",
+   "level": 47,
+   "from": 120,
+   "to": 374,
+   "endMargin": null,
+   "sky": false,
+   "props": [
+    {
+     "kind": "flower-vase",
+     "column": 121,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 125,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-pot",
+     "column": 128,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 130,
+     "widthTiles": 1
+    },
+    {
+     "kind": "loveseat",
+     "column": 132,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-pot",
+     "column": 135,
+     "widthTiles": 1
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 140,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 146,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 153,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 159,
+     "widthTiles": 3
+    },
+    {
+     "kind": "loveseat",
+     "column": 164,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-vase",
+     "column": 170,
+     "widthTiles": 1
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 175,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 180,
+     "widthTiles": 1
+    },
+    {
+     "kind": "notice-board",
+     "column": 183,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 185,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 191,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 194,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 196,
+     "widthTiles": 1
+    },
+    {
+     "kind": "reception-desk",
+     "column": 198,
+     "widthTiles": 3
+    },
+    {
+     "kind": "plant-small",
+     "column": 203,
+     "widthTiles": 1
+    },
+    {
+     "kind": "sofa",
+     "column": 205,
+     "widthTiles": 3
+    },
+    {
+     "kind": "loveseat",
+     "column": 209,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 213,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 215,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 219,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 222,
+     "widthTiles": 2
+    },
+    {
+     "kind": "armchair",
+     "column": 225,
+     "widthTiles": 1
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 227,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 231,
+     "widthTiles": 2
+    },
+    {
+     "kind": "loveseat",
+     "column": 238,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 241,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-vase",
+     "column": 243,
+     "widthTiles": 1
+    },
+    {
+     "kind": "loveseat",
+     "column": 250,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 254,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 258,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 261,
+     "widthTiles": 1
+    },
+    {
+     "kind": "flower-pot",
+     "column": 268,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 276,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 279,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-tall",
+     "column": 283,
+     "widthTiles": 1
+    },
+    {
+     "kind": "reception-desk",
+     "column": 285,
+     "widthTiles": 3
+    },
+    {
+     "kind": "flower-pot",
+     "column": 289,
+     "widthTiles": 1
+    },
+    {
+     "kind": "umbrella-stand",
+     "column": 292,
+     "widthTiles": 1
+    },
+    {
+     "kind": "reception-desk",
+     "column": 297,
+     "widthTiles": 3
+    },
+    {
+     "kind": "plant-tall",
+     "column": 302,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 304,
+     "widthTiles": 1
+    },
+    {
+     "kind": "floor-lamp",
+     "column": 306,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-small",
+     "column": 309,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 315,
+     "widthTiles": 2
+    },
+    {
+     "kind": "sofa",
+     "column": 319,
+     "widthTiles": 3
+    },
+    {
+     "kind": "coffee-table",
+     "column": 323,
+     "widthTiles": 2
+    },
+    {
+     "kind": "side-table",
+     "column": 327,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 335,
+     "widthTiles": 2
+    },
+    {
+     "kind": "flower-pot",
+     "column": 339,
+     "widthTiles": 1
+    },
+    {
+     "kind": "armchair",
+     "column": 342,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 345,
+     "widthTiles": 1
+    },
+    {
+     "kind": "coffee-table",
+     "column": 348,
+     "widthTiles": 2
+    },
+    {
+     "kind": "bench",
+     "column": 351,
+     "widthTiles": 2
+    },
+    {
+     "kind": "side-table",
+     "column": 359,
+     "widthTiles": 1
+    },
+    {
+     "kind": "bench",
+     "column": 362,
+     "widthTiles": 2
+    },
+    {
+     "kind": "plant-small",
+     "column": 366,
+     "widthTiles": 1
+    },
+    {
+     "kind": "plant-tall",
+     "column": 368,
+     "widthTiles": 1
+    },
+    {
+     "kind": "side-table",
+     "column": 373,
+     "widthTiles": 1
+    }
+   ],
+   "pictures": [
+    {
+     "kind": "picture-abstract",
+     "column": 124,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 127,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 130,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 134,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 137,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 143,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 149,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 153,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 158,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 163,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 167,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 171,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 174,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 179,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 183,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 186,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 189,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 193,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 199,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 204,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 210,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 213,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 217,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 223,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 229,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 236,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 239,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 242,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 248,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 252,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 256,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 259,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 265,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 272,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 281,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-sea",
+     "column": 284,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-hills",
+     "column": 288,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-vase",
+     "column": 292,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 295,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 303,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 306,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 309,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 313,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 318,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-portrait",
+     "column": 325,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-vase",
+     "column": 331,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-hills",
+     "column": 338,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-pair",
+     "column": 343,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-sea",
+     "column": 348,
+     "widthTiles": 2
+    },
+    {
+     "kind": "picture-mountains",
+     "column": 354,
+     "widthTiles": 3
+    },
+    {
+     "kind": "picture-abstract",
+     "column": 361,
+     "widthTiles": 1
+    },
+    {
+     "kind": "picture-pair",
+     "column": 370,
+     "widthTiles": 2
+    }
+   ]
+  }
+ ]
+}

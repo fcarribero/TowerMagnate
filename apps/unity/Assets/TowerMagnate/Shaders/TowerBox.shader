@@ -82,6 +82,7 @@ Shader "TowerMagnate/TowerBox"
 
                 float4 albedo = useSprite ? sprite : UnpackRgba(box.sideColor);
                 clip(albedo.a - 0.5);
+                albedo.rgb = ApplyRoomShade(albedo.rgb, box.shade);
                 return float4(TowerLit(albedo.rgb, normalize(input.normalWS), 0.0), 1.0);
             }
             ENDHLSL

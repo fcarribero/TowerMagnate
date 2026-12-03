@@ -8,7 +8,9 @@ namespace TowerMagnate.Client.Core
     /// ceiling take the color of the sprite's edges, or the category color when there is no sprite.
     /// The box goes whole into the chunk of its lowest level: a room cut at a chunk edge would show
     /// the cut as a ceiling inside it. Its sides and top are pulled in by Inset, so its walls never
-    /// share a plane with a shaft or a neighbor, nor its ceiling with the slab above.
+    /// share a plane with a shaft or a neighbor, nor its ceiling with the slab above. A furnished room
+    /// shows its bare room and takes the room's shade (Interior.ShadeOf) over all its inner faces; its
+    /// furniture is added by PropGeometry.
     /// </summary>
     public static class UnitGeometry
     {
@@ -43,8 +45,16 @@ namespace TowerMagnate.Client.Core
                 box.NightSprite = sprites.Night.IsNone || sprites.Night.Atlas != sprites.Day.Atlas ? sprites.Day.Index : sprites.Night.Index;
                 box.SideColor = catalog.EdgeColor(sprites.Day);
                 box.Flags = OpenRoom;
+                if (sprites.BareRoom) box.Shade = RoomShade(unit);
             }
             into.AddWhole(WorldMap.LevelIndex(unit.Level), atlas, ChunkBatch.LayerBox, box);
+        }
+
+        /// <summary>The shade over a furnished room in the state it is in (Interior.ShadeOf); 0 for a type with no spec.</summary>
+        static uint RoomShade(UnitVisual unit)
+        {
+            var spec = Interior.SpecOf(unit.Type, unit.InteriorSeed);
+            return spec == null ? 0u : Interior.ShadeOf(spec, UnitPlan.InteriorState(unit));
         }
     }
 }

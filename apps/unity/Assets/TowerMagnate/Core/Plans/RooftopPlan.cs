@@ -2,6 +2,21 @@ using System.Collections.Generic;
 
 namespace TowerMagnate.Client.Core
 {
+    /// <summary>A planned rooftop prop: its kind, the first tile column it covers and its width.</summary>
+    public readonly struct RooftopProp
+    {
+        public readonly string Kind;
+        public readonly int Column;
+        public readonly int WidthTiles;
+
+        public RooftopProp(string kind, int column, int widthTiles)
+        {
+            Kind = kind;
+            Column = column;
+            WidthTiles = widthTiles;
+        }
+    }
+
     /// <summary>Port of rooftopPlan.ts.</summary>
     public static class RooftopPlan
     {
@@ -41,9 +56,9 @@ namespace TowerMagnate.Client.Core
         /// Props for one free roof span, from to to in tile columns, both included. Choices depend on
         /// the level and the column and scan from the left.
         /// </summary>
-        public static List<PlannedProp> PlanProps(int level, int from, int to)
+        public static List<RooftopProp> Props(int level, int from, int to)
         {
-            var props = new List<PlannedProp>();
+            var props = new List<RooftopProp>();
             var last = to - EndMarginTiles;
             var column = from + EndMarginTiles;
             var fitting = new List<PropKind>();
@@ -61,7 +76,7 @@ namespace TowerMagnate.Client.Core
                     continue;
                 }
                 var choice = Pick(fitting, Noise(level, column, 1));
-                props.Add(new PlannedProp(choice.Kind, column, choice.WidthTiles));
+                props.Add(new RooftopProp(choice.Kind, column, choice.WidthTiles));
                 column += choice.WidthTiles + GapTiles;
             }
             return props;

@@ -65,9 +65,11 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Assert.AreEqual((string)unit["state"]!, picked.State, id + " state");
                 Assert.AreEqual((bool)unit["bareRoom"]!, picked.BareRoom, id + " bare room");
 
+                // A state whose art shows people is drawn from its people-free state (PersonArt).
+                var drawn = PersonArt.UnitStateShowsAPerson(picked.State) ? PersonArt.PeopleFreeState(picked.State) : picked.State;
                 var sprites = UnitPlan.SpritesOf(visual, catalog);
-                Assert.AreEqual(picked.Subject + "/" + picked.State + "_day", sprites.Day.IsNone ? "none" : catalog.IdOf(sprites.Day), id + " day sprite");
-                Assert.AreEqual(picked.Subject + "/" + picked.State + "_night", sprites.Night.IsNone ? "none" : catalog.IdOf(sprites.Night), id + " night sprite");
+                Assert.AreEqual(picked.Subject + "/" + drawn + "_day", sprites.Day.IsNone ? "none" : catalog.IdOf(sprites.Day), id + " day sprite");
+                Assert.AreEqual(picked.Subject + "/" + drawn + "_night", sprites.Night.IsNone ? "none" : catalog.IdOf(sprites.Night), id + " night sprite");
                 Assert.AreEqual(picked.BareRoom, sprites.BareRoom, id + " bare room sprites");
             }
         }
@@ -87,7 +89,8 @@ namespace TowerMagnate.Client.Tests.EditMode
 
             // The subject decides, not the type: a data center borrows the medical center art and its underground copy.
             var dataCenter = UnitPlan.SpritesOf(Unit("data-center", -1), catalog);
-            Assert.AreEqual("units/medical-center/occupied-underground_day", catalog.IdOf(dataCenter.Day));
+            // Its "occupied" art shows the medical staff, so the closed copy is drawn.
+            Assert.AreEqual("units/medical-center/closed-underground_day", catalog.IdOf(dataCenter.Day));
 
             // Art without windows has no underground copy.
             var cinema = UnitPlan.SpritesOf(Unit("cinema", -1), catalog);

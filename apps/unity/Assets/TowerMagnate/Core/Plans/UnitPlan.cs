@@ -204,7 +204,10 @@ namespace TowerMagnate.Client.Core
             return (subject, buried ? Underground(shown) : shown, seeded, buried);
         }
 
-        /// <summary>The sprites of a unit box. Any thread; each thread keeps its own lookup cache.</summary>
+        /// <summary>
+        /// The sprites of a unit box. Any thread; each thread keeps its own lookup cache. A state whose
+        /// art shows people is drawn from PersonArt.PeopleFreeState, so no unit box shows a person.
+        /// </summary>
         public static UnitSprites SpritesOf(UnitVisual unit, AtlasCatalog catalog)
         {
             var (subject, state, bareRoom, buried) = PickSprite(unit);
@@ -216,14 +219,20 @@ namespace TowerMagnate.Client.Core
             }
             if (!sprites.Sprites.TryGetValue((subject, state), out var found))
             {
-                var day = catalog.Find(subject + "/" + state + "_day");
-                var night = catalog.Find(subject + "/" + state + "_night");
+                // A state whose art shows people (staff, guests, customers) is drawn from a people-free state.
+                var drawn = PersonArt.UnitStateShowsAPerson(state) ? PersonArt.PeopleFreeState(state) : state;
+                var day = catalog.Find(subject + "/" + drawn + "_day");
+                if (day.IsNone && drawn != state) day = catalog.Find(subject + "/" + (buried ? "empty-underground" : "empty") + "_day");
+                var night = day.IsNone ? SpriteRef.None : catalog.Find(catalog.IdOf(day).Replace("_day", "_night"));
                 found = (day, night.IsNone ? day : night);
                 sprites.Sprites.Add((subject, state), found);
             }
             var category = unit.Category < Categories.Length ? Categories[unit.Category] : "";
             return new UnitSprites(found.day, found.night, buried, bareRoom, CategoryColor(category));
         }
+
+        /// <summary>The state a seeded interior is drawn in: unitState of unitPlan.ts, which planUnit hands to the interior.</summary>
+        public static string InteriorState(UnitVisual unit) => UnitState(unit);
 
         /// <summary>unitState of unitPlan.ts for a built unit, with every venue open and staffed.</summary>
         static string UnitState(UnitVisual unit)

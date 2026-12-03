@@ -43,7 +43,11 @@ namespace TowerMagnate.Client.Core
         public uint SideColor;
         /// <summary>Bit 0 open front, bit 1 night emissive, bit 2 flat back, bit 3 closed solid, bits 8-15 sprite face mask.</summary>
         public uint Flags;
-        public uint Pad0;
+        /// <summary>
+        /// The shade over a furnished room (render/interior INTERIOR_SHADE_COLOR at the spec's alpha):
+        /// the alpha by day in the low byte, by night in the next one, each 0 to 255; 0 for none.
+        /// </summary>
+        public uint Shade;
         public uint Pad1;
 
         /// <summary>The face mask bit of a face (FaceFront to FaceBottom).</summary>
@@ -58,6 +62,8 @@ namespace TowerMagnate.Client.Core
     public struct QuadInstance
     {
         public const uint FlipX = 1u << 0;
+        /// <summary>A prop of a furnished room: Tint holds the room's shade, packed as BoxInstance.Shade, instead of a multiply.</summary>
+        public const uint Shaded = 1u << 1;
 
         /// <summary>Bottom-left corner, world units.</summary>
         public Vec3 Origin;

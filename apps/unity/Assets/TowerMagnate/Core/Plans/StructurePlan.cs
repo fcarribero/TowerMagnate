@@ -187,7 +187,7 @@ namespace TowerMagnate.Client.Core
         /// <summary>Props stand on the floor line of the bottom row, where the doors stand.</summary>
         static void LobbyProps(int level, Run run, int? endMargin, PropKind[]? kinds, List<StructurePiece> pieces)
         {
-            foreach (var prop in LobbyPlan.PlanProps(level, run.From, run.To, endMargin, kinds))
+            foreach (var prop in LobbyPlan.Props(level, run.From, run.To, endMargin ?? LobbyPlan.DefaultEndMarginTiles, kinds))
             {
                 pieces.Add(new StructurePiece(LobbySubjectPrefix + prop.Kind, prop.Column * Metrics.TileWidth, Metrics.FloorHeight - SlabHeight, null, true));
             }
@@ -196,7 +196,7 @@ namespace TowerMagnate.Client.Core
         /// <summary>Pictures hang on the wall with their bottom edge above the wainscot.</summary>
         static void LobbyPictures(int level, Run run, int? endMargin, List<StructurePiece> pieces)
         {
-            foreach (var picture in LobbyPlan.PlanPictures(level, run.From, run.To, endMargin))
+            foreach (var picture in LobbyPlan.Pictures(level, run.From, run.To, endMargin ?? LobbyPlan.DefaultEndMarginTiles))
             {
                 pieces.Add(new StructurePiece(
                     LobbySubjectPrefix + picture.Kind,
@@ -269,7 +269,7 @@ namespace TowerMagnate.Client.Core
             }
             foreach (var run in RunsWhere(free))
             {
-                foreach (var prop in RooftopPlan.PlanProps(level, run.from, run.to))
+                foreach (var prop in RooftopPlan.Props(level, run.from, run.to))
                 {
                     pieces.Add(new StructurePiece(RooftopSubjectPrefix + prop.Kind, prop.Column * Metrics.TileWidth, roofY, null, true));
                 }
