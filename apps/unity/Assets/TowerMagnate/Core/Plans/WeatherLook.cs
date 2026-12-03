@@ -6,10 +6,10 @@ namespace TowerMagnate.Client.Core
     /// The weather part of skyRows.ts: skyWeatherOf, setSkyWeather and updateWeather. The condition
     /// (RenderFrame.Weather, or the dev console's forced look) sets what the look eases toward: the rain
     /// over RainFadeSeconds and the cloud cover over CoverFadeSeconds, both in game seconds.
-    /// Rain is the web's weather.intensity and CloudDensity its weather.cover. Overcast is the alpha of
-    /// the gray layer over the sky: OVERCAST_ALPHA times the rain, as the web, and in cloudy weather
-    /// CloudyOvercastShare of it, so cloudy grays the sky and the light too (the client spec's weather
-    /// line). The storm bank of the web is folded into the cloud tint: in rain the clouds take STORM_TINT.
+    /// Rain is the web's weather.intensity and CloudDensity its weather.cover. As on the web, cloudy
+    /// weather only brings the cloud cover; the overcast (the gray layer over the sky, OVERCAST_ALPHA
+    /// times the rain), the clouds' gray and the dimming of the stars and the moon come from the rain
+    /// alone. The storm bank of the web is folded into the cloud tint: in rain the clouds take STORM_TINT.
     /// </summary>
     public sealed class WeatherLook
     {
@@ -26,12 +26,6 @@ namespace TowerMagnate.Client.Core
         public const double RainSlant = 0.18;
         public const double OvercastAlpha = 0.5;
 
-        /// <summary>
-        /// The share of the rain's overcast that cloudy weather keeps. Not in the web, which grays the sky
-        /// only in rain; the client spec asks cloudy to darken and gray the sky and the light.
-        /// </summary>
-        public const double CloudyOvercastShare = 0.5;
-
         public static readonly Rgb OvercastTint = new Rgb(0x8d, 0x96, 0xa8);
         public static readonly Rgb OvercastColor = new Rgb(0x4a, 0x52, 0x68);
         public static readonly Rgb StormTint = new Rgb(0x6b, 0x73, 0x88);
@@ -40,6 +34,37 @@ namespace TowerMagnate.Client.Core
         bool raining;
         double rain;
         double cover = 1;
+        byte? forced;
+        int epoch = -1;
+        double lastMs = -1;
+
+        /// <summary>The condition the dev console forces on the look, or null when it follows the frames.</summary>
+        public byte? Forced => forced;
+
+        /// <summary>
+        /// Forces the look to a condition at once (the console's `weather` line); null follows the frames'
+        /// weather again (`weather auto`) from the next Follow on, easing toward it.
+        /// </summary>
+        public void Force(byte? condition)
+        {
+            forced = condition;
+            if (condition.HasValue) Snap(condition.Value);
+        }
+
+        /// <summary>
+        /// One rendered frame: eases toward the frame's weather over the game seconds since the last call
+        /// (nowMs is the animation clock, which stops while paused). A new tower epoch or a host that is not
+        /// running snaps to the frame's weather; a forced look holds its condition.
+        /// </summary>
+        public void Follow(byte frameWeather, int towerEpoch, bool running, double nowMs)
+        {
+            if (forced.HasValue) SetCondition(forced.Value);
+            else if (towerEpoch != epoch || !running) Snap(frameWeather);
+            else SetCondition(frameWeather);
+            epoch = towerEpoch;
+            if (lastMs >= 0) Update((nowMs - lastMs) / 1000.0);
+            lastMs = nowMs;
+        }
 
         /// <summary>0 when dry, 1 in full rain (weather.intensity).</summary>
         public float Rain => (float)rain;
@@ -48,13 +73,10 @@ namespace TowerMagnate.Client.Core
         public float CloudDensity => (float)cover;
 
         /// <summary>The overcast's alpha over the sky, 0 to OvercastAlpha.</summary>
-        public float Overcast => (float)(OvercastAlpha * Gloom);
+        public float Overcast => (float)(OvercastAlpha * rain);
 
-        /// <summary>The web's intensity where the overcast uses it: the rain, or a share of the cover in cloudy weather.</summary>
-        double Gloom => Math.Max(rain, CloudyOvercastShare * cover);
-
-        /// <summary>applyCelestials: the stars', the moon's (and here the sun's) alpha share behind the overcast.</summary>
-        public float CelestialCover => (float)(1 - Gloom * 0.95);
+        /// <summary>applyCelestials: the stars' and the moon's alpha share behind the rain's overcast.</summary>
+        public float CelestialCover => (float)(1 - rain * 0.95);
 
         /// <summary>The condition the look eases toward (setSkyWeather; skyWeatherOf maps sunny to clear).</summary>
         public void SetCondition(byte weather)
@@ -86,14 +108,13 @@ namespace TowerMagnate.Client.Core
         public float RainAlpha(double nightWeight) => (float)(rain * (0.35 + 0.25 * (1 - nightWeight)));
 
         /// <summary>
-        /// tintClouds: the phase's cloud tint mixed toward OVERCAST_TINT by 0.7 of the overcast's share,
-        /// then toward STORM_TINT by min(1, 1.4 x rain), the storm bank's alpha.
+        /// tintClouds: the phase's cloud tint mixed toward OVERCAST_TINT by 0.7 of the rain, then toward
+        /// STORM_TINT by min(1, 1.4 x rain), the storm bank's alpha. Cloudy weather keeps the phase's tint.
         /// </summary>
         public Rgb CloudTint(Rgb phaseTint)
         {
-            var gloom = Gloom;
-            var tint = gloom == 0 ? phaseTint : phaseTint.Lerp(OvercastTint, gloom * 0.7);
-            return rain == 0 ? tint : tint.Lerp(StormTint, Math.Min(1, rain * 1.4));
+            if (rain == 0) return phaseTint;
+            return phaseTint.Lerp(OvercastTint, rain * 0.7).Lerp(StormTint, Math.Min(1, rain * 1.4));
         }
 
         /// <summary>

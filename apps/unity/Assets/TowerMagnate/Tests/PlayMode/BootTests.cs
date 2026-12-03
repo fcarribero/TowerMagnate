@@ -155,13 +155,10 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var finished = new List<(string message, bool ok)>();
             runner.LineFinished += (message, ok) => finished.Add((message, ok));
 
-            // The middle pixel is checked against the bare gradient: no clouds or overcast over it, and no
-            // depth of field mixing in the ground of the small batch-mode screen.
-            runner.Enqueue("weather sunny");
-            runner.Enqueue("dof off");
+            // The default play look: the tower's own weather, bloom and depth of field all on.
             runner.Enqueue("shot boot-tests-shot-line");
-            yield return Until(() => finished.Count == 3, 10, "the shot line");
-            Assert.IsTrue(finished[2].ok, finished[2].message);
+            yield return Until(() => finished.Count == 1, 10, "the shot line");
+            Assert.IsTrue(finished[0].ok, finished[0].message);
             Assert.IsTrue(System.IO.File.Exists(path), path);
             var bytes = System.IO.File.ReadAllBytes(path);
             System.IO.File.Delete(path);
@@ -169,17 +166,34 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsTrue(texture.LoadImage(bytes), "a PNG");
             Assert.AreEqual(Screen.width, texture.width);
             Assert.AreEqual(Screen.height, texture.height);
-            // A new tower has no structure, so the middle pixel is the sky: SKY_STOPS of the drawn phase at
-            // the altitude of the view's middle on the tower front.
-            Color32 middle = texture.GetPixel(texture.width / 2, texture.height / 2);
+            // A new tower has no structure, so a row three quarters up the screen, well above the city band
+            // and the hills that depth of field blurs, is the sky: SKY_STOPS of the drawn phase at the
+            // altitude where that row's ray meets the tower front, under the weather's overcast. The median
+            // of nine pixels across the row leaves out a cloud or a rain streak.
+            var row = texture.height * 3 / 4;
+            var reds = new List<int>();
+            var greens = new List<int>();
+            var blues = new List<int>();
+            for (var i = 1; i <= 9; i++)
+            {
+                Color32 pixel = texture.GetPixel(texture.width * i / 10, row);
+                reds.Add(pixel.r);
+                greens.Add(pixel.g);
+                blues.Add(pixel.b);
+            }
             Object.Destroy(texture);
+            reds.Sort();
+            greens.Sort();
+            blues.Sort();
+            var ray = tower.TowerCamera.GetComponent<Camera>().ScreenPointToRay(new Vector3(Screen.width / 2f, row + 0.5f, 0f));
+            var worldY = ray.origin.y - ray.direction.y * ray.origin.z / ray.direction.z;
             var phase = TimeOfDay.PhaseAt(tower.RenderClock.RenderStep);
-            var sky = SkyColors.Blend(phase, SkyColors.AltitudeAtWorldY(tower.TowerCamera.Center.Y));
+            var sky = SkyColors.Blend(phase, SkyColors.AltitudeAtWorldY(worldY)).Lerp(WeatherLook.OvercastColor, tower.Weather.Overcast);
             // Within 3 per channel: the gradient is mixed in the shader in floats, without the TS rounding.
-            var message = "drawn " + middle + ", sky " + sky;
-            Assert.That(middle.r, Is.InRange(sky.R - 3, sky.R + 3), "red, " + message);
-            Assert.That(middle.g, Is.InRange(sky.G - 3, sky.G + 3), "green, " + message);
-            Assert.That(middle.b, Is.InRange(sky.B - 3, sky.B + 3), "blue, " + message);
+            var message = "drawn (" + reds[4] + ", " + greens[4] + ", " + blues[4] + "), sky " + sky + ", overcast " + tower.Weather.Overcast;
+            Assert.That(reds[4], Is.InRange(sky.R - 3, sky.R + 3), "red, " + message);
+            Assert.That(greens[4], Is.InRange(sky.G - 3, sky.G + 3), "green, " + message);
+            Assert.That(blues[4], Is.InRange(sky.B - 3, sky.B + 3), "blue, " + message);
         }
 
         IEnumerator LoadTower()

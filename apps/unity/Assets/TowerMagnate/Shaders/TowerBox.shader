@@ -94,7 +94,7 @@ Shader "TowerMagnate/TowerBox"
                     light = lerp(light, 1.0, _NightWeight);
                     emission = NightEmission(night);
                 }
-                return float4(BloomHeadroom(albedo.rgb * light + emission), 1.0);
+                return float4(albedo.rgb * light + emission, 1.0);
             }
             ENDHLSL
         }

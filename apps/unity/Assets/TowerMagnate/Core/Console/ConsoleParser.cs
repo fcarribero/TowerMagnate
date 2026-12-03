@@ -12,7 +12,7 @@ namespace TowerMagnate.Client.Core
             "event-showcase", "vip-wedding", "bomb-search", "full-15k",
         };
 
-        static readonly string[] WeatherKinds = { "sunny", "cloudy", "rain" };
+        static readonly string[] WeatherKinds = { "sunny", "cloudy", "rain", "auto" };
 
         static readonly string[] OverlayKinds = { "heat", "dirt", "checker", "off" };
 
@@ -162,7 +162,7 @@ namespace TowerMagnate.Client.Core
 
         static ConsoleAction Weather(string[] args)
         {
-            if (args.Length != 1) return Usage("weather sunny|cloudy|rain");
+            if (args.Length != 1) return Usage("weather sunny|cloudy|rain|auto");
             var kind = args[0].ToLowerInvariant();
             return Array.IndexOf(WeatherKinds, kind) >= 0 ? new ConsoleAction.Weather(kind) : Fail("unknown weather: " + args[0]);
         }

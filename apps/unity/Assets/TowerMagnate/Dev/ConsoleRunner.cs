@@ -202,7 +202,13 @@ namespace TowerMagnate.Client.Dev
                     Done("light " + light.Intensity.ToString(CultureInfo.InvariantCulture));
                     return;
                 case ConsoleAction.Weather weather:
-                    // The look only: the engine's weather and state stay as they are.
+                    // The look only: the engine's weather and state stay as they are. Auto follows the frame's weather again.
+                    if (weather.Kind == "auto")
+                    {
+                        bootstrap.ForceWeather(null);
+                        Done("weather auto (follows the tower)");
+                        return;
+                    }
                     bootstrap.ForceWeather(weather.Kind == "rain" ? WeatherLook.Rainy : weather.Kind == "cloudy" ? WeatherLook.Cloudy : WeatherLook.Sunny);
                     Done("weather " + weather.Kind + " (look only)");
                     return;

@@ -3,7 +3,10 @@
 // at its depth. The tile is laid in world space at its art size on the tower front, so the near sheet's
 // drops show bigger and pan faster than the tower and the far sheet's smaller and slower. The offset
 // (art pixels, x to the right and y down as the web's tilePosition) and the alpha come from WeatherLook.
-// Unlit, alpha blended after the other transparent draws, no depth write.
+// Unlit, alpha blended after the other transparent draws. The streak texels write their sheet's depth
+// (the gaps between streaks are clipped), and the renderer copies the depth after the transparent
+// draws, so depth of field sees each streak at its sheet's distance: the near sheet stays sharp and
+// the far one is barely blurred, instead of taking the sky's blur.
 Shader "TowerMagnate/Rain"
 {
     Properties
@@ -19,7 +22,7 @@ Shader "TowerMagnate/Rain"
             Name "Rain"
             Tags { "LightMode" = "UniversalForward" }
             Cull Off
-            ZWrite Off
+            ZWrite On
             ZTest LEqual
             Blend SrcAlpha OneMinusSrcAlpha
 

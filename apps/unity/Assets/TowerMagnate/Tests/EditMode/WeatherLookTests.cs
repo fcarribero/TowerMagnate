@@ -72,8 +72,11 @@ namespace TowerMagnate.Client.Tests.EditMode
 
             look.SetCondition(WeatherLook.Cloudy);
             look.Update(60);
-            Assert.AreEqual(WeatherLook.OvercastAlpha * WeatherLook.CloudyOvercastShare, look.Overcast, 1e-6f, "cloudy grays the sky at a share of the rain's overcast");
-            AreEqual(white.Lerp(WeatherLook.OvercastTint, 0.7 * WeatherLook.CloudyOvercastShare), look.CloudTint(white), 1e-9, "cloudy clouds");
+            // As on the web, cloudy brings the full cloud cover and nothing else.
+            Assert.AreEqual(0f, look.Overcast, 0f, "cloudy: no overcast");
+            Assert.AreEqual(1f, look.CloudDensity, 0f, "cloudy: full cloud cover");
+            AreEqual(white, look.CloudTint(white), 0, "cloudy clouds keep the phase tint");
+            Assert.AreEqual(1f, look.CelestialCover, 0f, "cloudy: stars and moon at full alpha");
 
             look.SetCondition(WeatherLook.Sunny);
             look.Update(60);
@@ -127,6 +130,46 @@ namespace TowerMagnate.Client.Tests.EditMode
             var (farX, farY) = WeatherLook.RainOffsetPixels(86_400_000.0 * 30, 256);
             Assert.That(farX, Is.InRange(0.0, 256.0));
             Assert.That(farY, Is.InRange(0.0, 256.0));
+        }
+
+        [Test]
+        public void FramesEaseOnTheSameTowerAndSnapOnANewOne()
+        {
+            var look = new WeatherLook();
+            look.Follow(WeatherLook.Sunny, 1, true, 0);
+            Assert.AreEqual(0f, look.Rain, 0f, "the first frame of a tower snaps to its weather");
+            Assert.AreEqual(0f, look.CloudDensity, 0f);
+
+            // Same epoch, running: the rain eases in over 6 game seconds from the animation clock.
+            look.Follow(WeatherLook.Rainy, 1, true, 3000);
+            Assert.AreEqual(0.5f, look.Rain, 1e-6f, "half way after 3 of 6 seconds");
+            look.Follow(WeatherLook.Rainy, 1, true, 3000);
+            Assert.AreEqual(0.5f, look.Rain, 1e-6f, "a paused clock does not move the look");
+
+            // A new tower snaps to its weather.
+            look.Follow(WeatherLook.Sunny, 2, true, 4000);
+            Assert.AreEqual(0f, look.Rain, 0f, "a new epoch snaps");
+            Assert.AreEqual(0f, look.CloudDensity, 0f);
+
+            // A host that is not running (loading, a failed tower) snaps too.
+            look.Follow(WeatherLook.Rainy, 2, false, 4500);
+            Assert.AreEqual(1f, look.Rain, 0f, "not running snaps");
+        }
+
+        [Test]
+        public void AForcedLookHoldsUntilAuto()
+        {
+            var look = new WeatherLook();
+            look.Follow(WeatherLook.Sunny, 1, true, 0);
+            look.Force(WeatherLook.Rainy);
+            Assert.AreEqual(1f, look.Rain, 0f, "forcing snaps");
+            look.Follow(WeatherLook.Sunny, 2, true, 60000);
+            Assert.AreEqual(1f, look.Rain, 0f, "a forced look holds across frames and new towers");
+
+            look.Force(null);
+            Assert.IsNull(look.Forced);
+            look.Follow(WeatherLook.Sunny, 2, true, 63000);
+            Assert.AreEqual(0.5f, look.Rain, 1e-6f, "auto eases back toward the frame's weather");
         }
     }
 }

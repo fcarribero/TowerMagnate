@@ -8,13 +8,22 @@ namespace TowerMagnate.Client.Core
     /// their day sprites redrawn unchanged, so their bright texels are lit; a night sprite drawn darker
     /// is not. A lit texel shows its art color with no light applied, and the brightest of them (night
     /// luminance over EmissionLuminance: lamps, glass) add their color times _NightWeight times
-    /// EmissionGain, past 1 in the HDR target for bloom.
+    /// EmissionGain, past the bloom threshold in the HDR target.
     /// </summary>
     public static class NightGlow
     {
         public const double LuminanceThreshold = 0.6;
         public const double EmissionLuminance = 0.85;
-        public const double EmissionGain = 0.5;
+        /// <summary>At 3 the emission alone of a texel over EmissionLuminance passes the bloom threshold (2 linear) at full night.</summary>
+        public const double EmissionGain = 3.0;
+        /// <summary>
+        /// EffectEmission in TowerCommon.hlsl: an unlit event effect's texel (fire, flames) with sRGB
+        /// luminance over EffectGlowLuminance has its brightest linear channel lifted to EffectGlowLevel,
+        /// past the bloom threshold, at any hour (a fire is a light by day too). The other channels stay,
+        /// so the drawn flame keeps its hue.
+        /// </summary>
+        public const double EffectGlowLuminance = 0.6;
+        public const double EffectGlowLevel = 3.0;
 
         /// <summary>How much darker than the day texel a night texel may be and still count as not darker, 0 to 255.</summary>
         public const double Tolerance = 1.0;

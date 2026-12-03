@@ -51,7 +51,9 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void TheConstantsAreTheRuledOnes()
         {
             Assert.AreEqual(0.6, NightGlow.LuminanceThreshold);
-            Assert.AreEqual(0.5, NightGlow.EmissionGain);
+            Assert.AreEqual(3.0, NightGlow.EmissionGain);
+            Assert.AreEqual(0.6, NightGlow.EffectGlowLuminance);
+            Assert.AreEqual(3.0, NightGlow.EffectGlowLevel);
             Assert.AreEqual(0.85, NightGlow.EmissionLuminance);
         }
 

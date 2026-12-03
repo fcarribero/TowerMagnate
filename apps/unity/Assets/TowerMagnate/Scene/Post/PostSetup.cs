@@ -16,21 +16,13 @@ namespace TowerMagnate.Client.Scene
     {
         /// <summary>
         /// The bloom threshold in linear light. URP's soft knee starts half way to the threshold, so at 2
-        /// nothing at or below 1 (any lit art, the day sky, white walls at noon) blooms, and only HDR
-        /// emission above 1 does: the lit windows at night, up to 1.5.
+        /// nothing at or below 1 (any lit art, the day sky, white walls at noon) blooms, and only the HDR
+        /// emission terms do: the lamps and glass of lit windows (NightGlow.EmissionGain) and the bright
+        /// texels of fire and other event effects (NightGlow.EffectGlowLevel, at any hour).
         /// </summary>
         public const float BloomThresholdLinear = 2f;
         public const float BloomIntensity = 0.6f;
         public const float BloomScatter = 0.65f;
-
-        /// <summary>
-        /// The global _BloomHeadroom of the tower shaders: a lit texel's channels past 1 (night emission,
-        /// up to 1.5) are pushed this many times their excess further, so they pass the threshold. The
-        /// screen clips at 1, so the drawn colors stay those of Task 28's night emission.
-        /// </summary>
-        public const float BloomHeadroom = 6f;
-
-        static readonly int BloomHeadroomId = Shader.PropertyToID("_BloomHeadroom");
 
         /// <summary>The Bloom override's threshold, which URP takes in gamma space and decodes to BloomThresholdLinear.</summary>
         public static float BloomThreshold => Mathf.LinearToGammaSpace(BloomThresholdLinear);
@@ -99,7 +91,6 @@ namespace TowerMagnate.Client.Scene
             dof.focusDistance.Override(10f);
             dof.focalLength.Override(BokehFocalLength);
             dof.aperture.Override(BokehAperture);
-            Shader.SetGlobalFloat(BloomHeadroomId, BloomHeadroom);
             setup.profile = profile;
             setup.dof = dof;
 

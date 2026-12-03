@@ -190,6 +190,14 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void WeatherAutoReturnsToTheFramesWeather()
+        {
+            Assert.AreEqual("auto", Parse<ConsoleAction.Weather>("weather auto").Kind);
+            Assert.AreEqual("auto", Parse<ConsoleAction.Weather>("weather AUTO").Kind);
+            AssertError("weather auto now");
+        }
+
+        [Test]
         public void ShotTakesAnOptionalName()
         {
             Assert.IsNull(Parse<ConsoleAction.Shot>("shot").Name);

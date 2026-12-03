@@ -103,9 +103,10 @@ float4 SampleSpritePair(uint daySprite, uint nightSprite, float2 artPixels, out 
 #define TOWER_NIGHT_LIT_LUMINANCE 0.6
 #define TOWER_NIGHT_LIT_TOLERANCE (1.0 / 255.0)
 // NightGlow.EmissionLuminance and EmissionGain: a lit texel brighter than this adds its color times
-// _NightWeight times the gain, past 1 in the HDR target for bloom (lamps, glass).
+// _NightWeight times the gain, past 2 in the HDR target at full night, so bloom sees the lamps and the
+// glass (the brightest channel of such a texel is at least 0.69 linear, times 3 is 2.08).
 #define TOWER_NIGHT_EMISSION_LUMINANCE 0.85
-#define TOWER_NIGHT_EMISSION_GAIN 0.5
+#define TOWER_NIGHT_EMISSION_GAIN 3.0
 bool NightLit(uint daySprite, uint nightSprite, float4 day, float4 night)
 {
     if (_NightWeight <= 0.0 || daySprite == nightSprite || night.a < 0.5) return false;
@@ -121,13 +122,19 @@ float3 NightEmission(float4 night)
     return nightLuma > TOWER_NIGHT_EMISSION_LUMINANCE ? night.rgb * (_NightWeight * TOWER_NIGHT_EMISSION_GAIN) : 0.0;
 }
 
-// PostSetup.BloomHeadroom: a channel past 1 (only night emission gets there) is pushed further past 1
-// by this factor of its excess. The screen clips at 1, so the drawn color is the same; bloom, whose
-// threshold keeps everything at or below 1 out, sees the lamps and the glass. 0 leaves the color as is.
-float _BloomHeadroom;
-float3 BloomHeadroom(float3 color)
+// NightGlow.EffectGlowLuminance and EffectGlowLevel: an unlit event effect's texel (fire, flames)
+// brighter than this has its brightest channel lifted to the level, past the bloom threshold. The other
+// channels stay, so the drawn color keeps its hue (the lifted channel was the one nearest 1) and the
+// halo takes the flame's color. A fire is a light at any hour, so this does not follow _NightWeight.
+// Darker texels (smoke) keep their art color.
+#define TOWER_EFFECT_GLOW_LUMINANCE 0.6
+#define TOWER_EFFECT_GLOW_LEVEL 3.0
+float3 EffectEmission(float3 albedo)
 {
-    return color + max(color - 1.0, 0.0) * _BloomHeadroom;
+    float luma = dot(LinearToSRGB(albedo), float3(0.2126, 0.7152, 0.0722));
+    if (luma <= TOWER_EFFECT_GLOW_LUMINANCE) return 0.0;
+    float brightest = max(albedo.r, max(albedo.g, albedo.b));
+    return float3(albedo >= brightest) * (TOWER_EFFECT_GLOW_LEVEL - brightest);
 }
 
 float4 SampleSprite(uint daySprite, uint nightSprite, float2 artPixels)

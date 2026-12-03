@@ -17,7 +17,7 @@ namespace TowerMagnate.Client.Scene
     /// over the gradient. Buffer order is far first. The sun crosses the sky from 06:00 to 20:00 and the
     /// moon from 20:00 to 06:00, each on a low arc, crossfading by the night share of the phase
     /// (SkyBodies). The weather (WeatherLook) lays the overcast color over the gradient at its alpha,
-    /// hides the stars, sun and moon behind it, fades the clouds by the cloud cover and tints them as
+    /// hides the stars and the moon behind it (the sun stays, as on the web), fades the clouds by the cloud cover and tints them as
     /// tintClouds does. Nothing allocates in a steady frame.
     /// </summary>
     public sealed class SkyRenderer : MonoBehaviour
@@ -291,7 +291,7 @@ namespace TowerMagnate.Client.Scene
         {
             var bodies = SkyBodies.At(hour, TimeOfDay.PhaseWeight(phase, SkyTime.Night));
             var cover = weather?.CelestialCover ?? 1f;
-            SunAlpha = Place(sunIndex, sunPixels, bodies.SunT, bodies.SunAlpha * cover);
+            SunAlpha = Place(sunIndex, sunPixels, bodies.SunT, bodies.SunAlpha);
             MoonAlpha = Place(moonIndex, moonPixels, bodies.MoonT, bodies.MoonAlpha * cover);
         }
 

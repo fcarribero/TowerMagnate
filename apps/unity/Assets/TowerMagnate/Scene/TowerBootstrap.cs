@@ -63,10 +63,6 @@ namespace TowerMagnate.Client.Scene
         RainRenderer? rainRenderer;
         PostSetup? post;
         readonly WeatherLook weather = new WeatherLook();
-        /// <summary>The weather the dev console forces on the look, or null to follow the frame's.</summary>
-        byte? forcedWeather;
-        int weatherEpoch = -1;
-        double weatherMs = -1;
         readonly RenderClock renderClock = new RenderClock();
         AnimationClock? animationClock;
         StatusLabel? label;
@@ -133,11 +129,7 @@ namespace TowerMagnate.Client.Scene
         /// Forces the look to a weather (RenderFrame.Weather codes) at once, for the dev console and shots;
         /// the engine's weather is not touched. Null follows the frame's weather again.
         /// </summary>
-        public void ForceWeather(byte? condition)
-        {
-            forcedWeather = condition;
-            if (condition.HasValue) weather.Snap(condition.Value);
-        }
+        public void ForceWeather(byte? condition) => weather.Force(condition);
 
         /// <summary>The animation clock: the event effects and the people's frames run on it. Exists from Start on.</summary>
         public AnimationClock Animation => animationClock ?? throw new InvalidOperationException("The animation clock is made in TowerBootstrap.Start");
@@ -452,27 +444,13 @@ namespace TowerMagnate.Client.Scene
             // The light, the sky and the city follow the sky phase of the drawn step, and the weather.
             var phase = TimeOfDay.PhaseAt(renderClock.RenderStep);
             var nowMs = animationClock.NowMs;
-            AdvanceWeather(frame, nowMs);
+            weather.Follow(frame.Weather, frame.TowerEpoch, frame.Phase == HostPhase.Running, nowMs);
             Lighting.Apply(phase, weather.Overcast);
             Sky.Advance(phase, TimeOfDay.HourOf(renderClock.RenderStep), nowMs, weather);
             City.Advance(phase, weather.Overcast);
             Rain.Advance(weather.RainAlpha(TimeOfDay.PhaseWeight(phase, SkyTime.Night)), nowMs);
             Cars.Advance(renderClock.T, Time.unscaledDeltaTime);
             Effects.Advance(animationClock.NowMs);
-        }
-
-        /// <summary>
-        /// The look eases toward the frame's weather over the game seconds since the last frame (the
-        /// animation clock, which stops while paused). A new tower starts at its weather; a forced look holds.
-        /// </summary>
-        void AdvanceWeather(RenderFrame frame, double nowMs)
-        {
-            if (forcedWeather.HasValue) weather.SetCondition(forcedWeather.Value);
-            else if (frame.TowerEpoch != weatherEpoch || frame.Phase != HostPhase.Running) weather.Snap(frame.Weather);
-            else weather.SetCondition(frame.Weather);
-            weatherEpoch = frame.TowerEpoch;
-            if (weatherMs >= 0) weather.Update((nowMs - weatherMs) / 1000.0);
-            weatherMs = nowMs;
         }
 
         void UpdateLabel()
