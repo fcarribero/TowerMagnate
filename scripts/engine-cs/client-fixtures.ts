@@ -13,6 +13,8 @@ import { buildSnapshot } from '../../packages/host/src';
 import { interiorSpecOf } from '../../apps/web/src/render/interior';
 import { coveredRows } from '../../apps/web/src/render/unitCover';
 import { HIGHEST_LEVEL, LOWEST_LEVEL } from '../../apps/web/src/render/levels';
+import { computeLook, hashId, multiplyColors } from '../../apps/web/src/render/personLook';
+import { PERSON_KINDS } from '../../packages/shared/src';
 import { isPlacedUnit, planUnit } from '../../apps/web/src/render/unitPlan';
 import {
   levelsAffectedBy,
@@ -177,10 +179,40 @@ function unitPlanSection(): void {
   write('unit-plan.json', fixtures);
 }
 
+/**
+ * The person look of ids p1 to p2000, hashes included. Each id takes one kind and one carrying and
+ * outfit pair from its number, so the 17 kinds meet all four pairs across the 2000 ids. Also 50
+ * color pairs for multiplyColors, from a fixed linear congruential sequence.
+ */
+function personLookSection(): void {
+  const looks = [];
+  for (let number = 1; number <= 2000; number += 1) {
+    const id = `p${number}`;
+    const kind = PERSON_KINDS[number % PERSON_KINDS.length]!;
+    const carrying = number % 4 >= 2;
+    const uniform = number % 2 === 1;
+    const look = computeLook(id, kind, carrying, uniform ? 'uniform' : undefined);
+    looks.push({ id, hash: hashId(id), kind, carrying, uniform, ...look });
+  }
+  let seed = 12345;
+  const next = (): number => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed & 0xffffff;
+  };
+  const pairs = [];
+  for (let index = 0; index < 50; index += 1) {
+    const first = next();
+    const second = next();
+    pairs.push({ first, second, result: multiplyColors(first, second) });
+  }
+  write('person-look.json', { looks, pairs });
+}
+
 const SECTIONS: Record<string, () => void> = {
   layout: layoutSection,
   'structure-plan': structurePlanSection,
   'unit-plan': unitPlanSection,
+  'person-look': personLookSection,
 };
 
 function main(): void {
