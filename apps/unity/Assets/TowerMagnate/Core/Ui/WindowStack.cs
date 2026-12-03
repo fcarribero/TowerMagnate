@@ -28,6 +28,9 @@ namespace TowerMagnate.Client.Core.Ui
         /// <summary>Opening order; the oldest of a kind closes first past the kind's limit.</summary>
         internal int OpenedAt { get; }
 
+        /// <summary>How many windows the stack opened before this one (the web's openCount at its opening).</summary>
+        public int OpenIndex => OpenedAt;
+
         public override string ToString() => Kind + (Target == null ? "" : ":" + Target) + " " + Rect;
     }
 
@@ -114,7 +117,8 @@ namespace TowerMagnate.Client.Core.Ui
         public void Close(WindowEntry entry)
         {
             if (!order.Remove(entry)) return;
-            lastPlaces[(entry.Kind, entry.Target)] = (entry.Rect.X, entry.Rect.Y);
+            // A window with no height yet was never laid out and placed; it has no place to remember.
+            if (entry.Rect.Height > 0f) lastPlaces[(entry.Kind, entry.Target)] = (entry.Rect.X, entry.Rect.Y);
             Closed?.Invoke(entry);
         }
 

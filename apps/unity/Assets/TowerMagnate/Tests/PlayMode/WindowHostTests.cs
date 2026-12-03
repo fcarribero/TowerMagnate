@@ -225,13 +225,78 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator InspectionWindowsWithoutAPointCascade()
+        {
+            var first = host.Open(WindowKind.Unit, "a")!;
+            var second = host.Open(WindowKind.Unit, "b")!;
+            yield return Frames();
+            Assert.AreEqual(new Vector2(40, 54 + 40), new Vector2(first.Entry.Rect.X, first.Entry.Rect.Y));
+            Assert.AreEqual(new Vector2(52, 54 + 52), new Vector2(second.Entry.Rect.X, second.Entry.Rect.Y));
+        }
+
+        [UnityTest]
+        public IEnumerator AWindowClosedBeforeLayoutIsPlacedWhenItOpensAgain()
+        {
+            host.Open(WindowKind.Map);
+            host.Close(WindowKind.Map);
+            var map = host.Open(WindowKind.Map)!;
+            Assert.IsTrue(map.Root.ClassListContains(WindowHost.PlacingUssClassName));
+            yield return Frames();
+            Assert.AreEqual(1280 - 389 - 8, map.Entry.Rect.X);
+            Assert.AreEqual(62, map.Entry.Rect.Y);
+        }
+
+        [UnityTest]
+        public IEnumerator TheLimitClosesTheOldestWindowsFrame()
+        {
+            var windows = new List<TestWindow>();
+            foreach (var target in new[] { "1", "2", "3", "4", "5" }) windows.Add((TestWindow)host.Open(WindowKind.Unit, target)!);
+            yield return Frames();
+            Assert.IsTrue(windows[0].WasClosed);
+            Assert.IsNull(windows[0].Root.parent);
+            for (var index = 1; index < 5; index++)
+            {
+                Assert.IsFalse(windows[index].WasClosed);
+                Assert.AreSame(panel!.Root, windows[index].Root.parent);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CancelDragPutsTheWindowBack()
+        {
+            var map = host.Open(WindowKind.Map)!;
+            yield return Frames();
+            var before = map.Entry.Rect;
+            var start = map.TitleBar.worldBound.center;
+            SendPointer<PointerDownEvent>(map.TitleBar, start);
+            SendPointer<PointerMoveEvent>(map.TitleBar, start + new Vector2(-200, 100));
+            Assert.AreNotEqual(before, map.Entry.Rect);
+            host.CancelDrag();
+            Assert.IsFalse(host.Dragging);
+            Assert.AreEqual(before, map.Entry.Rect);
+        }
+
+        [Test]
+        public void FactoryThatThrowsLeavesNothingOpen()
+        {
+            host.Register(WindowKind.Goals, _ => throw new System.InvalidOperationException("broken"));
+            Assert.Throws<System.InvalidOperationException>(() => host.Open(WindowKind.Goals));
+            Assert.IsFalse(host.IsOpen(WindowKind.Goals));
+            Assert.AreEqual(0, host.Stack.Order.Count);
+            host.Refresh(null!);
+        }
+
         [Test]
         public void CloseTowerBoundKeepsTheTowerWideWindows()
         {
-            host.Open(WindowKind.Unit, "a");
-            host.Open(WindowKind.Unit, "b");
-            host.Open(WindowKind.Map);
+            var a = host.Open(WindowKind.Unit, "a")!;
+            var b = host.Open(WindowKind.Unit, "b")!;
+            var map = host.Open(WindowKind.Map)!;
             host.CloseTowerBound();
+            Assert.IsNull(a.Root.parent);
+            Assert.IsNull(b.Root.parent);
+            Assert.AreSame(panel!.Root, map.Root.parent);
             Assert.IsFalse(host.IsOpen(WindowKind.Unit, "a"));
             Assert.IsFalse(host.IsOpen(WindowKind.Unit, "b"));
             Assert.IsTrue(host.IsOpen(WindowKind.Map));
@@ -250,7 +315,9 @@ namespace TowerMagnate.Client.Tests.PlayMode
         {
             var buttons = kind == DialogKind.Information
                 ? new[] { new DialogButton("OK", () => log.Add(id + ":ok"), true) }
-                : new[] { new DialogButton("GO", () => log.Add(id + ":go"), true), new DialogButton("NO", () => log.Add(id + ":no")) };
+                : kind == DialogKind.Decision
+                    ? new[] { new DialogButton("NO", () => log.Add(id + ":no")), new DialogButton("GO", () => log.Add(id + ":go"), true) }
+                    : new[] { new DialogButton("GO", () => log.Add(id + ":go"), true), new DialogButton("NO", () => log.Add(id + ":no")) };
             return new DialogSpec(id, kind, "TITLE", "Body", buttons, buttons.Length - 1, kind == DialogKind.Decision ? "Deadline" : null);
         }
 
@@ -269,7 +336,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsFalse(decisionHolder.ClassListContains(DialogHost.ScrimUssClassName));
             Assert.AreEqual(PickingMode.Ignore, decisionHolder.pickingMode, "the game keeps running under a decision");
             Assert.IsNull(decisionHolder.Q(DialogHost.CloseButtonName));
-            Assert.IsFalse(dialogs.CloseFrontWithSafeChoice(), "Esc leaves a decision open");
+            Assert.IsTrue(dialogs.CloseFrontWithSafeChoice(), "Esc stops at a decision and leaves it open");
             Assert.IsTrue(dialogs.IsOpen("decision"));
 
             dialogs.Show(confirm);
@@ -300,10 +367,42 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Click(close);
             CollectionAssert.AreEqual(new[] { "confirm:no", "information:ok" }, log);
 
-            var go = decisionHolder.Query<Button>(className: DialogHost.ButtonUssClassName).First();
+            var go = decisionHolder.Query<Button>(className: DialogHost.ButtonUssClassName).Last();
             Click(go);
             CollectionAssert.AreEqual(new[] { "confirm:no", "information:ok", "decision:go" }, log);
             Assert.AreEqual(0, dialogs.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator EscWithADecisionInFrontDoesNothing()
+        {
+            var dialogs = new DialogHost(panel!.Root);
+            var log = new List<string>();
+            dialogs.Show(Spec("confirm", DialogKind.Confirm, log));
+            dialogs.Show(Spec("decision", DialogKind.Decision, log));
+            yield return Frames();
+            Assert.IsTrue(dialogs.CloseFrontWithSafeChoice(), "Esc stops at the decision, as on the web");
+            Assert.IsTrue(dialogs.IsOpen("confirm"), "the confirm behind is not answered");
+            Assert.IsTrue(dialogs.IsOpen("decision"));
+            CollectionAssert.IsEmpty(log);
+        }
+
+        [UnityTest]
+        public IEnumerator DecisionFocusesItsDefaultButton()
+        {
+            var dialogs = new DialogHost(panel!.Root);
+            dialogs.Show(Spec("decision", DialogKind.Decision, new List<string>()));
+            yield return Frames();
+            var buttons = panel.Root.Q("tm-dialog-holder-decision").Query<Button>(className: DialogHost.ButtonUssClassName).ToList();
+            Assert.AreSame(buttons[1], panel.Root.panel.focusController.focusedElement);
+            Assert.IsTrue(buttons[1].ClassListContains(DialogHost.DefaultButtonUssClassName));
+        }
+
+        [Test]
+        public void DecisionDefaultMustBeTheLastButton()
+        {
+            var buttons = new[] { new DialogButton("A", () => { }, true), new DialogButton("B", () => { }) };
+            Assert.Throws<System.ArgumentException>(() => new DialogSpec("d", DialogKind.Decision, "T", "B", buttons, 1));
         }
 
         [Test]

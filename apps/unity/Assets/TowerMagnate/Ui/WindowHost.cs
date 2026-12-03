@@ -14,7 +14,8 @@ namespace TowerMagnate.Client.Ui
     /// is dragged, brings a window to the front when it is clicked, and clamps every window into
     /// the window area when the UI scale or the screen changes.
     /// Default places: inspection windows (unit, person, elevator, lobby) 16 away from the point
-    /// they were opened from, on the side with more room; Mapa and Finanzas at the top right,
+    /// they were opened from, on the side with more room, or without a point in the web's cascade
+    /// from (40, 40) of the area, 12 per earlier opening modulo 4; Mapa and Finanzas at the top right,
     /// 8 in, below any window already there; Seguidos, Avisos, Estrellas, Objetivos and Pronóstico
     /// at the top left, 8 in, the same way; the rest centered.
     /// </summary>
@@ -28,6 +29,11 @@ namespace TowerMagnate.Client.Ui
 
         public const float CornerInset = 8f;
         public const float InspectGap = 16f;
+
+        /// <summary>The web's cascade for inspection windows without a point: (40, 40) + (openCount % 4) * 12.</summary>
+        public const float CascadeStart = 40f;
+        public const float CascadeStep = 12f;
+        public const int CascadeSteps = 4;
 
         public const string PlacingUssClassName = "tm-window--placing";
         public const string FrontUssClassName = "tm-window--front";
@@ -106,8 +112,18 @@ namespace TowerMagnate.Client.Ui
 
             // The size is known after layout; until then the window waits hidden.
             var entry = Stack.Open(kind, target, new UiRect(0f, 0f, 0f, 0f));
-            var presenter = factory(entry);
-            if (presenter.Entry != entry) throw new InvalidOperationException("the factory for " + kind + " made a presenter for another entry");
+            WindowPresenter presenter;
+            try
+            {
+                presenter = factory(entry);
+                if (presenter.Entry != entry) throw new InvalidOperationException("the factory for " + kind + " made a presenter for another entry");
+            }
+            catch
+            {
+                // Leave no entry without a presenter behind, or every Refresh would fail.
+                Stack.Close(entry);
+                throw;
+            }
             presenter.CloseRequested = ClosePresenter;
             presenter.Mount();
             var root = presenter.Root;
@@ -227,9 +243,9 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>
         /// The place of a window opened for the first time, of the given size, in an area that
-        /// already holds the others (placed windows only).
+        /// already holds the others (placed windows only). openIndex is the entry's OpenIndex.
         /// </summary>
-        public static UiRect DefaultRect(WindowKind kind, UiRect area, float width, float height, Vector2? near, IReadOnlyList<UiRect> others)
+        public static UiRect DefaultRect(WindowKind kind, UiRect area, float width, float height, Vector2? near, IReadOnlyList<UiRect> others, int openIndex)
         {
             var size = new UiRect(0f, 0f, width, height);
             switch (kind)
@@ -247,10 +263,27 @@ namespace TowerMagnate.Client.Ui
                 case WindowKind.Person:
                 case WindowKind.Elevator:
                 case WindowKind.Lobby:
-                    if (near.HasValue) return Beside(near.Value, size, area);
-                    break;
+                    return near.HasValue ? Beside(near.Value, size, area) : Cascade(openIndex, size, area);
             }
             return Centered(size, area);
+        }
+
+        /// <summary>
+        /// The web's place for an inspection window opened without a point (Avisos "Ver", a
+        /// Seguidos row): (40, 40) from the area's corner plus 12 per earlier opening, modulo 4,
+        /// then moved to fit in the area.
+        /// </summary>
+        static UiRect Cascade(int openIndex, UiRect size, UiRect area)
+        {
+            var step = (openIndex % CascadeSteps) * CascadeStep;
+            return Fit(size.At(area.X + CascadeStart + step, area.Y + CascadeStart + step), area);
+        }
+
+        static UiRect Fit(UiRect rect, UiRect area)
+        {
+            var x = Math.Max(Math.Min(rect.X, area.Right - rect.Width), area.X);
+            var y = Math.Max(Math.Min(rect.Y, area.Bottom - rect.Height), area.Y);
+            return rect.At((float)Math.Floor(x + 0.5), (float)Math.Floor(y + 0.5));
         }
 
         static UiRect Centered(UiRect size, UiRect area)
@@ -266,9 +299,7 @@ namespace TowerMagnate.Client.Ui
             var roomRight = area.Right - point.x;
             var roomLeft = point.x - area.X;
             var x = roomRight >= roomLeft ? point.x + InspectGap : point.x - InspectGap - size.Width;
-            x = Math.Max(Math.Min(x, area.Right - size.Width), area.X);
-            var y = Math.Max(Math.Min(point.y, area.Bottom - size.Height), area.Y);
-            return size.At((float)Math.Floor(x + 0.5), (float)Math.Floor(y + 0.5));
+            return Fit(size.At(x, point.y), area);
         }
 
         void Wire(WindowPresenter presenter)
@@ -338,7 +369,7 @@ namespace TowerMagnate.Client.Ui
             if (pending.TryGetValue(entry, out var near))
             {
                 pending.Remove(entry);
-                sized = DefaultRect(entry.Kind, Area, face.width, face.height, near, PlacedRects(entry));
+                sized = DefaultRect(entry.Kind, Area, face.width, face.height, near, PlacedRects(entry), entry.OpenIndex);
                 presenter.Root.RemoveFromClassList(PlacingUssClassName);
             }
             var clamped = Stack.Clamp(sized, Area);

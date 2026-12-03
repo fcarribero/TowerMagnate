@@ -8,7 +8,7 @@ namespace TowerMagnate.Client.Ui
     /// <summary>What a dialog is for; it decides the scrim, the close button, the title color and what Esc does.</summary>
     public enum DialogKind
     {
-        /// <summary>An event to answer (bomb, fire): no scrim, no close button, Esc leaves it open, red title.</summary>
+        /// <summary>An event to answer (bomb, fire): no scrim, no close button, Esc does nothing, red title, the default option last.</summary>
         Decision,
 
         /// <summary>A message (stars, welcome): ink title, a close button, Esc picks the safe button.</summary>
@@ -50,6 +50,13 @@ namespace TowerMagnate.Client.Ui
             if (buttons.Count == 0) throw new ArgumentException("a dialog needs at least one button", nameof(buttons));
             if (safeIndex < 0 || safeIndex >= buttons.Count) throw new ArgumentOutOfRangeException(nameof(safeIndex));
             if (kind == DialogKind.Confirm && safeIndex != buttons.Count - 1) throw new ArgumentException("a confirm dialog's safe button is the last one, on the right", nameof(safeIndex));
+            if (kind == DialogKind.Decision)
+            {
+                for (var index = 0; index < buttons.Count - 1; index++)
+                {
+                    if (buttons[index].Default) throw new ArgumentException("a decision's default option is the last one, on the right", nameof(buttons));
+                }
+            }
             SafeIndex = safeIndex;
             Deadline = deadline;
             Scrim = kind == DialogKind.Confirm;
@@ -146,19 +153,17 @@ namespace TowerMagnate.Client.Ui
         }
 
         /// <summary>
-        /// Esc: picks the safe button of the front dialog that is not a decision (decisions stay
-        /// open and the game keeps running). False when there is no such dialog.
+        /// Esc: picks the safe button of the front dialog and returns true. With a decision in
+        /// front Esc does nothing more, as on the web: the decision stays open, nothing behind it
+        /// is answered or closed, and the result is still true so the caller stops there. False
+        /// when no dialog is open.
         /// </summary>
         public bool CloseFrontWithSafeChoice()
         {
-            for (var index = open.Count - 1; index >= 0; index--)
-            {
-                var spec = open[index].Spec;
-                if (spec.Kind == DialogKind.Decision) continue;
-                Choose(spec, spec.SafeIndex);
-                return true;
-            }
-            return false;
+            if (open.Count == 0) return false;
+            var spec = open[open.Count - 1].Spec;
+            if (spec.Kind != DialogKind.Decision) Choose(spec, spec.SafeIndex);
+            return true;
         }
 
         public bool IsOpen(string id) => IndexOf(id) >= 0;

@@ -223,9 +223,9 @@ namespace TowerMagnate.Client.Tests.EditMode
         [Test]
         public void MapAndFinanceOpenAtTheTopRight()
         {
-            var map = WindowHost.DefaultRect(WindowKind.Map, Area, 389, 300, null, new UiRect[0]);
+            var map = WindowHost.DefaultRect(WindowKind.Map, Area, 389, 300, null, new UiRect[0], 0);
             Assert.AreEqual(new UiRect(1280 - 389 - 8, 62, 389, 300), map);
-            var finance = WindowHost.DefaultRect(WindowKind.Finance, Area, 280, 200, null, new[] { map });
+            var finance = WindowHost.DefaultRect(WindowKind.Finance, Area, 280, 200, null, new[] { map }, 0);
             Assert.AreEqual(new UiRect(1280 - 280 - 8, 62 + 300 + 8, 280, 200), finance, "Finanzas goes below the map");
         }
 
@@ -236,38 +236,91 @@ namespace TowerMagnate.Client.Tests.EditMode
         [TestCase(WindowKind.Forecast)]
         public void ListWindowsOpenAtTheTopLeft(WindowKind kind)
         {
-            Assert.AreEqual(new UiRect(8, 62, 240, 200), WindowHost.DefaultRect(kind, Area, 240, 200, null, new UiRect[0]));
+            Assert.AreEqual(new UiRect(8, 62, 240, 200), WindowHost.DefaultRect(kind, Area, 240, 200, null, new UiRect[0], 0));
         }
 
         [TestCase(WindowKind.Settings)]
         [TestCase(WindowKind.Rename)]
         public void OtherWindowsOpenCentered(WindowKind kind)
         {
-            Assert.AreEqual(new UiRect(540, 54 + (523 - 101) / 2, 200, 101), WindowHost.DefaultRect(kind, Area, 200, 101, null, new UiRect[0]));
+            Assert.AreEqual(new UiRect(540, 54 + (523 - 101) / 2, 200, 101), WindowHost.DefaultRect(kind, Area, 200, 101, null, new UiRect[0], 0));
         }
 
         [Test]
         public void InspectionWindowOpensSixteenAwayOnTheSideWithMoreRoom()
         {
-            var right = WindowHost.DefaultRect(WindowKind.Unit, Area, 280, 200, new Vector2(300, 200), new UiRect[0]);
+            var right = WindowHost.DefaultRect(WindowKind.Unit, Area, 280, 200, new Vector2(300, 200), new UiRect[0], 0);
             Assert.AreEqual(new UiRect(316, 200, 280, 200), right);
-            var left = WindowHost.DefaultRect(WindowKind.Person, Area, 200, 150, new Vector2(1000, 200), new UiRect[0]);
+            var left = WindowHost.DefaultRect(WindowKind.Person, Area, 200, 150, new Vector2(1000, 200), new UiRect[0], 0);
             Assert.AreEqual(new UiRect(1000 - 16 - 200, 200, 200, 150), left);
         }
 
         [Test]
         public void InspectionWindowStaysInsideTheArea()
         {
-            var low = WindowHost.DefaultRect(WindowKind.Elevator, Area, 310, 300, new Vector2(100, 560), new UiRect[0]);
+            var low = WindowHost.DefaultRect(WindowKind.Elevator, Area, 310, 300, new Vector2(100, 560), new UiRect[0], 0);
             Assert.AreEqual(new UiRect(116, 577 - 300, 310, 300), low);
-            var high = WindowHost.DefaultRect(WindowKind.Lobby, Area, 200, 100, new Vector2(100, 10), new UiRect[0]);
+            var high = WindowHost.DefaultRect(WindowKind.Lobby, Area, 200, 100, new Vector2(100, 10), new UiRect[0], 0);
             Assert.AreEqual(54f, high.Y);
         }
 
-        [Test]
-        public void InspectionWindowWithoutAPointOpensCentered()
+        [TestCase(0, 40, 54 + 40)]
+        [TestCase(1, 52, 54 + 52)]
+        [TestCase(3, 76, 54 + 76)]
+        [TestCase(5, 52, 54 + 52)]
+        public void InspectionWindowWithoutAPointCascadesAsOnTheWeb(int openIndex, float x, float y)
         {
-            Assert.AreEqual(new UiRect(500, 54 + (523 - 101) / 2, 280, 101), WindowHost.DefaultRect(WindowKind.Unit, Area, 280, 101, null, new UiRect[0]));
+            // The web's unit, person, elevator and lobby windows: (40, 40) + (openCount % 4) * 12.
+            foreach (var kind in new[] { WindowKind.Unit, WindowKind.Person, WindowKind.Elevator, WindowKind.Lobby })
+            {
+                Assert.AreEqual(new UiRect(x, y, 280, 101), WindowHost.DefaultRect(kind, Area, 280, 101, null, new UiRect[0], openIndex), kind.ToString());
+            }
+        }
+
+        [Test]
+        public void CascadedWindowStillFitsInTheArea()
+        {
+            var small = new UiRect(0, 54, 300, 120);
+            Assert.AreEqual(new UiRect(20, 54, 280, 200), WindowHost.DefaultRect(WindowKind.Unit, small, 280, 200, null, new UiRect[0], 0));
+        }
+
+        [Test]
+        public void OpenIndexCountsEveryOpening()
+        {
+            var stack = new WindowStack();
+            Assert.AreEqual(0, stack.Open(WindowKind.Unit, "a", Origin).OpenIndex);
+            Assert.AreEqual(1, stack.Open(WindowKind.Map, null, Origin).OpenIndex);
+            Assert.AreEqual(2, stack.Open(WindowKind.Unit, "b", Origin).OpenIndex);
+        }
+
+        [Test]
+        public void AWindowClosedBeforeItWasPlacedIsNotRemembered()
+        {
+            // WindowHost opens a window with no height and measures it after layout; closed before that, it has no place yet.
+            var stack = new WindowStack();
+            var unit = stack.Open(WindowKind.Unit, "1", new UiRect(0, 0, 280, 0));
+            stack.Close(unit);
+            Assert.IsFalse(stack.Open(WindowKind.Unit, "1", Origin).Remembered);
+
+            // A place remembered earlier survives a close before the next layout.
+            var map = stack.Open(WindowKind.Map, null, Origin);
+            stack.Move(map, map.Rect.At(40, 30));
+            stack.Close(map);
+            var pending = stack.Open(WindowKind.Map, null, new UiRect(0, 0, 389, 0));
+            stack.Close(pending);
+            var again = stack.Open(WindowKind.Map, null, Origin);
+            Assert.IsTrue(again.Remembered);
+            Assert.AreEqual(Origin.At(40, 30), again.Rect);
+        }
+
+        [Test]
+        public void ClampFollowsAnAreaThatDoesNotStartAtZero()
+        {
+            var area = new UiRect(100, 54, 600, 400);
+            var stack = new WindowStack();
+            Assert.AreEqual(Origin.At(100 + 24 - 200, 54), stack.Clamp(Origin.At(-500, 0), area));
+            Assert.AreEqual(Origin.At(700 - 24, 454 - 12), stack.Clamp(Origin.At(5000, 5000), area));
+            Assert.AreEqual(Origin.At(150, 100), stack.Clamp(Origin.At(150, 100), area));
         }
     }
 }
