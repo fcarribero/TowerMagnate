@@ -120,6 +120,13 @@ namespace TowerMagnate.Client.Core
             }
         }
 
+        /// <summary>The sun's intensity (SceneLighting), for shots of the lit and the unlit art.</summary>
+        public sealed class Light : ConsoleAction
+        {
+            public float Intensity { get; }
+            public Light(float intensity) { Intensity = intensity; }
+        }
+
         /// <summary>A dev overlay: heat (noise), dirt, checker (the hotel overlay's unit checker) or off.</summary>
         public sealed class Overlay : ConsoleAction
         {

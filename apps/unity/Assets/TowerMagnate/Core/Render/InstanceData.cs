@@ -82,6 +82,11 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public const uint NightSprite = 1u << 6;
         public const int NightSpriteShift = 16;
+        /// <summary>
+        /// The sprite is drawn unlit, at its own colors in the HDR target, as the web draws the event
+        /// layer: the event effects (EffectRecord), which neither the sun nor the night darkens.
+        /// </summary>
+        public const uint Unlit = 1u << 7;
 
         /// <summary>Bottom-left corner, world units.</summary>
         public Vec3 Origin;
@@ -91,7 +96,7 @@ namespace TowerMagnate.Client.Core
         public uint Sprite;
         /// <summary>RGBA8 multiply, red in the low byte.</summary>
         public uint Tint;
-        /// <summary>Bit 0 flip X, bits 8-15 frame count, bits 16-31 frame length in 10 ms units (animated quads, Task 27).</summary>
+        /// <summary>Bits 0-7 the flags above, bits 8-15 frame count, bits 16-31 frame length in 10 ms units (animated quads, EffectRecord).</summary>
         public uint Flags;
         /// <summary>Animation start on the _AnimMs clock; 0 for static quads.</summary>
         public float StartMs;

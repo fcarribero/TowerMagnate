@@ -224,6 +224,16 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void LightTakesAnIntensityFromZeroToFour()
+        {
+            Assert.AreEqual(0.2f, Parse<ConsoleAction.Light>("light 0.2").Intensity);
+            AssertError("light");
+            AssertError("light -1");
+            AssertError("light 5");
+            AssertError("light dim");
+        }
+
+        [Test]
         public void UnknownOverlayIsAnError()
         {
             AssertError("overlay smoke");

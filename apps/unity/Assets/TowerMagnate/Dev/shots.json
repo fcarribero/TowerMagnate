@@ -575,6 +575,20 @@
       "sequence": null
     },
     {
+      "name": "m6-fire-night",
+      "tower": "event-showcase",
+      "hour": 17.01,
+      "weather": "sunny",
+      "center": [150, 166],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": ["light 0"],
+      "sequence": null
+    },
+    {
       "name": "m6-wedding",
       "tower": "vip-wedding",
       "hour": 13.6667,
@@ -621,13 +635,13 @@
       "tower": "event-showcase",
       "hour": 17.01,
       "weather": "sunny",
-      "center": [187.5, 410],
+      "center": [150, 175],
       "zoom": 1,
       "width": 1920,
       "height": 1080,
       "speed": 0,
       "waitSteps": 0,
-      "commands": ["effect helicopter 2500"],
+      "commands": ["effect helicopter 3800"],
       "sequence": null
     },
     {
@@ -641,7 +655,7 @@
       "height": 1080,
       "speed": 0,
       "waitSteps": 0,
-      "commands": ["effect helicopter 3900"],
+      "commands": ["effect helicopter 3800"],
       "sequence": null
     }
   ]

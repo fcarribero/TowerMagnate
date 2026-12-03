@@ -13,10 +13,10 @@ namespace TowerMagnate.Client.Scene
     /// wedding bell) come from the frame as animated quads and are uploaded when a frame carries a new
     /// people fill; the shader steps their frames on _AnimMs. The one-off ones (bomb blasts, the
     /// helicopter and its water, Santa) start from engine events on the main thread and are kept in
-    /// TransientEffects; Advance places them each rendered frame on the animation clock. Blasts and
-    /// water are on their level at EffectRecord.Z; the helicopter and Santa fly on the sky layer at
-    /// EffectRecord.SkyZ, on the camera's ray through their place on the tower front and scaled by
-    /// CityLayout.PlaneScale, so they keep their art size and place on screen and the tower hides them.
+    /// TransientEffects; Advance sets the animation time and LateUpdate places them, after the camera
+    /// moved this frame (EffectRecord.Transient: blasts, water and the helicopter in the tower plane,
+    /// Santa on the sky layer). Every effect quad is unlit. A transient sprite outside the effects
+    /// atlas fails Init in a development build and is skipped otherwise.
     /// At most three draws: the loops of the effects atlas, those of the events atlas, the transients.
     /// Nothing allocates in a steady frame.
     /// </summary>
@@ -91,6 +91,9 @@ namespace TowerMagnate.Client.Scene
         long uploadedFill = -1;
         int uploadedEpoch = -1;
         int towerTopLevel = 1;
+        int effectsAtlas = -1;
+        double transientNowMs;
+        bool transientsDue;
         /// <summary>The water target of the last frame with a fire: the helicopter news comes once the fire is gone.</summary>
         WaterTarget? lastWater;
 
@@ -118,13 +121,30 @@ namespace TowerMagnate.Client.Scene
             var shader = Shader.Find(ShaderName) ?? throw new InvalidOperationException("Shader " + ShaderName + " is missing");
             material = new Material(shader) { name = ShaderName + " (effects)", enableInstancing = false };
             quad = Meshes.UnitQuad();
-            var effects = AtlasIndex(EffectFrameBuilder.EffectsAtlas);
+            var effects = effectsAtlas = AtlasIndex(EffectFrameBuilder.EffectsAtlas);
+            CheckTransientSprites();
             effectLoops.Bind(atlases, effects);
             transients.Bind(atlases, effects);
             eventLoops.Bind(atlases, AtlasIndex(EffectFrameBuilder.EventsAtlas));
             effectLoops.Upload(transientQuads, 0, 0);
             eventLoops.Upload(transientQuads, 0, 0);
             transients.Upload(transientQuads, 0, 0);
+        }
+
+        /// <summary>The transients are drawn with the effects atlas bound: each of their frames must be in it.</summary>
+        void CheckTransientSprites()
+        {
+            foreach (var frames in new[] { EventPlan.BlastFrames, EventPlan.WaterFrames, EventPlan.HelicopterFrames, EventPlan.SleighFrames })
+            {
+                foreach (var id in frames)
+                {
+                    var sprite = catalog!.Find(id);
+                    if (!sprite.IsNone && sprite.Atlas == effectsAtlas) continue;
+                    var message = "EffectRenderer: the sprite " + id + " is not in the " + EffectFrameBuilder.EffectsAtlas + " atlas; it is not drawn";
+                    if (Debug.isDebugBuild) throw new InvalidOperationException(message);
+                    Debug.LogError(message);
+                }
+            }
         }
 
         int AtlasIndex(string name)
@@ -167,8 +187,23 @@ namespace TowerMagnate.Client.Scene
             running.Start(kind, nowMs - elapsedMs, cells, kind == TransientKind.Helicopter ? lastWater : null);
         }
 
-        /// <summary>Places the running one-off effects at nowMs and uploads them. Main thread, once per rendered frame.</summary>
+        /// <summary>Sets the animation time the running one-off effects are placed at. Main thread, once per rendered frame; LateUpdate places them.</summary>
         public void Advance(double nowMs)
+        {
+            transientNowMs = nowMs;
+            transientsDue = true;
+        }
+
+        /// <summary>After every Update, so the sky sprites follow the camera of this frame.</summary>
+        void LateUpdate()
+        {
+            if (!transientsDue) return;
+            transientsDue = false;
+            PlaceTransients(transientNowMs);
+        }
+
+        /// <summary>Places the running one-off effects at nowMs and uploads them.</summary>
+        public void PlaceTransients(double nowMs)
         {
             if (catalog == null || towerCamera == null) return;
             placements.Clear();
@@ -181,36 +216,18 @@ namespace TowerMagnate.Client.Scene
                 transientQuads = new QuadInstance[size];
             }
             var center = towerCamera.Center;
-            var scale = CityLayout.PlaneScale(EffectRecord.SkyZ, towerCamera.FocusDistance);
+            var distance = towerCamera.FocusDistance;
             var written = 0;
             for (var index = 0; index < count; index++)
             {
                 var placement = placements[index];
                 var sprite = catalog.Find(placement.Sprite);
-                if (sprite.IsNone) continue;
-                var pixels = catalog.PixelsOf(sprite);
-                var width = pixels.W * WorldMap.ArtPixel;
-                var height = pixels.H * WorldMap.ArtPixel;
-                var x = placement.X * WorldMap.ArtPixel;
-                if (placement.Sky)
-                {
-                    // The place on the tower front, pushed back along the camera's ray to the sky layer.
-                    var bottom = WorldTopY - placement.Y * WorldMap.ArtPixel - height;
-                    var origin = new Vec3(center.X + (x - center.X) * scale, center.Y + (bottom - center.Y) * scale, EffectRecord.SkyZ);
-                    transientQuads[written++] = EffectRecord.Still(origin, new Vec2(width * scale, height * scale), sprite.Index);
-                }
-                else
-                {
-                    var levelTop = WorldMap.FloorY(placement.Level) + WorldMap.FloorHeight;
-                    var origin = new Vec3(x, levelTop - placement.Y * WorldMap.ArtPixel - height, EffectRecord.Z);
-                    transientQuads[written++] = EffectRecord.Still(origin, new Vec2(width, height), sprite.Index);
-                }
+                // Checked in Init; a release build skips what is not in the bound atlas.
+                if (sprite.IsNone || sprite.Atlas != effectsAtlas) continue;
+                transientQuads[written++] = EffectRecord.Transient(placement, sprite.Index, catalog.PixelsOf(sprite), center, distance);
             }
             if (written > 0 || transients.Count > 0) transients.Upload(transientQuads, 0, written);
         }
-
-        /// <summary>The top of the world, where levelTop of the web counts its pixels down from.</summary>
-        static float WorldTopY => WorldMap.FloorYOfIndex(LayoutSnapshot.LevelCount);
 
         void OnEnable() => RenderPipelineManager.beginCameraRendering += Draw;
 

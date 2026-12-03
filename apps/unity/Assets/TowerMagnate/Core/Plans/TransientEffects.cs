@@ -99,8 +99,8 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>
         /// Adds the sprites of every running effect at nowMs to `into` and ends the effects that are over.
-        /// The helicopter flies above the tower top (the sky layer); its water falls on its target. An
-        /// effect whose start is still ahead draws nothing and keeps running.
+        /// The helicopter flies one floor over the fire it waters, or above the tower top without one, as
+        /// eventLayer.ts places it. An effect whose start is still ahead draws nothing and keeps running.
         /// </summary>
         public void Place(double nowMs, int towerTopLevel, List<SpritePlacement> into)
         {
@@ -121,8 +121,7 @@ namespace TowerMagnate.Client.Core
                             entry.Live = false;
                             break;
                         }
-                        EventPlan.PlanHelicopter(elapsed, null, towerTopLevel, into);
-                        if (entry.Water.HasValue) EventPlan.PlanWater(elapsed, entry.Water.Value, into);
+                        EventPlan.PlanHelicopter(elapsed, entry.Water, towerTopLevel, into);
                         break;
                     default:
                         if (elapsed >= EventPlan.SantaCrossingMs) entry.Live = false;

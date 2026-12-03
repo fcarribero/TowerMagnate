@@ -164,8 +164,16 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void StartsABlastForTheBombDisasterWithRuinedCells()
         {
             var effects = new TransientEffects();
-            Assert.AreEqual(TransientKind.Blast, effects.Receive(Bomb(Cells(-9, 0, 7)), 0, null));
+            var bomb = Bomb(Cells(-9, 0, 7), Cells(3, 20, 23));
+            Assert.AreEqual(TransientKind.Blast, effects.Receive(bomb, 0, null));
             Assert.AreEqual(1, effects.Count);
+            // The blast carries the event's cells: it draws what planBlast draws over them.
+            var placed = new List<SpritePlacement>();
+            effects.Place(0, 10, placed);
+            var expected = new List<SpritePlacement>();
+            EventPlan.PlanBlast(bomb.Cells, 0, expected);
+            Assert.AreEqual(new[] { "blast:-9:0", "blast:-9:4", "blast:3:20" }, placed.Select(p => p.Key));
+            Assert.AreEqual(expected.Select(p => (p.Key, p.X, p.Y, p.Sprite)), placed.Select(p => (p.Key, p.X, p.Y, p.Sprite)));
         }
 
         [Test]
@@ -289,6 +297,63 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(new[] { "helicopter" }, Helicopter(dropAt - 100, target).Select(p => p.Key));
             Assert.AreEqual(new[] { "helicopter", "water" }, Helicopter(dropAt + 100, target).Select(p => p.Key));
             Assert.AreEqual(new[] { "helicopter" }, Helicopter(dropAt + EventPlan.WaterDropMs + 100, target).Select(p => p.Key));
+        }
+
+        [Test]
+        public void TheRunningHelicopterFliesOverTheFireItWaters()
+        {
+            var target = Target();
+            var effects = new TransientEffects();
+            effects.Start(TransientKind.Helicopter, 0, null, target);
+            var dropAt = EventPlan.WaterDropStartMs(target);
+            var placed = new List<SpritePlacement>();
+            effects.Place(dropAt + 100, 30, placed);
+            Assert.AreEqual(new[] { "helicopter", "water" }, placed.Select(p => p.Key));
+            // One floor over the burning level 8, not over the tower top (level 30): the plain port of eventLayer.ts.
+            Assert.AreEqual(Helicopter(dropAt + 100, target).Select(p => (p.Key, p.X, p.Y, p.Sprite)), placed.Select(p => (p.Key, p.X, p.Y, p.Sprite)));
+            Assert.AreEqual(EventPlan.LevelTop(8) - 15, placed[0].Y);
+        }
+
+        [Test]
+        public void TheHelicopterIsDrawnInTheTowerPlaneAndSantaOnTheSkyLayer()
+        {
+            var pixels = new PixelRect(0, 0, 25, 13);
+            var center = new Vec2(100f, 200f);
+            const float distance = 772f;
+            var helicopter = Helicopter(1000, Target())[0];
+            var quad = EffectRecord.Transient(helicopter, 7, pixels, center, distance);
+            Assert.AreEqual(EffectRecord.HelicopterZ, quad.Origin.Z);
+            Assert.AreEqual((25 / 8f, 13 / 8f), (quad.Size.X, quad.Size.Y), "art size, not scaled");
+            Assert.AreEqual(helicopter.X / 8f, quad.Origin.X, 1e-4);
+            // Its bottom is 2 art pixels above the top of level 8.
+            Assert.AreEqual(WorldMap.FloorY(8) + WorldMap.FloorHeight + 2 / 8f, quad.Origin.Y, 1e-4);
+
+            var santa = Santa(1000, 10)[0];
+            var sleigh = new PixelRect(0, 0, 56, 22);
+            var sky = EffectRecord.Transient(santa, 9, sleigh, center, distance);
+            var scale = CityLayout.PlaneScale(EffectRecord.SkyZ, distance);
+            Assert.AreEqual(EffectRecord.SkyZ, sky.Origin.Z);
+            Assert.AreEqual(56 / 8f * scale, sky.Size.X, 1e-3);
+            // On the camera's ray through its place on the front: the same point on screen.
+            Assert.AreEqual(santa.X / 8f, center.X + (sky.Origin.X - center.X) / scale, 1e-3);
+
+            var water = EffectRecord.Transient(Helicopter(EventPlan.WaterDropStartMs(Target()) + 100, Target())[1], 3, new PixelRect(0, 0, 16, 16), center, distance);
+            Assert.AreEqual(EffectRecord.Z, water.Origin.Z);
+            Assert.AreEqual(WorldMap.FloorY(8), water.Origin.Y, 1e-4, "the water stands on the burning floor");
+        }
+
+        [Test]
+        public void EffectQuadsAreUnlit()
+        {
+            var loop = EffectRecord.Looping(new Vec3(0, 0, EffectRecord.Z), new Vec2(1, 2), 8, 4, EventPlan.FlameFrameMs, 3);
+            Assert.AreNotEqual(0u, loop.Flags & QuadInstance.Unlit);
+            Assert.AreEqual(4, EffectRecord.FrameCount(loop), "the flag leaves the frame count alone");
+            Assert.AreEqual(QuadInstance.Unlit, EffectRecord.Still(new Vec3(0, 0, 0), new Vec2(1, 1), 3).Flags);
+            var santa = EffectRecord.Transient(Santa(0, 10)[0], 9, new PixelRect(0, 0, 56, 22), new Vec2(0, 0), 772f);
+            Assert.AreNotEqual(0u, santa.Flags & QuadInstance.Unlit);
+            // Bit 7 is free of every other quad flag and of the frame count.
+            Assert.AreEqual(1u << 7, QuadInstance.Unlit);
+            Assert.AreEqual(0u, QuadInstance.Unlit & (QuadInstance.FlipX | QuadInstance.Shaded | QuadInstance.Flat | QuadInstance.Checker | QuadInstance.Cropped | QuadInstance.Reveal | QuadInstance.NightSprite));
         }
 
         [Test]
@@ -475,6 +540,35 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(guests.Count, events.GuestCount);
             foreach (var guest in guests) Assert.IsTrue(events.IsGuest(int.Parse(guest.Substring(1))), guest);
         }
+
+        [Test]
+        public void EventViewsSortEachFiresLevelsWithBasementLevels()
+        {
+            // A fresh copy: the cached states must not change.
+            var state = EngineApi.DeserializeState(File.ReadAllText(Path.Combine(FixturePaths.Root, "states", "state-event-showcase.json")));
+            var second = new TowerMagnate.Engine.Shared.Fire { Id = "e99", Level = -3, StartStep = state.Step, Decision = new Decision { Options = new List<string> { "burn" }, DefaultChoice = "burn" } };
+            // JsRecord lists the index-like key "2" before "-3" and "-1": the read must sort them.
+            second.Levels.Set("2", Burning(10, 12, false, false));
+            second.Levels.Set("-3", Burning(4, 9, true, true));
+            second.Levels.Set("-1", Burning(5, 5, true, false));
+            state.ActiveEvents.Add(second);
+
+            var views = View.BuildEventViews(state);
+            var spans = new List<FireSpanView>();
+            EventPlan.FireSpansOf(views, spans);
+            var events = new EventViews();
+            events.Read(state);
+            Assert.AreEqual(spans.ToArray(), events.Spans.ToArray());
+            Assert.AreEqual(new[] { 40, 41, 42, 43, 44, -3, -1, 2 }, events.Spans.Select(s => s.Level), "two fires, each from its lowest level");
+            Assert.AreEqual(Span(-3, 4, 9, true), events.Spans[5]);
+            Assert.AreEqual(Span(-1, 5, 5, false), events.Spans[6]);
+        }
+
+        static BurningLevel Burning(int left, int right, bool leftOut, bool rightOut) => new BurningLevel
+        {
+            Left = new FireFront { X = left, Out = leftOut },
+            Right = new FireFront { X = right, Out = rightOut },
+        };
 
         [Test]
         public void WeddingGuestsCarryTheGuestBit()

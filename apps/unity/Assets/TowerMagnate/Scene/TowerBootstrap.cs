@@ -99,6 +99,9 @@ namespace TowerMagnate.Client.Scene
 
         public HeatOverlayRenderer HeatOverlay => heatOverlay ?? throw new InvalidOperationException("The heat overlay is made in TowerBootstrap.Awake");
 
+        /// <summary>The light, made in Awake.</summary>
+        public SceneLighting Lighting => lighting ?? throw new InvalidOperationException("The lighting is made in TowerBootstrap.Awake");
+
         /// <summary>The event effects renderer, made in Awake.</summary>
         public EffectRenderer Effects => effectRenderer ?? throw new InvalidOperationException("The effect renderer is made in TowerBootstrap.Awake");
 

@@ -145,6 +145,9 @@ Shader "TowerMagnate/TowerQuad"
                 }
                 clip(albedo.a - 0.5);
                 if ((quad.flags & TOWER_QUAD_SHADED) != 0u) albedo.rgb = ApplyRoomShade(albedo.rgb, quad.tint);
+                // Event effects keep their art colors day and night, as the web's event layer; the target
+                // is HDR, so post can bloom them.
+                if ((quad.flags & TOWER_QUAD_UNLIT) != 0u) return float4(albedo.rgb, 1.0);
                 return float4(TowerLit(albedo.rgb, float3(0.0, 0.0, -1.0), 0.0), 1.0);
             }
             ENDHLSL

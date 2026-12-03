@@ -197,6 +197,10 @@ namespace TowerMagnate.Client.Dev
                     bootstrap.Effects.Play(effect.Kind, bootstrap.Animation.NowMs, effect.ElapsedMs, cells);
                     Done("effect " + effect.Kind.ToString().ToLowerInvariant());
                     return;
+                case ConsoleAction.Light light:
+                    bootstrap.Lighting.Sun.intensity = light.Intensity;
+                    Done("light " + light.Intensity.ToString(CultureInfo.InvariantCulture));
+                    return;
                 case ConsoleAction.Goto _:
                 case ConsoleAction.Zoom _:
                     // TODO(Task 12): the camera takes these.

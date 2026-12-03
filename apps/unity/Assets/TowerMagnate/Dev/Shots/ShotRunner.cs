@@ -68,6 +68,8 @@ namespace TowerMagnate.Client.Dev
         {
             Debug.Log("shots: " + shot.Name);
             var host = bootstrap.Host;
+            // A shot's light line holds for that shot only.
+            bootstrap.Lighting.Sun.intensity = 1f;
 
             var epoch = (bootstrap.Frame?.TowerEpoch ?? 0) + 1;
             host.Replace(LoadTower(shot));

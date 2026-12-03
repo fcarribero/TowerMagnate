@@ -55,6 +55,7 @@ namespace TowerMagnate.Client.Core
                 case "weather": return Weather(args);
                 case "overlay": return Overlay(args);
                 case "effect": return Effect(args);
+                case "light": return Light(args);
                 case "shot": return Shot(args);
                 case "floor": return Floor(args);
                 case "unit": return Unit(args);
@@ -185,6 +186,14 @@ namespace TowerMagnate.Client.Core
             if (!TryInt(args[1], out var level) || !TryInt(args[2], out var x0) || !TryInt(args[3], out var x1) || x1 < x0) return Usage(usage);
             if (args.Length == 5 && (!TryInt(args[4], out elapsed) || elapsed < 0)) return Usage(usage);
             return new ConsoleAction.Effect(TransientKind.Blast, level, x0, x1, elapsed);
+        }
+
+        /// <summary>light &lt;intensity&gt;: the sun's intensity, 0 to 4, so a shot can show the tower dark until the sky of M7 lights it.</summary>
+        static ConsoleAction Light(string[] args)
+        {
+            if (args.Length != 1 || !double.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var intensity) || !(intensity >= 0 && intensity <= 4))
+                return Usage("light <intensity 0 to 4>");
+            return new ConsoleAction.Light((float)intensity);
         }
 
         static ConsoleAction Shot(string[] args)
