@@ -158,6 +158,10 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.IsNull(meta.BasedOnServerSavedAt);
             Assert.AreEqual(bytes.Length, meta.Bytes);
 
+            File.WriteAllText(metaPath, "{\"step\":5,\"uploaded\":true,\"bytes\":" + bytes.Length + "}");
+            Assert.IsTrue(store.TryRead(out _, out meta));
+            Assert.AreEqual(-1, meta.Step, "a meta without savedLocalAt");
+
             File.WriteAllText(metaPath, "{ not json");
             Assert.IsTrue(store.TryRead(out _, out meta));
             Assert.AreEqual(-1, meta.Step);

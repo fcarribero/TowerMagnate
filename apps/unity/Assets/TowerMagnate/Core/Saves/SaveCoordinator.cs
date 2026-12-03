@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using TowerMagnate.Engine.Shared;
@@ -12,10 +13,13 @@ namespace TowerMagnate.Client.Core
     /// between steps, and the save worker serializes the clone (when serializeOnWorker), writes the
     /// local copy and uploads it. Outcomes come back through a queue that Tick drains, so the
     /// simulation thread never waits on the network; only SaveNowAndWait, on quit, blocks, and for
-    /// at most its limit. Every public method except ServerSavedAt belongs to the simulation thread.
+    /// at most its limit. Every public member except ServerSavedAt belongs to the simulation thread.
     /// </summary>
     public sealed class SaveCoordinator
     {
+        /// <summary>The longest the quit save waits for a cancelled upload before it to end.</summary>
+        internal static readonly TimeSpan CancelWait = TimeSpan.FromMilliseconds(500);
+
         readonly SaveScheduler scheduler;
         readonly TowerApi api;
         readonly LocalSaveStore local;
@@ -27,8 +31,19 @@ namespace TowerMagnate.Client.Core
 
         // Simulation thread only.
         Task? current;
+        CancellationTokenSource? currentCancel;
         UploadOutcome? lastOutcome;
         double? lastRealMoney;
+        string? playToken;
+        long saveSequence;
+        /// <summary>The thread that first ran Tick, Changed or SaveNowAndWait; 0 before that.</summary>
+        int ownerThread;
+
+        // The local copy's order, under localGate. A save writes the local copy only when it is newer
+        // than the last one written, and marks it uploaded only while its own write is the one on disk.
+        readonly object localGate = new object();
+        long localSequence;
+        long metaOwner = -1;
 
         /// <summary>Test hook: the wall clock for the local copy's SavedLocalAt.</summary>
         internal Func<DateTimeOffset> WallClock = () => DateTimeOffset.UtcNow;
@@ -42,8 +57,20 @@ namespace TowerMagnate.Client.Core
             this.log = log ?? throw new ArgumentNullException(nameof(log));
         }
 
-        /// <summary>The play token each upload sends. Read when a save starts.</summary>
-        public string? PlayToken { get; set; }
+        /// <summary>
+        /// The play token each upload sends, read when a save starts. Simulation thread only, like the
+        /// rest of the coordinator: the main thread sets it through a host request. Debug builds
+        /// throw when another thread sets it once the coordinator has run.
+        /// </summary>
+        public string? PlayToken
+        {
+            get => playToken;
+            set
+            {
+                CheckThread();
+                playToken = value;
+            }
+        }
 
         /// <summary>True while there is no play token: saves write the local copy and skip the upload.</summary>
         public bool LocalOnly => PlayToken == null;
@@ -69,7 +96,7 @@ namespace TowerMagnate.Client.Core
             {
                 if (scheduler.Dead) return lastOutcome == UploadOutcome.Unauthenticated ? SaveStatus.LoggedOut : SaveStatus.Stopped;
                 if (scheduler.InFlight) return SaveStatus.Saving;
-                if (scheduler.Failing) return SaveStatus.Failing;
+                if (scheduler.Failing || lastOutcome == UploadOutcome.Rejected) return SaveStatus.Failing;
                 return lastOutcome == UploadOutcome.Saved ? SaveStatus.Saved : SaveStatus.Idle;
             }
         }
@@ -78,36 +105,60 @@ namespace TowerMagnate.Client.Core
         public void Tick(TowerState state, double? realMoney)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
+            Own();
             scheduler.Start();
             lastRealMoney = realMoney;
             Drain();
-            if (scheduler.Tick()) Begin(state, realMoney, CancellationToken.None);
+            if (scheduler.Tick()) Begin(state, realMoney);
         }
 
         /// <summary>A command was accepted: save in 5 s.</summary>
         public void Changed()
         {
+            Own();
             scheduler.Start();
             scheduler.Changed();
         }
 
         /// <summary>
-        /// The quit save: waits for a save in flight, then saves the state now and waits for that
-        /// upload. Gives up when the limit has passed, cancelling the request; the local copy is
-        /// written before the upload, so it holds the state either way.
+        /// The quit save. First writes the newest state to the local copy, here on the simulation
+        /// thread, so it is kept whatever the network does. Then cancels a save in flight, waits for
+        /// it at most CancelWait, and uploads the newest state in the time that is left. When the
+        /// limit passes, the upload is cancelled. Never two uploads at once.
         /// </summary>
         public void SaveNowAndWait(TowerState state, TimeSpan limit)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             var watch = Stopwatch.StartNew();
+            Own();
             scheduler.Start();
             Drain();
             if (scheduler.Dead) return;
+
+            byte[] bytes;
+            double step;
+            try
+            {
+                var clone = SavePipeline.CloneForSave(state, lastRealMoney);
+                step = clone.Step;
+                bytes = SavePipeline.SerializeAsync(clone, onWorker: false).GetAwaiter().GetResult();
+            }
+            catch (Exception error)
+            {
+                log.Error("The quit save could not serialize the tower: " + error);
+                return;
+            }
+            var sequence = ++saveSequence;
+            var meta = new LocalSaveMeta { Step = step, SavedLocalAt = WallClock(), BasedOnServerSavedAt = ServerSavedAt, Uploaded = false };
+            var localWritten = WriteLocal(sequence, bytes, meta);
+
             if (scheduler.InFlight)
             {
-                if (!Wait(current, limit - watch.Elapsed))
+                currentCancel?.Cancel();
+                var left = limit - watch.Elapsed;
+                if (!Wait(current, left < CancelWait ? left : CancelWait))
                 {
-                    log.Warning("The quit save gave up after " + limit.TotalSeconds + " s: the save before it had not finished");
+                    log.Warning("The quit save skipped its upload: the save before it did not stop; the local copy holds the state");
                     return;
                 }
                 Drain();
@@ -115,16 +166,18 @@ namespace TowerMagnate.Client.Core
             }
             scheduler.SaveNow();
             if (!scheduler.Tick()) return;
-            var cancel = new CancellationTokenSource();
-            var remaining = limit - watch.Elapsed;
-            cancel.CancelAfter(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero);
-            // The source is not disposed: the worker may still read its token after the give-up.
-            Begin(state, lastRealMoney, cancel.Token);
-            if (!Wait(current, limit - watch.Elapsed))
+            using (var cancel = new CancellationTokenSource())
             {
-                cancel.Cancel();
-                log.Warning("The quit save did not finish within " + limit.TotalSeconds + " s; the local copy holds the state");
-                return;
+                var remaining = limit - watch.Elapsed;
+                cancel.CancelAfter(remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero);
+                var token = PlayToken;
+                var upload = current = Task.Run(() => UploadAsync(Task.FromResult(bytes), sequence, meta, localWritten, token, cancel.Token));
+                if (!Wait(upload, limit - watch.Elapsed))
+                {
+                    cancel.Cancel();
+                    log.Warning("The quit save did not finish within " + limit.TotalSeconds + " s; the local copy holds the state");
+                    return;
+                }
             }
             Drain();
             log.Info("The quit save ended: " + lastOutcome);
@@ -164,7 +217,7 @@ namespace TowerMagnate.Client.Core
             }
         }
 
-        void Begin(TowerState state, double? realMoney, CancellationToken ct)
+        void Begin(TowerState state, double? realMoney)
         {
             TowerState clone;
             try
@@ -181,33 +234,73 @@ namespace TowerMagnate.Client.Core
             LastCloneMs = SavePipeline.LastCloneMs;
             if (LastCloneMs > SavePipeline.CloneBudgetMs)
             {
-                log.Warning("The save clone took " + LastCloneMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " ms, over the " + SavePipeline.CloneBudgetMs + " ms budget");
+                log.Warning("The save clone took " + LastCloneMs.ToString("0.0", CultureInfo.InvariantCulture) + " ms, over the " + SavePipeline.CloneBudgetMs + " ms budget");
             }
+            var sequence = ++saveSequence;
             var step = clone.Step;
             var token = PlayToken;
             var bytes = SavePipeline.SerializeAsync(clone, serializeOnWorker);
-            current = Task.Run(() => UploadAsync(bytes, step, token, ct));
+            // One upload in flight: the one before this has ended, so its source can go.
+            currentCancel?.Dispose();
+            var cancel = currentCancel = new CancellationTokenSource();
+            current = Task.Run(() =>
+            {
+                var meta = new LocalSaveMeta { Step = step, SavedLocalAt = WallClock(), BasedOnServerSavedAt = ServerSavedAt, Uploaded = false };
+                return UploadAsync(bytes, sequence, meta, null, token, cancel.Token);
+            });
         }
 
-        /// <summary>Save worker: the local copy first, then the upload. Always queues one outcome.</summary>
-        async Task UploadAsync(Task<byte[]> serialize, double step, string? token, CancellationToken ct)
+        /// <summary>Writes the local copy unless a newer save already wrote one. Any thread.</summary>
+        bool WriteLocal(long sequence, byte[] bytes, LocalSaveMeta meta)
+        {
+            lock (localGate)
+            {
+                if (sequence <= localSequence) return false;
+                localSequence = sequence;
+                metaOwner = -1;
+                try
+                {
+                    local.Write(bytes, meta);
+                    metaOwner = sequence;
+                    return true;
+                }
+                catch (Exception error)
+                {
+                    log.Error("Could not write the local save copy: " + error.Message);
+                    return false;
+                }
+            }
+        }
+
+        /// <summary>Marks the local copy uploaded while it is still this save's. Any thread.</summary>
+        void MarkUploaded(long sequence, LocalSaveMeta meta)
+        {
+            lock (localGate)
+            {
+                if (metaOwner != sequence) return;
+                try
+                {
+                    local.UpdateMeta(meta);
+                }
+                catch (Exception error)
+                {
+                    log.Error("Could not update the local save meta: " + error.Message);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Save worker: the local copy first, unless the caller already wrote it (localWritten is then
+        /// its result), then the upload. Always queues one outcome.
+        /// </summary>
+        async Task UploadAsync(Task<byte[]> serialize, long sequence, LocalSaveMeta meta, bool? localWritten, string? token, CancellationToken ct)
         {
             var outcome = UploadOutcome.Failed;
             try
             {
                 var bytes = await serialize.ConfigureAwait(false);
-                var basedOn = ServerSavedAt;
-                var meta = new LocalSaveMeta { Step = step, SavedLocalAt = WallClock(), BasedOnServerSavedAt = basedOn, Uploaded = false };
-                var localWritten = false;
-                try
-                {
-                    local.Write(bytes, meta);
-                    localWritten = true;
-                }
-                catch (Exception error) when (!(error is OperationCanceledException))
-                {
-                    log.Error("Could not write the local save copy: " + error.Message);
-                }
+                ct.ThrowIfCancellationRequested();
+                var written = localWritten ?? WriteLocal(sequence, bytes, meta);
                 if (token == null) return;
 
                 outcome = await api.PutSaveAsync(bytes, token, ct).ConfigureAwait(false);
@@ -215,7 +308,7 @@ namespace TowerMagnate.Client.Core
 
                 // The PUT answers 204 without savedAt, so this reads the latest save of any device.
                 var latest = await api.LatestSavedAtAsync(ct).ConfigureAwait(false);
-                var savedAt = basedOn;
+                var savedAt = meta.BasedOnServerSavedAt;
                 if (latest.IsOk)
                 {
                     savedAt = latest.Value;
@@ -225,18 +318,12 @@ namespace TowerMagnate.Client.Core
                 {
                     log.Warning("Saved, but could not read the server's savedAt (" + latest.Status + ")");
                 }
-                if (!localWritten) return;
-                meta.Uploaded = true;
-                meta.BasedOnServerSavedAt = savedAt;
-                meta.Bytes = bytes.Length;
-                try
-                {
-                    local.UpdateMeta(meta);
-                }
-                catch (Exception error)
-                {
-                    log.Error("Could not update the local save meta: " + error.Message);
-                }
+                if (!written) return;
+                var uploaded = meta.Copy();
+                uploaded.Uploaded = true;
+                uploaded.BasedOnServerSavedAt = savedAt;
+                uploaded.Bytes = bytes.Length;
+                MarkUploaded(sequence, uploaded);
             }
             catch (OperationCanceledException)
             {
@@ -250,6 +337,21 @@ namespace TowerMagnate.Client.Core
             finally
             {
                 finished.Enqueue(outcome);
+            }
+        }
+
+        /// <summary>Records the simulation thread on first use.</summary>
+        void Own()
+        {
+            if (ownerThread == 0) ownerThread = Environment.CurrentManagedThreadId;
+        }
+
+        [Conditional("DEBUG")]
+        void CheckThread()
+        {
+            if (ownerThread != 0 && ownerThread != Environment.CurrentManagedThreadId)
+            {
+                throw new InvalidOperationException("SaveCoordinator.PlayToken belongs to the simulation thread");
             }
         }
     }

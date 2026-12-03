@@ -152,22 +152,34 @@ namespace TowerMagnate.Client.Core
                 using (var reader = new JsonTextReader(new StringReader(File.ReadAllText(MetaPath))) { DateParseHandling = DateParseHandling.None })
                 {
                     var json = JObject.Load(reader);
-                    var basedOn = json["basedOnServerSavedAt"];
+                    var step = Present(json, "step");
+                    var savedLocalAt = Present(json, "savedLocalAt");
+                    var uploaded = Present(json, "uploaded");
+                    var bytes = Present(json, "bytes");
+                    if (step == null || savedLocalAt == null || uploaded == null || bytes == null) return null;
+                    var basedOn = Present(json, "basedOnServerSavedAt");
                     return new LocalSaveMeta
                     {
-                        Step = (double)json["step"]!,
-                        SavedLocalAt = ParseTime((string)json["savedLocalAt"]!),
-                        BasedOnServerSavedAt = basedOn == null || basedOn.Type == JTokenType.Null ? (DateTimeOffset?)null : ParseTime((string)basedOn!),
-                        Uploaded = (bool)json["uploaded"]!,
-                        Bytes = (long)json["bytes"]!,
+                        Step = (double)step,
+                        SavedLocalAt = ParseTime((string)savedLocalAt!),
+                        BasedOnServerSavedAt = basedOn == null ? (DateTimeOffset?)null : ParseTime((string)basedOn!),
+                        Uploaded = (bool)uploaded,
+                        Bytes = (long)bytes,
                     };
                 }
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is JsonException
-                || e is FormatException || e is InvalidCastException || e is ArgumentException || e is NullReferenceException)
+                || e is FormatException || e is InvalidCastException || e is ArgumentException)
             {
                 return null;
             }
+        }
+
+        /// <summary>The value under the key, or null when it is missing or JSON null.</summary>
+        static JToken? Present(JObject json, string key)
+        {
+            var token = json[key];
+            return token == null || token.Type == JTokenType.Null ? null : token;
         }
 
         static string MetaJson(LocalSaveMeta meta)

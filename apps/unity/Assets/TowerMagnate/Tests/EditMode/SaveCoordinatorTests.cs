@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -36,6 +37,8 @@ namespace TowerMagnate.Client.Tests.EditMode
             readonly object gate = new object();
             readonly List<Put> puts = new List<Put>();
             int gets;
+            int active;
+            int maxActive;
 
             /// <summary>Answers each PUT. The default answers 204.</summary>
             public Func<Put, CancellationToken, Task<HttpResponseMessage>> OnPut =
@@ -51,6 +54,12 @@ namespace TowerMagnate.Client.Tests.EditMode
                 get { lock (gate) return gets; }
             }
 
+            /// <summary>The most PUTs that were in the handler at once.</summary>
+            public int MaxConcurrentPuts
+            {
+                get { lock (gate) return maxActive; }
+            }
+
             protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
             {
                 if (request.Method == HttpMethod.Put)
@@ -61,8 +70,20 @@ namespace TowerMagnate.Client.Tests.EditMode
                         PlayToken = request.Headers.TryGetValues(TowerApi.PlayTokenHeader, out var token) ? token.Single() : null,
                         SchemaVersion = request.Headers.TryGetValues(TowerApi.SchemaVersionHeader, out var schema) ? schema.Single() : null,
                     };
-                    lock (gate) puts.Add(put);
-                    return await OnPut(put, ct).ConfigureAwait(false);
+                    lock (gate)
+                    {
+                        puts.Add(put);
+                        active++;
+                        maxActive = Math.Max(maxActive, active);
+                    }
+                    try
+                    {
+                        return await OnPut(put, ct).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        lock (gate) active--;
+                    }
                 }
                 lock (gate) gets++;
                 var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[] { 1 }) };
@@ -278,6 +299,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             rig.TickUntil(() => rig.Log.Errors.Length > 0, "the rejection in the log");
 
             StringAssert.Contains("rejected", rig.Log.Errors.Single());
+            Assert.AreEqual(SaveStatus.Failing, rig.Saves.Status, "a rejected save shows at once");
             Assert.IsTrue(rig.Local.TryRead(out var local, out var meta));
             CollectionAssert.AreEqual(rig.Server.Puts.Single().Body, local);
             Assert.IsFalse(meta.Uploaded);
@@ -294,13 +316,13 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void EverySaveWritesTheLocalCopyFirst([Values(true, false)] bool serializeOnWorker)
         {
             using var rig = new Rig(serializeOnWorker);
-            var checks = new List<string>();
+            var checks = new ConcurrentQueue<string>();
             rig.Server.OnPut = (put, ct) =>
             {
-                if (!rig.Local.TryRead(out var local, out var meta)) checks.Add("no local copy");
-                else if (!local.SequenceEqual(put.Body)) checks.Add("local copy differs");
-                else if (meta.Uploaded) checks.Add("marked uploaded before the upload");
-                else checks.Add("ok");
+                if (!rig.Local.TryRead(out var local, out var meta)) checks.Enqueue("no local copy");
+                else if (!local.SequenceEqual(put.Body)) checks.Enqueue("local copy differs");
+                else if (meta.Uploaded) checks.Enqueue("marked uploaded before the upload");
+                else checks.Enqueue("ok");
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
             };
             rig.At(0);
@@ -373,6 +395,84 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(9, EngineApi.FromGzip(rig.Server.Puts.Single().Body).Step);
             Assert.IsTrue(rig.Local.TryRead(out _, out var meta));
             Assert.IsTrue(meta.Uploaded);
+        }
+
+        [Test]
+        public void QuitWhileAnUploadHangsWritesTheNewestStateLocally([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            rig.Server.OnPut = async (put, ct) =>
+            {
+                await Task.Delay(Timeout.Infinite, ct).ConfigureAwait(false);
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            };
+            rig.At(0);
+            rig.At(30_000);
+            rig.TickUntil(() => rig.Server.Puts.Length == 1, "the hanging autosave");
+            StepTower(rig.State, 6);
+
+            var watch = Stopwatch.StartNew();
+            rig.Saves.SaveNowAndWait(rig.State, TimeSpan.FromSeconds(5));
+            watch.Stop();
+
+            Assert.That(watch.Elapsed.TotalSeconds, Is.LessThan(6.0), "returned within the limit");
+            Assert.IsTrue(rig.Local.TryRead(out var local, out var meta));
+            Assert.AreEqual(6, EngineApi.FromGzip(local).Step, "the local copy holds the newest state");
+            Assert.AreEqual(6, meta.Step);
+            Assert.IsFalse(meta.Uploaded);
+            Assert.AreEqual(1, rig.Server.MaxConcurrentPuts, "no two uploads at once");
+            Assert.AreEqual(2, rig.Server.Puts.Length, "the autosave, then the quit upload");
+            Assert.AreEqual(6, EngineApi.FromGzip(rig.Server.Puts[1].Body).Step);
+        }
+
+        [Test]
+        public void QuitWhileAQuickUploadIsInFlightUploadsTheNewestState([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            rig.Server.OnPut = async (put, ct) =>
+            {
+                await Task.Delay(200, ct).ConfigureAwait(false);
+                return new HttpResponseMessage(HttpStatusCode.NoContent);
+            };
+            rig.At(0);
+            rig.At(30_000);
+            rig.TickUntil(() => rig.Server.Puts.Length == 1, "the autosave");
+            StepTower(rig.State, 8);
+
+            var watch = Stopwatch.StartNew();
+            rig.Saves.SaveNowAndWait(rig.State, TimeSpan.FromSeconds(5));
+
+            Assert.Less(watch.Elapsed.TotalSeconds, 4);
+            var puts = rig.Server.Puts;
+            Assert.AreEqual(8, EngineApi.FromGzip(puts[puts.Length - 1].Body).Step, "the newest state was uploaded");
+            Assert.AreEqual(1, rig.Server.MaxConcurrentPuts);
+            Assert.IsTrue(rig.Local.TryRead(out var local, out var meta));
+            Assert.AreEqual(8, EngineApi.FromGzip(local).Step);
+            Assert.IsTrue(meta.Uploaded);
+            Assert.AreEqual(SaveStatus.Saved, rig.Saves.Status);
+        }
+
+        [Test]
+        public void LocalWriteThatThrowsStillUploadsAndLeavesTheMetaAlone([Values(true, false)] bool serializeOnWorker)
+        {
+            using var rig = new Rig(serializeOnWorker);
+            StepTower(rig.State, 2);
+            rig.At(0);
+            rig.Saves.Changed();
+            rig.At(5000);
+            rig.TickUntil(() => rig.Saves.Status == SaveStatus.Saved, "the first save");
+
+            rig.Local.AfterTempFilesWritten = () => throw new IOException("disk full");
+            StepTower(rig.State, 3);
+            rig.Saves.Changed();
+            rig.At(10_000);
+            rig.TickUntil(() => rig.Server.Puts.Length == 2 && rig.Saves.Status == SaveStatus.Saved, "the second upload");
+
+            Assert.AreEqual(5, EngineApi.FromGzip(rig.Server.Puts[1].Body).Step, "uploaded despite the local failure");
+            StringAssert.Contains("Could not write the local save copy", rig.Log.Errors.Single());
+            Assert.IsTrue(rig.Local.TryRead(out var local, out var meta));
+            Assert.AreEqual(2, EngineApi.FromGzip(local).Step, "the previous copy stays");
+            Assert.AreEqual(2, meta.Step, "its meta was not overwritten by the second save's");
         }
 
         [Test]
