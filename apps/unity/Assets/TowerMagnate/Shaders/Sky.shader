@@ -1,6 +1,7 @@
 // The sky behind everything: one camera-locked triangle that covers the screen. Each pixel takes
 // SKY_STOPS (skyRows.ts) at the altitude where its view ray crosses z = 0, mixed from the phase's from
-// look to its to look, so the sky matches the web client's by altitude. Drawn first, without depth.
+// look to its to look, so the sky matches the web client's by altitude. The weather's overcast color is
+// mixed over it in sRGB at its alpha, as the web lays its overcast rectangle. Drawn first, without depth.
 Shader "TowerMagnate/Sky"
 {
     SubShader
@@ -31,6 +32,8 @@ Shader "TowerMagnate/Sky"
             float4 _SkyLooks;
             // The view on z = 0: centre x and y, half width and half height in world units.
             float4 _SkyFront;
+            // The weather's overcast: OVERCAST_COLOR (sRGB 0 to 1) in xyz and its alpha in w, laid over the gradient.
+            float4 _SkyOvercast;
 
             struct Varyings
             {
@@ -77,7 +80,8 @@ Shader "TowerMagnate/Sky"
                 float altitude = saturate(input.frontY / _SkyLooks.w);
                 float3 from = LookColor(0, (int)_SkyLooks.x, altitude);
                 float3 to = LookColor(SKY_MAX_STOPS, (int)_SkyLooks.y, altitude);
-                return float4(SRGBToLinear(lerp(from, to, _SkyLooks.z)), 1.0);
+                float3 sky = lerp(lerp(from, to, _SkyLooks.z), _SkyOvercast.rgb, _SkyOvercast.w);
+                return float4(SRGBToLinear(sky), 1.0);
             }
             ENDHLSL
         }

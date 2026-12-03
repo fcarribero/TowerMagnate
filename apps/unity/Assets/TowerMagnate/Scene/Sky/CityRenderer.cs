@@ -58,6 +58,7 @@ namespace TowerMagnate.Client.Scene
         Camera? camera;
         TowerCamera? towerCamera;
         SkyPhase phase = new SkyPhase(SkyTime.Day, SkyTime.Day, 0);
+        float overcast;
         bool phaseDirty = true;
 
         /// <summary>The skyline planes and the hills.</summary>
@@ -120,11 +121,15 @@ namespace TowerMagnate.Client.Scene
             return sprite;
         }
 
-        /// <summary>The sky phase the city shows. Main thread, once per rendered frame.</summary>
-        public void Advance(SkyPhase skyPhase)
+        /// <summary>
+        /// The sky phase the city shows and the weather's overcast alpha, which grays the horizon the
+        /// planes fade toward as it grays the sky. Main thread, once per rendered frame.
+        /// </summary>
+        public void Advance(SkyPhase skyPhase, float overcastAlpha = 0f)
         {
-            if (skyPhase.From == phase.From && skyPhase.To == phase.To && skyPhase.Mix == phase.Mix) return;
+            if (skyPhase.From == phase.From && skyPhase.To == phase.To && skyPhase.Mix == phase.Mix && overcastAlpha == overcast) return;
             phase = skyPhase;
+            overcast = overcastAlpha;
             phaseDirty = true;
         }
 
@@ -135,7 +140,7 @@ namespace TowerMagnate.Client.Scene
             if (phaseDirty)
             {
                 phaseDirty = false;
-                var horizon = SkyColors.Blend(phase, 0);
+                var horizon = SkyColors.Blend(phase, 0).Lerp(WeatherLook.OvercastColor, overcast);
                 material.SetVector(HorizonId, new Vector4((float)(horizon.R / 255.0), (float)(horizon.G / 255.0), (float)(horizon.B / 255.0), 1f));
                 material.SetVector(WeightsId, new Vector4(
                     (float)TimeOfDay.PhaseWeight(phase, SkyTime.Day),

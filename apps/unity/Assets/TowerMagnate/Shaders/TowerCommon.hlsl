@@ -121,6 +121,15 @@ float3 NightEmission(float4 night)
     return nightLuma > TOWER_NIGHT_EMISSION_LUMINANCE ? night.rgb * (_NightWeight * TOWER_NIGHT_EMISSION_GAIN) : 0.0;
 }
 
+// PostSetup.BloomHeadroom: a channel past 1 (only night emission gets there) is pushed further past 1
+// by this factor of its excess. The screen clips at 1, so the drawn color is the same; bloom, whose
+// threshold keeps everything at or below 1 out, sees the lamps and the glass. 0 leaves the color as is.
+float _BloomHeadroom;
+float3 BloomHeadroom(float3 color)
+{
+    return color + max(color - 1.0, 0.0) * _BloomHeadroom;
+}
+
 float4 SampleSprite(uint daySprite, uint nightSprite, float2 artPixels)
 {
     float4 day = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(daySprite, artPixels));

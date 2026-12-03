@@ -234,6 +234,30 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void DofTakesGaussianBokehOrOff()
+        {
+            foreach (var mode in new[] { "gaussian", "bokeh", "off" })
+            {
+                Assert.AreEqual(mode, Parse<ConsoleAction.Dof>("dof " + mode).Mode);
+            }
+            Assert.AreEqual("bokeh", Parse<ConsoleAction.Dof>("dof BOKEH").Mode);
+            AssertError("dof");
+            AssertError("dof tilt");
+            AssertError("dof gaussian bokeh");
+        }
+
+        [Test]
+        public void PostTakesOnOrOff()
+        {
+            Assert.IsTrue(Parse<ConsoleAction.Post>("post on").On);
+            Assert.IsFalse(Parse<ConsoleAction.Post>("post off").On);
+            Assert.IsFalse(Parse<ConsoleAction.Post>("post OFF").On);
+            AssertError("post");
+            AssertError("post maybe");
+            AssertError("post on off");
+        }
+
+        [Test]
         public void UnknownOverlayIsAnError()
         {
             AssertError("overlay smoke");

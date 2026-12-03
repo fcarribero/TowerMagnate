@@ -49,6 +49,24 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>
+        /// The light under an overcast of the given alpha (WeatherLook.Overcast): the key color mixed
+        /// toward OVERCAST_TINT by it, the ambient multiplied by the same mix of white and the tint, the
+        /// intensity kept. The back-wall floor is the tint of the grayer key, so camera-facing faces keep
+        /// BackWallLuminanceFloor of the art and only the other faces darken.
+        /// </summary>
+        public static LightState WithOvercast(LightState state, double overcast)
+        {
+            if (overcast <= 0) return state;
+            var tint = WeatherLook.OvercastTint;
+            var color = state.Color.Lerp(tint, overcast);
+            var ambient = new Rgb(
+                state.Ambient.R * (1 + (tint.R / 255 - 1) * overcast),
+                state.Ambient.G * (1 + (tint.G / 255 - 1) * overcast),
+                state.Ambient.B * (1 + (tint.B / 255 - 1) * overcast));
+            return new LightState(color, state.Intensity, ambient, BackWallTint(color));
+        }
+
+        /// <summary>
         /// The back-wall floor when the dev `light` line sets the sun's intensity: the tint scaled by that
         /// intensity over the key's, each channel capped at 255. At the key's own intensity it is the tint;
         /// `light 0` takes it to black, so only the ambient lights the wall.

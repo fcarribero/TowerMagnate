@@ -201,6 +201,19 @@ namespace TowerMagnate.Client.Dev
                     bootstrap.Lighting.IntensityOverride = light.Intensity;
                     Done("light " + light.Intensity.ToString(CultureInfo.InvariantCulture));
                     return;
+                case ConsoleAction.Weather weather:
+                    // The look only: the engine's weather and state stay as they are.
+                    bootstrap.ForceWeather(weather.Kind == "rain" ? WeatherLook.Rainy : weather.Kind == "cloudy" ? WeatherLook.Cloudy : WeatherLook.Sunny);
+                    Done("weather " + weather.Kind + " (look only)");
+                    return;
+                case ConsoleAction.Dof dof:
+                    bootstrap.Post.Mode = dof.Mode == "bokeh" ? PostDofMode.Bokeh : dof.Mode == "off" ? PostDofMode.Off : PostDofMode.Gaussian;
+                    Done("dof " + dof.Mode);
+                    return;
+                case ConsoleAction.Post post:
+                    bootstrap.Post.PostProcessing = post.On;
+                    Done("post " + (post.On ? "on" : "off"));
+                    return;
                 case ConsoleAction.Goto _:
                 case ConsoleAction.Zoom _:
                     // TODO(Task 12): the camera takes these.
@@ -213,7 +226,6 @@ namespace TowerMagnate.Client.Dev
                     Done("wrote " + path);
                     return;
                 default:
-                    // TODO(Task 29): the weather look takes the weather line.
                     Done(FirstWord(line) + " is not available yet");
                     return;
             }

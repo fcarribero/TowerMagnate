@@ -11,7 +11,9 @@ namespace TowerMagnate.Client.Scene
     /// The key colors are used as linear multipliers: an sRGB byte over 255 reaches the shader as it is,
     /// not decoded, so white at 1.0 leaves the art's colors exact and night is a low blue, not black.
     /// A camera-facing face keeps at least LightState.BackWall (_BackWallTint), so the night art, which is
-    /// already dark, is only tinted. The camera's clear color is the sky background of the phase. Apply runs once per rendered frame.
+    /// already dark, is only tinted. The camera's clear color is the sky background of the phase. The weather's
+    /// overcast grays the key and the ambient toward OVERCAST_TINT (LightKeys.WithOvercast) and the clear
+    /// color toward OVERCAST_COLOR, as the sky shader grays the gradient. Apply runs once per rendered frame.
     /// </summary>
     public sealed class SceneLighting : MonoBehaviour
     {
@@ -26,6 +28,7 @@ namespace TowerMagnate.Client.Scene
         bool applied;
         SkyPhase lastPhase;
         float lastIntensity = -1f;
+        float lastOvercast = -1f;
 
         /// <summary>The directional light.</summary>
         public Light Sun => sun != null ? sun : throw new System.InvalidOperationException("SceneLighting.Create makes the light");
@@ -65,15 +68,19 @@ namespace TowerMagnate.Client.Scene
             return lighting;
         }
 
-        /// <summary>Sets the light, the ambient, the ground's light and the clear color for a sky phase. Changes only when the phase or the override changed.</summary>
-        public void Apply(SkyPhase phase)
+        /// <summary>
+        /// Sets the light, the ambient, the ground's light and the clear color for a sky phase under the
+        /// weather's overcast alpha (WeatherLook.Overcast). Changes only when the phase, the overcast or the override changed.
+        /// </summary>
+        public void Apply(SkyPhase phase, float overcast = 0f)
         {
             var intensity = IntensityOverride ?? LightKeys.At(phase).Intensity;
-            if (applied && Same(phase, lastPhase) && intensity == lastIntensity) return;
+            if (applied && Same(phase, lastPhase) && intensity == lastIntensity && overcast == lastOvercast) return;
             applied = true;
             lastPhase = phase;
             lastIntensity = intensity;
-            var state = LightKeys.At(phase);
+            lastOvercast = overcast;
+            var state = LightKeys.WithOvercast(LightKeys.At(phase), overcast);
             State = state;
 
             var light = Sun;
@@ -90,7 +97,7 @@ namespace TowerMagnate.Client.Scene
             probe.AddAmbientLight(ambient);
             RenderSettings.ambientProbe = probe;
 
-            if (clearCamera != null) clearCamera.backgroundColor = Linear(SkyColors.BackgroundAt(phase)).gamma;
+            if (clearCamera != null) clearCamera.backgroundColor = Linear(SkyColors.BackgroundAt(phase).Lerp(WeatherLook.OvercastColor, overcast)).gamma;
             if (ground != null)
             {
                 // The ground faces up: the light's share on a face turned up, normalized to the back wall as TowerLit does, plus the ambient.

@@ -15,7 +15,7 @@ namespace TowerMagnate.Client.Dev
     /// <summary>
     /// Renders a shot plan to PNGs. For each shot: load the tower, run to the hour, force the weather
     /// look, place the camera, run the console commands, run waitSteps at the shot's speed, wait two
-    /// frames and render the main camera into an sRGB ARGB32 render texture of the shot's size.
+    /// frames and render the main camera at the shot's size (see Render).
     /// A step that fails throws, which ends the run.
     /// </summary>
     public sealed class ShotRunner
@@ -68,8 +68,9 @@ namespace TowerMagnate.Client.Dev
         {
             Debug.Log("shots: " + shot.Name);
             var host = bootstrap.Host;
-            // A shot's light line holds for that shot only.
+            // A shot's light, dof and post lines hold for that shot only.
             bootstrap.Lighting.IntensityOverride = null;
+            bootstrap.Post.ResetLook();
 
             var epoch = (bootstrap.Frame?.TowerEpoch ?? 0) + 1;
             host.Replace(LoadTower(shot));
@@ -187,23 +188,41 @@ namespace TowerMagnate.Client.Dev
         }
 
         /// <summary>
-        /// Renders the camera through a URP render request into a width by height ARGB32 sRGB target and
-        /// reads it back. The caller destroys the texture.
+        /// Renders the camera through a URP render request and reads it back as an sRGB RGBA32 texture, as
+        /// the screen shows it: channels clipped to 0 to 1 and encoded to sRGB. The request target is
+        /// half float, because URP gives the camera's intermediate color buffer the format of the request's
+        /// target, and an 8-bit target would clip the HDR emission before bloom sees it. The volume stack is
+        /// blended first. The caller destroys the texture.
         /// </summary>
         public static Texture2D Render(Camera camera, int width, int height)
         {
             var request = new UniversalRenderPipeline.SingleCameraRequest();
             if (!RenderPipeline.SupportsRenderRequest(camera, request)) throw new InvalidOperationException("The render pipeline does not take a single camera request");
-            var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "ShotTarget" };
+            var target = new RenderTexture(width, height, 24, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear) { name = "ShotTarget" };
+            var linear = new Texture2D(width, height, TextureFormat.RGBAHalf, false, true);
             var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             var previous = RenderTexture.active;
             try
             {
                 target.Create();
                 request.destination = target;
+                // URP updates the volume stack only in its own camera loop, which a render request skips
+                // (and batch mode never runs): the post-processing volumes are blended here as that loop would.
+                var data = camera.GetUniversalAdditionalCameraData();
+                VolumeManager.instance.ResetMainStack();
+                VolumeManager.instance.Update(camera.transform, data.volumeLayerMask);
                 RenderPipeline.SubmitRenderRequest(camera, request);
                 RenderTexture.active = target;
-                texture.ReadPixels(new Rect(0, 0, width, height), 0, 0, false);
+                linear.ReadPixels(new Rect(0, 0, width, height), 0, 0, false);
+                linear.Apply(false);
+                var source = linear.GetPixels();
+                var pixels = new Color32[source.Length];
+                for (var i = 0; i < source.Length; i++)
+                {
+                    var c = source[i];
+                    pixels[i] = new Color32(Srgb(c.r), Srgb(c.g), Srgb(c.b), 255);
+                }
+                texture.SetPixels32(pixels);
                 texture.Apply(false);
                 return texture;
             }
@@ -217,7 +236,16 @@ namespace TowerMagnate.Client.Dev
                 RenderTexture.active = previous;
                 target.Release();
                 Object.Destroy(target);
+                Object.Destroy(linear);
             }
+        }
+
+        /// <summary>A linear channel clipped to 0 to 1 and encoded as an sRGB byte.</summary>
+        static byte Srgb(float linear)
+        {
+            var c = Mathf.Clamp01(linear);
+            var encoded = c <= 0.0031308f ? c * 12.92f : 1.055f * Mathf.Pow(c, 1f / 2.4f) - 0.055f;
+            return (byte)Mathf.Round(encoded * 255f);
         }
 
         IEnumerator Line(ShotPlan.Shot shot, string line)

@@ -155,9 +155,13 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var finished = new List<(string message, bool ok)>();
             runner.LineFinished += (message, ok) => finished.Add((message, ok));
 
+            // The middle pixel is checked against the bare gradient: no clouds or overcast over it, and no
+            // depth of field mixing in the ground of the small batch-mode screen.
+            runner.Enqueue("weather sunny");
+            runner.Enqueue("dof off");
             runner.Enqueue("shot boot-tests-shot-line");
-            yield return Until(() => finished.Count == 1, 10, "the shot line");
-            Assert.IsTrue(finished[0].ok, finished[0].message);
+            yield return Until(() => finished.Count == 3, 10, "the shot line");
+            Assert.IsTrue(finished[2].ok, finished[2].message);
             Assert.IsTrue(System.IO.File.Exists(path), path);
             var bytes = System.IO.File.ReadAllBytes(path);
             System.IO.File.Delete(path);

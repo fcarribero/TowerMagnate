@@ -234,9 +234,9 @@ Sprites off the focus plane are not at a whole-number pixel scale. All sprite sh
 
 A URP volume on the camera, with HDR on and MSAA off.
 
-- Bloom: threshold 1.0, so only emission above 1 (lit windows at night, fire) blooms. Intensity and scatter tuned on screenshots.
+- Bloom: threshold 2.0 in linear light, intensity 0.6, scatter 0.65. URP fixes its soft knee at half the threshold, so a threshold of 1.0 also blooms everything from 0.5 up, which hazed the noon sky and walls (up to 25 levels in a noon shot). At 2.0 nothing at or below 1 blooms. Night emission reaches only 1.5, so the tower shaders push any channel past 1 by 6 times its excess (`_BloomHeadroom`); the screen clips at 1, so the drawn colors do not change, and lit windows bloom at night.
 - Tonemapping: none. With no tonemapping, the art's colors stay exact at noon; HDR is there so emission can exceed 1 for bloom. Output is clipped.
-- Depth of field: the focus is the camera distance to `z = 0`, set every frame from the camera, so the tower is sharp and the city blurs. URP Gaussian is the first mode: far blur from 12 units behind the tower front to 400 units behind it, max radius tuned on screenshots. In M7 the builder measures Gaussian and Bokeh on the dev GPU at 1080p with the GPU profiler. Bokeh replaces Gaussian only if it costs at most 1.5 ms more and the screenshots show a visible gain; the numbers and the pick go into this document.
+- Depth of field: the focus is the camera distance to `z = 0`, set every frame from the camera, so the tower is sharp and the city blurs. URP Gaussian is the first mode: far blur from 12 units behind the tower front to 400 units behind it, max radius tuned on screenshots. Max radius 1.5. Measured in M7 on the dev PC (RTX 3060 Ti) at 1080p, full-15k at 22:00 in rain, speed 5, GPU frame time p50 over 5 seconds with VSync off: Gaussian 0.551 ms, Bokeh 0.651 ms, depth of field off 0.444 ms. Gaussian costs 0.107 ms and Bokeh 0.207 ms. Bokeh draws no visible blur here: URP computes its circle of confusion from a physical lens, and with the widest settings it allows (300 mm, f/1) a focus 190 to 770 units away gives a circle far below one pixel, so its shot matches the one with depth of field off. Gaussian stays.
 - Color adjustments: none by default. A slight blue grade at night comes from the light, not post.
 
 ## Debug input

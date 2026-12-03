@@ -16,7 +16,9 @@ namespace TowerMagnate.Client.Scene
     /// AnchorX, so it pans less than the city; up and down on the camera's ray, so it keeps its altitude
     /// over the gradient. Buffer order is far first. The sun crosses the sky from 06:00 to 20:00 and the
     /// moon from 20:00 to 06:00, each on a low arc, crossfading by the night share of the phase
-    /// (SkyBodies). Nothing allocates in a steady frame.
+    /// (SkyBodies). The weather (WeatherLook) lays the overcast color over the gradient at its alpha,
+    /// hides the stars, sun and moon behind it, fades the clouds by the cloud cover and tints them as
+    /// tintClouds does. Nothing allocates in a steady frame.
     /// </summary>
     public sealed class SkyRenderer : MonoBehaviour
     {
@@ -44,6 +46,7 @@ namespace TowerMagnate.Client.Scene
         static readonly int SkyStopsId = Shader.PropertyToID("_SkyStops");
         static readonly int SkyLooksId = Shader.PropertyToID("_SkyLooks");
         static readonly int SkyFrontId = Shader.PropertyToID("_SkyFront");
+        static readonly int SkyOvercastId = Shader.PropertyToID("_SkyOvercast");
         static readonly int SkyQuadsId = Shader.PropertyToID("_SkyQuads");
         static readonly int SkyCameraId = Shader.PropertyToID("_SkyCamera");
         static readonly int UvRectsId = Shader.PropertyToID("_UvRects");
@@ -93,6 +96,9 @@ namespace TowerMagnate.Client.Scene
         bool phaseDirty = true;
         double hour = 12;
         double nowMs;
+        WeatherLook? weather;
+        /// <summary>The celestial cover the stars were last written with.</summary>
+        float starCover = -1f;
 
         /// <summary>Test hook: the draws issued the last time the tower camera rendered (the gradient and the objects).</summary>
         public int LastDrawCalls { get; private set; }
@@ -212,8 +218,9 @@ namespace TowerMagnate.Client.Scene
         }
 
         /// <summary>The sky phase, the hour of the drawn step and the animation time (AnimationClock.NowMs). Main thread, once per rendered frame.</summary>
-        public void Advance(SkyPhase skyPhase, double hourOfDay, double animationMs)
+        public void Advance(SkyPhase skyPhase, double hourOfDay, double animationMs, WeatherLook? look = null)
         {
+            weather = look;
             if (skyPhase.From != phase.From || skyPhase.To != phase.To || skyPhase.Mix != phase.Mix) phaseDirty = true;
             phase = skyPhase;
             hour = hourOfDay;
@@ -232,11 +239,16 @@ namespace TowerMagnate.Client.Scene
             // and down they keep their altitude on the camera's ray, as the gradient behind them is by
             // world altitude on the tower front.
             objectsMaterial.SetVector(SkyCameraId, new Vector4(AnchorX, center.Y, towerCamera.FocusDistance, 0f));
-            if (phaseDirty)
+            var overcast = weather?.Overcast ?? 0f;
+            var gray = WeatherLook.OvercastColor;
+            skyMaterial.SetVector(SkyOvercastId, new Vector4((float)(gray.R / 255.0), (float)(gray.G / 255.0), (float)(gray.B / 255.0), overcast));
+            var cover = weather?.CelestialCover ?? 1f;
+            if (phaseDirty || cover != starCover)
             {
+                if (phaseDirty) WriteGradient();
                 phaseDirty = false;
-                WriteGradient();
-                WriteStars();
+                starCover = cover;
+                WriteStars(cover);
                 buffer.SetData(quads, 0, 0, stars.Length);
             }
             PlaceSunAndMoon();
@@ -263,14 +275,14 @@ namespace TowerMagnate.Client.Scene
             return count;
         }
 
-        /// <summary>drawStars: a star shows above the phase's floor, brighter toward space.</summary>
-        void WriteStars()
+        /// <summary>drawStars: a star shows above the phase's floor, brighter toward space; applyCelestials: times the cover.</summary>
+        void WriteStars(float cover)
         {
             var floor = SkyColors.StarFloorAt(phase);
             for (var i = 0; i < stars.Length; i++)
             {
                 var altitude = stars[i].Altitude;
-                var alpha = altitude < floor ? 0.0 : Math.Min(1.0, 0.25 + (altitude - floor) / (1 - floor) * 0.75);
+                var alpha = altitude < floor ? 0.0 : Math.Min(1.0, 0.25 + (altitude - floor) / (1 - floor) * 0.75) * cover;
                 quads[i].Tint = BoxInstance.Rgba(255, 255, 255, (byte)Math.Round(alpha * 255));
             }
         }
@@ -278,8 +290,9 @@ namespace TowerMagnate.Client.Scene
         void PlaceSunAndMoon()
         {
             var bodies = SkyBodies.At(hour, TimeOfDay.PhaseWeight(phase, SkyTime.Night));
-            SunAlpha = Place(sunIndex, sunPixels, bodies.SunT, bodies.SunAlpha);
-            MoonAlpha = Place(moonIndex, moonPixels, bodies.MoonT, bodies.MoonAlpha);
+            var cover = weather?.CelestialCover ?? 1f;
+            SunAlpha = Place(sunIndex, sunPixels, bodies.SunT, bodies.SunAlpha * cover);
+            MoonAlpha = Place(moonIndex, moonPixels, bodies.MoonT, bodies.MoonAlpha * cover);
         }
 
         /// <summary>
@@ -298,12 +311,17 @@ namespace TowerMagnate.Client.Scene
             return (float)alpha;
         }
 
-        /// <summary>driftClouds on the animation clock, in double precision, so nothing jumps when the shader clock wraps; tinted by the phase.</summary>
+        /// <summary>
+        /// driftClouds on the animation clock, in double precision, so nothing jumps when the shader clock
+        /// wraps; tinted by the phase and the weather, faded by the cloud cover.
+        /// </summary>
         void PlaceClouds()
         {
             var seconds = nowMs / 1000.0;
             var span = SkyColors.WorldWidthPixels + 2 * CloudMargin;
-            var tint = SkyColors.CloudTintAt(phase);
+            var phaseTint = SkyColors.CloudTintAt(phase);
+            var tint = weather == null ? phaseTint : weather.CloudTint(phaseTint);
+            var density = weather?.CloudDensity ?? 1f;
             for (var i = 0; i < clouds.Length; i++)
             {
                 var cloud = clouds[i];
@@ -318,7 +336,7 @@ namespace TowerMagnate.Client.Scene
                 quadRef.Front = new Vector2((float)(left * WorldMap.ArtPixel), SkyColors.WorldYOfPixel(bottom));
                 // The white day sprite, tinted by the phase's mixed CLOUD_TINT, as tintClouds tints one white cloud.
                 quadRef.Sprite = cloudSprites[cloudSpriteSlot[i]];
-                quadRef.Tint = BoxInstance.Rgba(Byte(tint.R), Byte(tint.G), Byte(tint.B), (byte)Math.Round(cloud.Alpha * 255));
+                quadRef.Tint = BoxInstance.Rgba(Byte(tint.R), Byte(tint.G), Byte(tint.B), (byte)Math.Round(cloud.Alpha * density * 255));
             }
         }
 

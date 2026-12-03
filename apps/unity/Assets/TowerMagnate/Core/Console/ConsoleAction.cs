@@ -133,5 +133,19 @@ namespace TowerMagnate.Client.Core
             public string Kind { get; }
             public Overlay(string kind) { Kind = kind; }
         }
+
+        /// <summary>The depth of field mode: gaussian, bokeh or off (PostSetup.Mode).</summary>
+        public sealed class Dof : ConsoleAction
+        {
+            public string Mode { get; }
+            public Dof(string mode) { Mode = mode; }
+        }
+
+        /// <summary>Post-processing on or off on the camera, for the cost of post (PostSetup.PostProcessing).</summary>
+        public sealed class Post : ConsoleAction
+        {
+            public bool On { get; }
+            public Post(bool on) { On = on; }
+        }
     }
 }

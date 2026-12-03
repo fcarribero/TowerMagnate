@@ -16,6 +16,8 @@ namespace TowerMagnate.Client.Core
 
         static readonly string[] OverlayKinds = { "heat", "dirt", "checker", "off" };
 
+        static readonly string[] DofModes = { "gaussian", "bokeh", "off" };
+
         static readonly char[] Blanks = { ' ', '\t' };
 
         /// <summary>The most steps one `step` line runs.</summary>
@@ -56,6 +58,8 @@ namespace TowerMagnate.Client.Core
                 case "overlay": return Overlay(args);
                 case "effect": return Effect(args);
                 case "light": return Light(args);
+                case "dof": return Dof(args);
+                case "post": return Post(args);
                 case "shot": return Shot(args);
                 case "floor": return Floor(args);
                 case "unit": return Unit(args);
@@ -168,6 +172,21 @@ namespace TowerMagnate.Client.Core
             if (args.Length != 1) return Usage("overlay heat|dirt|checker|off");
             var kind = args[0].ToLowerInvariant();
             return Array.IndexOf(OverlayKinds, kind) >= 0 ? new ConsoleAction.Overlay(kind) : Fail("unknown overlay: " + args[0]);
+        }
+
+        static ConsoleAction Dof(string[] args)
+        {
+            if (args.Length != 1) return Usage("dof gaussian|bokeh|off");
+            var mode = args[0].ToLowerInvariant();
+            return Array.IndexOf(DofModes, mode) >= 0 ? new ConsoleAction.Dof(mode) : Fail("unknown depth of field mode: " + args[0]);
+        }
+
+        static ConsoleAction Post(string[] args)
+        {
+            var value = args.Length == 1 ? args[0].ToLowerInvariant() : "";
+            if (value == "on") return new ConsoleAction.Post(true);
+            if (value == "off") return new ConsoleAction.Post(false);
+            return Usage("post on|off");
         }
 
         /// <summary>effect helicopter|santa [ms] or effect blast &lt;level&gt; &lt;x0&gt; &lt;x1&gt; [ms]: a one-off effect that began ms ago.</summary>
