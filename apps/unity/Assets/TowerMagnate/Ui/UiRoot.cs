@@ -1044,9 +1044,14 @@ namespace TowerMagnate.Client.Ui
             // The start screens refresh before the tools read the pointer, so on the frame a screen
             // starts covering, the tools are already blocked and the Lupa is back.
             StartScreen.Refresh();
-            var covering = StartScreen.Covering;
-            // A start screen that starts covering puts the Lupa back, so no build tool waits behind it.
-            if (covering && !wasCovering) BuildBar.ResetToInspect();
+            // Below 1280 x 720 every layer is hidden and the message covers the game, as a start screen does.
+            var covering = StartScreen.Covering || TooSmall;
+            // A cover that starts puts the Lupa back and drops a window drag, so nothing waits behind it.
+            if (covering && !wasCovering)
+            {
+                BuildBar.ResetToInspect();
+                if (Windows.Dragging) Windows.CancelDrag();
+            }
             wasCovering = covering;
             Tools.Blocked = covering;
             var playable = host != null && !host.Frozen && !Bootstrap.Starting && !covering;
@@ -1103,6 +1108,9 @@ namespace TowerMagnate.Client.Ui
             rootElement.EnableInClassList(HalfScaleClass, UiScale.IsHalf(Scale));
             TooSmall = forcedTooSmall || UiScale.TooSmall(width, height);
             rootElement.EnableInClassList(TooSmallClass, TooSmall);
+            // The start layer, which holds the message, takes the pointer over the whole panel, so
+            // the tower, the wheel and a middle drag get nothing.
+            Layer(UiLayer.Start).pickingMode = TooSmall ? PickingMode.Position : PickingMode.Ignore;
             if (Scale != previousScale || SizeUi != previousSize) ScaleChanged?.Invoke();
         }
 

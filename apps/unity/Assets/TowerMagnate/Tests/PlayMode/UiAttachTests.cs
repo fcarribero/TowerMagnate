@@ -97,8 +97,14 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 Assert.AreEqual(names[index], layer.name);
                 Assert.AreSame(root, layer.parent);
                 Assert.AreEqual(index, root!.IndexOf(layer), "layer order");
-                Assert.AreEqual(PickingMode.Ignore, layer.pickingMode);
+                // Below 1280 x 720 (the batch screen is 640 x 480) the start layer holds the too-small message and takes the pointer.
+                var takesPointer = layers[index] == UiLayer.Start && ui.TooSmall;
+                Assert.AreEqual(takesPointer ? PickingMode.Position : PickingMode.Ignore, layer.pickingMode, names[index]);
             }
+            Assert.IsTrue(ui.TooSmall, "the batch screen is under the minimum");
+            ui.ScreenSizeOverride = new Vector2Int(1280, 720);
+            Assert.AreEqual(PickingMode.Ignore, ui.Layer(UiLayer.Start).pickingMode, "at 1280 x 720 the start layer lets the pointer through");
+            ui.ScreenSizeOverride = null;
 
             var frames = 0;
             Action<RenderFrame> count = _ => frames++;

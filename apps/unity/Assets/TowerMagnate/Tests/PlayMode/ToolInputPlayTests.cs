@@ -389,6 +389,97 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator BelowTheMinimumSizeTheTowerTakesNoClicksAndNoKeys()
+        {
+            yield return Load();
+            var ui = UiRoot.Current!;
+            var host = bootstrap!.Host;
+            // A floor run to demolish: the Topadora removes a bare floor with no question.
+            Assert.IsTrue(TryFindSpot(Frame, (x, l) => new BuildFloorCommand { Level = l, X0 = x, X1 = x + 2 }, out var column, out var level), "room for a floor run");
+            CommandResult? built = null;
+            var run = new BuildFloorCommand { Level = level, X0 = column, X1 = column + 2 };
+            ui.Commands.Submit(run, CommandAnchor.Of(run, Frame.Layout), r => built = r);
+            yield return Until(() => built != null, "the floor is built");
+            Assert.IsTrue(built!.Ok, "the floor run is built");
+            yield return Until(() => DemolishPlan.Pick(new CellPoint(column + 1.5f, level), Frame, bootstrap.RenderClock.RenderStep).Kind == PickKind.Floor, "the new floor is in the frame");
+            var pick = DemolishPlan.Pick(new CellPoint(column + 1.5f, level), Frame, bootstrap.RenderClock.RenderStep);
+            Assert.IsNull(DemolishPlan.ConfirmationOf(pick, Frame.Layout!, null), "a bare floor asks nothing");
+            ui.BuildBar.Select(ToolIds.Bulldozer);
+            Assert.AreEqual(ToolIds.Bulldozer, ui.BuildBar.CurrentTool);
+            yield return Show(column + 1, level);
+            yield return PointAt(column + 1, level);
+            var inspected = 0;
+            ui.Tools.Inspected += (_, _) => inspected++;
+
+            // A window of 1000 x 600: only the too-small message shows.
+            ui.ScreenSizeOverride = new Vector2Int(1000, 600);
+            for (var index = 0; index < 3; index++) yield return null;
+            Assert.IsTrue(ui.TooSmall, "1000 x 600 is under the minimum");
+            Assert.IsTrue(ui.Pointer.OverUi, "the message takes the pointer");
+
+            var before = Frame.LayoutVersion;
+            input.Press(mouse.leftButton);
+            yield return null;
+            input.Release(mouse.leftButton);
+            for (var index = 0; index < 30; index++) yield return null;
+            Assert.AreEqual(before, Frame.LayoutVersion, "a click below 1280 x 720 demolishes nothing");
+            Assert.AreEqual(0, ui.Dialogs.Count, "and asks nothing");
+            Assert.AreEqual(0, inspected, "and opens nothing");
+
+            var speed = host.Speed;
+            yield return PressKey(keyboard.spaceKey);
+            yield return PressKey(keyboard.digit3Key);
+            Assert.AreEqual(speed, host.Speed, "Space and 3 do not change the speed");
+            yield return PressKey(keyboard.tKey);
+            yield return PressKey(keyboard.hKey);
+            Assert.AreEqual(ToolIds.Inspect, ui.BuildBar.CurrentTool, "the tool went back to the Lupa and T and H pick nothing");
+            Assert.AreEqual(ToolIds.Inspect, ui.Tools.Tool);
+            yield return PressKey(keyboard.mKey);
+            Assert.IsFalse(ui.Windows.IsOpen(WindowKind.Map), "M opens nothing");
+
+            var camera = bootstrap.TowerCamera;
+            var center = camera.Center;
+            var units = camera.UnitsPerPixel;
+            input.Set(mouse.scroll, new Vector2(0f, 120f));
+            for (var index = 0; index < 3; index++) yield return null;
+            Assert.AreEqual(center.X, camera.Center.X, 1e-4f, "the wheel does not move the hidden view");
+            Assert.AreEqual(center.Y, camera.Center.Y, 1e-4f, "the wheel does not move the hidden view");
+            Assert.AreEqual(units, camera.UnitsPerPixel, 1e-6f, "the wheel does not zoom the hidden view");
+
+            // Back at 1280 x 720 the tools and keys work again.
+            ui.ScreenSizeOverride = new Vector2Int(1280, 720);
+            for (var index = 0; index < 3; index++) yield return null;
+            Assert.IsFalse(ui.TooSmall);
+            yield return PressKey(keyboard.tKey);
+            Assert.AreEqual(ToolIds.Bulldozer, ui.BuildBar.CurrentTool, "T picks the Topadora again");
+        }
+
+        [UnityTest]
+        public IEnumerator GoingUnderTheMinimumSizeDropsADrag()
+        {
+            yield return Load();
+            var ui = UiRoot.Current!;
+            ui.BuildBar.Select(ToolIds.Floor);
+            Assert.IsTrue(TryFindSpot(Frame, (x, l) => new BuildFloorCommand { Level = l, X0 = x, X1 = x + 3 }, out var column, out var level), "room for a floor run");
+            yield return Show(column + 1, level);
+            var before = Frame.LayoutVersion;
+            yield return PointAt(column, level);
+            input.Press(mouse.leftButton);
+            yield return null;
+            input.Set(mouse.position, CellScreen(column + 3, level));
+            yield return null;
+            Assert.IsTrue(ui.Tools.Active, "the drag is held");
+
+            ui.ScreenSizeOverride = new Vector2Int(1000, 600);
+            for (var index = 0; index < 3; index++) yield return null;
+            Assert.IsFalse(ui.Tools.Active, "the drag is dropped");
+            Assert.AreEqual(ToolIds.Inspect, ui.BuildBar.CurrentTool, "the tool goes back to the Lupa");
+            input.Release(mouse.leftButton);
+            for (var index = 0; index < 30; index++) yield return null;
+            Assert.AreEqual(before, Frame.LayoutVersion, "the release builds nothing");
+        }
+
+        [UnityTest]
         public IEnumerator TheHostAnswersTheDealsOfTheOffices()
         {
             yield return Load();
