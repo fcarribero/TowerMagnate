@@ -115,7 +115,8 @@ namespace TowerMagnate.Client.Ui
 
         Label Make(int index)
         {
-            var label = new Label { pickingMode = PickingMode.Ignore };
+            // Rich text off: with it on, every text change allocates in UI Toolkit's text generation (32 B a change, measured).
+            var label = new Label { pickingMode = PickingMode.Ignore, enableRichText = false };
             label.AddToClassList(CharUssClassName);
             labels[index] = label;
             made = index + 1;

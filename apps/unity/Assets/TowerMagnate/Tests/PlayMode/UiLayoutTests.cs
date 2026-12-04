@@ -61,6 +61,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 ui.TargetTexture = null;
                 ui.ScreenSizeOverride = null;
             }
+            if (bootstrap != null) bootstrap.TowerCamera.RenderSize = null;
             if (texture != null)
             {
                 texture.Release();
@@ -87,6 +88,8 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsNotNull(ui, "the UI attached");
             texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             ui!.TargetTexture = texture;
+            // The camera frames the view as a screen of the same size would, so the ruler lines up with it.
+            bootstrap.TowerCamera.RenderSize = new Vector2Int(width, height);
             for (var index = 0; index < 5; index++) yield return null;
         }
 
@@ -130,6 +133,136 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 var before = blocks[index - 1].worldBound;
                 Assert.GreaterOrEqual(bound.xMin - before.xMax, 6f - Tolerance, blocks[index - 1].name + " and " + blocks[index].name + " are 6 apart or more");
             }
+        }
+
+        [UnityTest]
+        [TestCaseSource(nameof(Sizes))]
+        public IEnumerator BuildBarAreaIsHundredTallAndNewsLineTwentySeven(int width, int height)
+        {
+            yield return Load(width, height);
+            var ui = UiRoot.Current!;
+            var size = ui.SizeUi;
+            // Layout snaps edges to screen pixels: at 1.5, 27 UI pixels are 40.5 screen pixels.
+            var pixel = 1f / ui.Scale + Tolerance;
+            var news = ui.BottomChrome.NewsLineSlot.worldBound;
+            Assert.AreEqual(0f, news.x, pixel, "news line x");
+            Assert.AreEqual(size.x, news.width, pixel, "news line width");
+            Assert.AreEqual(27f, news.height, pixel, "news line height");
+            Assert.AreEqual(size.y, news.yMax, pixel, "the news line sits on the bottom edge");
+
+            var bar = ui.BottomChrome.BuildBarSlot.worldBound;
+            Assert.AreEqual(8f, bar.x, pixel, "build bar x");
+            Assert.AreEqual(size.x - 16f, bar.width, pixel, "build bar width");
+            Assert.AreEqual(100f, bar.height, pixel, "build bar height");
+            Assert.AreEqual(news.yMin - 8f, bar.yMax, pixel, "the build bar ends 8 above the news line");
+
+            var soil = ui.BottomChrome.SoilStrip.worldBound;
+            Assert.AreEqual(0f, soil.x, pixel, "soil x");
+            Assert.AreEqual(size.x, soil.width, pixel, "soil width");
+            Assert.AreEqual(size.y - 135f, soil.y, pixel, "soil top");
+            Assert.AreEqual(108f, soil.height, pixel, "soil height");
+            Assert.AreEqual(PickingMode.Position, ui.BottomChrome.SoilStrip.pickingMode, "clicks on the soil never reach the tower");
+        }
+
+        [UnityTest]
+        [TestCaseSource(nameof(Sizes))]
+        public IEnumerator CameraInsetIsHundredThirtyFiveTimesScale(int width, int height)
+        {
+            yield return Load(width, height);
+            var ui = UiRoot.Current!;
+            Assert.AreEqual(135f * ui.Scale, bootstrap!.TowerCamera.BottomInsetPixels, Tolerance);
+        }
+
+        [UnityTest]
+        [TestCaseSource(nameof(Sizes))]
+        public IEnumerator RulerTagsSitOnTheirFloors(int width, int height)
+        {
+            yield return Load(width, height);
+            var ui = UiRoot.Current!;
+            var cam = bootstrap!.TowerCamera;
+            // A view of the lobby, then one high up, so labels of both kinds show.
+            foreach (var centerY in new[] { 8f, 300f })
+            {
+                cam.CenterOn(187.5f, centerY);
+                yield return null;
+                yield return null;
+                var size = ui.SizeUi;
+                var viewBottom = size.y - 135f;
+                var tags = new List<(VisualElement Tag, int Level)>();
+                foreach (var side in new[] { LevelRulerPresenter.Side.Left, LevelRulerPresenter.Side.Right })
+                {
+                    tags.Clear();
+                    ui.Ruler.ShownTags(side, tags);
+                    // Levels with any part in the tower view (y 0 to H - 135).
+                    var expected = 0;
+                    for (var level = WorldMap.LowestLevel; level <= WorldMap.HighestLevel; level++)
+                    {
+                        if (level == 0) continue;
+                        var top = PanelY(cam, ui, WorldMap.FloorY(level) + WorldMap.FloorHeight);
+                        var bottom = PanelY(cam, ui, WorldMap.FloorY(level));
+                        if (bottom > 0f && top < viewBottom) expected++;
+                    }
+                    Assert.AreEqual(expected, tags.Count, side + " shows one tag per level in view at y " + centerY);
+                    Assert.Greater(tags.Count, 5, side + " has tags");
+                    foreach (var (tag, level) in tags)
+                    {
+                        var center = PanelY(cam, ui, WorldMap.FloorY(level) + WorldMap.FloorHeight / 2f);
+                        Assert.AreEqual(center, tag.worldBound.center.y, 1f, side + " tag of level " + level);
+                        if (side == LevelRulerPresenter.Side.Left) Assert.AreEqual(8f, tag.worldBound.xMin, Tolerance, "left tag x");
+                        else Assert.AreEqual(size.x - 8f, tag.worldBound.xMax, Tolerance, "right tag x");
+                        Assert.GreaterOrEqual(tag.worldBound.width, 20f - Tolerance, "tags are 20 wide or more");
+                    }
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PointerGateSeesTheSoilAndNotTheView()
+        {
+            var mouse = InputSystem.AddDevice<Mouse>();
+            SceneManager.LoadScene("Tower");
+            yield return null;
+            bootstrap = Object.FindAnyObjectByType<TowerBootstrap>();
+            for (var index = 0; index < 10; index++) yield return null;
+            var ui = UiRoot.Current!;
+            // The batch screen is 640 x 480, under the UI's minimum; the scale follows 1280 x 720 instead.
+            ui.ScreenSizeOverride = new Vector2Int(1280, 720);
+            yield return null;
+            yield return null;
+            Assert.IsNotNull(CameraInput.PointerBlocked, "the gate is CameraInput's PointerBlocked");
+
+            yield return MoveTo(mouse, ui, ui.BottomChrome.SoilStrip.worldBound.center);
+            Assert.IsTrue(ui.Pointer.OverUi, "over the soil strip");
+            Assert.IsTrue(CameraInput.PointerBlocked!(), "the camera leaves the wheel to the UI");
+            ui.Pointer.DragStartedInWorld = true;
+            Assert.IsFalse(CameraInput.PointerBlocked!(), "a drag from the view keeps going");
+            ui.Pointer.DragStartedInWorld = false;
+
+            yield return MoveTo(mouse, ui, ui.BottomChrome.NewsLineSlot.worldBound.center);
+            Assert.IsTrue(ui.Pointer.OverUi, "over the news line");
+
+            yield return MoveTo(mouse, ui, new Vector2(ui.BottomChrome.SoilStrip.worldBound.center.x, ui.BottomChrome.SoilStrip.worldBound.yMin - 40f));
+            Assert.IsFalse(ui.Pointer.OverUi, "the tower view");
+            Assert.IsFalse(CameraInput.PointerBlocked!(), "the camera takes the wheel");
+            Assert.IsNotNull(ui.Ruler.HoveredLevel, "a level is under the pointer");
+
+            yield return MoveTo(mouse, ui, new Vector2(12f, ui.BottomChrome.SoilStrip.worldBound.yMin - 40f));
+            Assert.IsFalse(ui.Pointer.OverUi, "the ruler lets the pointer through");
+        }
+
+        IEnumerator MoveTo(Mouse mouse, UiRoot ui, Vector2 panelPoint)
+        {
+            input.Set(mouse.position, new Vector2(panelPoint.x * ui.Scale, Screen.height - panelPoint.y * ui.Scale));
+            yield return null;
+            yield return null;
+        }
+
+        /// <summary>The panel y of a world y on the tower front, from the camera's own math.</summary>
+        static float PanelY(TowerCamera cam, UiRoot ui, float worldY)
+        {
+            var screenHeight = ui.SizeUi.y * ui.Scale;
+            var screenY = (worldY - cam.Center.Y) / cam.UnitsPerPixel + screenHeight / 2f;
+            return (screenHeight - screenY) / ui.Scale;
         }
 
         [UnityTest]

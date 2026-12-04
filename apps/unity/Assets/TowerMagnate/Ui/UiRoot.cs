@@ -95,6 +95,15 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The speed row under the date block.</summary>
         public SpeedRowPresenter SpeedRow { get; private set; } = null!;
 
+        /// <summary>Whether the pointer is over the UI, once a frame; CameraInput.PointerBlocked reads it.</summary>
+        public PointerGate Pointer { get; private set; } = null!;
+
+        /// <summary>The level ruler on both edges of the tower view.</summary>
+        public LevelRulerPresenter Ruler { get; private set; } = null!;
+
+        /// <summary>The soil strip with the build bar's and the news line's slots.</summary>
+        public BottomChromePresenter BottomChrome { get; private set; } = null!;
+
         /// <summary>The key shortcuts and the Esc chain.</summary>
         public ShortcutMap Shortcuts { get; private set; } = null!;
 
@@ -291,12 +300,7 @@ namespace TowerMagnate.Client.Ui
         void Build()
         {
             var tree = Document.rootVisualElement;
-            tree.pickingMode = PickingMode.Ignore;
-            tree.style.position = Position.Absolute;
-            tree.style.left = 0;
-            tree.style.top = 0;
-            tree.style.right = 0;
-            tree.style.bottom = 0;
+            SetUpDocumentTree(tree);
             rootElement = tree.Q(RootName) ?? throw new InvalidOperationException("Uxml/Root has no " + RootName);
             for (var index = 0; index < LayerNames.Length; index++)
             {
@@ -307,6 +311,13 @@ namespace TowerMagnate.Client.Ui
             Layer(UiLayer.Start).Add(tooSmallMessage);
             Windows = new WindowHost(Layer(UiLayer.Windows), () => SizeUi);
             Dialogs = new DialogHost(Layer(UiLayer.Dialogs));
+            Pointer = new PointerGate(() => Document.rootVisualElement, () => Scale, DrawnHeight);
+            Pointer.Install();
+            Driver.OnPointer((column, level) => Pointer.ShotPoint = new Vector2(column, level));
+            Driver.OnReset("pointer", () => Pointer.ShotPoint = null);
+            // Back to front on the HUD layer: the ruler, the soil strip and its slots, then the top bar.
+            Ruler = new LevelRulerPresenter(Layer(UiLayer.Hud), Strings, Bootstrap.TowerCamera, () => SizeUi, () => Scale, Pointer);
+            BottomChrome = new BottomChromePresenter(Layer(UiLayer.Hud));
             Menu = new MenuPresenter(Layer(UiLayer.Toasts));
             TopBar = new TopBarPresenter(Layer(UiLayer.Hud), Strings, Windows, Menu, () => SizeUi);
             var startSpeed = Bootstrap.InitialSpeed >= GameSpeeds.Slowest ? Bootstrap.InitialSpeed : Settings.Speed;
@@ -333,6 +344,30 @@ namespace TowerMagnate.Client.Ui
             Refresh(true);
         }
 
+        static void SetUpDocumentTree(VisualElement tree)
+        {
+            tree.pickingMode = PickingMode.Ignore;
+            tree.style.position = Position.Absolute;
+            tree.style.left = 0;
+            tree.style.top = 0;
+            tree.style.right = 0;
+            tree.style.bottom = 0;
+        }
+
+        /// <summary>
+        /// A UIDocument that was turned off and on again (the allocation baseline does it) makes a new
+        /// tree from Uxml/Root; the UI's own tree, with every presenter's elements, goes back in its place.
+        /// </summary>
+        void KeepTreeInDocument()
+        {
+            if (rootElement == null || rootElement.panel != null) return;
+            var tree = Document.rootVisualElement;
+            if (tree == null || tree.panel == null) return;
+            tree.Clear();
+            SetUpDocumentTree(tree);
+            tree.Add(rootElement);
+        }
+
         bool CancelWindowDrag()
         {
             if (!Windows.Dragging) return false;
@@ -340,9 +375,14 @@ namespace TowerMagnate.Client.Ui
             return true;
         }
 
+        /// <summary>The height in pixels of what the panel draws on: the target texture, else the screen.</summary>
+        int DrawnHeight() => targetTexture != null ? targetTexture.height : Screen.height;
+
         void LateUpdate()
         {
+            KeepTreeInDocument();
             Refresh(false);
+            Ruler.Refresh();
             var host = StartedHost();
             if (host != null && host != eventsHost)
             {
@@ -409,6 +449,7 @@ namespace TowerMagnate.Client.Ui
             if (eventsHost != null && SpeedRow != null) eventsHost.EventRaised -= SpeedRow.OnEvent;
             eventsHost = null;
             if (keysBlocked != null && CameraInput.KeysBlocked == keysBlocked) CameraInput.KeysBlocked = ConsoleFocused;
+            Pointer?.Uninstall();
             if (Panel != null)
             {
                 Panel.targetTexture = null;

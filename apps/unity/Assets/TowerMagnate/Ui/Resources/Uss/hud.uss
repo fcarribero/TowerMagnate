@@ -1,0 +1,82 @@
+/*
+ * The level ruler (LevelRulerPresenter) and the bottom chrome (BottomChromePresenter).
+ * The ruler runs down both edges of the tower view, 8 in from each side and 20 wide. Its tags
+ * are paper with a control border; the presenter moves them with translate, and the level under
+ * the pointer turns yellow. Tags wider than 20 (100, Catedral) grow toward the middle.
+ * Under the tower view, the opaque soil strip (y H - 135, 108 tall) sits behind the build bar
+ * (8 in, 100 tall, 8 above the news line) and the news line (27 tall on the bottom edge).
+ */
+.tm-ruler {
+    position: absolute;
+    top: 0;
+    width: 20px;
+    height: 0;
+    overflow: visible;
+}
+
+.tm-ruler--left {
+    left: 8px;
+}
+
+.tm-ruler--right {
+    right: 8px;
+}
+
+.tm-ruler__tag {
+    position: absolute;
+    top: 0;
+    min-width: 20px;
+    height: 12px;
+    margin: 0;
+    padding: 0 var(--space-1);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+    color: var(--obra-ink);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-status-label);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.tm-ruler--left > .tm-ruler__tag {
+    left: 0;
+}
+
+.tm-ruler--right > .tm-ruler__tag {
+    right: 0;
+}
+
+.tm-ruler__tag--hover {
+    background-color: var(--obra-yellow);
+}
+
+.tm-soil {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 27px;
+    height: 108px;
+    background-color: var(--tm-soil);
+}
+
+.tm-build-bar-slot {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 35px;
+    height: 100px;
+}
+
+.tm-news-line-slot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 27px;
+    overflow: hidden;
+    background-color: var(--obra-ink);
+    border-top-width: var(--border-control);
+    border-color: var(--obra-ink);
+}

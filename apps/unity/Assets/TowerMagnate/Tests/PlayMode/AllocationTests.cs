@@ -7,6 +7,7 @@ using NUnit.Framework;
 using TowerMagnate.Client.Core;
 using TowerMagnate.Client.Dev;
 using TowerMagnate.Client.Scene;
+using TowerMagnate.Client.Ui;
 using Unity.Profiling;
 using Unity.Profiling.LowLevel.Unsafe;
 using UnityEngine;
@@ -39,6 +40,8 @@ namespace TowerMagnate.Client.Tests.PlayMode
     public sealed class AllocationTests
     {
         const int WarmFrames = 120;
+        const int UiWarmFrames = 600;
+        const float FixedStepSeconds = 5f;
         const int MeasuredFrames = 300;
         const long AllowedBytes = 2048;
         const int MaxExcludedFrames = 10;
@@ -49,19 +52,29 @@ namespace TowerMagnate.Client.Tests.PlayMode
         Action<TowerBootstrap>? previousHook;
         Action<TowerBootstrap>? previousUiHook;
         TowerBootstrap? bootstrap;
+        RenderTexture? texture;
+        float previousFixedStep;
 
         [SetUp]
         public void SetUp()
         {
+            // The Input System allocates 17 B in each FixedUpdate. Fixed steps come with time, so the
+            // slower frames of the UI case would catch more of them than its baseline does; a long
+            // fixed step keeps them out of both windows (nothing in the client runs in FixedUpdate).
+            previousFixedStep = Time.fixedDeltaTime;
+            Time.fixedDeltaTime = FixedStepSeconds;
             previousHook = TowerBootstrap.StartupHook;
-            // The scene alone: the UI would cover the bottom of the view and move the camera limits.
             previousUiHook = TowerBootstrap.UiHook;
-            TowerBootstrap.UiHook = null;
+        }
+
+        /// <summary>Loads the tower at speed 5 on the next scene load.</summary>
+        void StartWith(string tower)
+        {
             var devHook = previousHook;
             TowerBootstrap.StartupHook = loaded =>
             {
                 devHook?.Invoke(loaded);
-                loaded.StartSource = DevTowers.Load("full-15k");
+                loaded.StartSource = DevTowers.Load(tower);
                 loaded.InitialSpeed = 5;
             };
         }
@@ -69,8 +82,17 @@ namespace TowerMagnate.Client.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            Time.fixedDeltaTime = previousFixedStep;
             TowerBootstrap.StartupHook = previousHook;
             TowerBootstrap.UiHook = previousUiHook;
+            var ui = UiRoot.Current;
+            if (ui != null) ui.TargetTexture = null;
+            if (texture != null)
+            {
+                texture.Release();
+                Object.Destroy(texture);
+                texture = null;
+            }
             if (bootstrap != null) Object.Destroy(bootstrap.gameObject);
             bootstrap = null;
             yield return null;
@@ -80,18 +102,58 @@ namespace TowerMagnate.Client.Tests.PlayMode
         [Timeout(300000)]
         public IEnumerator MainThreadAllocationStaysUnderTwoKilobytesIn300SteadyFrames()
         {
+            // The scene alone: the UI would cover the bottom of the view and move the camera limits.
+            TowerBootstrap.UiHook = null;
+            StartWith("full-15k");
+            yield return Measure("full-15k", false);
+        }
+
+        /// <summary>
+        /// The same check with the UI attached in its default state (HUD on, Lupa, no window open).
+        /// ClientComponents also turns the UIDocument off, so the panel's own work counts against the UI.
+        /// </summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator HudAllocatesNothingInSteadyFrames()
+        {
+            StartWith("every-unit");
+            yield return Measure("every-unit", true);
+        }
+
+        IEnumerator Measure(string towerName, bool withUi)
+        {
             SceneManager.LoadScene("Tower");
             yield return null;
             bootstrap = Object.FindAnyObjectByType<TowerBootstrap>();
             Assert.IsNotNull(bootstrap, "Tower.unity has a TowerBootstrap");
             var tower = bootstrap!;
-            yield return Until(() => tower.Frame != null && tower.Frame.Phase == HostPhase.Running, 120, "full-15k to load");
+            yield return Until(() => tower.Frame != null && tower.Frame.Phase == HostPhase.Running, 120, towerName + " to load");
+            Assert.AreEqual(withUi, UiRoot.Current != null, withUi ? "the UI attached" : "no UI");
+            if (withUi)
+            {
+                // The batch screen (640 x 480) is under the UI's minimum and would show only the
+                // too-small message; the panel draws a 1920 x 1080 frame instead, and a pointer over the
+                // tower view makes the pointer gate pick and the ruler follow it every frame. The pointer
+                // is set on the gate, so the test needs no InputTestFixture and no test mouse.
+                var ui = UiRoot.Current!;
+                texture = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                ui.TargetTexture = texture;
+                tower.TowerCamera.RenderSize = new Vector2Int(1920, 1080);
+                ui.Pointer.ScreenOverride = new Vector2(960f, 600f);
+                yield return null;
+                yield return null;
+                Assert.IsFalse(ui.TooSmall, "the HUD shows");
+                Assert.IsFalse(ui.Pointer.OverUi, "the pointer is over the tower view");
+                Assert.IsNotNull(ui.Ruler.HoveredLevel, "the ruler follows the pointer");
+            }
 
             var overlay = tower.GetComponent<DebugOverlay>();
             if (overlay != null) overlay.Visible = false;
             var console = tower.GetComponent<DevConsole>();
             if (console != null && console.HasFocus) console.Toggle();
-            for (var frame = 0; frame < WarmFrames; frame++) yield return null;
+            // UI Toolkit's renderer grows its mesh pools over its first few hundred frames.
+            var warm = withUi ? UiWarmFrames : WarmFrames;
+            for (var frame = 0; frame < warm; frame++) yield return null;
 
             using var mainThread = MainThreadAllocations();
             yield return null;
@@ -102,6 +164,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             client.Disable();
             var components = client.Count;
             Assert.Greater(components, 0, "client components to turn off");
+            if (withUi) Assert.IsFalse(UiRoot.Current!.Document.enabled, "the UIDocument is off in the baseline");
             for (var frame = 0; frame < SettleFrames; frame++) yield return null;
             var baseline = new long[MeasuredFrames];
             for (var index = 0; index < MeasuredFrames; index++)
@@ -110,7 +173,16 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 baseline[index] = mainThread.Count > 0 ? mainThread.GetSample(0).Count : 0;
             }
             client.Enable();
-            for (var frame = 0; frame < RewarmFrames; frame++) yield return null;
+            // The UIDocument comes back with a new tree that UiRoot fills again, so the renderer warms up again too.
+            var rewarm = withUi ? UiWarmFrames : RewarmFrames;
+            for (var frame = 0; frame < rewarm; frame++) yield return null;
+            if (withUi)
+            {
+                var ui = UiRoot.Current!;
+                Assert.IsTrue(ui.Document.enabled, "the UIDocument is back on");
+                Assert.IsNotNull(ui.TopBar.Root.panel, "the top bar is still in the panel");
+                Assert.IsNotNull(ui.Ruler.Root.panel, "the ruler is still in the panel");
+            }
             var baselineFloor = long.MaxValue;
             foreach (var value in baseline) baselineFloor = Math.Min(baselineFloor, value);
             var baselineOver = 0;
@@ -172,7 +244,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 over.Append(index.ToString(CultureInfo.InvariantCulture)).Append(": main thread ").Append(mainAllocations[index].ToString(CultureInfo.InvariantCulture))
                     .Append(", ").Append(bytes[index].ToString(CultureInfo.InvariantCulture)).Append(" B; ");
             }
-            Debug.Log("AllocationTests: " + components + " client components; baseline floor " + baselineFloor + " allocations, " + baselineOver +
+            Debug.Log("AllocationTests " + towerName + (withUi ? " with the UI" : "") + ": " + components + " client components; baseline floor " + baselineFloor + " allocations, " + baselineOver +
                       " frames over it; " + taken + " frames taken; floor " + floor + " allocations (" + floorBytes + " B in all), " + overCount +
                       " frames over it: " + (over.Length == 0 ? "none" : over.ToString()));
             Assert.Greater(taken, 0, "frames were taken while measuring");

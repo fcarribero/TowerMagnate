@@ -24,6 +24,12 @@ namespace TowerMagnate.Client.Scene
         /// <summary>Set by tools that take the keyboard (the dev console). While it returns true the keys are ignored.</summary>
         public static Func<bool>? KeysBlocked;
 
+        /// <summary>
+        /// Set by the UI. While it returns true the pointer is over the UI: the wheel does nothing and a
+        /// middle press starts no drag. A middle drag already under way keeps going.
+        /// </summary>
+        public static Func<bool>? PointerBlocked;
+
         TowerCamera? tower;
         bool dragging;
         Vec2 dragAnchor;
@@ -48,7 +54,8 @@ namespace TowerMagnate.Client.Scene
         void HandleMouse(TowerCamera cam, Mouse mouse)
         {
             var pointer = mouse.position.ReadValue();
-            if (mouse.middleButton.wasPressedThisFrame)
+            // A press over the UI starts no drag; a drag that began in the view keeps going over the UI.
+            if (mouse.middleButton.wasPressedThisFrame && PointerBlocked?.Invoke() != true)
             {
                 dragging = true;
                 dragAnchor = cam.ScreenToFront(pointer);
@@ -65,6 +72,7 @@ namespace TowerMagnate.Client.Scene
             var notches = scroll.y / WheelNotchDelta;
             var sideways = scroll.x / WheelNotchDelta;
             if (notches == 0f && sideways == 0f) return;
+            if (PointerBlocked?.Invoke() == true) return;
             var keyboard = Keyboard.current;
             var ctrl = keyboard != null && keyboard.ctrlKey.isPressed;
             var shift = keyboard != null && keyboard.shiftKey.isPressed;

@@ -136,8 +136,11 @@ namespace TowerMagnate.Client.Ui
             var dateFace = Find<VisualElement>(Root, "tm-topbar-date");
             time.AddToClassList("tm-topbar__time");
             Find<VisualElement>(dateFace, "tm-topbar-time-slot").Add(time);
+            // Labels whose text changes in play have rich text off: with it on, each change allocates.
             weekdayLabel = Find<Label>(dateFace, "tm-topbar-weekday");
+            weekdayLabel.enableRichText = false;
             dayLineLabel = Find<Label>(dateFace, "tm-topbar-day-line");
+            dayLineLabel.enableRichText = false;
             // A label drops a trailing space from its width, so the space before the year is a margin.
             var yearLead = Find<Label>(dateFace, "tm-topbar-year-lead");
             var lead = strings.UpperOf(CalendarText.YearLead);
@@ -195,7 +198,7 @@ namespace TowerMagnate.Client.Ui
 
             OverlaySlot = Find<VisualElement>(Root, "tm-topbar-overlay");
             WindowGroup = Find<VisualElement>(Root, "tm-topbar-windows");
-            badge = new Label { name = "tm-topbar-badge", pickingMode = PickingMode.Ignore };
+            badge = new Label { name = "tm-topbar-badge", pickingMode = PickingMode.Ignore, enableRichText = false };
             badge.AddToClassList(BadgeUssClassName);
             badge.style.display = DisplayStyle.None;
             for (var index = 0; index < badgeTexts.Length; index++)

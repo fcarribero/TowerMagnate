@@ -7,3 +7,4 @@
 @import url("Uss/dialogs.uss");
 @import url("Uss/topbar.uss");
 @import url("Uss/speed.uss");
+@import url("Uss/hud.uss");

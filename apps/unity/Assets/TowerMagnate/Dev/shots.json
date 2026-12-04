@@ -1454,6 +1454,36 @@
       "commands": [],
       "sequence": null,
       "ui": { "open": ["skip"] }
+    },
+    {
+      "name": "u3-hud-1080",
+      "tower": "hundred-floor",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [187.5, 158],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "pointer": [187.5, 40] }
+    },
+    {
+      "name": "u3-hud-low-1080",
+      "tower": "hundred-floor",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [187.5, -100],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "pointer": [187.5, 1] }
     }
   ]
 }
