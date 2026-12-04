@@ -6,7 +6,9 @@ namespace TowerMagnate.Client.Dev
 {
     /// <summary>
     /// The developer console: an IMGUI window along the bottom with the runner's output and a line to
-    /// type in. Backquote opens it (DevKeys) and closes it (here, since DevKeys is quiet while it has focus).
+    /// type in. The key left of 1 (backquote on a US keyboard, º on a Spanish one) opens it (DevKeys)
+    /// and closes it (here, since DevKeys is quiet while it has focus). The key is read by its place
+    /// on the keyboard, so the layout does not matter.
     /// </summary>
     [RequireComponent(typeof(ConsoleRunner))]
     public sealed class DevConsole : MonoBehaviour
@@ -30,11 +32,25 @@ namespace TowerMagnate.Client.Dev
         /// </summary>
         public bool HasFocus => enabled;
 
+        /// <summary>Raised with true when the console opens and false when it closes.</summary>
+        public event System.Action<bool>? OpenChanged;
+
         void Awake()
         {
             runner = GetComponent<ConsoleRunner>();
             runner.Printed += Add;
             enabled = false;
+        }
+
+        void OnEnable() => OpenChanged?.Invoke(true);
+
+        void OnDisable() => OpenChanged?.Invoke(false);
+
+        void Update()
+        {
+            // The key that opened the console is pressed in the frame it opened; it must not close it.
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null && keyboard.backquoteKey.wasPressedThisFrame && Time.frameCount != openedFrame) enabled = false;
         }
 
         void OnDestroy() => runner.Printed -= Add;
@@ -60,10 +76,9 @@ namespace TowerMagnate.Client.Dev
         void OnGUI()
         {
             var current = Event.current;
-            if (current.type == EventType.KeyDown && (current.keyCode == KeyCode.BackQuote || current.character == '`'))
+            if (current.type == EventType.KeyDown && IsToggleKey(current))
             {
-                // The key that opened the console arrives here in the same frame; it must not close it.
-                if (Time.frameCount != openedFrame && current.keyCode == KeyCode.BackQuote) enabled = false;
+                // Update closes the console on this key; its character must not reach the input line.
                 current.Use();
                 return;
             }
@@ -102,5 +117,12 @@ namespace TowerMagnate.Client.Dev
                 focusInput = false;
             }
         }
+
+        /// <summary>
+        /// The key left of 1 as IMGUI sees it: backquote on a US layout, º or ª on a Spanish one.
+        /// IMGUI sends the typed character in its own KeyDown, so swallowing these keeps it off the line.
+        /// </summary>
+        static bool IsToggleKey(Event key) =>
+            key.keyCode == KeyCode.BackQuote || key.character == '`' || key.character == 'º' || key.character == 'ª';
     }
 }

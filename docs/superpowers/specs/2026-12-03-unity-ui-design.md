@@ -88,7 +88,7 @@ From `apps/unity/Assets/TowerMagnate`:
 - `SimHost` (Core) has `Submit(Command, Action<CommandResult>)`, `SubmitJson`, `Ask<T>(SimQuery<T>, ...)`, `Dev(DevRequest)`, `SetSpeed`, `Freeze`, `SaveNow`, `StopSaving`, `PauseSaves`, `ResumeSaves`, `CancelReconnect`, `Start`, `Replace`, `TryTakeFrame`, `DrainResults`, `Shutdown`, and the event `EventRaised(EngineEvent, int epoch)` raised on the main thread. Queries today: population and money, the state hash and the command log.
 - `RenderFrame` (Core) carries step, hour, weather, `StarsPending`, money, population, speed, `HostPhase` (Empty, Loading, Running, Stale, Failed), `SaveStatus` (LocalOnly, Idle, Saving, Saved, Failing, Offline, Stopped, LoggedOut), the immutable `LayoutSnapshot` (structure rows, main and sky lobby heights, units, sites, transports, shafts, the checker flag), chunks, the heat map, people, cars, effects and timing.
 - `StartFlow` (Core) returns `StartOutcome.Online`, `Offline`, `NeedsLogin` or `CannotPlay(reason)` with English reasons. `SessionStore` keeps `persistentDataPath/session.json` with token, user id and username. `TowerApi` wraps login, register, me, logout, play, get save, put save and reset.
-- The Dev assembly: `DevKeys` (keys 1 to 5 speed, Space pause, F1 to F8 dev towers, F9 overlay, backquote console), `DevConsole` and `ConsoleRunner` (IMGUI console with `login`, `logout`, `play`, `cmd` and the rest), `DebugOverlay`, the shots and perf runners. The console's login, logout and play logic lives in `ConsoleRunner`.
+- The Dev assembly: `DevKeys` (keys 1 to 5 speed, Space pause, F1 to F8 dev towers, the key left of 1 (backquote, º on Spanish keyboards) opens and closes the console; the debug overlay shows only while the console is open), `DevConsole` and `ConsoleRunner` (IMGUI console with `login`, `logout`, `play`, `cmd` and the rest), `DebugOverlay`, the shots and perf runners. The console's login, logout and play logic lives in `ConsoleRunner`.
 - Overlays: the heat overlay (noise, dirt) and the unit checker exist only as `DevRequest.HeatOverlay` and `DevRequest.UnitChecker`.
 - `TowerCamera.BottomInsetPixels` exists for this project's bottom bar. `CameraInput.KeysBlocked` is a hook the console uses to stop camera keys while it has focus.
 - The manifest has `com.unity.modules.uielements` and `com.unity.modules.vectorgraphics`. No UI Toolkit assets exist yet.
@@ -395,7 +395,7 @@ Floating amounts: an accepted construction shows `-$X` in `cloth-red` with a 1 p
 
 ### Speed, skip ahead and auto pause
 
-The speed row under the date block has Pausa and x1, x2, x5, x10, x20 (22 x 18 each, the active one ink with yellow), and the skip-ahead button with its list (Mañana a las 7:00, El próximo lunes, El próximo evento). Space pauses and resumes at the last speed; 1 to 5 pick speeds. The speed is kept in `settings.json` and restored at start. The UI owns these keys from now on; `DevKeys` drops its speed keys and keeps F1 to F9 and the backquote.
+The speed row under the date block has Pausa and x1, x2, x5, x10, x20 (22 x 18 each, the active one ink with yellow), and the skip-ahead button with its list (Mañana a las 7:00, El próximo lunes, El próximo evento). Space pauses and resumes at the last speed; 1 to 5 pick speeds. The speed is kept in `settings.json` and restored at start. The UI owns these keys from now on; `DevKeys` drops its speed keys and keeps F1 to F8 and the console key left of 1.
 
 Skip ahead and auto pause are ports of `skipAhead.ts`, `useSkipAhead.ts` and `autoPause.ts`: a skip runs at x20 until its end step (the next 07:00 or the next Monday 00:00) or the first event that ends a skip (a decision, new stars, a disaster, the wedding, an alert notice, an auto-pause trigger), then returns to the previous speed; picking a speed or pausing ends it. Auto pause pauses on the bomb decision, the fire decision and the VIP's arrival when the speed is above x1, each with its checkbox, all on by default, kept in `settings.json`.
 
@@ -475,7 +475,7 @@ Sincronización vertical applies through `QualitySettings.vSyncCount` (1 or 0), 
 | Enter | submit the focused form; activate the focused dialog button | UI Toolkit |
 | Tab | move focus between controls | UI Toolkit |
 | Wheel, Shift+wheel, Ctrl+wheel, middle drag, arrows, WASD, + and - | camera, unchanged | `CameraInput` |
-| F1 to F9, backquote | dev towers, debug overlay, console | `DevKeys`, editor and development builds only |
+| F1 to F8, key left of 1 (backquote, º) | dev towers, console with the debug overlay | `DevKeys`, editor and development builds only |
 
 Keys are read by key code, so any keyboard layout works (the web's `speedForKeyCode`). Shortcuts are ignored while a text field has focus, while the dev console has focus, and with Ctrl, Alt or Win held (except Ctrl+wheel for the camera).
 
@@ -656,7 +656,7 @@ These were settled by the author, not the user, and can be changed.
 - N3 handled by sending the running session offline instead of resuming it with a dead token: it reuses the reconnect path project 3 already tests.
 - Settings in `settings.json` rather than `PlayerPrefs`: testable in plain C#, readable by agents, not in the registry.
 - Always a normal window with borders that the player can resize, whose size is the resolution (the user's answer of 2026-12-04 to question 2).
-- Speed keys move from `DevKeys` to the UI; the dev keys keep F1 to F9 and the backquote: speed is a player control now.
+- Speed keys move from `DevKeys` to the UI; the dev keys keep F1 to F8 and the console key: speed is a player control now.
 - Shots composite the UI from a panel `RenderTexture`: the existing shots render the camera through `SubmitRenderRequest`, which does not include screen-space UI.
 - Música window and sound settings left to project 5: they have nothing to control until audio exists.
 - New Spanish texts for the desktop-only start states written in the web's voice (voseo, short sentences): the web has no equivalent for offline play, conflict files or a second computer.
@@ -760,5 +760,5 @@ Every feature of the web client a player uses, with where it lives in Unity and 
 | Sound on and off, effects and music volume in the Menú (`soundSettings.ts`, `musicSettings.ts`) | Slots kept; project 5 | Project 5 | Slot only (Project 5) |
 | UI click sound and event sounds (`useSfx`) | Project 5 | Project 5 | None (Project 5) |
 | Graphics loading message (`StageHost`) | Loading state | U2 | Shot `u2-loading`; `StartFlowTests` |
-| Development stats line (`ui.stage.stats`) | Existing debug overlay, F9 | done in project 3 | `ConsoleParserTests` (project 3) |
+| Development stats line (`ui.stage.stats`) | Existing debug overlay, shown while the console is open | done in project 3 | `ConsoleParserTests` (project 3) |
 | UI kit demo page (`kit.html`) | UI gallery dev screen | U1 | Shots `u1-gallery-720` to `u1-gallery-2160` |

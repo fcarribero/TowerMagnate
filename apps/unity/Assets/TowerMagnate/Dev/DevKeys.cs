@@ -7,7 +7,8 @@ using UnityEngine.InputSystem;
 namespace TowerMagnate.Client.Dev
 {
     /// <summary>
-    /// Dev keys: F1 to F8 load the dev towers, F9 toggles the overlay and backquote opens the console.
+    /// Dev keys: F1 to F8 load the dev towers and the key left of 1 (backquote, º) opens the console,
+    /// which shows the debug overlay while it is open.
     /// Quiet while the console has focus, and while a text field of the game UI has focus, so the
     /// backquote and the F keys reach the field. The speed keys belong to the UI (ShortcutMap).
     /// </summary>
@@ -17,7 +18,6 @@ namespace TowerMagnate.Client.Dev
         static readonly Key[] TowerKeys = { Key.F1, Key.F2, Key.F3, Key.F4, Key.F5, Key.F6, Key.F7, Key.F8 };
 
         TowerBootstrap bootstrap = null!;
-        DebugOverlay? overlay;
         DevConsole? console;
 
         void Awake()
@@ -27,7 +27,6 @@ namespace TowerMagnate.Client.Dev
 
         void Start()
         {
-            overlay = GetComponent<DebugOverlay>();
             console = GetComponent<DevConsole>();
         }
 
@@ -55,7 +54,7 @@ namespace TowerMagnate.Client.Dev
                     Debug.LogWarning("DevKeys: cannot load " + name + ": " + error.Message);
                 }
             }
-            if (keyboard.f9Key.wasPressedThisFrame && overlay != null) overlay.Visible = !overlay.Visible;
+            // The key left of 1 by its place (backquote on US, º on Spanish keyboards); the overlay follows the console.
             if (keyboard.backquoteKey.wasPressedThisFrame && console != null) console.Toggle();
         }
     }

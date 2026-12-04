@@ -32,7 +32,7 @@ namespace TowerMagnate.Client.Dev
         bool visible = true;
         bool logLines;
 
-        /// <summary>F9 toggles it. -tmNoOverlay, -tmShots and -tmPerfOut start with it hidden.</summary>
+        /// <summary>Shown only while the dev console is open (DevAttach follows DevConsole.OpenChanged).</summary>
         public bool Visible
         {
             get => visible;

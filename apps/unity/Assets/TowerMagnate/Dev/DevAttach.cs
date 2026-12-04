@@ -43,11 +43,12 @@ namespace TowerMagnate.Client.Dev
             var target = bootstrap.gameObject;
             var overlay = target.AddComponent<DebugOverlay>();
             overlay.LogLines = args.OverlayLog;
-            // Screenshot and measured runs start without it; F9 still shows it.
-            if (args.NoOverlay || args.ShotsPlan != null || args.PerfOut != null || args.PerfSeconds != null) overlay.Visible = false;
             target.AddComponent<DevKeys>();
             var runner = target.AddComponent<ConsoleRunner>();
             var console = target.AddComponent<DevConsole>();
+            // The overlay shows only while the console is open (the key left of 1 opens and closes both).
+            overlay.Visible = console.HasFocus;
+            console.OpenChanged += open => overlay.Visible = open;
             CameraInput.KeysBlocked = () => console != null && console.HasFocus;
 
             var startup = new List<string>();

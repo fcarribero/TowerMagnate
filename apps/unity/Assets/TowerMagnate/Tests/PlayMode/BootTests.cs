@@ -150,6 +150,22 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator OverlayShowsOnlyWhileTheConsoleIsOpen()
+        {
+            yield return LoadTower();
+            var overlay = bootstrap!.GetComponent<DebugOverlay>();
+            var console = bootstrap.GetComponent<DevConsole>();
+            Assert.IsNotNull(overlay, "DevAttach adds the overlay");
+            Assert.IsNotNull(console, "DevAttach adds the console");
+            if (console.HasFocus) console.Toggle();
+            Assert.IsFalse(overlay.Visible, "closed console: no overlay");
+            console.Toggle();
+            Assert.IsTrue(overlay.Visible, "open console: the overlay shows");
+            console.Toggle();
+            Assert.IsFalse(overlay.Visible, "closed again: the overlay hides");
+        }
+
+        [UnityTest]
         public IEnumerator HiddenOverlayIsDisabledUnlessItLogs()
         {
             yield return LoadTower();
