@@ -153,11 +153,26 @@ namespace TowerMagnate.Client.Tests.EditMode
         [Test]
         public void DemolishesASingleUnitOnTheReleaseWithoutAsking()
         {
-            var t = new Harness(World().Unit("u9", "cinema", 4, 2));
+            var t = new Harness(World().Unit("u9", "office", 4, 2));
             t.Press(4, 2);
             CollectionAssert.IsEmpty(t.Sent);
             t.Release(4, 2);
             CollectionAssert.IsEmpty(t.Asked);
+            CollectionAssert.AreEqual(new[] { "unit u9" }, t.Targets.Select(Describe));
+        }
+
+        [Test]
+        public void AsksBeforeDemolishingACinemaOnAClick()
+        {
+            // Spec: a target whose build price is 500.000 or more asks first, even alone.
+            var t = new Harness(World().Unit("u9", "cinema", 4, 2));
+            t.Press(4, 2);
+            t.Release(4, 2);
+            var question = t.Asked.Single();
+            Assert.AreEqual((ConfirmKind.Expensive, "cinema", 0), (question.Kind, question.UnitType, question.Units));
+            Assert.AreEqual("demolishExpensive", ConfirmDialogs.DialogId(question));
+            CollectionAssert.IsEmpty(t.Sent);
+            t.Answers[0](false);
             CollectionAssert.AreEqual(new[] { "unit u9" }, t.Targets.Select(Describe));
         }
 

@@ -96,8 +96,9 @@ namespace TowerMagnate.Client.Core.Ui
     /// <summary>
     /// What the Topadora must know of a unit that the layout does not carry: the weekly rent locked in
     /// its lease and the price a buyback of a condo pays (today's appraisal, else the asking price).
-    /// The game fills it on the simulation thread; without it no unit counts as rented and a buyback
-    /// offers 0, which the engine refuses.
+    /// DemolishInput calls it on the main thread, which must not read the engine: an implementation
+    /// answers from a cache that the simulation thread fills. Without one no unit counts as rented and
+    /// a buyback offers 0, which the engine refuses.
     /// </summary>
     public interface IUnitDeals
     {
@@ -276,10 +277,12 @@ namespace TowerMagnate.Client.Core.Ui
         }
 
         /// <summary>
-        /// What removing one swept unit asks. Only a lease needs an answer, since it costs an indemnity
-        /// and can be left to run out instead; anything else goes straight away (singleUnitConfirmation).
+        /// What removing one swept unit asks: a lease asks about the indemnity, and a build price of
+        /// 500.000 or more asks for a yes, as the spec lists. The web's singleUnitConfirmation asks only
+        /// about a lease; the spec wins here.
         /// </summary>
-        public static Confirmation? SingleUnitConfirmation(in UnitRef unit, IUnitDeals? deals) => RentedConfirmation(unit, deals);
+        public static Confirmation? SingleUnitConfirmation(in UnitRef unit, IUnitDeals? deals) =>
+            RentedConfirmation(unit, deals) ?? ExpensiveConfirmation(unit.Type);
 
         static Confirmation? RentedConfirmation(in UnitRef unit, IUnitDeals? deals)
         {

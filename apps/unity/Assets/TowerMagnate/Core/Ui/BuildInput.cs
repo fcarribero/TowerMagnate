@@ -94,7 +94,7 @@ namespace TowerMagnate.Client.Core.Ui
         /// <param name="check">The placement check of the current frame: PlacementCheck.Check with PlacementInput.From(frame).</param>
         /// <param name="lobbyHeight">The height chosen in the detail box, 1 to 3, read when a lobby command is built.</param>
         /// <param name="cost">What the engine would charge (PlacementCheck.Cost); without it the preview cost is the catalog price of a unit or a shaft, 0 for a run.</param>
-        /// <param name="lobbyHeightAt">The height of the lobby already on a level, 0 when none (layout.LobbyHeights by dense index); it wins over the detail box, as lobbyHeightAt in the web.</param>
+        /// <param name="lobbyHeightAt">Takes a level number (not a dense index) and gives the height of the lobby whose base is on that level, 0 when there is none; for example level => layout.LobbyHeights[WorldMap.LevelIndex(level)]. A height above 0 wins over the detail box, as lobbyHeightAt in the web.</param>
         public BuildInput(string toolId, Func<Command, string?> check, Func<int> lobbyHeight, Func<Command, double>? cost = null, Func<int, int>? lobbyHeightAt = null)
         {
             ToolId = toolId ?? throw new ArgumentNullException(nameof(toolId));
