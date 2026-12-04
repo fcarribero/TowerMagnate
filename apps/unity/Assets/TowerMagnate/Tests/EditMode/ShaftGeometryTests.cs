@@ -77,7 +77,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(2, sides[1].Count, "both side walls in chunk 1");
             Assert.AreEqual(2, sides[2].Count, "both side walls in chunk 2");
             Assert.AreEqual(4, sides.Sum(list => list.Count), "only chunks 1 and 2");
-            Assert.AreEqual(WorldMap.FloorY(2), sides[1][0].Min.Y);
+            Assert.AreEqual(WorldMap.FloorY(1), sides[1][0].Min.Y, "the side walls reach down around the pit");
             Assert.AreEqual(ChunkSet.TopY(1), sides[1][0].Max.Y);
             Assert.AreEqual(ChunkSet.BottomY(2), sides[2][0].Min.Y);
             Assert.AreEqual(WorldMap.FloorY(11), sides[2][0].Max.Y);

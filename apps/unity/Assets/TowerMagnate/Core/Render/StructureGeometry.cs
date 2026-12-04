@@ -117,7 +117,12 @@ namespace TowerMagnate.Client.Core
                 soil = StructurePlan.SoilSubject(level);
                 row.Bedrock();
             }
-            if (soil != null) row.Soil(soil, openings!);
+            if (soil != null)
+            {
+                // A shaft's pit sits in the row under its bottom level: the soil leaves its columns open.
+                if (shafts != null) foreach (var (from, to) in shafts) openings!.Add((from, to));
+                row.Soil(soil, openings!);
+            }
         }
 
         /// <summary>Whether the world x range from to to overlaps any of the column spans.</summary>

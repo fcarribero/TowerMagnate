@@ -7,7 +7,7 @@ namespace TowerMagnate.Client.Core
     /// and z = 0 to 3: the body, brick or see-through body of each level as a flat back wall just in
     /// front of the floor wall, the hall door frame of each stop just in front of it, behind the car, the machine
     /// room above the top level and the pit below the bottom one, and a flat gray side wall at each
-    /// edge from the floor of the bottom level to the ceiling of the top one. Pieces go to the chunk
+    /// edge from the floor of the pit to the ceiling of the top level. Pieces go to the chunk
     /// of their own y, so a shaft across a chunk edge is cut there: each chunk draws its own levels.
     /// </summary>
     public static class ShaftGeometry
@@ -73,11 +73,14 @@ namespace TowerMagnate.Client.Core
                 into.AddBox(piece.Index, sprite.Atlas, ChunkBatch.LayerBox, wall);
             }
 
-            var bottomY = WorldMap.FloorY(shaft.Bottom);
+            // The side walls reach one floor below the bottom level, around the pit, unless that is under the lowest level.
+            var pitIndex = WorldMap.LevelIndex(shaft.Bottom) - 1;
+            var bottomIndex = pitIndex >= 0 ? pitIndex : pitIndex + 1;
+            var bottomY = WorldMap.FloorYOfIndex(bottomIndex);
             var topY = WorldMap.FloorY(shaft.Top) + WorldMap.FloorHeight;
             var right = shaft.X + WidthOf(shaft.Type);
-            AddSide(shaft.X, bottomY, topY, WorldMap.LevelIndex(shaft.Bottom), atlas, into);
-            AddSide(right, bottomY, topY, WorldMap.LevelIndex(shaft.Bottom), atlas, into);
+            AddSide(shaft.X, bottomY, topY, bottomIndex, atlas, into);
+            AddSide(right, bottomY, topY, bottomIndex, atlas, into);
         }
 
         static void AddSide(float x, float bottomY, float topY, int levelIndex, int atlas, ChunkAccumulator into)

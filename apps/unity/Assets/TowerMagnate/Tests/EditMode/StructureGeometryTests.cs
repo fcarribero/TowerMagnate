@@ -112,6 +112,18 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void SoilLeavesAShaftPitOpen()
+        {
+            // An elevator from the lobby has its pit at level -1, where there is no basement, only soil.
+            var (boxes, _) = Geometry(-1, SourceWith(-1, Row('.', 0, -1)), new[] { (100, 104) });
+            var soil = Sprite("structure/soil-1/day");
+            var soilFaces = boxes.Where(box => box.BackSprite == soil).ToList();
+            Assert.IsNotEmpty(soilFaces, "soil across the row");
+            Assert.IsFalse(soilFaces.Any(face => face.Max.X > 100f + 1e-4f && face.Min.X < 104f - 1e-4f), "no soil over the pit");
+            Assert.IsTrue(soilFaces.Any(face => Near(face.Max.X, 100f)) && soilFaces.Any(face => Near(face.Min.X, 104f)), "soil up to both sides of the pit");
+        }
+
+        [Test]
         public void LobbyGetsDoorsAtBothEnds()
         {
             var (boxes, quads) = Geometry(1, SourceWith(1, Row('l', 0, 40), null, 1));
