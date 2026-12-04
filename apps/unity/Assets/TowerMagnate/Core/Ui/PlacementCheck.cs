@@ -89,6 +89,68 @@ namespace TowerMagnate.Client.Core.Ui
             }
         }
 
+        /// <summary>
+        /// What the engine would charge for a build command on this frame, the amount its funds check
+        /// compares with the cash: a unit with the floor it lays under itself, the new cells of a floor
+        /// run, the new cells of a lobby run times its height, a new shaft with its first car, stairs or
+        /// an escalator. 0 for anything else and for a command off the grid.
+        /// </summary>
+        public static double Cost(Command command, in PlacementInput input)
+        {
+            switch (command)
+            {
+                case BuildUnitCommand unit:
+                    {
+                        var definition = PlaceableDefinition(unit.UnitType);
+                        if (definition == null || !IsInteger(unit.Level) || !IsInteger(unit.X) || !IsLevel(unit.Level)) return 0;
+                        var row = WorldMap.LevelIndex((int)unit.Level);
+                        var x0 = (int)unit.X;
+                        var x1 = x0 + (int)definition.Width - 1;
+                        var index = IndexOf(input.Layout);
+                        var newFloor = 0;
+                        for (var x = Math.Max(0, x0); x <= Math.Min(Columns - 1, x1); x++)
+                        {
+                            if (!index.HasStructure(row, x)) newFloor++;
+                        }
+                        return PriceOf(definition) + newFloor * FloorPrice;
+                    }
+                case BuildTransportCommand transport:
+                    return transport.TransportType != null && Balance.UnitCatalog.TryGetValue(transport.TransportType, out var stairs) ? PriceOf(stairs) : 0;
+                case BuildFloorCommand floor:
+                    {
+                        if (!IsInteger(floor.Level) || !IsLevel(floor.Level) || !IsInteger(floor.X0) || !IsInteger(floor.X1)) return 0;
+                        var row = WorldMap.LevelIndex((int)floor.Level);
+                        var index = IndexOf(input.Layout);
+                        var count = 0;
+                        for (var x = Math.Max(0, (int)floor.X0); x <= Math.Min(Columns - 1, (int)floor.X1); x++)
+                        {
+                            if (!index.Has(row, x, StructureMarks | RuinsMark)) count++;
+                        }
+                        return count * FloorPrice;
+                    }
+                case BuildLobbyCommand lobby:
+                    {
+                        if (!IsInteger(lobby.Level) || !IsLevel(lobby.Level) || !IsInteger(lobby.X0) || !IsInteger(lobby.X1)) return 0;
+                        var row = WorldMap.LevelIndex((int)lobby.Level);
+                        var topRow = Math.Min(row + (int)lobby.Height - 1, LevelCount - 1);
+                        var index = IndexOf(input.Layout);
+                        var count = 0;
+                        for (var x = Math.Max(0, (int)lobby.X0); x <= Math.Min(Columns - 1, (int)lobby.X1); x++)
+                        {
+                            if (!index.Has(row, x, LobbyMark)) count++;
+                        }
+                        return count * (topRow - row + 1) * LobbyPrice;
+                    }
+                case BuildShaftCommand shaft:
+                    {
+                        var type = shaft.ShaftType == null ? -1 : Array.IndexOf(Engine.Shared.Units.ShaftTypes, shaft.ShaftType);
+                        return type < 0 ? 0 : ShaftPrices[type];
+                    }
+                default:
+                    return 0;
+            }
+        }
+
         // ---- Units ----
 
         /// <summary>The unit types buildUnit takes (PlaceableDefinition of BuildUnit): a fixed height and a price per unit, not structure or transport.</summary>
