@@ -26,6 +26,16 @@ namespace TowerMagnate.Client.Core
         /// <summary>The dev overlay checker is drawn over every unit and site (console `overlay checker`).</summary>
         public readonly bool Checker;
 
+        /// <summary>
+        /// By dense level index: the main lobby's height on level 1, a sky lobby's height on its level,
+        /// 0 elsewhere. Worked out from MainLobbyHeight and SkyLobbyHeights on first read (the placement
+        /// check reads it on the main thread), so building the layout costs nothing more; a snapshot
+        /// made by WithUnits shares the array.
+        /// </summary>
+        public IReadOnlyList<int> LobbyHeights => lobbyHeights ??= BuildLobbyHeights();
+
+        int[]? lobbyHeights;
+
         /// <summary>Ids of the units no route reaches, kept so the tracker needs no second transport graph.</summary>
         internal readonly HashSet<string> DisconnectedIds;
 
@@ -55,6 +65,17 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>The same structure with new unit and site state.</summary>
         internal LayoutSnapshot WithUnits(UnitVisual[] units, SiteVisual[] sites) =>
-            new LayoutSnapshot(Version, Rows, MainLobbyHeight, SkyLobbyHeights, units, sites, Transports, Shafts, DisconnectedIds, Checker);
+            new LayoutSnapshot(Version, Rows, MainLobbyHeight, SkyLobbyHeights, units, sites, Transports, Shafts, DisconnectedIds, Checker)
+            {
+                lobbyHeights = lobbyHeights,
+            };
+
+        int[] BuildLobbyHeights()
+        {
+            var heights = new int[LevelCount];
+            for (var index = 0; index < heights.Length && index < SkyLobbyHeights.Length; index++) heights[index] = SkyLobbyHeights[index];
+            heights[WorldMap.LevelIndex(1)] = MainLobbyHeight;
+            return heights;
+        }
     }
 }

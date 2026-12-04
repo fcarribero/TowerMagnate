@@ -192,8 +192,10 @@ namespace TowerMagnate.Client.Core
             status.Temperature = WholeDegrees(weather.Temperature);
             status.MainLobbyHeight = (int)(state.Grid.MainLobbyHeight ?? 0);
             status.Decisions.Clear();
+            status.BombActive = false;
             foreach (var active in state.ActiveEvents)
             {
+                if (active.Kind == "bomb") status.BombActive = true;
                 if (active.Decision.Choice != null) continue;
                 status.Decisions.Add(new ActiveDecision
                 {

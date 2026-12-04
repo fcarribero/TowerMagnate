@@ -67,6 +67,8 @@ namespace TowerMagnate.Client.Core
         /// <summary>The main lobby's height in levels, 0 before the first lobby.</summary>
         public int MainLobbyHeight;
         public List<ActiveDecision> Decisions = new List<ActiveDecision>();
+        /// <summary>A bomb event is active, its choice made or not: no security office can be built (C-57).</summary>
+        public bool BombActive;
         public double LoanOwed;
         public double LoanLimit;
         /// <summary>The dev switch of DevContext, not a part of the tower.</summary>
@@ -91,6 +93,7 @@ namespace TowerMagnate.Client.Core
             Temperature = source.Temperature;
             MainLobbyHeight = source.MainLobbyHeight;
             UiCopy.List(source.Decisions, Decisions);
+            BombActive = source.BombActive;
             LoanOwed = source.LoanOwed;
             LoanLimit = source.LoanLimit;
             InfiniteMoney = source.InfiniteMoney;
