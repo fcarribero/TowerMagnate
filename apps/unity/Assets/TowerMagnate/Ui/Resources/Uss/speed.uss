@@ -1,0 +1,108 @@
+/*
+ * The speed row under the date block (SpeedRowPresenter), after the web's speedControls.css:
+ * Pausa, 1x, 2x, 5x, 10x, 20x and the skip-ahead button, 22 x 18 each and 4 apart, 6 under the
+ * date block. Each button is a Shadowed with the block shadow (.tm-topbar .tm-shadowed); the
+ * active one is yellow. The skip list hangs under the skip button.
+ */
+.tm-speed {
+    position: absolute;
+    left: 0;
+    top: 100%;
+    margin-top: var(--space-3);
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.tm-speed__item {
+    flex-shrink: 0;
+    margin-left: var(--space-2);
+}
+
+.tm-speed__item--first {
+    margin-left: 0;
+}
+
+.tm-speed__button {
+    width: 22px;
+    height: 18px;
+    padding: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+    color: var(--obra-ink);
+}
+
+.tm-speed__button:active {
+    translate: var(--size-press-offset) var(--size-press-offset);
+}
+
+.tm-speed__button--active {
+    background-color: var(--obra-yellow);
+}
+
+.tm-speed:disabled .tm-speed__button {
+    color: var(--obra-muted);
+}
+
+.tm-speed__button > .tm-icon {
+    width: 10px;
+    height: 10px;
+    color: var(--obra-ink);
+}
+
+.tm-speed:disabled .tm-speed__button > .tm-icon {
+    color: var(--obra-muted);
+}
+
+.tm-speed__text {
+    height: 8px;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 8px;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+
+.tm-speed__skip {
+    flex-shrink: 0;
+}
+
+/* Items are 20 tall: the web's 12 line height and 4 above and below. The skip list: 110 wide at least, 2 under the skip button, above the rest of the HUD. */
+.tm-speed__list {
+    position: absolute;
+    left: 0;
+    top: 100%;
+    margin-top: var(--space-1);
+    min-width: 110px;
+}
+
+.tm-speed__list--closed {
+    display: none;
+}
+
+.tm-speed__list-face {
+    flex-direction: column;
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+}
+
+.tm-speed__list-item {
+    height: 20px;
+    margin: 0;
+    padding: 0 var(--space-3);
+    -unity-font-definition: var(--font-body);
+    font-size: 9px;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    color: var(--obra-ink);
+    background-color: var(--obra-paper);
+}
+
+.tm-speed__list-item:hover {
+    background-color: var(--obra-yellow);
+}

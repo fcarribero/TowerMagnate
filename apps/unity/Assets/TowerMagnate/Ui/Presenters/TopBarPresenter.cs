@@ -225,6 +225,14 @@ namespace TowerMagnate.Client.Ui
         /// <summary>True while the window buttons are on the bar; false while they are rows of the Menú.</summary>
         public bool WindowButtonsShown { get; private set; } = true;
 
+        /// <summary>Puts the speed row under the date block; it hides with the date while no tower runs.</summary>
+        public void HostSpeedRow(VisualElement row)
+        {
+            if (row == null) throw new ArgumentNullException(nameof(row));
+            // In the block's hierarchy, beside its face: the row is placed absolutely under it.
+            dateBlock.hierarchy.Add(row);
+        }
+
         /// <summary>The unread notices on the Avisos button: hidden at 0, the count up to 9, 9+ above.</summary>
         public void SetUnread(int count)
         {

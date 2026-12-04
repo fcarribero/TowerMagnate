@@ -1,0 +1,194 @@
+using System;
+using System.Collections;
+using NUnit.Framework;
+using TowerMagnate.Client.Core;
+using TowerMagnate.Client.Core.Ui;
+using TowerMagnate.Client.Dev;
+using TowerMagnate.Client.Scene;
+using TowerMagnate.Client.Ui;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
+
+namespace TowerMagnate.Client.Tests.PlayMode
+{
+    /// <summary>The speed row, its keys, the skip list and the Esc chain on the running game.</summary>
+    public sealed class SpeedRowTests
+    {
+        const float Tolerance = 0.01f;
+
+        readonly InputTestFixture input = new InputTestFixture();
+        Action<TowerBootstrap>? previousHook;
+        TowerBootstrap? bootstrap;
+
+        [SetUp]
+        public void SetUp()
+        {
+            input.Setup();
+            previousHook = TowerBootstrap.StartupHook;
+            var dev = previousHook;
+            TowerBootstrap.StartupHook = loaded =>
+            {
+                dev?.Invoke(loaded);
+                loaded.StartSource = DevTowers.Load("vertical-slice");
+                loaded.InitialSpeed = 0;
+            };
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            TowerBootstrap.StartupHook = previousHook;
+            var ui = UiRoot.Current;
+            if (ui != null) ui.ScreenSizeOverride = null;
+            if (bootstrap != null) Object.Destroy(bootstrap.gameObject);
+            bootstrap = null;
+            yield return null;
+            input.TearDown();
+        }
+
+        IEnumerator Load()
+        {
+            SceneManager.LoadScene("Tower");
+            yield return null;
+            bootstrap = Object.FindAnyObjectByType<TowerBootstrap>();
+            Assert.IsNotNull(bootstrap, "Tower.unity has a TowerBootstrap");
+            for (var index = 0; index < 600 && bootstrap!.Frame?.Phase != HostPhase.Running; index++) yield return null;
+            Assert.AreEqual(HostPhase.Running, bootstrap!.Frame?.Phase, "the tower runs");
+            var ui = UiRoot.Current;
+            Assert.IsNotNull(ui, "the UI attached");
+            // The batch screen is 640 x 480, under the UI's minimum; the scale follows 1280 x 720 instead.
+            ui!.ScreenSizeOverride = new Vector2Int(1280, 720);
+            for (var index = 0; index < 5; index++) yield return null;
+        }
+
+        static IEnumerator Until(Func<bool> condition, string what)
+        {
+            for (var index = 0; index < 300 && !condition(); index++) yield return null;
+            Assert.IsTrue(condition(), what);
+        }
+
+        [UnityTest]
+        public IEnumerator RowSitsSixUnderTheDateBlockWithButtonsFourApart()
+        {
+            yield return Load();
+            var ui = UiRoot.Current!;
+            var date = ui.TopBar.Root.Q("tm-topbar-date-block");
+            Assert.IsNotNull(date);
+            var row = ui.SpeedRow.Root.worldBound;
+            Assert.AreEqual(date.worldBound.x, row.x, Tolerance, "left with the date block");
+            Assert.AreEqual(date.worldBound.yMax + 6f, row.y, Tolerance, "6 under the date block");
+            VisualElement? previous = null;
+            for (var speed = 0; speed <= GameSpeeds.Fastest; speed++)
+            {
+                var button = ui.SpeedRow.Button(speed).worldBound;
+                Assert.AreEqual(22f, button.width, Tolerance, speed + " width");
+                Assert.AreEqual(18f, button.height, Tolerance, speed + " height");
+                if (previous != null) Assert.AreEqual(previous.worldBound.xMax + 4f, button.x, Tolerance, speed + " is 4 after the one before");
+                previous = ui.SpeedRow.Button(speed);
+            }
+            Assert.AreEqual(previous!.worldBound.xMax + 4f, ui.SpeedRow.SkipButton.worldBound.x, Tolerance, "the skip button follows");
+            Assert.IsTrue(ui.SpeedRow.Button(0).ClassListContains(SpeedRowPresenter.ActiveUssClassName), "Pausa is lit at speed 0");
+
+            var pick = ui.SpeedRow.Button(2).panel.Pick(ui.SpeedRow.Button(2).worldBound.center);
+            Assert.IsTrue(pick == ui.SpeedRow.Button(2) || ui.SpeedRow.Button(2).Contains(pick), "the 2x button takes the click, got " + pick?.name);
+
+            ui.SpeedRow.OpenList();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(ui.SpeedRow.ListOpen);
+            Assert.AreEqual(DisplayStyle.Flex, ui.SpeedRow.List.resolvedStyle.display);
+            Assert.AreEqual(ui.SpeedRow.SkipButton.worldBound.yMax + 2f, ui.SpeedRow.List.worldBound.y, Tolerance, "the list hangs 2 under the skip button");
+            Assert.GreaterOrEqual(ui.SpeedRow.List.worldBound.width, 110f);
+        }
+
+        [UnityTest]
+        public IEnumerator KeysPickSpeedsPauseAndStopWhileATextFieldHasFocus()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            yield return Load();
+            var ui = UiRoot.Current!;
+            var host = bootstrap!.Host;
+
+            input.PressAndRelease(keyboard.digit2Key);
+            yield return Until(() => host.Speed == 2, "the key 2 picks x2");
+            yield return null;
+            Assert.IsTrue(ui.SpeedRow.Button(2).ClassListContains(SpeedRowPresenter.ActiveUssClassName), "2x is lit");
+
+            input.PressAndRelease(keyboard.spaceKey);
+            yield return Until(() => host.Speed == 0, "Space pauses");
+            input.PressAndRelease(keyboard.spaceKey);
+            yield return Until(() => host.Speed == 2, "Space resumes at x2");
+
+            input.PressAndRelease(keyboard.numpad4Key);
+            yield return Until(() => host.Speed == 4, "the keypad 4 picks x10");
+
+            var field = new TextField { name = "speed-test-field" };
+            ui.Layer(UiLayer.Windows).Add(field);
+            field.Focus();
+            yield return null;
+            Assert.IsTrue(ui.TextFieldFocused, "the text field has focus");
+            Assert.IsTrue(CameraInput.KeysBlocked?.Invoke() == true, "the camera keys stop while the player types");
+            input.PressAndRelease(keyboard.digit1Key);
+            for (var index = 0; index < 5; index++) yield return null;
+            Assert.AreEqual(4, host.Speed, "the key 1 goes to the field");
+            field.Blur();
+            field.RemoveFromHierarchy();
+            yield return null;
+            Assert.IsFalse(ui.TextFieldFocused);
+        }
+
+        [UnityTest]
+        public IEnumerator SkipRunsAtX20AndAPickedSpeedEndsIt()
+        {
+            yield return Load();
+            var ui = UiRoot.Current!;
+            var host = bootstrap!.Host;
+            ui.SpeedRow.Pick(2);
+            yield return Until(() => host.Speed == 2, "x2");
+
+            ui.SpeedRow.StartSkip(SkipTarget.NextMonday);
+            yield return Until(() => host.Speed == SkipAhead.SkipSpeed, "the skip runs at x20");
+            Assert.IsTrue(ui.SpeedRow.Skip.Running);
+            yield return null;
+            Assert.IsTrue(ui.SpeedRow.SkipButton.ClassListContains(SpeedRowPresenter.ActiveUssClassName), "the skip button is lit");
+
+            ui.SpeedRow.CancelSkip();
+            yield return Until(() => host.Speed == 2, "a cancelled skip goes back to x2");
+
+            ui.SpeedRow.StartSkip(SkipTarget.NextEvent);
+            yield return Until(() => host.Speed == SkipAhead.SkipSpeed, "x20 again");
+            ui.SpeedRow.Pick(3);
+            Assert.IsFalse(ui.SpeedRow.Skip.Running, "picking a speed ends the skip");
+            yield return Until(() => host.Speed == 3, "the picked speed stays");
+
+            ui.SpeedRow.StartSkip(SkipTarget.NextEvent);
+            ui.SpeedRow.TogglePause();
+            Assert.IsFalse(ui.SpeedRow.Skip.Running, "pausing ends the skip");
+            yield return Until(() => host.Speed == 0, "paused");
+            Assert.AreEqual(3, ui.SpeedRow.Remembered, "the old speed waits under the pause");
+        }
+
+        [UnityTest]
+        public IEnumerator OneEscClosesOneThing()
+        {
+            yield return Load();
+            var ui = UiRoot.Current!;
+            var buttons = new[] { new DialogButton("NO", () => { }), new DialogButton("GO", () => { }, true) };
+            var spec = new DialogSpec("speed-test", DialogKind.Decision, "TITLE", "Body", buttons, 1, "Deadline");
+            ui.Dialogs.Show(spec);
+            ui.Menu.Open();
+            Assert.IsTrue(ui.Shortcuts.RunEscape(), "the decision takes the Esc");
+            Assert.IsTrue(ui.Menu.IsOpen, "the Menú behind the decision stays open");
+            Assert.IsTrue(ui.Dialogs.IsOpen("speed-test"), "a decision stays open");
+            ui.Dialogs.Close(spec);
+
+            Assert.IsTrue(ui.Shortcuts.RunEscape(), "the Menú takes the next Esc");
+            Assert.IsFalse(ui.Menu.IsOpen);
+            Assert.IsFalse(ui.Shortcuts.RunEscape(), "nothing left to close");
+        }
+    }
+}

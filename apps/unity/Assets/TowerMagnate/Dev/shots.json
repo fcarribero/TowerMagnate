@@ -1424,6 +1424,36 @@
       "commands": [],
       "sequence": null,
       "ui": { "open": ["menu"] }
+    },
+    {
+      "name": "u3-speed",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [40, 14],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 3,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": {}
+    },
+    {
+      "name": "u3-speed-skip",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [40, 14],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 3,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["skip"] }
     }
   ]
 }

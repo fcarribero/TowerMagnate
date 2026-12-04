@@ -77,6 +77,15 @@ namespace TowerMagnate.Client.Core.Ui
         public const string WindowNotices = "ui.windowNotices";
         public const string WindowMusic = "ui.windowMusic";
 
+        // Named by the speed row and the skip-ahead list (Task 9).
+        public const string SpeedLabel = "ui.speed.label";
+        public const string SpeedPause = "ui.speed.pause";
+        public const string SkipTitle = "ui.skip.title";
+        public const string SkipCancel = "ui.skip.cancel";
+        public const string SkipMorning = "ui.skip.morning";
+        public const string SkipMonday = "ui.skip.monday";
+        public const string SkipEvent = "ui.skip.event";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {

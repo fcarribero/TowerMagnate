@@ -6,3 +6,4 @@
 @import url("Uss/windows.uss");
 @import url("Uss/dialogs.uss");
 @import url("Uss/topbar.uss");
+@import url("Uss/speed.uss");

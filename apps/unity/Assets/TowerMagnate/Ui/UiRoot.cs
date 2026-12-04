@@ -62,6 +62,13 @@ namespace TowerMagnate.Client.Ui
         bool forcedTooSmall;
         int lastWidth = -1;
         int lastHeight = -1;
+        SettingsStore? settingsStore;
+        SimHost? eventsHost;
+        Func<bool>? keysBlocked;
+
+        /// <summary>The KeysBlocked wrapper the last UI installed and the delegate it wrapped, so a new UI does not wrap a dead one.</summary>
+        static Func<bool>? installedKeysBlocked;
+        static Func<bool>? installedConsoleFocused;
 
         public TowerBootstrap Bootstrap { get; private set; } = null!;
 
@@ -84,6 +91,35 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>The Menú list under the logo, on the toasts layer.</summary>
         public MenuPresenter Menu { get; private set; } = null!;
+
+        /// <summary>The speed row under the date block.</summary>
+        public SpeedRowPresenter SpeedRow { get; private set; } = null!;
+
+        /// <summary>The key shortcuts and the Esc chain.</summary>
+        public ShortcutMap Shortcuts { get; private set; } = null!;
+
+        /// <summary>
+        /// The player's settings: read from settings.json at start, or the defaults in a run with
+        /// -tmShots, -tmPerf or -runTests, which neither reads nor writes the file.
+        /// </summary>
+        public ClientSettings Settings { get; private set; } = new ClientSettings();
+
+        /// <summary>
+        /// The console's focus: the CameraInput.KeysBlocked delegate found at attach, which DevAttach
+        /// sets to the console's focus; null in a release build. The shortcuts are off while it is true.
+        /// </summary>
+        public Func<bool>? ConsoleFocused { get; set; }
+
+        /// <summary>True while the panel's focused element is a TextField (or inside one).</summary>
+        public bool TextFieldFocused
+        {
+            get
+            {
+                if (Document == null) return false;
+                var focused = Document.rootVisualElement?.panel?.focusController?.focusedElement as VisualElement;
+                return focused != null && (focused is TextField || focused.GetFirstAncestorOfType<TextField>() != null);
+            }
+        }
 
         /// <summary>Screen pixels per UI pixel.</summary>
         public float Scale { get; private set; }
@@ -202,7 +238,55 @@ namespace TowerMagnate.Client.Ui
             Document.visualTreeAsset = Resources.Load<VisualTreeAsset>(RootUxmlPath) ?? throw new InvalidOperationException("Resources/" + RootUxmlPath + ".uxml is missing");
             Driver = new UiDriver(() => Bootstrap.Frame, size => SizeSetting = size, () => ForcedTooSmall = false);
             Driver.OnScreen("tooSmall", () => ForcedTooSmall = true);
+            LoadSettings(bootstrap, Environment.GetCommandLineArgs());
+            WrapKeysBlocked();
         }
+
+        /// <summary>
+        /// Reads settings.json unless the run is a shot, measured or test run, and restores the
+        /// saved speed unless -tmSpeed set the start speed. The hook runs before the host is made,
+        /// so InitialSpeed still counts.
+        /// </summary>
+        void LoadSettings(TowerBootstrap bootstrap, string[] args)
+        {
+            if (!SettingsStore.UsedBy(args)) return;
+            settingsStore = new SettingsStore(Application.persistentDataPath);
+            Settings = settingsStore.Load();
+            if (!SettingsStore.SpeedGiven(args)) bootstrap.InitialSpeed = Settings.Speed;
+        }
+
+        /// <summary>Keeps the speed the player picked in settings.json, when this run uses the file.</summary>
+        void SaveSpeed(int speed)
+        {
+            if (settingsStore == null || Settings.Speed == speed) return;
+            Settings.Speed = speed;
+            try
+            {
+                settingsStore.Save(Settings);
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+            {
+                Debug.LogWarning("UiRoot: cannot write " + settingsStore.FilePath + ": " + e.Message);
+            }
+        }
+
+        /// <summary>
+        /// The camera keys (WASD, the arrows, + and -) stop while the console or a UI text field has
+        /// focus. The UI hook runs after the Dev hook, so the delegate found here is the console's.
+        /// </summary>
+        void WrapKeysBlocked()
+        {
+            var found = CameraInput.KeysBlocked;
+            if (found != null && found == installedKeysBlocked) found = installedConsoleFocused;
+            ConsoleFocused = found;
+            keysBlocked = () => ConsoleFocused?.Invoke() == true || TextFieldFocused;
+            CameraInput.KeysBlocked = keysBlocked;
+            installedKeysBlocked = keysBlocked;
+            installedConsoleFocused = found;
+        }
+
+        /// <summary>The host once the first frame came, else null (the host is made after the UI hook).</summary>
+        SimHost? StartedHost() => Bootstrap.Frame != null ? Bootstrap.Host : null;
 
         void Build()
         {
@@ -225,6 +309,20 @@ namespace TowerMagnate.Client.Ui
             Dialogs = new DialogHost(Layer(UiLayer.Dialogs));
             Menu = new MenuPresenter(Layer(UiLayer.Toasts));
             TopBar = new TopBarPresenter(Layer(UiLayer.Hud), Strings, Windows, Menu, () => SizeUi);
+            var startSpeed = Bootstrap.InitialSpeed >= GameSpeeds.Slowest ? Bootstrap.InitialSpeed : Settings.Speed;
+            SpeedRow = new SpeedRowPresenter(Strings, StartedHost, () => Bootstrap.Frame, startSpeed, SaveSpeed);
+            SpeedRow.AutoPause.Bomb = Settings.AutoPauseBomb;
+            SpeedRow.AutoPause.Fire = Settings.AutoPauseFire;
+            SpeedRow.AutoPause.Vip = Settings.AutoPauseVip;
+            TopBar.HostSpeedRow(SpeedRow.Root);
+            Driver.OnOpen("skip", (_, _) => SpeedRow.OpenList());
+            Driver.OnReset("skip", SpeedRow.CloseList);
+            Shortcuts = new ShortcutMap(SpeedRow, () => TextFieldFocused, () => ConsoleFocused?.Invoke() == true);
+            // One Esc closes one thing: a dialog in front (a decision swallows it), else the Menú, else a window.
+            Shortcuts.AddEscapeStep(ShortcutMap.EscapeDialog, Dialogs.CloseFrontWithSafeChoice);
+            Shortcuts.AddEscapeStep(ShortcutMap.EscapeMenu, Menu.CloseIfOpen);
+            Shortcuts.AddEscapeStep(ShortcutMap.EscapeWindowDrag, CancelWindowDrag);
+            Shortcuts.AddEscapeStep(ShortcutMap.EscapeWindow, Windows.CloseFront);
             Driver.OnOpen("menu", (_, _) => Menu.Open());
             Driver.OnReset("menu", Menu.Close);
             ScaleChanged += Windows.ClampAll;
@@ -235,12 +333,32 @@ namespace TowerMagnate.Client.Ui
             Refresh(true);
         }
 
+        bool CancelWindowDrag()
+        {
+            if (!Windows.Dragging) return false;
+            Windows.CancelDrag();
+            return true;
+        }
+
         void LateUpdate()
         {
             Refresh(false);
+            var host = StartedHost();
+            if (host != null && host != eventsHost)
+            {
+                if (eventsHost != null) eventsHost.EventRaised -= SpeedRow.OnEvent;
+                eventsHost = host;
+                host.EventRaised += SpeedRow.OnEvent;
+            }
+            SpeedRow.Enabled = host != null && !host.Frozen && !Bootstrap.Starting;
+            Shortcuts.Update();
             Menu.Update();
             var frame = Bootstrap.Frame;
-            if (frame != null) FrameUpdate?.Invoke(frame);
+            if (frame != null)
+            {
+                SpeedRow.Refresh(frame);
+                FrameUpdate?.Invoke(frame);
+            }
         }
 
         /// <summary>Recomputes the scale when the screen size changed or force is set; two integer compares otherwise.</summary>
@@ -288,6 +406,9 @@ namespace TowerMagnate.Client.Ui
         void OnDestroy()
         {
             if (Current == this) Current = null;
+            if (eventsHost != null && SpeedRow != null) eventsHost.EventRaised -= SpeedRow.OnEvent;
+            eventsHost = null;
+            if (keysBlocked != null && CameraInput.KeysBlocked == keysBlocked) CameraInput.KeysBlocked = ConsoleFocused;
             if (Panel != null)
             {
                 Panel.targetTexture = null;
