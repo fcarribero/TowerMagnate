@@ -186,6 +186,8 @@ namespace TowerMagnate.Client.Ui
             note.enableRichText = false;
             note.AddToClassList(NoteHiddenUssClassName);
 
+            // Tiles are made unlocked; draw the locks of the starting rating (1 star, a new game).
+            ShowLocks();
             ShowCurrent();
             OpenCategoryAt(0);
             ShowDetail();

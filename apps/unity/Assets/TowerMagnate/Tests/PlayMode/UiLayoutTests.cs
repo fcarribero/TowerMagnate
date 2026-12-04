@@ -333,6 +333,89 @@ namespace TowerMagnate.Client.Tests.PlayMode
             }
         }
 
+        /// <summary>A build bar on its own panel with no frame, so it keeps the rating it starts with (1 star, a new game).</summary>
+        static BuildBarPresenter FreshBuildBar(UiTestPanel panel, StringTable strings)
+        {
+            var slot = new VisualElement();
+            slot.AddToClassList(BottomChromePresenter.BuildBarUssClassName);
+            panel.Root.Add(slot);
+            return new BuildBarPresenter(slot, strings, () => null, () => null, null, null);
+        }
+
+        static StringTable LoadStrings() => StringTable.Parse(Resources.Load<TextAsset>("Strings/es").text);
+
+        [UnityTest]
+        public IEnumerator FreshBuildBarDrawsLockedToolsLockedAndIgnoresThem()
+        {
+            var panel = new UiTestPanel(1280, 720, 1.5f);
+            try
+            {
+                var bar = FreshBuildBar(panel, LoadStrings());
+                bar.OpenCategory("hotel");
+                yield return null;
+                var hotel = ToolbarModel.Category("hotel")!.Tools;
+                var shown = bar.ShownTiles();
+                for (var index = 0; index < hotel.Count; index++)
+                {
+                    Assert.IsTrue(bar.TileLocked(hotel[index].Id), hotel[index].Id + " is drawn locked at 1 star");
+                    var block = shown[index].GetFirstAncestorOfType<Shadowed>()!;
+                    Assert.IsFalse(block.ClassListContains(Shadowed.LiftClassName), hotel[index].Id + " does not lift");
+                }
+                Assert.IsFalse(bar.TileLocked("office"), "the office is unlocked at 1 star");
+
+                var changes = 0;
+                bar.ToolChanged += _ => changes++;
+                bar.Select("suite");
+                Assert.AreEqual(ToolIds.Inspect, bar.CurrentTool, "a locked tool is not picked");
+                bar.Select("office");
+                Assert.AreEqual("office", bar.CurrentTool, "an unlocked tool is picked");
+                Assert.AreEqual(1, changes, "one change");
+            }
+            finally
+            {
+                panel.Dispose();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator LTAndHPickTheFixedToolsUnlessTheBarIsDisabled()
+        {
+            var panel = new UiTestPanel(1280, 720, 1.5f);
+            try
+            {
+                var strings = LoadStrings();
+                var bar = FreshBuildBar(panel, strings);
+                var speed = new SpeedRowPresenter(strings, () => null, () => null, GameSpeeds.Slowest, null);
+                var keys = new ShortcutMap(speed, () => false, () => false) { PickTool = bar.Select };
+                keys.AddEscapeStep(ShortcutMap.EscapeTool, bar.BackToInspect);
+                yield return null;
+
+                keys.Dispatch(UiAction.ToolBulldozer);
+                Assert.AreEqual(ToolIds.Bulldozer, bar.CurrentTool, "T picks the Topadora");
+                keys.Dispatch(UiAction.ToolHand);
+                Assert.AreEqual(ToolIds.Hand, bar.CurrentTool, "H picks the Manito");
+                Assert.IsTrue(keys.RunEscape(), "Esc goes back to the Lupa");
+                Assert.AreEqual(ToolIds.Inspect, bar.CurrentTool);
+                Assert.IsFalse(keys.RunEscape(), "nothing to do with the Lupa in use");
+                keys.Dispatch(UiAction.ToolBulldozer);
+                keys.Dispatch(UiAction.ToolInspect);
+                Assert.AreEqual(ToolIds.Inspect, bar.CurrentTool, "L picks the Lupa");
+
+                bar.Enabled = false;
+                keys.Dispatch(UiAction.ToolHand);
+                Assert.AreEqual(ToolIds.Inspect, bar.CurrentTool, "no pick while the bar is disabled");
+                bar.Select("office");
+                Assert.AreEqual(ToolIds.Inspect, bar.CurrentTool, "no tile pick while the bar is disabled");
+                Assert.AreEqual("L", ShortcutMap.KeyLabel(ToolIds.Inspect));
+                Assert.AreEqual("T", ShortcutMap.KeyLabel(ToolIds.Bulldozer));
+                Assert.AreEqual("H", ShortcutMap.KeyLabel(ToolIds.Hand));
+            }
+            finally
+            {
+                panel.Dispose();
+            }
+        }
+
         IEnumerator MoveTo(Mouse mouse, UiRoot ui, Vector2 panelPoint)
         {
             input.Set(mouse.position, new Vector2(panelPoint.x * ui.Scale, Screen.height - panelPoint.y * ui.Scale));
