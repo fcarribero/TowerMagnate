@@ -212,6 +212,26 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TheRedFieldsFollowTheShownDayType()
+        {
+            yield return Load();
+            var window = OpenElevator();
+            yield return UntilLive(window);
+            window.SelectTab(ElevatorTab.Schedule);
+            window.SelectDayType(DayType.Weekend);
+            window.DwellField(0).value = "25";
+            yield return null;
+            Assert.IsTrue(window.DwellInvalid(0), "the weekend's bad dwell is red");
+            window.SelectDayType(DayType.Weekday);
+            yield return null;
+            Assert.AreEqual("30", window.DwellField(0).value, "the weekday's own dwell shows");
+            Assert.IsFalse(window.DwellInvalid(0), "the weekday's valid dwell is not red");
+            window.SelectDayType(DayType.Weekend);
+            yield return null;
+            Assert.IsTrue(window.DwellInvalid(0), "back on the weekend, the bad dwell is red again");
+        }
+
+        [UnityTest]
         public IEnumerator AddCarAndRemoveCar()
         {
             yield return Load();

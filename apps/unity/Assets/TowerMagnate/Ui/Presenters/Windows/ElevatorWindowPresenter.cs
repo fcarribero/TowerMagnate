@@ -165,6 +165,9 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The dwell field of a band on the shown day type.</summary>
         public TextField DwellField(int band) => bandRows[band].Dwell;
 
+        /// <summary>True when the dwell field of a band on the shown day type is marked red.</summary>
+        public bool DwellInvalid(int band) => bandRows[band].Dwell.ClassListContains(FieldInvalidClass);
+
         /// <summary>True when the band row is marked as the one in force.</summary>
         public bool IsNowRow(int band) => bandRows[band].Row.ClassListContains(RowNowClass);
 
@@ -198,6 +201,7 @@ namespace TowerMagnate.Client.Ui
             weekend.EnableInClassList(SwitchSelectedClass, picked == DayType.Weekend);
             copy.text = strings.Upper(picked == DayType.Weekday ? StringKeys.ElevatorCopyToWeekend : StringKeys.ElevatorCopyToWeekdays);
             FillBands();
+            MarkInvalidFields();
             MarkNow();
         }
 
@@ -624,11 +628,18 @@ namespace TowerMagnate.Client.Ui
             var schedule = draft.Schedule;
             Show(dwellInvalid, schedule.HasBadDwell());
             Show(responseInvalid, schedule.HasBadResponse());
-            var bands = schedule.Bands(dayType);
-            for (var index = 0; index < bandRows.Count && index < bands.Count; index++)
+            MarkInvalidFields();
+        }
+
+        /// <summary>The red marks of the shown day type's fields; run on every edit and every switch of day type.</summary>
+        void MarkInvalidFields()
+        {
+            var bands = draft.Schedule.Bands(dayType);
+            for (var index = 0; index < bandRows.Count; index++)
             {
-                bandRows[index].Dwell.EnableInClassList(FieldInvalidClass, !ScheduleDraft.ParseDwell(bands[index].Dwell).HasValue);
-                bandRows[index].Response.EnableInClassList(FieldInvalidClass, !ScheduleDraft.ParseResponse(bands[index].Response).HasValue);
+                var shown = index < bands.Count;
+                bandRows[index].Dwell.EnableInClassList(FieldInvalidClass, shown && !ScheduleDraft.ParseDwell(bands[index].Dwell).HasValue);
+                bandRows[index].Response.EnableInClassList(FieldInvalidClass, shown && !ScheduleDraft.ParseResponse(bands[index].Response).HasValue);
             }
         }
 

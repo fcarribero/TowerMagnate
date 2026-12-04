@@ -65,8 +65,27 @@
     -unity-font-definition: var(--font-body-bold);
 }
 
+/* A level dropdown: room for "S10" or "100" and the 12 wide arrow cell, which must never be pushed out. */
 .tm-elevator__level {
-    width: 48px;
+    width: 56px;
+    flex-shrink: 0;
+}
+
+.tm-elevator__level > .unity-base-popup-field__input {
+    flex-grow: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.tm-elevator__level .unity-base-popup-field__text {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0 var(--space-1);
+}
+
+.tm-elevator__level .unity-base-popup-field__arrow {
+    flex-shrink: 0;
 }
 
 .tm-elevator__range .tm-button {
