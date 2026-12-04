@@ -20,6 +20,7 @@ namespace TowerMagnate.Client.Ui
         readonly Dictionary<string, Action> screens = new Dictionary<string, Action>(StringComparer.Ordinal);
         readonly Dictionary<string, Action> dialogs = new Dictionary<string, Action>(StringComparer.Ordinal);
         readonly Dictionary<string, Action<string?, string?>> opens = new Dictionary<string, Action<string?, string?>>(StringComparer.Ordinal);
+        readonly Dictionary<string, Action> resets = new Dictionary<string, Action>(StringComparer.Ordinal);
         Action<string, string?>? tool;
         Action<string>? overlay;
         Action<float, float>? pointer;
@@ -37,6 +38,12 @@ namespace TowerMagnate.Client.Ui
         }
 
         public void OnScreen(string id, Action show) => screens[id] = show;
+
+        /// <summary>
+        /// Something Apply undoes before it sets the next spec, such as an open Menú or the gallery
+        /// screen, so a shot shows only what it asks for. Registering the same id again replaces it.
+        /// </summary>
+        public void OnReset(string id, Action undo) => resets[id] = undo;
 
         /// <summary>
         /// The handler of open tokens with this prefix. A token splits at ':' into prefix, target and
@@ -86,6 +93,7 @@ namespace TowerMagnate.Client.Ui
             if (notices == null && spec.Notices.Count > 0) throw Unhandled("notices", string.Join(", ", spec.Notices));
 
             reset();
+            foreach (var undo in resets.Values) undo();
             setSize(spec.Size);
             if (screens.TryGetValue(spec.Screen, out var screen)) screen();
             overlay?.Invoke(spec.Overlay);

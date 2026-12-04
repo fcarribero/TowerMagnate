@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
@@ -75,6 +76,18 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 Object.Destroy(target);
             }
             Object.Destroy(settings);
+        }
+
+        /// <summary>
+        /// UIElementsRuntimeUtility.eventSystemUpdateMode, internal to UI Toolkit, which PlayMode click tests set to Always (a batch run never has the focus): IgnoreIfAppNotFocused
+        /// (the default) or Always. Read by reflection; a Unity upgrade that renames it fails here, loudly.
+        /// </summary>
+        public static PropertyInfo EventSystemUpdateMode()
+        {
+            var utility = Type.GetType("UnityEngine.UIElements.UIElementsRuntimeUtility, UnityEngine.UIElementsModule")
+                ?? throw new InvalidOperationException("UIElementsRuntimeUtility is gone");
+            return utility.GetProperty("eventSystemUpdateMode", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException("UIElementsRuntimeUtility.eventSystemUpdateMode is gone");
         }
 
         public readonly struct Pixels

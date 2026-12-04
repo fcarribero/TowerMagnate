@@ -79,6 +79,12 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The dialogs on the dialogs layer.</summary>
         public DialogHost Dialogs { get; private set; } = null!;
 
+        /// <summary>The top bar on the HUD layer.</summary>
+        public TopBarPresenter TopBar { get; private set; } = null!;
+
+        /// <summary>The Menú list under the logo, on the toasts layer.</summary>
+        public MenuPresenter Menu { get; private set; } = null!;
+
         /// <summary>Screen pixels per UI pixel.</summary>
         public float Scale { get; private set; }
 
@@ -184,6 +190,7 @@ namespace TowerMagnate.Client.Ui
             Bootstrap = bootstrap;
             var strings = Resources.Load<TextAsset>(StringsPath) ?? throw new InvalidOperationException("Resources/" + StringsPath + ".json is missing");
             Strings = StringTable.Parse(strings.text);
+            CalendarText.Build(Strings);
             Panel = ScriptableObject.CreateInstance<PanelSettings>();
             Panel.name = "TowerMagnateUi";
             Panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>(ThemePath) ?? throw new InvalidOperationException("Resources/" + ThemePath + ".tss is missing");
@@ -216,8 +223,14 @@ namespace TowerMagnate.Client.Ui
             Layer(UiLayer.Start).Add(tooSmallMessage);
             Windows = new WindowHost(Layer(UiLayer.Windows), () => SizeUi);
             Dialogs = new DialogHost(Layer(UiLayer.Dialogs));
+            Menu = new MenuPresenter(Layer(UiLayer.Toasts));
+            TopBar = new TopBarPresenter(Layer(UiLayer.Hud), Strings, Windows, Menu, () => SizeUi);
+            Driver.OnOpen("menu", (_, _) => Menu.Open());
+            Driver.OnReset("menu", Menu.Close);
             ScaleChanged += Windows.ClampAll;
             FrameUpdate += Windows.Refresh;
+            FrameUpdate += TopBar.Refresh;
+            ScaleChanged += TopBar.UpdateFit;
             Hidden = hidden;
             Refresh(true);
         }
@@ -225,6 +238,7 @@ namespace TowerMagnate.Client.Ui
         void LateUpdate()
         {
             Refresh(false);
+            Menu.Update();
             var frame = Bootstrap.Frame;
             if (frame != null) FrameUpdate?.Invoke(frame);
         }

@@ -11,7 +11,7 @@ namespace TowerMagnate.Client.Dev
     /// each of its states, every icon at 14 and 24, a Shadowed block at each shadow size, both
     /// stripes, the three fonts, a DigitText next to a plain label of the same amount, a sample
     /// window and one dialog of each kind. It covers the screen on the start layer. -tmUiGallery opens it, and so does the shot screen
-    /// <c>gallery</c>.
+    /// <c>gallery</c>; every other shot closes it first, through the driver's reset.
     /// </summary>
     public static class UiGallery
     {
@@ -20,8 +20,21 @@ namespace TowerMagnate.Client.Dev
 
         const double SampleMoney = 1234567;
 
-        /// <summary>Lets shots ask for the gallery screen.</summary>
-        public static void Register(UiRoot root) => root.Driver.OnScreen(Screen, () => Open(root));
+        /// <summary>Lets shots ask for the gallery screen, and closes it before any other shot.</summary>
+        public static void Register(UiRoot root)
+        {
+            root.Driver.OnScreen(Screen, () => Open(root));
+            root.Driver.OnReset(Screen, () => Close(root));
+        }
+
+        /// <summary>Removes the gallery if it is shown, with the dropdown list it keeps open at the panel's root.</summary>
+        public static void Close(UiRoot root)
+        {
+            var gallery = root.Layer(UiLayer.Start).Q(ElementName);
+            if (gallery == null) return;
+            gallery.panel?.visualTree.Q(className: "unity-base-dropdown")?.RemoveFromHierarchy();
+            gallery.RemoveFromHierarchy();
+        }
 
         /// <summary>Shows the gallery; a second call keeps the one already shown.</summary>
         public static VisualElement Open(UiRoot root)

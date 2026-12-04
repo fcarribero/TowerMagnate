@@ -101,6 +101,12 @@ namespace TowerMagnate.Client.Core.Ui
             return made;
         }
 
+        /// <summary>
+        /// A text made from the table's strings (a filled template, a part of one) in upper case with
+        /// the es-AR culture. A new string each call: callers keep the result.
+        /// </summary>
+        public string UpperOf(string text) => text.ToUpper(Spanish);
+
         /// <summary>The message for a rejected command; codes without a text get <c>error.unknown</c>.</summary>
         public string Error(string? code)
         {

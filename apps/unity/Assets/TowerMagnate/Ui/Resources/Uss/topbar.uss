@@ -1,0 +1,352 @@
+/*
+ * The top bar (Uxml/TopBar) and the Menú list (Uxml/Menu), after the web's statusPanel.css and
+ * menu.css. The bar has no background: separate blocks float over the tower, 6 apart. Each block
+ * is a Shadowed whose face holds a .tm-block; the blocks use the web's 3 px block shadow.
+ * USS has no line-height, so every text has a fixed height equal to its size (the web's
+ * line-height 1) and is centered in it.
+ */
+.tm-topbar {
+    position: absolute;
+    left: var(--chrome-gap);
+    top: var(--chrome-gap);
+    right: var(--chrome-gap);
+    height: var(--chrome-top-height);
+    flex-direction: row;
+    align-items: stretch;
+    color: var(--obra-ink);
+}
+
+/* The 3 px block shadow in place of the control shadow, for every Shadowed of the bar. */
+.tm-topbar .tm-shadowed {
+    --shadowed-control: var(--block-shadow);
+}
+
+.tm-topbar__item {
+    flex-shrink: 0;
+    margin-left: var(--space-3);
+}
+
+.tm-topbar__item--first {
+    margin-left: 0;
+}
+
+.tm-topbar__spacer {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.tm-topbar__overlay {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.tm-topbar__group {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+/* Every block: paper face, ink border, 8 in on each side. */
+.tm-block {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 var(--space-4);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+    color: var(--obra-ink);
+}
+
+.tm-block--press:active {
+    translate: var(--size-press-offset) var(--size-press-offset);
+}
+
+.tm-block--column {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+/* Logo: TOWER over MAGNATE, yellow on ink; yellow with ink text while the Menú is open. */
+.tm-topbar__logo {
+    padding: 0 var(--space-6);
+    background-color: var(--obra-ink);
+    color: var(--obra-yellow);
+}
+
+.tm-topbar__logo--open {
+    background-color: var(--obra-yellow);
+    color: var(--obra-ink);
+}
+
+.tm-topbar__logo-line {
+    height: 10px;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-display);
+    font-size: 10px;
+    letter-spacing: 0.2px;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}
+
+/* Date: the time in the display face at 14, the day line in Space Grotesk 700 at 7. */
+.tm-topbar__time {
+    height: 14px;
+    -unity-font-definition: var(--font-display);
+    font-size: 14px;
+}
+
+.tm-topbar__day {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-1);
+    height: 7px;
+}
+
+.tm-topbar__day-text {
+    height: 7px;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 7px;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}
+
+.tm-topbar__day-text.tm-digit-text {
+    flex-direction: row;
+}
+
+/* The web's 2 margin plus the space that starts the rest of the line. */
+.tm-topbar__weekday {
+    margin-right: var(--space-2);
+}
+
+/* The space at the end of ", año " before the year. */
+.tm-topbar__year-lead--spaced {
+    margin-right: var(--space-1);
+}
+
+/* Saturday and Sunday: the weekday in a red tag. */
+.tm-topbar__weekday--weekend {
+    padding: 0 var(--space-1);
+    background-color: var(--obra-red);
+    color: var(--obra-paper);
+}
+
+/* Money: yellow, 80 wide at least; red with paper text below zero. */
+.tm-topbar__money {
+    min-width: 80px;
+    background-color: var(--obra-yellow);
+}
+
+.tm-topbar__money--negative {
+    background-color: var(--obra-red);
+    color: var(--obra-paper);
+}
+
+.tm-topbar__money-value {
+    height: 14px;
+    -unity-font-definition: var(--font-display);
+    font-size: 14px;
+}
+
+/* The web's inset shadow while Finanzas is open: a dark band along the top of the face. */
+.tm-topbar__money-inset {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    height: var(--border-control);
+    background-color: var(--obra-scrim);
+}
+
+.tm-topbar__money--open > .tm-topbar__money-inset {
+    display: flex;
+}
+
+/* Population: the word in Space Grotesk 700 at 6.5, letter-spaced, over the number in the display face at 12. */
+.tm-topbar__population-label {
+    height: 7px;
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 6.5px;
+    letter-spacing: 0.65px;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}
+
+.tm-topbar__population-value {
+    height: 12px;
+    -unity-font-definition: var(--font-display);
+    font-size: 12px;
+}
+
+/* Stars: five stars of 12, 2 apart, the TORRE tag, and the next-star bar along the bottom. */
+.tm-topbar__star {
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+    margin-left: var(--space-1);
+    color: var(--obra-rule);
+    border-left-color: var(--obra-ink);
+}
+
+.tm-topbar__star--first {
+    margin-left: 0;
+}
+
+.tm-topbar__star--filled {
+    color: var(--obra-ink);
+}
+
+.tm-topbar__tower {
+    height: 12px;
+    margin: 0 0 0 var(--space-1);
+    padding: 0 var(--space-2);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 7px;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    background-color: var(--obra-ink);
+    color: var(--obra-yellow);
+}
+
+.tm-topbar__next-star {
+    position: absolute;
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: 3px;
+    height: 3px;
+    overflow: hidden;
+    background-color: var(--obra-field);
+}
+
+.tm-topbar__next-star-fill {
+    height: 100%;
+    background-color: var(--obra-yellow);
+}
+
+.tm-topbar__next-star--ready > .tm-topbar__next-star-fill {
+    background-color: var(--obra-green);
+}
+
+/* Weather: icon 14 and the temperature in the display face at 12. */
+.tm-topbar__weather-icon {
+    margin-right: var(--space-2);
+}
+
+.tm-topbar__temperature {
+    min-width: 20px;
+    height: 12px;
+    -unity-font-definition: var(--font-display);
+    font-size: 12px;
+}
+
+.tm-topbar__weather--open,
+.tm-topbar__window--open {
+    background-color: var(--obra-yellow);
+}
+
+/* Save failing (red) and offline (ink): a tag centered on the bar, no shadow. */
+.tm-topbar__alert {
+    align-self: center;
+    height: 16px;
+    padding: 0 var(--space-1);
+    -unity-font-definition: var(--font-display);
+    font-size: 12px;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    color: var(--obra-paper);
+    background-color: var(--obra-red);
+}
+
+.tm-topbar__alert--offline {
+    background-color: var(--obra-ink);
+}
+
+/* Window buttons: 32 wide, icon 14 centered, yellow while the window is open. */
+.tm-topbar__window {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+}
+
+.tm-topbar__window:disabled > .tm-icon {
+    color: var(--obra-muted);
+}
+
+/* The Avisos badge: red, 16 tall and 16 wide at least, hanging 7 over the button's top right corner. */
+.tm-topbar__badge {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    min-width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0 var(--space-1);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    border-radius: 8px;
+    background-color: var(--obra-red);
+    color: var(--obra-paper);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 7px;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+
+/* The Menú list: 120 wide under the logo, the window border and shadow, rows 16 tall. */
+.tm-menu {
+    position: absolute;
+    left: var(--chrome-gap);
+    /* 2 below the bar: 8 + 38 + 2. */
+    top: 48px;
+    width: 120px;
+}
+
+.tm-menu--closed {
+    display: none;
+}
+
+.tm-menu__list {
+    flex-direction: column;
+    border-width: var(--border-window);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+}
+
+.tm-menu__row {
+    height: 16px;
+    margin: 0;
+    padding: 0 var(--space-2);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 9px;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    overflow: hidden;
+    color: var(--obra-ink);
+    background-color: var(--obra-paper);
+}
+
+.tm-menu__row:hover {
+    background-color: var(--obra-yellow);
+}
+
+.tm-menu__row:disabled {
+    color: var(--obra-muted);
+    background-color: var(--obra-paper);
+}
+
+.tm-menu__row--separated {
+    border-top-width: var(--border-control);
+    border-color: var(--obra-ink);
+}
+
+.tm-menu__row--hidden {
+    display: none;
+}

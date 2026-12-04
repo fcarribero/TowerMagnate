@@ -169,5 +169,19 @@ namespace TowerMagnate.Client.Tests.EditMode
             driver.Apply(new UiShotSpec { Screen = "login" });
             CollectionAssert.AreEqual(new[] { "second" }, shown);
         }
+
+        [Test]
+        public void DriverRunsEveryResetBeforeTheSpec()
+        {
+            var driver = new UiDriver(() => null, _ => { }, () => { });
+            var steps = new List<string>();
+            driver.OnReset("gallery", () => steps.Add("close gallery"));
+            driver.OnReset("menu", () => steps.Add("close menu"));
+            driver.OnReset("menu", () => steps.Add("close menu again"));
+            driver.OnOpen("menu", (_, _) => steps.Add("open menu"));
+            driver.Apply(new UiShotSpec { Open = new List<string> { "menu" } });
+            CollectionAssert.AreEquivalent(new[] { "close gallery", "close menu again", "open menu" }, steps);
+            Assert.AreEqual("open menu", steps[steps.Count - 1]);
+        }
     }
 }

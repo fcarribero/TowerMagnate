@@ -1,0 +1,7 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The Menú list under the logo block. MenuPresenter puts the list in a Shadowed with the
+        window shadow and adds one row per AddRow, ordered by group, with a rule between groups.
+    -->
+    <ui:VisualElement name="tm-menu-list" class="tm-menu__list" />
+</ui:UXML>

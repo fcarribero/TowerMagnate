@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using TowerMagnate.Client.Core;
 using TowerMagnate.Client.Core.Ui;
@@ -276,7 +275,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return Load(2);
             var ui = UiRoot.Current!;
             // A batch run never has the focus, and the panel's event system ignores input without it.
-            var updateMode = EventSystemUpdateMode();
+            var updateMode = UiTestPanel.EventSystemUpdateMode();
             var previousMode = updateMode.GetValue(null);
             updateMode.SetValue(null, Enum.Parse(updateMode.PropertyType, "Always"));
             try
@@ -317,18 +316,6 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 updateMode.SetValue(null, previousMode);
                 ui.ScreenSizeOverride = null;
             }
-        }
-
-        /// <summary>
-        /// UIElementsRuntimeUtility.eventSystemUpdateMode, internal to UI Toolkit: IgnoreIfAppNotFocused
-        /// (the default) or Always. Read by reflection; a Unity upgrade that renames it fails here, loudly.
-        /// </summary>
-        static PropertyInfo EventSystemUpdateMode()
-        {
-            var utility = Type.GetType("UnityEngine.UIElements.UIElementsRuntimeUtility, UnityEngine.UIElementsModule")
-                ?? throw new InvalidOperationException("UIElementsRuntimeUtility is gone");
-            return utility.GetProperty("eventSystemUpdateMode", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("UIElementsRuntimeUtility.eventSystemUpdateMode is gone");
         }
     }
 }

@@ -67,6 +67,16 @@ namespace TowerMagnate.Client.Core.Ui
         public const string NewTowerBody = "dialog.newTower.body";
         public const string NewTowerConfirm = "dialog.newTower.confirm";
 
+        // Named by the top bar and the Menú (Task 8).
+        public const string Menu = "ui.menu";
+        public const string Population = "ui.population";
+        public const string TowerRank = "ui.towerRank";
+        public const string SaveFailing = "game.saveFailing";
+        public const string Offline = "status.offline";
+        public const string WindowFollowed = "ui.windowFollowed";
+        public const string WindowNotices = "ui.windowNotices";
+        public const string WindowMusic = "ui.windowMusic";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {
@@ -75,6 +85,7 @@ namespace TowerMagnate.Client.Core.Ui
             [StressScore] = new[] { "n" },
             [LevelFloor] = new[] { "n" },
             [DeadlineToday] = new[] { "time" },
+            [Population] = new[] { "n" },
         };
     }
 }
