@@ -231,7 +231,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return Frames(3);
             Assert.AreEqual(StartScreen.CannotPlay, Start.Shown);
             Assert.AreEqual(Get("start.downloadFailed"), Start.BlockerText.text);
-            Assert.AreEqual(Ui.Strings.Format("start.code", ("code", "ServerError")), Start.CodeText.text);
+            Assert.AreEqual(Ui.Strings.Format("start.code", ("code", "500")), Start.CodeText.text, "the HTTP status the server answered");
             Assert.AreEqual(DisplayStyle.Flex, Start.CodeText.resolvedStyle.display);
             CollectionAssert.AreEqual(new[] { Upper("game.retry"), Upper("ui.logout"), Upper("ui.quit") }, Start.BlockerButtons.Select(button => button.text).ToArray());
             Assert.AreEqual(DisplayStyle.Flex, Start.Backdrop.resolvedStyle.display, "no tower runs, so the backdrop stays");
@@ -240,6 +240,59 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return Frames(3);
             Assert.AreEqual(Get("start.failed"), Start.BlockerText.text);
             Assert.AreEqual(DisplayStyle.None, Start.CodeText.resolvedStyle.display, "no server answer, no code");
+
+            Start.Force(ClientState.CannotPlay(CannotPlayReason.DownloadFailed, ApiStatus.Unreachable));
+            yield return Frames(3);
+            Assert.AreEqual(DisplayStyle.None, Start.CodeText.resolvedStyle.display, "an unreachable server has no code");
+
+            Start.Force(ClientState.CannotPlay(CannotPlayReason.PlayRefused, ApiStatus.RateLimited));
+            yield return Frames(3);
+            Assert.AreEqual(Ui.Strings.Format("start.code", ("code", "429")), Start.CodeText.text);
+        }
+
+        [UnityTest]
+        public IEnumerator AtTheLoginTheBackdropTakesThePointer()
+        {
+            yield return BootToLogin();
+            yield return Frames(2);
+            var logo = Ui.TopBar.Logo.worldBound;
+            Assert.Greater(logo.width, 0f, "the top bar logo is laid out under the backdrop");
+            var point = logo.center;
+            Assert.AreSame(Start.Backdrop, Start.Backdrop.panel.Pick(point), "the backdrop is on top of the logo");
+
+            var mouse = Mouse.current;
+            input.Set(mouse.position, new Vector2(point.x * Ui.Scale, Screen.height - point.y * Ui.Scale));
+            yield return Frames(2);
+            Assert.IsTrue(Ui.Pointer.OverUi, "the pointer is over the UI at the login");
+            Assert.IsTrue(CameraInput.PointerBlocked!(), "the camera leaves the wheel alone");
+            input.Press(mouse.leftButton);
+            yield return null;
+            input.Release(mouse.leftButton);
+            yield return Frames(3);
+            Assert.IsFalse(Ui.Menu.IsOpen, "a click on the hidden logo opens no Menú");
+        }
+
+        [UnityTest]
+        public IEnumerator PasswordsClearAfterAnAttemptAndWhenTheScreenHides()
+        {
+            yield return BootToLogin();
+            Auth.User.value = "unity_nobody";
+            Auth.Password.value = "not-the-password";
+            yield return Press(Auth.Submit);
+            yield return Until(() => !bootstrap!.Account.Running && !Auth.Busy, "the attempt finishes", 1800);
+            yield return Frames(2);
+            Assert.AreEqual("", Auth.Password.value, "the password is cleared after the attempt");
+            Assert.AreEqual("unity_nobody", Auth.User.value, "the username stays");
+
+            yield return Press(Auth.Switch);
+            Auth.Password.value = "secret-one";
+            Auth.Repeat.value = "secret-one";
+            Start.Force(ClientState.Of(ClientPhase.Stale));
+            yield return Frames(3);
+            Assert.AreEqual(StartScreen.Stale, Start.Shown);
+            Assert.AreEqual("", Auth.Password.value, "the password is cleared when the form hides");
+            Assert.AreEqual("", Auth.Repeat.value, "the repeat is cleared when the form hides");
+            Start.Force(null);
         }
 
         [UnityTest]

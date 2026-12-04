@@ -63,6 +63,7 @@ namespace TowerMagnate.Client.Ui
         float sizeSetting = 1.0f;
         bool hidden;
         bool forcedTooSmall;
+        bool wasCovering;
         int lastWidth = -1;
         int lastHeight = -1;
         List<string>? shotNotices;
@@ -837,10 +838,15 @@ namespace TowerMagnate.Client.Ui
             }
             // Speed, tools and shortcuts work only while the tower plays: not behind a start screen, not frozen.
             StartScreen.Refresh();
-            var playable = host != null && !host.Frozen && !Bootstrap.Starting && !StartScreen.Covering;
+            var covering = StartScreen.Covering;
+            // A start screen that starts covering puts the Lupa back, so no build tool waits behind it.
+            if (covering && !wasCovering) BuildBar.ResetToInspect();
+            wasCovering = covering;
+            Tools.Blocked = covering;
+            var playable = host != null && !host.Frozen && !Bootstrap.Starting && !covering;
             SpeedRow.Enabled = playable;
             BuildBar.Enabled = playable;
-            Shortcuts.Enabled = !StartScreen.Covering;
+            Shortcuts.Enabled = !covering;
             Shortcuts.Update();
             Menu.Update();
             var frame = Bootstrap.Frame;

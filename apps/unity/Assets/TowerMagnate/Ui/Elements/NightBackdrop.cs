@@ -11,7 +11,8 @@ namespace TowerMagnate.Client.Ui
     /// far, from 6 to 14, 20 to 27, 63 to 70 and 78 to 88 % of the width) and the ground over the
     /// lowest 18 %. The sky is drawn as one band per UI pixel row, each blended in gamma space
     /// as a CSS gradient is. The colors come from the <c>--night-*</c> copies auth.uss sets on
-    /// <c>.tm-night-backdrop</c>.
+    /// <c>.tm-night-backdrop</c>. It takes the pointer, so nothing under it (the HUD, the tower
+    /// view, the camera's wheel) gets a click or a hover while it shows.
     /// </summary>
     public sealed class NightBackdrop : VisualElement
     {
@@ -40,7 +41,7 @@ namespace TowerMagnate.Client.Ui
         public NightBackdrop()
         {
             AddToClassList(UssClassName);
-            pickingMode = PickingMode.Ignore;
+            pickingMode = PickingMode.Position;
             generateVisualContent += Draw;
             RegisterCallback<CustomStyleResolvedEvent>(OnCustomStyle);
         }

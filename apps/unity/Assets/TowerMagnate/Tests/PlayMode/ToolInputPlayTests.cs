@@ -336,6 +336,59 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AStartScreenOverTheTowerStopsTheToolsAndTheWheel()
+        {
+            yield return Load();
+            var ui = UiRoot.Current!;
+            ui.BuildBar.Select(ToolIds.Floor);
+            Assert.IsTrue(TryFindSpot(Frame, (x, l) => new BuildFloorCommand { Level = l, X0 = x, X1 = x + 3 }, out var column, out var level), "room for a floor run");
+            yield return Show(column, level);
+            // The cell goes to the left of the screen, beside the login window in the middle.
+            var camera = bootstrap!.TowerCamera;
+            camera.CenterOn(camera.Center.X + (Screen.width / 2f - 80f) * camera.UnitsPerPixel, camera.Center.Y);
+            yield return null;
+            yield return null;
+            Assert.Less(CellScreen(column, level).x, 160f, "the cell is at the left of the screen");
+            yield return PointAt(column, level);
+            var inspected = 0;
+            ui.Tools.Inspected += (_, _) => inspected++;
+
+            // The server closed the session: the login window shows over the running tower.
+            ui.StartScreen.Force(ClientState.Of(ClientPhase.SessionLost));
+            for (var index = 0; index < 3; index++) yield return null;
+            Assert.AreEqual(StartScreen.Login, ui.StartScreen.Shown);
+            Assert.AreEqual(HostPhase.Running, Frame.Phase, "the tower still runs behind it");
+            Assert.AreEqual(ToolIds.Inspect, ui.BuildBar.CurrentTool, "the tool goes back to the Lupa");
+            Assert.AreEqual(ToolIds.Inspect, ui.Tools.Tool);
+            Assert.IsTrue(ui.Pointer.OverUi, "the backdrop is under the pointer");
+            Assert.AreSame(ui.StartScreen.Backdrop, ui.Document.rootVisualElement.panel.Pick(ui.Pointer.PanelPosition), "the backdrop takes the pointer beside the window");
+
+            var before = Frame.LayoutVersion;
+            input.Press(mouse.leftButton);
+            yield return null;
+            input.Set(mouse.position, CellScreen(column + 3, level));
+            yield return null;
+            input.Release(mouse.leftButton);
+            for (var index = 0; index < 30; index++) yield return null;
+            Assert.AreEqual(before, Frame.LayoutVersion, "a click and a drag beside the window build nothing");
+            Assert.AreEqual(0, inspected, "the Lupa opens nothing behind the window");
+            Assert.IsFalse(ui.Tools.Active, "no gesture is held");
+
+            var center = camera.Center;
+            var units = camera.UnitsPerPixel;
+            input.Set(mouse.scroll, new Vector2(0f, 120f));
+            for (var index = 0; index < 3; index++) yield return null;
+            Assert.AreEqual(center.X, camera.Center.X, 1e-4f, "the wheel does not move the hidden view");
+            Assert.AreEqual(center.Y, camera.Center.Y, 1e-4f, "the wheel does not move the hidden view");
+            Assert.AreEqual(units, camera.UnitsPerPixel, 1e-6f, "the wheel does not zoom the hidden view");
+
+            ui.StartScreen.Force(null);
+            for (var index = 0; index < 3; index++) yield return null;
+            Assert.AreEqual(StartScreen.None, ui.StartScreen.Shown);
+            Assert.IsTrue(ui.BuildBar.Enabled, "the tools are back");
+        }
+
+        [UnityTest]
         public IEnumerator TheHostAnswersTheDealsOfTheOffices()
         {
             yield return Load();

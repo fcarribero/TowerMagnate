@@ -305,7 +305,9 @@ namespace TowerMagnate.Client.Ui
             root.EnableInClassList(HiddenUssClassName, shown == StartScreen.None);
             SetShown(Backdrop, backdrop);
             SetShown(box, shown == StartScreen.Connecting || shown == StartScreen.Loading);
-            SetShown(Auth.Root, shown == StartScreen.Login || shown == StartScreen.Register);
+            var form = shown == StartScreen.Login || shown == StartScreen.Register;
+            SetShown(Auth.Root, form);
+            if (!form) Auth.ClearPasswords();
             var blocked = shown == StartScreen.Stale || shown == StartScreen.CannotPlay || shown == StartScreen.Failed;
             SetShown(blocker, blocked);
             blocker.EnableInClassList(ScrimUssClassName, blocked && !backdrop);
@@ -372,6 +374,39 @@ namespace TowerMagnate.Client.Ui
             if (shown == StartScreen.Login || shown == StartScreen.Register) shown = mode == AuthMode.Login ? StartScreen.Login : StartScreen.Register;
         }
 
+        /// <summary>
+        /// The HTTP status an ApiStatus stands for (TowerApi.Map read backwards), shown as the
+        /// server's code. Null for an unreachable server, which answered nothing.
+        /// </summary>
+        public static int? HttpCode(ApiStatus status)
+        {
+            switch (status)
+            {
+                case ApiStatus.Ok:
+                    return 200;
+                case ApiStatus.NotLoggedIn:
+                    return 401;
+                case ApiStatus.NoTower:
+                case ApiStatus.NoSave:
+                    return 404;
+                case ApiStatus.Invalid:
+                case ApiStatus.Unsupported:
+                case ApiStatus.ResetNotConfirmed:
+                    return 400;
+                case ApiStatus.Stale:
+                case ApiStatus.UsernameTaken:
+                    return 409;
+                case ApiStatus.TooLarge:
+                    return 413;
+                case ApiStatus.RateLimited:
+                    return 429;
+                case ApiStatus.ServerError:
+                    return 500;
+                default:
+                    return null;
+            }
+        }
+
         void BuildBlocker(ClientState state)
         {
             buttons.Clear();
@@ -387,9 +422,10 @@ namespace TowerMagnate.Client.Ui
                     break;
                 case ClientPhase.CannotPlay:
                     BlockerText.text = strings.Get(ReasonKey(state.Reason ?? CannotPlayReason.StartFailed));
-                    if (state.Status != null)
+                    var code = state.Status == null ? null : HttpCode(state.Status.Value);
+                    if (code != null)
                     {
-                        CodeText.text = strings.Format(StringKeys.StartCode, ("code", state.Status.Value.ToString()));
+                        CodeText.text = strings.Format(StringKeys.StartCode, ("code", code.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)));
                         SetShown(CodeText, true);
                     }
                     AddButton(StringKeys.Retry, Play, true);

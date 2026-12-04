@@ -214,6 +214,12 @@ namespace TowerMagnate.Client.Ui
             return true;
         }
 
+        /// <summary>
+        /// True while a start screen covers the game (UiRoot sets it): the mouse is not read, a
+        /// gesture in progress is dropped and the hover leaves, so nothing reaches the tower behind it.
+        /// </summary>
+        public bool Blocked { get; set; }
+
         /// <summary>Reads the frame and the pointer and feeds the tool. UiRoot calls it once a frame, before the ghost draws.</summary>
         public void Update()
         {
@@ -225,7 +231,14 @@ namespace TowerMagnate.Client.Ui
                 if (!first) NewTower();
             }
             RefreshOnNewFrame(frame);
-            if (!shotDriven) ReadMouse();
+            if (Blocked)
+            {
+                CancelGesture();
+                pressed = false;
+                gate.DragStartedInWorld = false;
+                if (hovering) PointerOff();
+            }
+            else if (!shotDriven) ReadMouse();
             ShowHand();
             ShowFrames();
         }

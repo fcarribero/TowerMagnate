@@ -145,6 +145,13 @@ namespace TowerMagnate.Client.Ui
             Show();
         }
 
+        /// <summary>Empties the password and repeat fields of both forms (the start screen hid them).</summary>
+        public void ClearPasswords()
+        {
+            ClearSecrets(login);
+            ClearSecrets(register);
+        }
+
         /// <summary>Back to an empty login form, as after a logout: no values, no messages.</summary>
         public void Reset()
         {
@@ -212,6 +219,8 @@ namespace TowerMagnate.Client.Ui
             finally
             {
                 SetBusy(false);
+                // As the web's form, which unmounts after a sign-in: the password does not stay in a field.
+                ClearSecrets(form);
             }
             if (result == null || result.Ok || result.ErrorKey == null) return;
             if (result.Field != null && form.Errors.ContainsKey(result.Field)) ShowFieldError(form, result.Field, result.ErrorKey);
