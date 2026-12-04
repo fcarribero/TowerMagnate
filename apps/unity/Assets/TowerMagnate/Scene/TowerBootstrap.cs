@@ -69,6 +69,7 @@ namespace TowerMagnate.Client.Scene
         GroundRenderer? ground;
         HeatOverlayRenderer? heatOverlay;
         EffectRenderer? effectRenderer;
+        MarkerRenderer? markerRenderer;
         SkyRenderer? skyRenderer;
         CityRenderer? cityRenderer;
         RainRenderer? rainRenderer;
@@ -120,6 +121,9 @@ namespace TowerMagnate.Client.Scene
 
         /// <summary>The event effects renderer, made in Awake.</summary>
         public EffectRenderer Effects => effectRenderer ?? throw new InvalidOperationException("The effect renderer is made in TowerBootstrap.Awake");
+
+        /// <summary>The world markers (ghost, Topadora and hover frames), made in Awake; the UI sets its quads.</summary>
+        public MarkerRenderer Markers => markerRenderer ?? throw new InvalidOperationException("The marker renderer is made in TowerBootstrap.Awake");
 
         /// <summary>The sky gradient, stars, sun, moon and clouds, made in Awake.</summary>
         public SkyRenderer Sky => skyRenderer ?? throw new InvalidOperationException("The sky renderer is made in TowerBootstrap.Awake");
@@ -209,6 +213,8 @@ namespace TowerMagnate.Client.Scene
             heatOverlay = HeatOverlayRenderer.Create();
             effectRenderer = gameObject.AddComponent<EffectRenderer>();
             effectRenderer.Init(atlases, towerCamera);
+            markerRenderer = gameObject.AddComponent<MarkerRenderer>();
+            markerRenderer.Init(towerCamera.GetComponent<Camera>());
             label = gameObject.AddComponent<StatusLabel>();
             FrameTaken += ApplyFrame;
         }

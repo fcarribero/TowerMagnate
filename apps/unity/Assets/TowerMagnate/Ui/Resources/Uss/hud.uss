@@ -80,3 +80,34 @@
     border-top-width: var(--border-control);
     border-color: var(--obra-ink);
 }
+
+/*
+ * The cost label next to the pointer while a build tool shows its ghost (GhostLabelPresenter, the
+ * web's tm-drag-label): paper with a control border, the price text, ink, red when the check fails.
+ * The presenter moves it with translate to 12 UI pixels right of and under the pointer.
+ */
+.tm-ghost-label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 14px;
+    margin: 0;
+    padding: 0 var(--space-1);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+    color: var(--obra-ink);
+    -unity-font-definition: var(--font-display);
+    font-size: var(--text-price);
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.tm-ghost-label--failed {
+    color: var(--obra-red);
+}
+
+.tm-ghost-label--hidden {
+    display: none;
+}

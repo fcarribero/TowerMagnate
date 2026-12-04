@@ -363,6 +363,7 @@
   "ui.shaftRemoveCar": "Quitar",
   "ui.shaftResize": "Cambiar recorrido",
   "ui.shaftSpan": "{n} pisos",
+  "ui.shaftSpanCost": "{n} pisos - {price}",
   "ui.shaftStopAt": "Para en {level}",
   "ui.shaftStops": "Paradas",
   "ui.shaftTabCars": "Cabinas",

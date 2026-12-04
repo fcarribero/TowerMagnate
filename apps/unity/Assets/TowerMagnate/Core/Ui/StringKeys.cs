@@ -103,6 +103,9 @@ namespace TowerMagnate.Client.Core.Ui
         public const string ZoomIn = "ui.zoomIn";
         public const string ZoomOut = "ui.zoomOut";
 
+        // Named by the cost label next to the build ghost (Task 14).
+        public const string ShaftSpanCost = "ui.shaftSpanCost";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {
@@ -118,6 +121,7 @@ namespace TowerMagnate.Client.Core.Ui
             [PricePerCell] = new[] { "price" },
             [PriceShaft] = new[] { "total", "car" },
             [LockedStars] = new[] { "n" },
+            [ShaftSpanCost] = new[] { "n", "price" },
         };
     }
 }

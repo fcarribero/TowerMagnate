@@ -37,6 +37,7 @@ namespace TowerMagnate.Client.Editor
             "TowerMagnate/City",
             "TowerMagnate/Rain",
             "Hidden/TowerMagnate/UiComposite",
+            "Hidden/TowerMagnate/Marker",
             "Universal Render Pipeline/Unlit",
         };
 

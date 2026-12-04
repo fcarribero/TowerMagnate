@@ -110,6 +110,12 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The build bar in the bottom chrome's slot.</summary>
         public BuildBarPresenter BuildBar { get; private set; } = null!;
 
+        /// <summary>The ghost's world markers and its cost label on the world layer.</summary>
+        public GhostLabelPresenter Ghost { get; private set; } = null!;
+
+        /// <summary>The shot driver's pointer and drag on the current tool, until ToolInput takes them (Task 15).</summary>
+        internal ShotToolFeed ToolFeed { get; private set; } = null!;
+
         /// <summary>The key shortcuts and the Esc chain.</summary>
         public ShortcutMap Shortcuts { get; private set; } = null!;
 
@@ -327,6 +333,12 @@ namespace TowerMagnate.Client.Ui
             Tooltip = new TooltipPresenter(Layer(UiLayer.Toasts));
             BuildBar = new BuildBarPresenter(BottomChrome.BuildBarSlot, Strings, () => Bootstrap.Frame, () => Ruler.HoveredLevel, direction => Bootstrap.TowerCamera.StepZoom(direction, null), Tooltip);
             Driver.OnTool(BuildBar.ApplyShot);
+            Ghost = new GhostLabelPresenter(Layer(UiLayer.World), Strings, Bootstrap.TowerCamera, () => Scale, Bootstrap.Markers);
+            ToolFeed = new ShotToolFeed(Bootstrap, BuildBar, Ghost);
+            BuildBar.ToolChanged += ToolFeed.UseTool;
+            Driver.OnPointer(ToolFeed.Pointer);
+            Driver.OnDrag(ToolFeed.Drag);
+            Driver.OnReset("toolPreview", ToolFeed.Reset);
             Menu = new MenuPresenter(Layer(UiLayer.Toasts));
             TopBar = new TopBarPresenter(Layer(UiLayer.Hud), Strings, Windows, Menu, () => SizeUi);
             var startSpeed = Bootstrap.InitialSpeed >= GameSpeeds.Slowest ? Bootstrap.InitialSpeed : Settings.Speed;
@@ -395,6 +407,7 @@ namespace TowerMagnate.Client.Ui
             KeepTreeInDocument();
             Refresh(false);
             Ruler.Refresh();
+            Ghost.Refresh();
             var host = StartedHost();
             if (host != null && host != eventsHost)
             {
