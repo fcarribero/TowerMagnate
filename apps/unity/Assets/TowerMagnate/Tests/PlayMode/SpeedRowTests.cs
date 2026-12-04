@@ -1,11 +1,13 @@
 using System;
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using TowerMagnate.Client.Core;
 using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Client.Dev;
 using TowerMagnate.Client.Scene;
 using TowerMagnate.Client.Ui;
+using TowerMagnate.Engine.Shared;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -56,7 +58,9 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return null;
             bootstrap = Object.FindAnyObjectByType<TowerBootstrap>();
             Assert.IsNotNull(bootstrap, "Tower.unity has a TowerBootstrap");
-            for (var index = 0; index < 600 && bootstrap!.Frame?.Phase != HostPhase.Running; index++) yield return null;
+            // The first load of a run can take longer than the frame count of later ones; wait by real time.
+            var deadline = Time.realtimeSinceStartup + 60f;
+            while (bootstrap!.Frame?.Phase != HostPhase.Running && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.AreEqual(HostPhase.Running, bootstrap!.Frame?.Phase, "the tower runs");
             var ui = UiRoot.Current;
             Assert.IsNotNull(ui, "the UI attached");
@@ -170,6 +174,60 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsFalse(ui.SpeedRow.Skip.Running, "pausing ends the skip");
             yield return Until(() => host.Speed == 0, "paused");
             Assert.AreEqual(3, ui.SpeedRow.Remembered, "the old speed waits under the pause");
+        }
+
+        [UnityTest]
+        public IEnumerator HostEventsPauseTheGameAndEndSkips()
+        {
+            yield return Load();
+            var ui = UiRoot.Current!;
+            var host = bootstrap!.Host;
+            var row = ui.SpeedRow;
+            var epoch = bootstrap.Frame!.TowerEpoch;
+            var bomb = new DecisionOpenedEvent { Step = 1, EventId = "e1", Kind = "bomb", DeadlineStep = 400 };
+
+            // The subscription UiRoot makes once the host exists.
+            var field = typeof(SimHost).GetField("EventRaised", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field, "SimHost.EventRaised has a backing field");
+            var handlers = (field!.GetValue(host) as Delegate)?.GetInvocationList() ?? Array.Empty<Delegate>();
+            Assert.IsTrue(Array.Exists(handlers, handler => handler.Target == row && handler.Method.Name == nameof(SpeedRowPresenter.OnEvent)),
+                "the speed row listens to SimHost.EventRaised");
+
+            row.Pick(3);
+            yield return Until(() => host.Speed == 3, "x5");
+            row.OnEvent(bomb, epoch);
+            yield return Until(() => host.Speed == 0, "a bomb at x5 pauses");
+            Assert.AreEqual(3, row.Remembered, "Space resumes at x5");
+
+            row.Pick(2);
+            yield return Until(() => host.Speed == 2, "x2");
+            row.StartSkip(SkipTarget.NextMonday);
+            yield return Until(() => host.Speed == SkipAhead.SkipSpeed, "the skip runs at x20");
+            row.OnEvent(bomb, epoch);
+            Assert.IsFalse(row.Skip.Running, "the bomb ends the skip");
+            yield return Until(() => host.Speed == 0, "a bomb during a skip pauses");
+            Assert.AreEqual(2, row.Remembered, "Space resumes at x2, not x20");
+
+            row.TogglePause();
+            yield return Until(() => host.Speed == 2, "resumed at x2");
+            row.StartSkip(SkipTarget.NextMonday);
+            yield return Until(() => host.Speed == SkipAhead.SkipSpeed, "x20 again");
+            row.OnEvent(new StarsChangedEvent { Step = 1, Stars = 3 }, epoch);
+            Assert.IsFalse(row.Skip.Running, "new stars end the skip");
+            yield return Until(() => host.Speed == 2, "the skip goes back to x2");
+            Assert.AreEqual(2, row.Remembered);
+
+            row.Pick(3);
+            yield return Until(() => host.Speed == 3, "x5 again");
+            row.StartSkip(SkipTarget.NextEvent);
+            yield return Until(() => host.Speed == SkipAhead.SkipSpeed, "x20 once more");
+            row.OnEvent(bomb, epoch - 1);
+            row.OnEvent(new StarsChangedEvent { Step = 1, Stars = 3 }, epoch - 1);
+            for (var index = 0; index < 5; index++) yield return null;
+            Assert.IsTrue(row.Skip.Running, "events of an older tower do not end the skip");
+            Assert.AreEqual(SkipAhead.SkipSpeed, host.Speed, "nor pause it");
+            row.CancelSkip();
+            yield return Until(() => host.Speed == 3, "cancelled");
         }
 
         [UnityTest]
