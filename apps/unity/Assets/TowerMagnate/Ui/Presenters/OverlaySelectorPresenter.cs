@@ -35,6 +35,9 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>The overlay asked of the host and not yet seen in a layout, or null.</summary>
         OverlayKind? pending;
+        // The host asked and the tower it ran then: another host or tower will never build the request.
+        SimHost? pendingHost;
+        int pendingEpoch;
         bool namesShown = true;
 
         /// <param name="slot">The top bar's overlay slot (TopBarPresenter.OverlaySlot).</param>
@@ -98,7 +101,7 @@ namespace TowerMagnate.Client.Ui
             {
                 if (pending == null) return true;
                 var current = frame();
-                return current?.Phase != HostPhase.Running || current.Layout?.Overlay == pending;
+                return current?.Phase != HostPhase.Running || current.Layout?.Overlay == pending || Abandoned(current);
             }
         }
 
@@ -116,6 +119,8 @@ namespace TowerMagnate.Client.Ui
             var started = host();
             if (started == null) return;
             pending = kind;
+            pendingHost = started;
+            pendingEpoch = frame()?.TowerEpoch ?? 0;
             started.SetOverlay(kind);
             Show(kind);
         }
@@ -148,11 +153,15 @@ namespace TowerMagnate.Client.Ui
             var built = layout.Overlay;
             if (pending != null)
             {
-                if (built != pending) return;
+                if (built != pending && !Abandoned(current)) return;
                 pending = null;
+                pendingHost = null;
             }
             if (built != Current) Show(built);
         }
+
+        /// <summary>The request went to a host or tower that is gone, so no layout will carry it.</summary>
+        bool Abandoned(RenderFrame current) => current.TowerEpoch != pendingEpoch || !ReferenceEquals(host(), pendingHost);
 
         void Show(OverlayKind kind)
         {

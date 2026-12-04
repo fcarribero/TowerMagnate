@@ -152,6 +152,40 @@ namespace TowerMagnate.Client.Tests.PlayMode
             }
         }
 
+        static void SendPointer<T>(VisualElement target) where T : PointerEventBase<T>, new()
+        {
+            using var pointer = PointerEventBase<T>.GetPooled(new Event { type = EventType.MouseMove, mousePosition = target.worldBound.center });
+            pointer.target = target;
+            target.SendEvent(pointer);
+        }
+
+        /// <summary>With digits on the buttons the name shows in the tooltip after the delay; with names it never does.</summary>
+        [UnityTest]
+        public IEnumerator DigitButtonsShowTheNameInTheTooltip()
+        {
+            yield return Load();
+            var ui = UiRoot.Current!;
+            var price = ui.OverlaySelector.ButtonOf(OverlayKind.Price);
+
+            yield return Resize(1280, 720);
+            Assert.IsFalse(ui.OverlaySelector.NamesShown, "digits at 1280 x 720");
+            Assert.AreEqual("3", price.text);
+            SendPointer<PointerEnterEvent>(price);
+            yield return new WaitForSecondsRealtime((TooltipPresenter.DelayMs + 300) / 1000f);
+            Assert.IsTrue(ui.Tooltip.Shown, "the tooltip shows after the delay");
+            Assert.AreEqual("Precios", ui.Tooltip.Text);
+            SendPointer<PointerLeaveEvent>(price);
+            yield return null;
+            Assert.IsFalse(ui.Tooltip.Shown, "leaving the button hides it");
+
+            yield return Resize(1920, 1080);
+            Assert.IsTrue(ui.OverlaySelector.NamesShown, "names at 1920 x 1080");
+            SendPointer<PointerEnterEvent>(price);
+            yield return new WaitForSecondsRealtime((TooltipPresenter.DelayMs + 300) / 1000f);
+            Assert.IsFalse(ui.Tooltip.Shown, "the names need no tooltip");
+            SendPointer<PointerLeaveEvent>(price);
+        }
+
         [UnityTest]
         public IEnumerator PickingAnOverlayLightsItsButtonShowsTheLegendAndBuildsTheLayoutOnce()
         {
