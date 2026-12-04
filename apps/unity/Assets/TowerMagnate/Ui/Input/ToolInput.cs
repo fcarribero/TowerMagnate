@@ -111,7 +111,9 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>
         /// A Lupa click: what PickOrder found under the pointer (PickResult.None for nothing, or a click
-        /// off the tower) and the pointer in UI pixels. The windows of Task 16 open from it.
+        /// off the tower) and the pointer in UI pixels. UiRoot opens the windows from it: the fixed unit
+        /// panel on a unit, the person window, the elevator window on a shaft or a car, the lobby window
+        /// on a lobby cell with nothing in front.
         /// </summary>
         public event Action<PickResult, Vector2>? Inspected;
 

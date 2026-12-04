@@ -1,0 +1,264 @@
+/*
+ * The elevator window and the lobby window (the web's elevatorWindow.css and the unit window's
+ * upgrade rows): the tabs over one panel, the Desde and Hasta dropdowns, the stop checkboxes, the
+ * car rows, the band table with the band in force in yellow, the red problem lines and the
+ * disabled note, and the footer with Aplicar in yellow on the right.
+ */
+.tm-elevator {
+    flex-direction: column;
+    color: var(--obra-ink);
+}
+
+.tm-elevator--hidden,
+.tm-elevator .tm-elevator--hidden {
+    display: none;
+}
+
+.tm-elevator Label,
+.tm-lobby Label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    color: var(--obra-ink);
+}
+
+.tm-elevator__gone {
+    margin: 0 0 var(--space-3) 0;
+    padding: var(--space-1) var(--space-2);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-red);
+    white-space: normal;
+}
+
+.tm-elevator .tm-elevator__gone,
+.tm-lobby .tm-elevator__gone {
+    -unity-font-definition: var(--font-body-bold);
+    color: var(--obra-paper);
+}
+
+.tm-elevator__panel {
+    flex-direction: column;
+}
+
+.tm-elevator__pane {
+    flex-direction: column;
+}
+
+/* ---- Recorrido ---- */
+
+.tm-elevator__range {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.tm-elevator__field {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 var(--space-3) var(--space-2) 0;
+}
+
+.tm-elevator .tm-elevator__field-label {
+    margin: 0 var(--space-2) 0 0;
+    -unity-font-definition: var(--font-body-bold);
+}
+
+.tm-elevator__level {
+    width: 48px;
+}
+
+.tm-elevator__range .tm-button {
+    margin: 0 0 var(--space-2) 0;
+}
+
+.tm-elevator .tm-elevator__legend {
+    margin: var(--space-2) 0 var(--space-2) 0;
+    -unity-font-definition: var(--font-body-bold);
+}
+
+.tm-elevator__stop-buttons {
+    flex-direction: row;
+    margin: 0 0 var(--space-2) 0;
+}
+
+.tm-elevator__stop-buttons .tm-button {
+    margin: 0 var(--space-2) 0 0;
+}
+
+/* The stops scroll on their own, three to a line, so the footer stays in view on a tall shaft. */
+.tm-elevator__stops {
+    max-height: 116px;
+}
+
+.tm-elevator__stops .unity-scroll-view__content-container {
+    padding: var(--space-1) var(--space-2);
+}
+
+.tm-elevator__stop-line {
+    flex-direction: row;
+}
+
+.tm-elevator__stop-line .tm-checkbox {
+    width: 84px;
+}
+
+/* ---- Cabinas ---- */
+
+.tm-elevator__cars {
+    flex-direction: column;
+}
+
+.tm-elevator__car {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 var(--space-2) 0;
+}
+
+.tm-elevator .tm-elevator__car-name {
+    width: 48px;
+    -unity-font-definition: var(--font-body-bold);
+}
+
+.tm-elevator .tm-elevator__car-home-label {
+    margin: 0 var(--space-2) 0 0;
+}
+
+.tm-elevator .tm-elevator__car-load {
+    flex-grow: 1;
+    margin: 0 var(--space-3);
+}
+
+.tm-elevator__action {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+/* ---- Horarios ---- */
+
+.tm-elevator-schedule__days {
+    align-self: flex-start;
+    margin: 0 0 var(--space-2) 0;
+}
+
+/* The switch's options are Labels: the body's Label rule must not take their padding, font or color. */
+.tm-elevator .tm-switch__option {
+    padding: 0 var(--space-3);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-button);
+    -unity-text-align: middle-center;
+}
+
+.tm-elevator .tm-switch__option--selected {
+    color: var(--obra-yellow);
+}
+
+.tm-elevator-schedule__table {
+    flex-direction: column;
+    margin: var(--space-2) 0;
+}
+
+.tm-elevator-schedule__row {
+    flex-direction: row;
+    align-items: center;
+    height: 18px;
+    border-bottom-width: var(--size-press-offset);
+    border-color: var(--obra-rule);
+}
+
+.tm-elevator-schedule__head {
+    height: 12px;
+    border-bottom-width: var(--border-control);
+    border-color: var(--obra-ink);
+}
+
+.tm-elevator .tm-elevator-schedule__head Label {
+    font-size: var(--text-status-label);
+    -unity-font-definition: var(--font-body-bold);
+}
+
+.tm-elevator-schedule__row--now {
+    background-color: var(--obra-yellow);
+}
+
+.tm-elevator-schedule__band {
+    flex-direction: column;
+    width: 62px;
+    flex-shrink: 0;
+}
+
+.tm-elevator .tm-elevator-schedule__now {
+    font-size: var(--text-status-label);
+    -unity-font-definition: var(--font-body-bold);
+}
+
+.tm-elevator-schedule__mode {
+    width: 106px;
+    flex-shrink: 0;
+    margin: 0 var(--space-2) 0 0;
+}
+
+.tm-elevator-schedule__dwell,
+.tm-elevator-schedule__response {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.tm-elevator-schedule__dwell {
+    width: 52px;
+}
+
+.tm-elevator-schedule__response {
+    width: 62px;
+}
+
+.tm-elevator-schedule__field {
+    width: 30px;
+    margin: 0 var(--space-1) 0 0;
+}
+
+.tm-elevator-schedule__field--invalid > .unity-base-text-field__input,
+.tm-elevator-schedule__field--invalid:hover > .unity-base-text-field__input,
+.tm-elevator-schedule__field--invalid:focus > .unity-base-text-field__input {
+    border-color: var(--obra-red);
+}
+
+.tm-elevator .tm-elevator-schedule__problem {
+    margin: var(--space-1) 0;
+    color: var(--obra-red);
+    white-space: normal;
+}
+
+.tm-elevator-schedule__copy {
+    align-self: flex-start;
+}
+
+/* ---- The disabled note and the footer ---- */
+
+.tm-elevator .tm-elevator__disabled {
+    margin: var(--space-2) 0 0 0;
+    color: var(--obra-red);
+    white-space: normal;
+}
+
+.tm-elevator__footer {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin: var(--space-3) 0 0 0;
+    padding: var(--space-3) 0 0 0;
+    border-top-width: var(--border-control);
+    border-color: var(--obra-ink);
+}
+
+.tm-elevator__footer .tm-button {
+    margin: 0 0 var(--space-1) var(--space-1);
+}
+
+/* ---- The lobby window ---- */
+
+.tm-lobby__upgrades {
+    margin: 0;
+}

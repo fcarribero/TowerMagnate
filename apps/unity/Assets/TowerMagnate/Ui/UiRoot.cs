@@ -429,8 +429,9 @@ namespace TowerMagnate.Client.Ui
         }
 
         /// <summary>
-        /// The unit window, the rename window and the fixed unit panel: their factories, the Lupa
-        /// click that opens the panel, the hover name, and the shot driver's unit:, rename: and click.
+        /// The unit, person, elevator, lobby and rename windows and the fixed unit panel: their
+        /// factories, the Lupa click that opens them, the hover name, and the shot driver's unit:,
+        /// person:, shaft:, lobby:, rename: and click.
         /// </summary>
         void BuildUnitWindows()
         {
@@ -453,6 +454,8 @@ namespace TowerMagnate.Client.Ui
                 portraitScale = Scale;
                 Bootstrap.Portraits.Clear();
             };
+            Windows.Register(WindowKind.Elevator, entry => new ElevatorWindowPresenter(entry, services));
+            Windows.Register(WindowKind.Lobby, entry => new LobbyWindowPresenter(entry, services));
             Windows.Register(WindowKind.Rename, entry => new RenameWindowPresenter(entry, Strings, Commands));
             RenameWindowPresenter.Host = Windows;
             FixedPanel = new FixedUnitPanel(Layer(UiLayer.Windows), rootElement!, Windows, services, Bootstrap.TowerCamera, () => Scale);
@@ -468,6 +471,12 @@ namespace TowerMagnate.Client.Ui
             Driver.OnOpen("unit", (target, _) => Windows.Open(WindowKind.Unit, target));
             Driver.OnOpen("person", (target, _) => Windows.Open(WindowKind.Person, target));
             Driver.OnOpen("followed", (_, _) => Windows.Open(WindowKind.Followed));
+            // shaft:<id> or shaft:auto, then the tab: shaft:auto:cars opens the first shaft on Cabinas.
+            Driver.OnOpen("shaft", (target, rest) =>
+            {
+                if (Windows.Open(WindowKind.Elevator, target) is ElevatorWindowPresenter elevator) elevator.SelectTab(ElevatorWindowPresenter.ParseTab(rest));
+            });
+            Driver.OnOpen("lobby", (target, _) => Windows.Open(WindowKind.Lobby, target));
             Driver.OnOpen("rename", OpenRenameShot);
             Driver.OnReset("unitWindows", () =>
             {
@@ -480,7 +489,9 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>
         /// A Lupa click on a unit or a site shows the fixed panel on it; on a person it opens their
-        /// window beside the click; anywhere else closes the panel.
+        /// window beside the click; on a shaft or one of its cars, the shaft's elevator window; on a
+        /// lobby cell with nothing in front, the lobby window (PickOrder already tried the person,
+        /// the car, the shaft and the unit first); anywhere else closes the panel.
         /// </summary>
         void OnInspected(PickResult pick, Vector2 panel)
         {
@@ -490,7 +501,19 @@ namespace TowerMagnate.Client.Ui
                 return;
             }
             FixedPanel.Close();
-            if (pick.Kind == PickKind.Person) Windows.Open(WindowKind.Person, pick.Id, panel);
+            switch (pick.Kind)
+            {
+                case PickKind.Person:
+                    Windows.Open(WindowKind.Person, pick.Id, panel);
+                    break;
+                case PickKind.Shaft:
+                case PickKind.Car:
+                    Windows.Open(WindowKind.Elevator, pick.Id, panel);
+                    break;
+                case PickKind.Lobby:
+                    Windows.Open(WindowKind.Lobby, pick.Id, panel);
+                    break;
+            }
         }
 
         /// <summary><c>rename:unit:u3</c>: the rename window of the unit, with its type's name as placeholder.</summary>
@@ -509,13 +532,15 @@ namespace TowerMagnate.Client.Ui
             RenameWindowPresenter.OpenFor(target, placeholder);
         }
 
-        /// <summary>True when every unit window and the fixed panel had their slot built (the shot's settle check). Allocates.</summary>
+        /// <summary>True when every inspection window and the fixed panel had their slot built (the shot's settle check). Allocates.</summary>
         bool UnitWindowsBuilt()
         {
             if (FixedPanel.Presenter != null && FixedPanel.Presenter.Status == SlotStatus.Empty) return false;
             foreach (var presenter in Windows.Presenters())
             {
                 if (presenter is UnitWindowPresenter unit && unit.Status == SlotStatus.Empty) return false;
+                if (presenter is ElevatorWindowPresenter elevator && elevator.Status == SlotStatus.Empty) return false;
+                if (presenter is LobbyWindowPresenter lobby && lobby.Status == SlotStatus.Empty) return false;
                 if (presenter is PersonWindowPresenter person && (person.Status == SlotStatus.Empty || (person.Status == SlotStatus.Live && person.Portrait.Texture == null))) return false;
             }
             return true;

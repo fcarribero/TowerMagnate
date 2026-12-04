@@ -253,6 +253,39 @@ namespace TowerMagnate.Client.Core.Ui
         public const string BioTripToday = "window.person.bio.tripToday";
         public const string BioTripsToday = "window.person.bio.tripsToday";
 
+        // The elevator window and the lobby window (ElevatorWindowPresenter, LobbyWindowPresenter).
+        public const string ShaftTitle = "ui.shaftTitle";
+        public const string ShaftTypeStandard = "ui.shaftTypeStandard";
+        public const string ShaftTypeService = "ui.shaftTypeService";
+        public const string ShaftTypeExpress = "ui.shaftTypeExpress";
+        public const string ShaftFrom = "ui.shaftFrom";
+        public const string ShaftTo = "ui.shaftTo";
+        public const string ShaftResize = "ui.shaftResize";
+        public const string ShaftStops = "ui.shaftStops";
+        public const string ShaftNoStops = "ui.shaftNoStops";
+        public const string ShaftStopAt = "ui.shaftStopAt";
+        public const string ShaftCar = "ui.shaftCar";
+        public const string ShaftCarHome = "ui.shaftCarHome";
+        public const string ShaftCarLoad = "ui.shaftCarLoad";
+        public const string ShaftAddCar = "ui.shaftAddCar";
+        public const string ShaftDisabledNote = "ui.shaftDisabledNote";
+        public const string ShaftDiscard = "ui.shaftDiscard";
+        public const string ShaftDisable = "ui.shaftDisable";
+        public const string ShaftEnable = "ui.shaftEnable";
+        public const string ElevatorTitleChanged = "window.elevator.titleChanged";
+        public const string ElevatorBand = "window.elevator.band";
+        public const string ElevatorBandRange = "window.elevator.bandRange";
+        public const string ElevatorBandNow = "window.elevator.bandNow";
+        public const string ElevatorMode = "window.elevator.mode";
+        public const string ElevatorDwell = "window.elevator.dwell";
+        public const string ElevatorResponse = "window.elevator.response";
+        public const string ElevatorSeconds = "window.elevator.seconds";
+        public const string ElevatorFloors = "window.elevator.floors";
+        public const string ElevatorDwellInvalid = "window.elevator.dwellInvalid";
+        public const string ElevatorResponseInvalid = "window.elevator.responseInvalid";
+        public const string ElevatorCopyToWeekend = "window.elevator.copyToWeekend";
+        public const string ElevatorCopyToWeekdays = "window.elevator.copyToWeekdays";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {
@@ -306,6 +339,13 @@ namespace TowerMagnate.Client.Core.Ui
             [BioSinceDays] = new[] { "n" },
             [BioSinceYears] = new[] { "n" },
             [BioTripsToday] = new[] { "n" },
+            [ShaftTitle] = new[] { "type", "bottom", "top" },
+            [ShaftStopAt] = new[] { "level" },
+            [ShaftCar] = new[] { "k" },
+            [ShaftCarLoad] = new[] { "n" },
+            [ShaftAddCar] = new[] { "price" },
+            [ElevatorTitleChanged] = new[] { "title" },
+            [ElevatorBandRange] = new[] { "from", "to" },
         };
     }
 }

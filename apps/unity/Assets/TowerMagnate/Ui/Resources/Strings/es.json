@@ -547,6 +547,7 @@
   "window.elevator.seconds": "s",
   "window.elevator.stops": "Paradas",
   "window.elevator.stopsAt": "Para en {level}",
+  "window.elevator.titleChanged": "{title} *",
   "window.elevator.to": "Hasta",
   "window.elevator.weekdays": "Días hábiles",
   "window.elevator.weekend": "Fin de semana",

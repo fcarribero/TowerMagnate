@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The body of the lobby window (LobbyWindowPresenter), as the web's LobbyWindows.tsx: the gone
+        note and the Mejoras rows, drawn with the unit window's upgrade styles. The rows are added in
+        code; every text is set from the string table.
+    -->
+    <ui:VisualElement name="tm-lobby" class="tm-unit tm-lobby">
+        <ui:Label name="tm-lobby-gone" class="tm-elevator__gone" />
+        <ui:VisualElement name="tm-lobby-upgrades" class="tm-unit__upgrades tm-lobby__upgrades">
+            <ui:Label name="tm-lobby-upgrades-title" class="tm-unit__upgrades-title" />
+            <ui:VisualElement name="tm-lobby-upgrade-rows" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1948,6 +1948,66 @@
         "cmd {\"type\":\"followPerson\",\"personId\":\"p115\"}"
       ],
       "sequence": null
+    },
+    {
+      "name": "u5-elevator-route",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [350, 10],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["shaft:auto"] }
+    },
+    {
+      "name": "u5-elevator-cars",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [350, 10],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["shaft:auto:cars"] }
+    },
+    {
+      "name": "u5-elevator-schedule",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [350, 10],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["shaft:auto:schedule"] }
+    },
+    {
+      "name": "u5-lobby",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [60, 6],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["lobby:l1x0"] }
     }
   ]
 }

@@ -724,10 +724,14 @@ namespace TowerMagnate.Client.Core.Ui
         // ---- Upgrades and the film ----
 
         /// <summary>The upgrades the unit's type can buy, in catalog order; empty when it has none.</summary>
-        public static List<UpgradeRow> UpgradeRows(UnitInspection view, double money, bool gone, StringTable strings)
+        public static List<UpgradeRow> UpgradeRows(UnitInspection view, double money, bool gone, StringTable strings) =>
+            UpgradeRows(view.Upgrades, money, gone, strings);
+
+        /// <summary>The upgrade rows of a unit or of a lobby (the lobby window shows the same rows).</summary>
+        public static List<UpgradeRow> UpgradeRows(IReadOnlyList<UpgradeView> upgrades, double money, bool gone, StringTable strings)
         {
-            var rows = new List<UpgradeRow>(view.Upgrades.Count);
-            foreach (var upgrade in view.Upgrades)
+            var rows = new List<UpgradeRow>(upgrades.Count);
+            foreach (var upgrade in upgrades)
             {
                 var top = !upgrade.NextPrice.HasValue;
                 var shortOfMoney = upgrade.NextPrice.HasValue && money < upgrade.NextPrice.Value;

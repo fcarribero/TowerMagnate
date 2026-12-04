@@ -1,0 +1,69 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The body of the elevator window (ElevatorWindowPresenter), as the web's ElevatorWindow.tsx and
+        ScheduleTab.tsx: the gone note, the tabs Recorrido, Cabinas and Horarios over one panel, the
+        disabled note and the footer. The stop checkboxes, the car rows and the band rows are added in
+        code; every text is set from the string table.
+    -->
+    <ui:VisualElement name="tm-elevator" class="tm-elevator">
+        <ui:Label name="tm-elevator-gone" class="tm-elevator__gone" />
+        <ui:VisualElement name="tm-elevator-live" class="tm-elevator__live">
+            <ui:VisualElement name="tm-elevator-tabs" class="tm-tabs">
+                <ui:Button name="tm-elevator-tab-route" class="tm-tab" />
+                <ui:Button name="tm-elevator-tab-cars" class="tm-tab" />
+                <ui:Button name="tm-elevator-tab-schedule" class="tm-tab" />
+            </ui:VisualElement>
+            <ui:VisualElement class="tm-tab-panel tm-elevator__panel">
+                <ui:VisualElement name="tm-elevator-route" class="tm-elevator__pane">
+                    <ui:VisualElement class="tm-elevator__range">
+                        <ui:VisualElement class="tm-elevator__field">
+                            <ui:Label name="tm-elevator-from-label" class="tm-elevator__field-label" />
+                            <ui:DropdownField name="tm-elevator-from" class="tm-dropdown tm-elevator__level" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="tm-elevator__field">
+                            <ui:Label name="tm-elevator-to-label" class="tm-elevator__field-label" />
+                            <ui:DropdownField name="tm-elevator-to" class="tm-dropdown tm-elevator__level" />
+                        </ui:VisualElement>
+                        <ui:Button name="tm-elevator-resize" class="tm-button" />
+                    </ui:VisualElement>
+                    <ui:Label name="tm-elevator-stops-title" class="tm-elevator__legend" />
+                    <ui:VisualElement class="tm-elevator__stop-buttons">
+                        <ui:Button name="tm-elevator-all-stops" class="tm-button" />
+                        <ui:Button name="tm-elevator-no-stops" class="tm-button" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="tm-elevator-stops" mode="Vertical" horizontal-scroller-visibility="Hidden" class="tm-scroll tm-elevator__stops" />
+                </ui:VisualElement>
+                <ui:VisualElement name="tm-elevator-cars" class="tm-elevator__pane">
+                    <ui:VisualElement name="tm-elevator-car-rows" class="tm-elevator__cars" />
+                    <ui:VisualElement name="tm-elevator-add-car-holder" class="tm-elevator__action">
+                        <ui:Button name="tm-elevator-add-car" class="tm-button" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="tm-elevator-schedule" class="tm-elevator__pane tm-elevator-schedule">
+                    <ui:VisualElement name="tm-elevator-day-type" class="tm-switch tm-elevator-schedule__days">
+                        <ui:Label name="tm-elevator-weekdays" class="tm-switch__option" />
+                        <ui:Label name="tm-elevator-weekend" class="tm-switch__option" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="tm-elevator-bands" class="tm-elevator-schedule__table">
+                        <ui:VisualElement class="tm-elevator-schedule__row tm-elevator-schedule__head">
+                            <ui:Label name="tm-elevator-head-band" class="tm-elevator-schedule__band" />
+                            <ui:Label name="tm-elevator-head-mode" class="tm-elevator-schedule__mode" />
+                            <ui:Label name="tm-elevator-head-dwell" class="tm-elevator-schedule__dwell" />
+                            <ui:Label name="tm-elevator-head-response" class="tm-elevator-schedule__response" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label name="tm-elevator-dwell-invalid" class="tm-elevator-schedule__problem" />
+                    <ui:Label name="tm-elevator-response-invalid" class="tm-elevator-schedule__problem" />
+                    <ui:Button name="tm-elevator-copy" class="tm-button tm-elevator-schedule__copy" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="tm-elevator-disabled" class="tm-elevator__disabled" />
+            <ui:VisualElement name="tm-elevator-footer" class="tm-elevator__footer">
+                <ui:Button name="tm-elevator-demolish" class="tm-button" />
+                <ui:Button name="tm-elevator-enable" class="tm-button" />
+                <ui:Button name="tm-elevator-discard" class="tm-button" />
+                <ui:Button name="tm-elevator-apply" class="tm-button tm-button--primary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
