@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Engine.Shared;
 
@@ -61,6 +62,12 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>The money the tower really has while infinite money is on, else null. A save carries it (Task 18).</summary>
         internal double? RealMoney { get; private set; }
+
+        /// <summary>
+        /// Engine events a request made (an event the console opened). The host raises them as it
+        /// raises a step's events, drops the transport graph and rebuilds the layout, then clears the list.
+        /// </summary>
+        internal List<EngineEvent> Events { get; } = new List<EngineEvent>();
 
         /// <summary>Queues a callback that DrainResults runs on the main thread, in order with the results.</summary>
         internal void Answer(Action callback) => answer(callback);

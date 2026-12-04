@@ -58,6 +58,7 @@ namespace TowerMagnate.Client.Core
                 case "weather": return Weather(args);
                 case "overlay": return Overlay(args);
                 case "effect": return Effect(args);
+                case "event": return Event(args);
                 case "light": return Light(args);
                 case "dof": return Dof(args);
                 case "post": return Post(args);
@@ -223,6 +224,13 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>light &lt;intensity&gt;: the sun's intensity, 0 to 4, instead of the sky key's, until a shot starts (SceneLighting.IntensityOverride).</summary>
+        static ConsoleAction Event(string[] args)
+        {
+            if (args.Length != 1) return Usage("event bomb|fire");
+            var kind = args[0].ToLowerInvariant();
+            return kind == "bomb" || kind == "fire" ? new ConsoleAction.Event(kind) : Fail("unknown event: " + args[0]);
+        }
+
         static ConsoleAction Light(string[] args)
         {
             if (args.Length != 1 || !double.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var intensity) || !(intensity >= 0 && intensity <= 4))

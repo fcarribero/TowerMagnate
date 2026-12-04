@@ -371,6 +371,22 @@ namespace TowerMagnate.Client.Core.Ui
         public const string GoalsLastAwardsNone = "window.goals.lastAwardsNone";
         public const string GoalsAwardsWon = "window.goals.awardsWon";
 
+        // Named by the decision and information dialogs (Task 25).
+        public const string BombBody = "dialog.bomb.body";
+        public const string BombPay = "dialog.bomb.pay";
+        public const string FireTitle = "dialog.fire.title";
+        public const string FireBody = "dialog.fire.body";
+        public const string FireBodyUnlocated = "dialog.fire.bodyUnlocated";
+        public const string FireHelicopter = "dialog.fire.helicopter";
+        public const string FireBurn = "dialog.fire.burn";
+        public const string DeadlineOtherDay = "dialog.deadlineOtherDay";
+        public const string StarsUpTitle = "dialog.starsUp.title";
+        public const string StarsUpBody = "dialog.starsUp.body";
+        public const string TowerRankTitle = "dialog.towerRank.title";
+        public const string TowerRankBody = "dialog.towerRank.body";
+        public const string AcceptContinue = "ui.acceptContinue";
+        public const string NewsDecisionDefault = "news.decisionDefault";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {
@@ -379,6 +395,13 @@ namespace TowerMagnate.Client.Core.Ui
             [StressScore] = new[] { "n" },
             [LevelFloor] = new[] { "n" },
             [DeadlineToday] = new[] { "time" },
+            [DeadlineOtherDay] = new[] { "weekday", "time" },
+            [BombBody] = new[] { "ransom" },
+            [BombPay] = new[] { "ransom" },
+            [FireBody] = new[] { "level" },
+            [StarsUpTitle] = new[] { "n" },
+            [StarsUpBody] = new[] { "n", "units" },
+            [NewsDecisionDefault] = new[] { "option" },
             [Population] = new[] { "n" },
             [Size] = new[] { "w", "h" },
             [SizeOrList] = new[] { "list", "last" },

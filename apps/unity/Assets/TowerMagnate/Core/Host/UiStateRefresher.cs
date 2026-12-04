@@ -192,6 +192,8 @@ namespace TowerMagnate.Client.Core
             status.Temperature = WholeDegrees(weather.Temperature);
             status.MainLobbyHeight = (int)(state.Grid.MainLobbyHeight ?? 0);
             status.Decisions.Clear();
+            // Forget the options of decisions that are no longer open (none in most refreshes).
+            if (decisionOptions.Count > 0 && decisionOptions.Count != OpenDecisionCount(state)) decisionOptions.Clear();
             status.BombActive = false;
             foreach (var active in state.ActiveEvents)
             {
@@ -204,6 +206,7 @@ namespace TowerMagnate.Client.Core
                     DeadlineStep = active.Decision.DeadlineStep,
                     Amount = active is BombThreat bomb ? bomb.Ransom : 0,
                     Level = active is TowerMagnate.Engine.Shared.Fire fire ? (int)fire.Level : 0,
+                    Options = OptionsOf(active.Id, active.Decision.Options),
                 });
             }
             status.LoanOwed = Loans.LoanOwed(state);
@@ -211,6 +214,33 @@ namespace TowerMagnate.Client.Core
             status.InfiniteMoney = infiniteMoney;
             status.Version++;
         }
+
+        /// <summary>
+        /// The options of an open decision as an array the frames share. A decision's options never
+        /// change, so the array of each event id is made once and kept while the decision is open.
+        /// </summary>
+        string[] OptionsOf(string eventId, List<string> options)
+        {
+            if (!decisionOptions.TryGetValue(eventId, out var kept))
+            {
+                kept = options.ToArray();
+                decisionOptions[eventId] = kept;
+            }
+            return kept;
+        }
+
+        static int OpenDecisionCount(TowerState state)
+        {
+            var count = 0;
+            foreach (var active in state.ActiveEvents)
+            {
+                if (active.Decision.Choice == null) count++;
+            }
+            return count;
+        }
+
+        /// <summary>The options arrays of the decisions open at the last status refresh, by event id.</summary>
+        readonly Dictionary<string, string[]> decisionOptions = new Dictionary<string, string[]>(StringComparer.Ordinal);
 
         /// <summary>starsModel.ts nextStarChecklist: the population line, then the requirements; nothing at Torre.</summary>
         static void RefreshNextStar(TowerState state, double population, StatusBlock status)

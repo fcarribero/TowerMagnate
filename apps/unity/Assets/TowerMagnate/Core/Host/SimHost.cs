@@ -833,6 +833,14 @@ namespace TowerMagnate.Client.Core
                         log.Error("A dev request failed: " + error);
                         Failed(item.OnFailed, error.GetType().Name + ": " + error.Message);
                     }
+                    if (dev.Events.Count > 0)
+                    {
+                        // The request changed the tower outside a step: the graph is built again and the layout redrawn.
+                        PushEvents(dev.Events);
+                        dev.Events.Clear();
+                        graph = null;
+                        layoutDirty = true;
+                    }
                     dirty = true;
                     return;
             }

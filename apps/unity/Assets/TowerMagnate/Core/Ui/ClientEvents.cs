@@ -11,7 +11,7 @@ namespace TowerMagnate.Client.Core.Ui
     public static class ClientEvents
     {
         /// <summary>The key of a decision that ran out of time. The server's line carries the raw choice; the web words it from the decision's kind instead.</summary>
-        const string DecisionDefault = "news.decisionDefault";
+        const string DecisionDefault = StringKeys.NewsDecisionDefault;
 
         /// <summary>
         /// False for the news the client words itself (useNotices.ts isServerNotice): a stored or live
@@ -34,7 +34,7 @@ namespace TowerMagnate.Client.Core.Ui
         public static Notice FromStored(StoredNotice stored, StringTable strings) =>
             Make(stored.Id, stored.Key, stored.Params, stored.Step, stored.UnitId, stored.Alert, strings);
 
-        static Notice Make(string? id, string key, IReadOnlyDictionary<string, string> texts, double step, string? unitId, bool alert, StringTable strings) =>
+        internal static Notice Make(string? id, string key, IReadOnlyDictionary<string, string> texts, double step, string? unitId, bool alert, StringTable strings) =>
             new Notice
             {
                 Id = id,
@@ -47,7 +47,7 @@ namespace TowerMagnate.Client.Core.Ui
             };
 
         /// <summary>noticeModel.ts isAlertKey: the news rules marked as alerts.</summary>
-        static bool IsAlert(string key) =>
+        internal static bool IsAlert(string key) =>
             NewsRules.Rules.TryGetValue(key, out var rule) && rule != null && rule.Alert;
     }
 }

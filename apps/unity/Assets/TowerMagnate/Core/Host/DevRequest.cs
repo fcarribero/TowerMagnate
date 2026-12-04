@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Engine;
@@ -71,6 +72,48 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public static DevRequest ProbeSave(Action<SaveTimings> done) =>
             new ProbeSaveRequest(done ?? throw new ArgumentNullException(nameof(done)));
+
+        /// <summary>
+        /// Opens a bomb threat or a fire now, as the daily roll would: an active bomb or fire ends
+        /// first (Decisions.EndDisaster), then the engine draws the unit and opens the decision, with
+        /// its events and news. opened gets false when no unit can take it. Dev towers only.
+        /// </summary>
+        public static DevRequest OpenEvent(string kind, Action<bool> opened)
+        {
+            if (kind != "bomb" && kind != "fire") throw new ArgumentException("kind is bomb or fire", nameof(kind));
+            return new OpenEventRequest(kind, opened ?? throw new ArgumentNullException(nameof(opened)));
+        }
+
+        sealed class OpenEventRequest : DevRequest
+        {
+            readonly string kind;
+            readonly Action<bool> opened;
+
+            public OpenEventRequest(string kind, Action<bool> opened)
+            {
+                this.kind = kind;
+                this.opened = opened;
+            }
+
+            internal override void Apply(DevContext context)
+            {
+                if (!context.IsDevTower)
+                {
+                    context.Log.Warning("OpenEvent is for dev towers only; ignored");
+                    context.Answer(() => opened(false));
+                    return;
+                }
+                var state = context.State;
+                var step = new StepContext(state, context.Events);
+                foreach (var active in state.ActiveEvents.ToArray())
+                {
+                    if (active.Kind == "bomb" || active.Kind == "fire") Decisions.EndDisaster(step, active.Id);
+                }
+                var done = kind == "bomb" ? Bomb.OpenRandomBombThreat(step) != null : Fire.OpenRandomFire(step) != null;
+                context.TopUpMoney();
+                context.Answer(() => opened(done));
+            }
+        }
 
         sealed class RunStepsRequest : DevRequest
         {

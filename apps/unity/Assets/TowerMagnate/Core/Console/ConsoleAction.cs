@@ -154,6 +154,13 @@ namespace TowerMagnate.Client.Core
             public Post(bool on) { On = on; }
         }
 
+        /// <summary>event bomb|fire: opens a bomb threat or a fire now, as the daily roll would (dev towers only).</summary>
+        public sealed class Event : ConsoleAction
+        {
+            public string Kind { get; }
+            public Event(string kind) { Kind = kind; }
+        }
+
         /// <summary>marks on|off: the person marks' draw on or off.</summary>
         public sealed class Marks : ConsoleAction
         {

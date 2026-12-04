@@ -35,6 +35,8 @@ namespace TowerMagnate.Client.Core
         public double Amount;
         /// <summary>The level a fire burns on; 0 for a bomb threat.</summary>
         public int Level;
+        /// <summary>The choices in the dialog's order, the default last; shared by every copy and never written.</summary>
+        public string[] Options;
     }
 
     /// <summary>The status bar, the stars line and the loan. Refreshed each game minute and at once after a command or event.</summary>

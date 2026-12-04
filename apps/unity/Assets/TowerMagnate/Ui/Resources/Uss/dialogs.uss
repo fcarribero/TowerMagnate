@@ -114,7 +114,8 @@
     -unity-font-definition: var(--font-body-bold);
     font-size: var(--text-button);
     -unity-text-align: middle-center;
-    white-space: nowrap;
+    /* As the web's buttons, a long label (the helicopter's) wraps to two lines inside the 28 px. */
+    white-space: normal;
 }
 
 /* USS has no :first-child; DialogHost marks the first button. */

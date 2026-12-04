@@ -166,6 +166,13 @@ namespace TowerMagnate.Client.Dev
                 case ConsoleAction.Hour hour:
                     RunToHour(hour.Value, failed);
                     return;
+                case ConsoleAction.Event openEvent:
+                    host.Dev(DevRequest.OpenEvent(openEvent.Kind, opened =>
+                    {
+                        if (opened) done("event " + openEvent.Kind + " opened");
+                        else failed("no " + openEvent.Kind + " opened: not a dev tower, or no unit can take it");
+                    }), failed);
+                    return;
                 case ConsoleAction.Money money:
                     host.Dev(DevRequest.InfiniteMoney(money.Infinite), failed);
                     // Requests run in order, so the answer comes after the switch.

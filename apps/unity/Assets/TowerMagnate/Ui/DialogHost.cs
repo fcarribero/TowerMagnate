@@ -81,6 +81,12 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>The button Esc and the close button choose.</summary>
         public int SafeIndex { get; }
+
+        /// <summary>
+        /// False for an information message that must be acted on (the web's closable=false, the new
+        /// stars): no close button, and Esc leaves it open as it does a decision.
+        /// </summary>
+        public bool Closable { get; set; } = true;
     }
 
     /// <summary>
@@ -160,16 +166,16 @@ namespace TowerMagnate.Client.Ui
         }
 
         /// <summary>
-        /// Esc: picks the safe button of the front dialog and returns true. With a decision in
-        /// front Esc does nothing more, as on the web: the decision stays open, nothing behind it
-        /// is answered or closed, and the result is still true so the caller stops there. False
-        /// when no dialog is open.
+        /// Esc: picks the safe button of the front dialog and returns true. With a decision (or a
+        /// message that is not Closable) in front Esc does nothing more, as on the web: it stays
+        /// open, nothing behind it is answered or closed, and the result is still true so the
+        /// caller stops there. False when no dialog is open.
         /// </summary>
         public bool CloseFrontWithSafeChoice()
         {
             if (open.Count == 0) return false;
             var spec = open[open.Count - 1].Spec;
-            if (spec.Kind != DialogKind.Decision) Choose(spec, spec.SafeIndex);
+            if (spec.Kind != DialogKind.Decision && spec.Closable) Choose(spec, spec.SafeIndex);
             return true;
         }
 
@@ -210,7 +216,7 @@ namespace TowerMagnate.Client.Ui
             deadline.text = spec.Deadline ?? "";
             deadline.style.display = spec.Deadline == null ? DisplayStyle.None : DisplayStyle.Flex;
             var closeButton = Find<Button>(frame, CloseButtonName);
-            if (spec.Kind == DialogKind.Information) closeButton.clicked += () => (close ?? (() => choose?.Invoke(spec.SafeIndex)))();
+            if (spec.Kind == DialogKind.Information && spec.Closable) closeButton.clicked += () => (close ?? (() => choose?.Invoke(spec.SafeIndex)))();
             else closeButton.RemoveFromHierarchy();
 
             var row = Find<VisualElement>(frame, "tm-dialog-buttons");

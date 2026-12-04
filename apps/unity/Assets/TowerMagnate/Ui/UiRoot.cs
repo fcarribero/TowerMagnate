@@ -147,6 +147,9 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The new-tower reset and the seeding of Avisos.</summary>
         public UiEpoch Epoch { get; private set; } = null!;
 
+        /// <summary>The decision dialogs (bomb, fire) and the information dialogs (stars, tower rank, welcome).</summary>
+        public EventDialogsPresenter EventDialogs { get; private set; } = null!;
+
         /// <summary>The Lupa's unit panel beside its unit.</summary>
         public FixedUnitPanel FixedPanel { get; private set; } = null!;
 
@@ -441,6 +444,7 @@ namespace TowerMagnate.Client.Ui
             BuildNotices();
             Driver.OnOpen("menu", (_, _) => Menu.Open());
             Driver.OnReset("menu", Menu.Close);
+            BuildEventDialogs();
             ScaleChanged += Windows.ClampAll;
             FrameUpdate += Windows.Refresh;
             FrameUpdate += FixedPanel.Refresh;
@@ -558,6 +562,23 @@ namespace TowerMagnate.Client.Ui
             Driver.OnSettle(() => shotNotices == null && !NewsLine.Sliding);
         }
 
+        /// <summary>
+        /// The decision and information dialogs, and the shot driver's dialog bomb, fire, starsUp,
+        /// towerRank and welcome. Between shots they close, so a shot shows only the one it asks for.
+        /// </summary>
+        void BuildEventDialogs()
+        {
+            EventDialogs = new EventDialogsPresenter(Dialogs, Strings, Commands, Notices.Add);
+            FrameUpdate += EventDialogs.Refresh;
+            foreach (var id in EventDialogsPresenter.ShotIds)
+            {
+                var dialogId = id;
+                Driver.OnDialog(dialogId, () => EventDialogs.ShowForShot(dialogId));
+            }
+            Driver.OnReset("eventDialogs", EventDialogs.ResetForShot);
+            Driver.OnSettle(() => EventDialogs.ShotSettled);
+        }
+
         static double RealMs() => Time.realtimeSinceStartupAsDouble * 1000.0;
 
         void OnNewsClicked(Notice notice)
@@ -595,12 +616,13 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>
         /// SimHost.EventRaised: an event of a newer tower resets the UI first (UiEpoch); one of an
-        /// older tower is dropped. A news event goes to Avisos and the news line (the news the
+        /// older tower is dropped. The event dialogs see every event. A news event goes to Avisos and the news line (the news the
         /// client words itself are skipped); money moved by a unit on screen floats over it.
         /// </summary>
         internal void OnEngineEvent(EngineEvent e, int epoch)
         {
             if (!Epoch.Observe(epoch)) return;
+            EventDialogs.OnEvent(e, epoch);
             if (e is NewsEvent)
             {
                 var notice = ClientEvents.ToNotice(e, e.Step, Strings);

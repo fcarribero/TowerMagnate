@@ -292,6 +292,16 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void EventTakesBombOrFire()
+        {
+            Assert.AreEqual("bomb", Parse<ConsoleAction.Event>("event bomb").Kind);
+            Assert.AreEqual("fire", Parse<ConsoleAction.Event>("event FIRE").Kind);
+            AssertError("event");
+            AssertError("event flood");
+            AssertError("event bomb fire");
+        }
+
+        [Test]
         public void UnknownOverlayIsAnError()
         {
             AssertError("overlay smoke");
