@@ -145,8 +145,9 @@ namespace TowerMagnate.Client.Tests.EditMode
 
             var outcome = Run(rig.Flow().StartAsync(None));
 
-            Assert.IsInstanceOf<StartOutcome.CannotPlay>(outcome);
-            StringAssert.Contains("server", ((StartOutcome.CannotPlay)outcome).Reason);
+            var cannot = (StartOutcome.CannotPlay)outcome;
+            Assert.AreEqual(CannotPlayReason.NoServerNoLocalCopy, cannot.Reason);
+            Assert.AreEqual(ApiStatus.Unreachable, cannot.Status);
         }
 
         [Test]
@@ -276,7 +277,22 @@ namespace TowerMagnate.Client.Tests.EditMode
             rig.Env[SessionStore.TokenVariable] = "env-token";
             rig.Handler.Fail(new HttpRequestException("connection refused"));
 
-            Assert.IsInstanceOf<StartOutcome.CannotPlay>(Run(rig.Flow().StartAsync(None)));
+            var cannot = (StartOutcome.CannotPlay)Run(rig.Flow().StartAsync(None));
+            Assert.AreEqual(CannotPlayReason.NoUserForLocalCopy, cannot.Reason);
+            Assert.AreEqual(ApiStatus.Unreachable, cannot.Status);
+        }
+
+        [Test]
+        public void PlayRefusedForAnotherReasonCannotPlay()
+        {
+            using var rig = new Rig();
+            rig.LoggedIn(7);
+            rig.Handler.Json(HttpStatusCode.NotFound, "{\"error\":\"x\",\"code\":\"noTower\"}");
+
+            var cannot = (StartOutcome.CannotPlay)Run(rig.Flow().StartAsync(None));
+            Assert.AreEqual(CannotPlayReason.PlayRefused, cannot.Reason);
+            Assert.AreEqual(ApiStatus.NoTower, cannot.Status);
+            Assert.IsFalse(cannot.TokenIssued);
         }
 
         [Test]
@@ -380,6 +396,43 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void LocalCopyThatCannotBeKeptCannotPlay()
+        {
+            using var rig = new Rig();
+            rig.LoggedIn(7);
+            rig.LocalFor(7).Write(SaveAtStep(3, 50), new LocalSaveMeta { Step = 50, BasedOnServerSavedAt = Time(SavedAt), Uploaded = false });
+            rig.Handler.Json(HttpStatusCode.OK, Play("play-13", 3, NewerSavedAt))
+                .Bytes(HttpStatusCode.OK, SaveAtStep(3, 70), (TowerApi.SchemaVersionHeader, "1"), (TowerApi.SavedAtHeader, NewerSavedAt));
+
+            StartOutcome outcome;
+            // An open handle without delete sharing makes the rename to the conflict file fail.
+            using (new FileStream(Path.Combine(rig.LocalFor(7).Directory, "latest.tmsave"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                outcome = Run(rig.Flow().StartAsync(None));
+            }
+
+            Assert.IsInstanceOf<StartOutcome.CannotPlay>(outcome);
+            var cannot = (StartOutcome.CannotPlay)outcome;
+
+            Assert.AreEqual(CannotPlayReason.ConflictNotKept, cannot.Reason);
+            Assert.IsNull(cannot.Status);
+            Assert.IsTrue(cannot.TokenIssued);
+        }
+
+        [Test]
+        public void EnvTokenKeepsTheDeveloperFlagFromMe()
+        {
+            using var rig = new Rig();
+            rig.Env[SessionStore.TokenVariable] = "env-token";
+            rig.Handler.Json(HttpStatusCode.OK, "{\"user\":{\"id\":9,\"username\":\"bea\",\"developer\":true}}")
+                .Json(HttpStatusCode.OK, Play("play-14", 8, null));
+
+            Run(rig.Flow().StartAsync(None));
+
+            Assert.IsTrue(new SessionStore(rig.Root, _ => null).Load()!.Developer);
+        }
+
+        [Test]
         public void UploadedLocalCopyIsNotPreferredOverTheServerSave()
         {
             using var rig = new Rig();
@@ -409,6 +462,8 @@ namespace TowerMagnate.Client.Tests.EditMode
                 .Json(HttpStatusCode.BadRequest, "{\"error\":\"x\",\"code\":\"unsupportedSchema\"}");
             var cannot = Run(rig.Flow().StartAsync(None));
             Assert.IsInstanceOf<StartOutcome.CannotPlay>(cannot);
+            Assert.AreEqual(CannotPlayReason.DownloadFailed, ((StartOutcome.CannotPlay)cannot).Reason);
+            Assert.AreEqual(ApiStatus.Unsupported, ((StartOutcome.CannotPlay)cannot).Status);
             Assert.IsTrue(cannot.TokenIssued, "the download failed after play issued a token");
             Assert.AreEqual(7, cannot.UserId);
 

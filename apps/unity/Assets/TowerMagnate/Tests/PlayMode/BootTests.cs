@@ -72,6 +72,42 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator StateGoesFromLoadingToPlayingAndTheLabelFollowsIt()
+        {
+            yield return LoadTower();
+            var tower = bootstrap!;
+            var phases = new List<ClientPhase> { tower.State.Phase };
+            tower.StateChanged += state => phases.Add(state.Phase);
+            if (tower.State.Phase == ClientPhase.Loading) Assert.AreEqual(TowerBootstrap.LoadingMessage, tower.LabelText, "the label says the tower loads");
+            yield return Until(() => tower.State.Phase == ClientPhase.Playing, 10, "Playing");
+            Assert.AreEqual(ClientPhase.Playing, phases[phases.Count - 1]);
+            CollectionAssert.IsSubsetOf(phases, new[] { ClientPhase.Loading, ClientPhase.Playing }, "a local dev tower only loads, then plays");
+            yield return null;
+            Assert.IsNull(tower.LabelText, "no line over a running tower");
+            Assert.IsFalse(tower.GetComponent<StatusLabel>().enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator StatusLabelStaysOffWhileTheUiIsAttached()
+        {
+            // A UI hook that only marks the UI as attached: the label must not draw its English line.
+            TowerBootstrap.UiHook = loaded => loaded.UiAttached = true;
+            yield return LoadTower();
+            var tower = bootstrap!;
+            var label = tower.GetComponent<StatusLabel>();
+            var seen = new List<ClientPhase>();
+            while (tower.State.Phase != ClientPhase.Playing)
+            {
+                seen.Add(tower.State.Phase);
+                Assert.IsFalse(label.enabled, "the label is off in " + tower.State);
+                Assert.IsNull(tower.LabelText);
+                yield return null;
+                if (seen.Count > 600) Assert.Fail("the tower never played");
+            }
+            Assert.IsFalse(label.enabled);
+        }
+
+        [UnityTest]
         [Timeout(300000)]
         [TestCaseSource(nameof(DevTowerCases))]
         public IEnumerator EachDevTowerLoadsAndRuns600StepsAtSpeedFiveWithoutErrors(string name)

@@ -387,6 +387,18 @@ namespace TowerMagnate.Client.Core.Ui
         public const string AcceptContinue = "ui.acceptContinue";
         public const string NewsDecisionDefault = "news.decisionDefault";
 
+        // Returned by AuthValidation and AccountFlow (Task 27).
+        public const string AuthRequired = "auth.required";
+        public const string AuthUsernameInvalid = "auth.usernameInvalid";
+        public const string AuthPasswordShort = "auth.passwordShort";
+        public const string AuthPasswordLong = "auth.passwordLong";
+        public const string AuthPasswordMismatch = "auth.passwordMismatch";
+        public const string AuthUsernameTaken = "auth.usernameTaken";
+        public const string AuthWrongCredentials = "auth.wrongCredentials";
+        public const string AuthRateLimited = "auth.rateLimited";
+        public const string AuthNetworkError = "auth.networkError";
+        public const string AuthNoServer = "auth.noServer";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {

@@ -76,6 +76,30 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void LoginRegisterAndMeReadTheDeveloperFlag()
+        {
+            var handler = new FakeHttpHandler()
+                .Json(HttpStatusCode.OK, "{\"user\":{\"id\":1,\"username\":\"dev\",\"developer\":true},\"token\":\"t\"}")
+                .Json(HttpStatusCode.Created, "{\"user\":{\"id\":2,\"username\":\"bo\",\"developer\":true},\"token\":\"t\"}")
+                .Json(HttpStatusCode.OK, "{\"user\":{\"id\":3,\"username\":\"cy\",\"developer\":true}}")
+                .Json(HttpStatusCode.OK, "{\"user\":{\"id\":4,\"username\":\"di\"},\"token\":\"t\"}")
+                .Json(HttpStatusCode.OK, "{\"user\":{\"id\":5,\"username\":\"ed\",\"developer\":false}}");
+            var api = Make(handler);
+
+            Assert.IsTrue(Run(api.LoginAsync("dev", "pw", None)).Value!.Developer);
+            Assert.IsTrue(Run(api.RegisterAsync("bo", "pw", None)).Value!.Developer);
+            Assert.IsTrue(Run(api.MeAsync(None)).Value!.Developer);
+            Assert.IsFalse(Run(api.LoginAsync("di", "pw", None)).Value!.Developer, "an answer without the flag reads false");
+            Assert.IsFalse(Run(api.MeAsync(None)).Value!.Developer);
+        }
+
+        [Test]
+        public void WronglyTypedDeveloperFlagIsAServerError()
+        {
+            Assert.AreEqual(ApiStatus.ServerError, StatusOf(a => a.LoginAsync("a", "b", None), "{\"user\":{\"id\":1,\"username\":\"a\",\"developer\":{}},\"token\":\"t\"}"));
+        }
+
+        [Test]
         public void LogoutPostsAndAccepts204()
         {
             var handler = new FakeHttpHandler().Status(HttpStatusCode.NoContent);

@@ -67,14 +67,16 @@ namespace TowerMagnate.Client.Core
             public NeedsLogin() { }
         }
 
-        /// <summary>Nothing to play: no server answer and no local copy.</summary>
+        /// <summary>Nothing to play: Reason says why, Status is the API status behind it when there is one.</summary>
         public sealed class CannotPlay : StartOutcome
         {
-            public string Reason { get; }
+            public CannotPlayReason Reason { get; }
+            public ApiStatus? Status { get; }
 
-            public CannotPlay(string reason)
+            public CannotPlay(CannotPlayReason reason, ApiStatus? status)
             {
-                Reason = reason ?? throw new ArgumentNullException(nameof(reason));
+                Reason = reason;
+                Status = status;
             }
         }
     }

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
 using TowerMagnate.Client.Core;
 using TowerMagnate.Client.Core.Ui;
@@ -30,6 +29,8 @@ namespace TowerMagnate.Client.Dev
         int lineNumber;
         bool holdUntilRunning;
         float lineStarted;
+        /// <summary>The bootstrap's phase before its last change: a login prompt follows a start, not a logout.</summary>
+        ClientPhase lastPhase;
         /// <summary>Checked on every new frame while a line waits on the tower; it finishes the line itself.</summary>
         Action<RenderFrame>? waiting;
 
@@ -51,15 +52,23 @@ namespace TowerMagnate.Client.Dev
         void Awake()
         {
             bootstrap = GetComponent<TowerBootstrap>();
+            lastPhase = bootstrap.State.Phase;
             // Subscribed here: a start without a session can end inside TowerBootstrap.Start.
-            bootstrap.LoginNeeded += OnLoginNeeded;
+            bootstrap.StateChanged += OnStateChanged;
         }
 
-        void OnDestroy() => bootstrap.LoginNeeded -= OnLoginNeeded;
+        void OnDestroy() => bootstrap.StateChanged -= OnStateChanged;
 
-        void OnLoginNeeded(string text)
+        /// <summary>Asks for a login when a start found no session, or when the server ended the session.</summary>
+        void OnStateChanged(ClientState state)
         {
-            Print(text == TowerBootstrap.LoginNeededMessage ? text + " Type login <user> <password>" : text);
+            var previous = lastPhase;
+            lastPhase = state.Phase;
+            string text;
+            if (state.Phase == ClientPhase.NeedsLogin && previous == ClientPhase.Connecting) text = TowerBootstrap.LoginNeededMessage + " Type login <user> <password>";
+            else if (state.Phase == ClientPhase.SessionLost) text = TowerBootstrap.SessionEndedMessage;
+            else return;
+            Print(text);
             var console = GetComponent<DevConsole>();
             if (console != null && !console.HasFocus) console.Toggle();
         }
@@ -301,56 +310,60 @@ namespace TowerMagnate.Client.Dev
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
+        /// <summary>Logs in through the shared account flow, which saves the session and runs the start.</summary>
         async Task LoginAsync(string user, string password)
         {
-            var api = bootstrap.Api;
-            if (api == null)
-            {
-                Fail("no server is configured");
-                return;
-            }
             var number = lineNumber;
-            var result = await api.LoginAsync(user, password, CancellationToken.None);
+            var result = await bootstrap.Account.LoginAsync(user, password);
             if (LineEnded(number)) return;
-            if (!result.IsOk)
+            if (!result.Ok)
             {
-                Fail("login failed: " + result.Status + (result.Code == null ? "" : " (" + result.Code + ")"));
+                if (result.ErrorKey == null) Fail(AccountBusy);
+                else if (result.ErrorKey == StringKeys.AuthNoServer) Fail("no server is configured");
+                else if (result.SessionNotStored) Fail("logged in, but the session could not be stored");
+                else Fail("login failed: " + result.Status + (result.Code == null ? "" : " (" + result.Code + ")"));
                 return;
             }
-            if (!bootstrap.Sessions.Save(result.Value!))
-            {
-                Fail("logged in, but the session could not be stored");
-                return;
-            }
-            Print("logged in as " + (result.Value!.Username ?? user));
-            await PlayAsync("login");
+            Print("logged in as " + (bootstrap.Sessions.Load()?.Username ?? user));
+            WaitForStart("login", result.Outcome!, result.Epoch);
         }
 
         async Task LogoutAsync()
         {
-            // The running session's API holds its token; without one, the stored session's token.
-            var stored = bootstrap.Sessions.Load();
-            var api = bootstrap.SessionApi ?? (stored == null ? null : bootstrap.Api?.WithToken(stored.Token));
             var number = lineNumber;
-            var status = bootstrap.Api == null ? "no server is configured" : "no session";
-            if (api != null && api.Token != null)
+            var result = await bootstrap.Account.LogoutAsync();
+            if (LineEnded(number)) return;
+            if (result.Ignored)
             {
-                var result = await api.LogoutAsync(CancellationToken.None);
-                if (LineEnded(number)) return;
-                status = "server answered " + result.Status;
+                Fail(AccountBusy);
+                return;
             }
-            var cleared = bootstrap.Sessions.Clear();
-            bootstrap.EndSession();
-            if (cleared) Done("logged out (" + status + "); saving stopped");
+            var status = result.NoServer ? "no server is configured"
+                : result.ServerStatus == null ? "no session"
+                : "server answered " + result.ServerStatus;
+            if (result.Cleared) Done("logged out (" + status + "); saving stopped");
             else Fail("logged out (" + status + "), but session.json could not be deleted");
         }
 
-        /// <summary>Runs the start flow again and waits for the tower it gives.</summary>
+        /// <summary>Runs the start flow again through the shared account flow and waits for the tower it gives.</summary>
         async Task PlayAsync(string what)
         {
             var number = lineNumber;
-            var (outcome, epoch) = await bootstrap.PlayAsync();
+            var result = await bootstrap.Account.PlayAsync();
             if (LineEnded(number)) return;
+            if (!result.Ok)
+            {
+                Fail(AccountBusy);
+                return;
+            }
+            WaitForStart(what, result.Outcome!, result.Epoch);
+        }
+
+        const string AccountBusy = "another login, logout, play or new tower is running";
+
+        /// <summary>Finishes the line with what a start gave: the tower once it runs, or why there is none.</summary>
+        void WaitForStart(string what, StartOutcome outcome, int epoch)
+        {
             switch (outcome)
             {
                 case StartOutcome.Online online:
@@ -360,7 +373,7 @@ namespace TowerMagnate.Client.Dev
                     WaitForTower(epoch, offline.FromLocal.Label + " offline");
                     return;
                 case StartOutcome.CannotPlay cannot:
-                    Fail(what + ": " + cannot.Reason);
+                    Fail(what + ": " + TowerBootstrap.CannotPlayText(cannot.Reason, cannot.Status));
                     return;
                 default:
                     Fail(what + ": a login is needed");

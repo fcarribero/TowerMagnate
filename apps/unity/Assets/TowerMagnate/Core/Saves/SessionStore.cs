@@ -11,16 +11,19 @@ namespace TowerMagnate.Client.Core
         public readonly string Token;
         public readonly long UserId;
         public readonly string? Username;
+        /// <summary>True for the accounts that get the developer menu, as the server's login, register or me answer said.</summary>
+        public readonly bool Developer;
 
-        public Session(string token, long userId, string? username)
+        public Session(string token, long userId, string? username, bool developer = false)
         {
             Token = token;
             UserId = userId;
             Username = username;
+            Developer = developer;
         }
     }
 
-    /// <summary>Keeps the session token between runs in persistentDataPath/session.json.</summary>
+    /// <summary>Keeps the session (token, user id, username, developer flag) between runs in persistentDataPath/session.json.</summary>
     public sealed class SessionStore
     {
         public const string TokenVariable = "TM_SESSION_TOKEN";
@@ -53,7 +56,8 @@ namespace TowerMagnate.Client.Core
                 var json = JObject.Parse(File.ReadAllText(path, Encoding.UTF8));
                 var token = (string?)json["token"];
                 if (string.IsNullOrEmpty(token)) return null;
-                return new Session(token!, (long?)json["userId"] ?? 0, (string?)json["username"]);
+                // A file of an older client has no developer flag: it reads false.
+                return new Session(token!, (long?)json["userId"] ?? 0, (string?)json["username"], (bool?)json["developer"] ?? false);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is Newtonsoft.Json.JsonException || e is InvalidCastException || e is FormatException || e is OverflowException || e is ArgumentException)
             {
@@ -76,6 +80,7 @@ namespace TowerMagnate.Client.Core
                     ["token"] = session.Token,
                     ["userId"] = session.UserId,
                     ["username"] = session.Username,
+                    ["developer"] = session.Developer,
                 };
                 var bytes = new UTF8Encoding(false).GetBytes(json.ToString(Newtonsoft.Json.Formatting.None));
                 using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))

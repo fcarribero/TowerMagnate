@@ -113,6 +113,36 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void DeveloperFlagRoundTrips()
+        {
+            var store = new SessionStore(dir, NoEnv);
+            Assert.IsTrue(store.Save(new Session("abc", 7, "ana", true)));
+            Assert.IsTrue(new SessionStore(dir, NoEnv).Load()!.Developer);
+            Assert.IsTrue(store.Save(new Session("abc", 7, "ana", false)));
+            Assert.IsFalse(new SessionStore(dir, NoEnv).Load()!.Developer);
+            StringAssert.Contains("\"developer\":false", File.ReadAllText(Path.Combine(dir, "session.json")));
+        }
+
+        [Test]
+        public void OldFileWithoutDeveloperReadsFalse()
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "session.json"), "{\"token\":\"abc\",\"userId\":7,\"username\":\"ana\"}");
+            var loaded = new SessionStore(dir, NoEnv).Load();
+            Assert.IsNotNull(loaded);
+            Assert.AreEqual("abc", loaded!.Token);
+            Assert.IsFalse(loaded.Developer);
+        }
+
+        [Test]
+        public void WronglyTypedDeveloperFallsThroughToNull()
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "session.json"), "{\"token\":\"abc\",\"userId\":7,\"developer\":{}}");
+            Assert.IsNull(new SessionStore(dir, NoEnv).Load());
+        }
+
+        [Test]
         public void SaveAndClearReturnTrueOnSuccess()
         {
             var store = new SessionStore(dir, NoEnv);

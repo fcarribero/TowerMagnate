@@ -60,8 +60,8 @@ namespace TowerMagnate.Client.Core
             {
                 var me = await sessionApi.MeAsync(ct).ConfigureAwait(false);
                 if (me.Status == ApiStatus.NotLoggedIn) return NeedsLogin("the server refused the session token");
-                if (!me.IsOk) return new StartOutcome.CannotPlay("The server cannot be reached to check the session (" + me.Status + "), and no user is known for a local copy.");
-                session = new Session(session.Token, me.Value!.UserId, me.Value.Username);
+                if (!me.IsOk) return new StartOutcome.CannotPlay(CannotPlayReason.NoUserForLocalCopy, me.Status);
+                session = new Session(session.Token, me.Value!.UserId, me.Value.Username, me.Value.Developer);
                 if (!sessions.Save(session)) log.Warning("Start: could not save the session; it lasts for this run only");
             }
             var saves = new SaveSession(sessionApi, session.UserId, session.Username, localFor(session.UserId), log) { WallClock = () => WallClock() };
@@ -70,7 +70,7 @@ namespace TowerMagnate.Client.Core
             var play = await sessionApi.PlayAsync(ct).ConfigureAwait(false);
             if (play.Status == ApiStatus.NotLoggedIn) return NeedsLogin("the server refused the session");
             if (CannotReach(play.Status)) return PlayLocalCopy(saves, play.Status);
-            if (!play.IsOk) return new StartOutcome.CannotPlay("The server refused to start the tower (" + play.Status + ").");
+            if (!play.IsOk) return new StartOutcome.CannotPlay(CannotPlayReason.PlayRefused, play.Status);
 
             // From here the server holds a new play token for this user, whatever the start gives.
             var outcome = await PlayedAsync(saves, sessionApi, play.Value!, started, ct).ConfigureAwait(false);
@@ -108,7 +108,7 @@ namespace TowerMagnate.Client.Core
                 }
                 else if (!download.IsOk)
                 {
-                    return new StartOutcome.CannotPlay("Could not download the tower (" + download.Status + ").");
+                    return new StartOutcome.CannotPlay(CannotPlayReason.DownloadFailed, download.Status);
                 }
                 else
                 {
@@ -118,7 +118,7 @@ namespace TowerMagnate.Client.Core
             }
             if (!KeepLosingCopy(saves.Local, out var conflict))
             {
-                return new StartOutcome.CannotPlay("The local copy was never uploaded and the server has another save, but the local copy could not be kept as a conflict file.");
+                return new StartOutcome.CannotPlay(CannotPlayReason.ConflictNotKept, null);
             }
             return Done(new StartOutcome.Online(source, info.Token, savedAt, false, saves, conflict), started);
         }
@@ -151,7 +151,7 @@ namespace TowerMagnate.Client.Core
                 log.Warning("Start: the server cannot be reached (" + why + "); playing the local copy offline");
                 return new StartOutcome.Offline(TowerSource.FromGzip(gzip), meta, saves);
             }
-            return new StartOutcome.CannotPlay("The server cannot be reached (" + why + ") and there is no local copy of this tower.");
+            return new StartOutcome.CannotPlay(CannotPlayReason.NoServerNoLocalCopy, why);
         }
 
         /// <summary>The local copy as a source when it was never uploaded and follows the server's latest save.</summary>

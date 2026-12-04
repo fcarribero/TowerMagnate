@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using TowerMagnate.Client.Core;
+using TowerMagnate.Client.Core.Ui;
 using UnityEngine;
 
 namespace TowerMagnate.Client.Scene
@@ -14,10 +15,11 @@ namespace TowerMagnate.Client.Scene
     /// The one object in Tower.unity. Starts the simulation host, takes its frames and runs its
     /// results on the main thread, and shuts it down on quit. Without a StartSource from the
     /// startup hook it starts through StartFlow: the server tower, the local copy offline, or a
-    /// message that a login is needed. Dev code attaches itself through StartupHook; this class
-    /// never names a Dev or Ui type.
+    /// login. What the player should see is the typed State and the Notice event; the English
+    /// texts below are for the StatusLabel (only without the game UI) and the dev console. Dev
+    /// code attaches itself through StartupHook; this class never names a Dev or Ui type.
     /// </summary>
-    public sealed class TowerBootstrap : MonoBehaviour
+    public sealed class TowerBootstrap : MonoBehaviour, IAccountHost
     {
         static readonly TimeSpan QuitSaveLimit = TimeSpan.FromSeconds(5);
         /// <summary>The longest a new start waits for the running session's reconnect, upload or conflict write.</summary>
@@ -32,6 +34,48 @@ namespace TowerMagnate.Client.Scene
         public const string StaleMessage = "This tower was opened on another computer. Restart to play here.";
         public const string SessionEndedMessage = "Session ended: type login <user> <password>";
         public const string OfflineMessage = "The server cannot be reached. Playing the local copy; it is uploaded once the server answers.";
+        public const string NewTowerFailedMessage = "A new tower could not be started. The old one plays on.";
+
+        /// <summary>The console's and the StatusLabel's English sentence for a start that gave nothing to play.</summary>
+        public static string CannotPlayText(CannotPlayReason reason, ApiStatus? status)
+        {
+            var why = status?.ToString() ?? "unknown";
+            switch (reason)
+            {
+                case CannotPlayReason.NoUserForLocalCopy:
+                    return "The server cannot be reached to check the session (" + why + "), and no user is known for a local copy.";
+                case CannotPlayReason.PlayRefused:
+                    return "The server refused to start the tower (" + why + ").";
+                case CannotPlayReason.DownloadFailed:
+                    return "Could not download the tower (" + why + ").";
+                case CannotPlayReason.NoServerNoLocalCopy:
+                    return "The server cannot be reached (" + why + ") and there is no local copy of this tower.";
+                case CannotPlayReason.ConflictNotKept:
+                    return "The local copy was never uploaded and the server has another save, but the local copy could not be kept as a conflict file.";
+                case CannotPlayReason.StartFailed:
+                    return "The start failed. The log has the error.";
+                case CannotPlayReason.Quitting:
+                    return "The game is quitting.";
+                default:
+                    return "The tower cannot be played (" + reason + ").";
+            }
+        }
+
+        /// <summary>The StatusLabel's English text for a notice.</summary>
+        public static string NoticeText(ClientNotice notice)
+        {
+            switch (notice.Kind)
+            {
+                case ClientNoticeKind.Offline:
+                    return OfflineMessage;
+                case ClientNoticeKind.ConflictKept:
+                    return "Your local copy was not uploaded and the server had another save. The local copy was kept as " + notice.Path + ".";
+                case ClientNoticeKind.ServerWon:
+                    return "The server had a newer save. This tower was kept as " + notice.Path + ".";
+                default:
+                    return NewTowerFailedMessage;
+            }
+        }
 
         /// <summary>
         /// Runs at the start of Start, before the host exists. It may set StartSource and
@@ -100,11 +144,22 @@ namespace TowerMagnate.Client.Scene
         /// </summary>
         SaveCoordinator? liveSaves;
         string dataPath = "";
-        string? message;
-        /// <summary>How long the message shows once it is on screen; 0 keeps it until the next start.</summary>
-        float messageSeconds;
-        /// <summary>When the message goes away, in realtimeSinceStartup; 0 until it was first on screen.</summary>
-        float messageUntil;
+        AccountFlow? account;
+        /// <summary>
+        /// The state set by the starts and the save session's events. State adds what the host shows on
+        /// top of it: a start running, a tower loading or failed, the save going offline.
+        /// </summary>
+        ClientState settled = ClientState.Of(ClientPhase.Connecting);
+        ClientState state = ClientState.Of(ClientPhase.Connecting);
+        /// <summary>The TowerEpoch of the last tower launched: older frames show as loading.</summary>
+        int launchedEpoch;
+        /// <summary>The StatusLabel's notice text, shown for NoticeSeconds once on screen.</summary>
+        string? noticeText;
+        /// <summary>When the notice goes away, in realtimeSinceStartup; 0 until it was first on screen.</summary>
+        float noticeUntil;
+        /// <summary>The state the label text was made for, and that text.</summary>
+        ClientState? labelState;
+        string? labelStateText;
 
         /// <summary>The structure renderer, made in Awake.</summary>
         public ChunkRenderer ChunkRenderer => chunkRenderer ?? throw new InvalidOperationException("The chunk renderer is made in TowerBootstrap.Awake");
@@ -168,11 +223,17 @@ namespace TowerMagnate.Client.Scene
         /// <summary>Raised on the main thread each time Update takes a new frame.</summary>
         public event Action<RenderFrame>? FrameTaken;
 
-        /// <summary>
-        /// Raised on the main thread with a message when the player has to log in: at start without
-        /// a session, or when the server ended the session. The dev console shows it.
-        /// </summary>
-        public event Action<string>? LoginNeeded;
+        /// <summary>What the client shows as a whole. Main thread; a new instance only when it changes.</summary>
+        public ClientState State => state;
+
+        /// <summary>Raised on the main thread when State changes, with the new state (also inside Start).</summary>
+        public event Action<ClientState>? StateChanged;
+
+        /// <summary>A one-time message for the player, raised on the main thread.</summary>
+        public event Action<ClientNotice>? Notice;
+
+        /// <summary>The one account flow, shared by the UI and the dev console. Exists from Start on.</summary>
+        public AccountFlow Account => account ?? throw new InvalidOperationException("The account flow is made in TowerBootstrap.Start");
 
         /// <summary>The tower to start with. Null means the default start, through StartFlow.</summary>
         public TowerSource? StartSource { get; set; }
@@ -201,8 +262,8 @@ namespace TowerMagnate.Client.Scene
         /// <summary>The user of the running save session, or 0.</summary>
         public long UserId => session?.UserId ?? 0;
 
-        /// <summary>The message on screen now, or null.</summary>
-        public string? Message => message;
+        /// <summary>The StatusLabel's text now, or null (always null while the game UI is attached).</summary>
+        public string? LabelText => label != null ? label.Text : null;
 
         void Awake()
         {
@@ -277,13 +338,17 @@ namespace TowerMagnate.Client.Scene
             }
             sessions = new SessionStore(dataPath, Environment.GetEnvironmentVariable);
             startFlow = new StartFlow(api, sessions, LocalFor, new TickMillisClock(host.Ticks), log);
+            account = new AccountFlow(this, token => api!.WithToken(token), log);
+            account.Notice += RaiseNotice;
 
             if (StartSource != null)
             {
                 Launch(StartSource, null);
+                Settle(ClientState.Of(ClientPhase.Playing));
                 return;
             }
-            _ = PlayAsync();
+            // Through the account flow, so a login or play asked for while it runs is ignored.
+            _ = account.PlayAsync();
         }
 
         void StartEffect(TowerMagnate.Engine.Shared.EngineEvent engineEvent, int towerEpoch)
@@ -303,6 +368,7 @@ namespace TowerMagnate.Client.Scene
         {
             if (startFlow == null) throw new InvalidOperationException("StartFlow is made in TowerBootstrap.Start");
             Starting = true;
+            RefreshState();
             StartOutcome outcome;
             try
             {
@@ -313,12 +379,12 @@ namespace TowerMagnate.Client.Scene
             catch (OperationCanceledException)
             {
                 Starting = false;
-                return (new StartOutcome.CannotPlay("The game is quitting."), -1);
+                return (new StartOutcome.CannotPlay(CannotPlayReason.Quitting, null), -1);
             }
             catch (Exception error)
             {
                 Debug.LogError("TowerBootstrap: the start failed: " + error);
-                outcome = new StartOutcome.CannotPlay("The start failed: " + error.Message);
+                outcome = new StartOutcome.CannotPlay(CannotPlayReason.StartFailed, null);
             }
             finally
             {
@@ -328,6 +394,7 @@ namespace TowerMagnate.Client.Scene
             if (outcome is StartOutcome.Online || outcome is StartOutcome.Offline) liveSaves = null;
             var runningUser = session?.UserId ?? 0;
             var epoch = Apply(outcome);
+            RefreshState();
             if (epoch < 0 && hostStarted)
             {
                 // A play for the same user made the running session's token stale: it goes offline
@@ -353,7 +420,14 @@ namespace TowerMagnate.Client.Scene
         {
             Host.StopSaving();
             session = null;
+            Settle(ClientState.Of(ClientPhase.NeedsLogin));
         }
+
+        void IAccountHost.SetSpeed(int speed) => Host.SetSpeed(speed);
+
+        void IAccountHost.SaveNow(Action<SaveStatus> done) => Host.SaveNow(done);
+
+        void IAccountHost.StopSaving() => Host.StopSaving();
 
         int Apply(StartOutcome outcome)
         {
@@ -361,29 +435,33 @@ namespace TowerMagnate.Client.Scene
             {
                 case StartOutcome.Online online:
                 {
-                    Show(online.ConflictPath == null ? null
-                        : "Your local copy was not uploaded and the server had another save. The local copy was kept as " + online.ConflictPath + ".",
-                        NoticeSeconds);
+                    ShowNotice(null);
                     var saves = MakeSaves(online.Session!, online.PlayToken, online.ServerSavedAt);
                     var epoch = Launch(online.Source, saves);
                     if (online.FromLocalCopy) Host.SaveNow();
+                    Settle(ClientState.Of(ClientPhase.Playing));
+                    if (online.ConflictPath != null) RaiseNotice(new ClientNotice(ClientNoticeKind.ConflictKept, online.ConflictPath));
                     return epoch;
                 }
                 case StartOutcome.Offline offline:
                 {
+                    ShowNotice(null);
                     var saves = MakeSaves(offline.Session!, null, offline.Meta.BasedOnServerSavedAt);
                     saves.GoOffline(offline.Meta);
-                    Show(OfflineMessage, NoticeSeconds);
-                    return Launch(offline.FromLocal, saves);
+                    var epoch = Launch(offline.FromLocal, saves);
+                    Settle(ClientState.Of(ClientPhase.Offline));
+                    RaiseNotice(new ClientNotice(ClientNoticeKind.Offline));
+                    return epoch;
                 }
                 case StartOutcome.CannotPlay cannot:
-                    Show(cannot.Reason, 0);
+                    ShowNotice(null);
                     Blocked = !hostStarted;
+                    Settle(ClientState.CannotPlay(cannot.Reason, cannot.Status));
                     return -1;
                 default:
-                    Show(LoginNeededMessage, 0);
+                    ShowNotice(null);
                     Blocked = !hostStarted;
-                    LoginNeeded?.Invoke(LoginNeededMessage);
+                    Settle(ClientState.Of(ClientPhase.NeedsLogin));
                     return -1;
             }
         }
@@ -396,9 +474,11 @@ namespace TowerMagnate.Client.Scene
             {
                 hostStarted = true;
                 Host.Start(source, saves);
+                launchedEpoch = 0;
                 return 0;
             }
-            return Host.Replace(source, saves);
+            launchedEpoch = Host.Replace(source, saves);
+            return launchedEpoch;
         }
 
         /// <summary>
@@ -423,7 +503,7 @@ namespace TowerMagnate.Client.Scene
                 simulation.ReplaceFor(saves, source);
                 fromSimulation.Enqueue(() =>
                 {
-                    if (ReferenceEquals(liveSaves, saves)) Show("The server had a newer save. This tower was kept as " + path + ".", NoticeSeconds);
+                    if (ReferenceEquals(liveSaves, saves)) RaiseNotice(new ClientNotice(ClientNoticeKind.ServerWon, path));
                 });
             };
             saves.Stale += () =>
@@ -431,14 +511,14 @@ namespace TowerMagnate.Client.Scene
                 simulation.FreezeFor(saves);
                 fromSimulation.Enqueue(() =>
                 {
-                    if (ReferenceEquals(liveSaves, saves)) Show(StaleMessage, 0);
+                    if (ReferenceEquals(liveSaves, saves)) Settle(ClientState.Of(ClientPhase.Stale));
                 });
             };
             saves.Unauthenticated += () =>
             {
                 fromSimulation.Enqueue(() =>
                 {
-                    if (ReferenceEquals(liveSaves, saves)) LoginNeeded?.Invoke(SessionEndedMessage);
+                    if (ReferenceEquals(liveSaves, saves)) Settle(ClientState.Of(ClientPhase.SessionLost));
                 });
             };
             session = owner;
@@ -446,15 +526,45 @@ namespace TowerMagnate.Client.Scene
             return saves;
         }
 
-        /// <summary>
-        /// Shows a message, for some seconds or (0) until the next start; null clears it. The
-        /// seconds count from when it is first on screen, not hidden by the loading text.
-        /// </summary>
-        void Show(string? text, float seconds)
+        /// <summary>Sets the state the starts and the session's events decided, and refreshes State.</summary>
+        void Settle(ClientState next)
         {
-            message = text;
-            messageSeconds = text != null ? seconds : 0;
-            messageUntil = 0;
+            settled = next;
+            RefreshState();
+        }
+
+        /// <summary>
+        /// State from the settled state and what the host shows now: a running start is Connecting;
+        /// a blocker (login, stale, session lost, cannot play) wins over the tower; then a failed or
+        /// loading tower; then Playing or Offline after the frame's save status. Allocates nothing
+        /// when nothing changed.
+        /// </summary>
+        void RefreshState()
+        {
+            ClientState next;
+            var frame = Frame;
+            var phase = settled.Phase;
+            if (Starting) next = ClientState.Of(ClientPhase.Connecting);
+            else if (phase != ClientPhase.Playing && phase != ClientPhase.Offline) next = settled;
+            else if (frame != null && frame.TowerEpoch >= launchedEpoch && frame.Phase == HostPhase.Failed) next = ClientState.Of(ClientPhase.Failed);
+            else if (frame == null || frame.TowerEpoch < launchedEpoch || frame.Phase != HostPhase.Running) next = ClientState.Of(ClientPhase.Loading);
+            else next = ClientState.Of(frame.Save == SaveStatus.Offline ? ClientPhase.Offline : ClientPhase.Playing);
+            if (next.SameAs(state)) return;
+            state = next;
+            StateChanged?.Invoke(next);
+        }
+
+        void RaiseNotice(ClientNotice notice)
+        {
+            ShowNotice(NoticeText(notice));
+            Notice?.Invoke(notice);
+        }
+
+        /// <summary>The StatusLabel's notice, for NoticeSeconds from when it is first on screen; null clears it.</summary>
+        void ShowNotice(string? text)
+        {
+            noticeText = text;
+            noticeUntil = 0;
         }
 
         void Update()
@@ -468,6 +578,7 @@ namespace TowerMagnate.Client.Scene
             }
             UpdateClocks();
             host.DrainResults();
+            RefreshState();
             UpdateLabel();
         }
 
@@ -500,19 +611,56 @@ namespace TowerMagnate.Client.Scene
             Effects.Advance(animationClock.NowMs);
         }
 
+        /// <summary>The StatusLabel's English line from State and the last notice; off while the game UI is attached.</summary>
         void UpdateLabel()
         {
             if (label == null) return;
-            var loading = Starting || (hostStarted && (Frame == null || Frame.Phase == HostPhase.Loading));
-            if (message != null && messageSeconds > 0 && !loading)
+            string? text = null;
+            if (!UiAttached)
             {
-                if (messageUntil == 0) messageUntil = Time.realtimeSinceStartup + messageSeconds;
-                else if (Time.realtimeSinceStartup > messageUntil) message = null;
+                var phase = state.Phase;
+                var loading = phase == ClientPhase.Connecting || phase == ClientPhase.Loading;
+                if (noticeText != null && !loading)
+                {
+                    if (noticeUntil == 0) noticeUntil = Time.realtimeSinceStartup + NoticeSeconds;
+                    else if (Time.realtimeSinceStartup > noticeUntil) noticeText = null;
+                }
+                text = StateText(state) ?? noticeText;
             }
-            // A failed load or a host that could not start: the log has the error.
-            var failed = hostStarted && Frame != null && Frame.Phase == HostPhase.Failed;
-            var text = loading ? LoadingMessage : failed ? FailedMessage : message;
             if (!ReferenceEquals(text, label.Text)) label.Text = text;
+        }
+
+        /// <summary>The English line of a state, or null for a running tower. Made once per state, so a steady frame allocates nothing.</summary>
+        string? StateText(ClientState shown)
+        {
+            if (ReferenceEquals(shown, labelState)) return labelStateText;
+            labelState = shown;
+            switch (shown.Phase)
+            {
+                case ClientPhase.Connecting:
+                case ClientPhase.Loading:
+                    labelStateText = LoadingMessage;
+                    break;
+                case ClientPhase.Failed:
+                    labelStateText = FailedMessage;
+                    break;
+                case ClientPhase.NeedsLogin:
+                    labelStateText = LoginNeededMessage;
+                    break;
+                case ClientPhase.SessionLost:
+                    labelStateText = SessionEndedMessage;
+                    break;
+                case ClientPhase.Stale:
+                    labelStateText = StaleMessage;
+                    break;
+                case ClientPhase.CannotPlay:
+                    labelStateText = CannotPlayText(shown.Reason ?? CannotPlayReason.StartFailed, shown.Status);
+                    break;
+                default:
+                    labelStateText = null;
+                    break;
+            }
+            return labelStateText;
         }
 
         void ShutDownHost()

@@ -59,7 +59,8 @@ namespace TowerMagnate.Client.Core
                 async response =>
                 {
                     var json = ParseJson(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
-                    return new Session(Token ?? "", RequiredUser(json, out var name), name);
+                    var userId = RequiredUser(json, out var name, out var developer);
+                    return new Session(Token ?? "", userId, name, developer);
                 }, ct);
 
         public async Task<ApiResult> LogoutAsync(CancellationToken ct)
@@ -151,8 +152,8 @@ namespace TowerMagnate.Client.Core
                 async response =>
                 {
                     var json = ParseJson(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
-                    var userId = RequiredUser(json, out var name);
-                    return new Session(Required<string>(json, "token"), userId, name);
+                    var userId = RequiredUser(json, out var name, out var developer);
+                    return new Session(Required<string>(json, "token"), userId, name, developer);
                 }, ct,
                 request => request.Headers.TryAddWithoutValidation(SessionModeHeader, "token"),
                 conflict);
@@ -302,10 +303,12 @@ namespace TowerMagnate.Client.Core
             return token.Value<T>()!;
         }
 
-        static long RequiredUser(JObject json, out string? username)
+        /// <summary>The user of a login, register or me answer. A missing developer flag reads false.</summary>
+        static long RequiredUser(JObject json, out string? username, out bool developer)
         {
             var user = json["user"] as JObject ?? throw new InvalidDataException("missing user");
             username = (string?)user["username"];
+            developer = (bool?)user["developer"] ?? false;
             return Required<long>(user, "id");
         }
 
