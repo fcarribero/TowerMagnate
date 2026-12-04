@@ -28,13 +28,12 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>
         /// By dense level index: the main lobby's height on level 1, a sky lobby's height on its level,
-        /// 0 elsewhere. Worked out from MainLobbyHeight and SkyLobbyHeights on first read (the placement
-        /// check reads it on the main thread), so building the layout costs nothing more; a snapshot
-        /// made by WithUnits shares the array.
+        /// 0 elsewhere. Made with the snapshot from MainLobbyHeight and SkyLobbyHeights (114 ints per
+        /// layout build); a snapshot made by WithUnits shares the array.
         /// </summary>
-        public IReadOnlyList<int> LobbyHeights => lobbyHeights ??= BuildLobbyHeights();
+        public IReadOnlyList<int> LobbyHeights => lobbyHeights;
 
-        int[]? lobbyHeights;
+        readonly int[] lobbyHeights;
 
         /// <summary>Ids of the units no route reaches, kept so the tracker needs no second transport graph.</summary>
         internal readonly HashSet<string> DisconnectedIds;
@@ -49,7 +48,8 @@ namespace TowerMagnate.Client.Core
             TransportVisual[] transports,
             ShaftVisual[] shafts,
             HashSet<string> disconnectedIds,
-            bool checker = false)
+            bool checker = false,
+            int[]? lobbyHeights = null)
         {
             Version = version;
             Rows = rows;
@@ -61,14 +61,12 @@ namespace TowerMagnate.Client.Core
             Shafts = shafts;
             DisconnectedIds = disconnectedIds;
             Checker = checker;
+            this.lobbyHeights = lobbyHeights ?? BuildLobbyHeights();
         }
 
         /// <summary>The same structure with new unit and site state.</summary>
         internal LayoutSnapshot WithUnits(UnitVisual[] units, SiteVisual[] sites) =>
-            new LayoutSnapshot(Version, Rows, MainLobbyHeight, SkyLobbyHeights, units, sites, Transports, Shafts, DisconnectedIds, Checker)
-            {
-                lobbyHeights = lobbyHeights,
-            };
+            new LayoutSnapshot(Version, Rows, MainLobbyHeight, SkyLobbyHeights, units, sites, Transports, Shafts, DisconnectedIds, Checker, lobbyHeights);
 
         int[] BuildLobbyHeights()
         {

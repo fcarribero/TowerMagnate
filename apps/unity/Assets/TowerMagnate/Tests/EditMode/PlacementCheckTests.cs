@@ -17,6 +17,8 @@ namespace TowerMagnate.Client.Tests.EditMode
         sealed class World
         {
             public readonly Dictionary<int, string> Rows = new Dictionary<int, string>();
+            /// <summary>The structure alone of a row with ruins (StructureRow.Structure).</summary>
+            public readonly Dictionary<int, string> Under = new Dictionary<int, string>();
             public readonly List<UnitVisual> Units = new List<UnitVisual>();
             public readonly List<SiteVisual> Sites = new List<SiteVisual>();
             public readonly List<TransportVisual> Transports = new List<TransportVisual>();
@@ -81,7 +83,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             public PlacementInput Input()
             {
                 var rows = new StructureRow?[LayoutSnapshot.LevelCount];
-                foreach (var entry in Rows) rows[WorldMap.LevelIndex(entry.Key)] = new StructureRow(entry.Value);
+                foreach (var entry in Rows) rows[WorldMap.LevelIndex(entry.Key)] = new StructureRow(entry.Value, Under.TryGetValue(entry.Key, out var under) ? under : null);
                 var layout = new LayoutSnapshot(1, rows, MainLobbyHeight, SkyHeights, Units.ToArray(), Sites.ToArray(), Transports.ToArray(),
                     Shafts.ToArray(), new HashSet<string>());
                 return new PlacementInput(layout, Money, Stars, Bomb, layout.LobbyHeights, Cars, Cars?.Length ?? 0);
@@ -326,6 +328,23 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(ErrorCodes.InvalidCommand, Lobby(1, 10, 12, 4, world));
             Assert.AreEqual(ErrorCodes.InvalidCommand, NewShaft("standard", 10, 5, 2, world));
             Assert.AreEqual(ErrorCodes.InvalidCommand, NewShaft("freight", 10, 1, 2, world));
+        }
+
+        [Test]
+        public void RuinsKeepTheStructureTheyStandOn()
+        {
+            // A sky lobby on 15 over columns 0..40 with columns 20..30 ruined by a blast.
+            var world = new World().Row(14, 0, new string('f', 60)).Row(15, 0, new string('l', 41));
+            world.Under[15] = world.Rows[15];
+            world.Row(15, 20, new string('r', 11));
+            world.SkyHeights[WorldMap.LevelIndex(15)] = 1;
+            Assert.IsNull(Lobby(15, 0, 50, 1, world), "the ruined lobby columns are lobby already");
+            Assert.AreEqual(ErrorCodes.NothingToBuild, Lobby(15, 20, 30, 1, world));
+            // Stairs stand on the ruined lobby, and a unit cannot go over the ruins.
+            Assert.IsNull(Build("stairs", 20, 14, world));
+            Assert.AreEqual(ErrorCodes.CellOccupied, Build("office", 18, 15, world));
+            // Ruins are not new floor; the floor under them is structure.
+            Assert.AreEqual(ErrorCodes.NothingToBuild, Floor(15, 20, 30, world));
         }
 
         [Test]

@@ -39,16 +39,17 @@ namespace TowerMagnate.Client.Core.Ui
         static readonly int[] ShaftMaxLevels = new int[Engine.Shared.Units.ShaftTypes.Length];
         static readonly double[] ShaftPrices = new double[Engine.Shared.Units.ShaftTypes.Length];
 
-        // Cell marks of the index: the structure row's mark, then what covers the cell.
+        // Cell marks of the index: the structure under the cell, ruins, then what covers the cell. A ruin
+        // keeps the floor or lobby it stands on, as the engine does (structure and occupants are apart).
         const byte FloorMark = 1;
         const byte LobbyMark = 2;
         const byte RuinsMark = 4;
         const byte UnitMark = 8;
         const byte FootprintMark = 16;
         const byte LandingMark = 32;
-        /// <summary>The structure row is not '.': floor, lobby or ruins (cell(level, x) !== '.').</summary>
-        const byte RowMarks = FloorMark | LobbyMark | RuinsMark;
-        /// <summary>hasStructure: a row mark or a unit or site over the cell.</summary>
+        /// <summary>Grid.StructureAt is not null: floor or lobby, ruined or not.</summary>
+        const byte RowMarks = FloorMark | LobbyMark;
+        /// <summary>Structure.HasStructure: floor, lobby, or a unit or site over the cell.</summary>
         const byte StructureMarks = RowMarks | UnitMark;
         /// <summary>backOccupied: ruins or a unit or site.</summary>
         const byte BackMarks = RuinsMark | UnitMark;
@@ -271,15 +272,16 @@ namespace TowerMagnate.Client.Core.Ui
             var index = IndexOf(input.Layout);
             var row = WorldMap.LevelIndex(level);
             int x0 = (int)build.X0, x1 = (int)build.X1;
+            // BuildFloor's new columns: no structure and nothing in the back layer (a unit, a site or ruins).
             var count = 0;
             for (var x = x0; x <= x1; x++)
             {
-                if (!index.HasStructure(row, x)) count++;
+                if (!index.Has(row, x, StructureMarks | RuinsMark)) count++;
             }
             if (count == 0) return ErrorCodes.NothingToBuild;
             for (var x = x0; x <= x1; x++)
             {
-                if (!index.HasStructure(row, x) && !index.IsSupported(row, x)) return ErrorCodes.NoSupport;
+                if (!index.Has(row, x, StructureMarks | RuinsMark) && !index.IsSupported(row, x)) return ErrorCodes.NoSupport;
             }
             return FundsProblem(count * FloorPrice, input.Money);
         }
@@ -498,18 +500,25 @@ namespace TowerMagnate.Client.Core.Ui
                 Array.Clear(cells, 0, cells.Length);
                 for (var row = 0; row < LevelCount && row < layout.Rows.Length; row++)
                 {
-                    var text = layout.Rows[row]?.Cells;
-                    if (text == null) continue;
+                    var structureRow = layout.Rows[row];
+                    if (structureRow == null) continue;
+                    var text = structureRow.Cells;
+                    // Without the structure alone, a ruin stands on floor: the engine lays floor under
+                    // every cell it ruins (Bomb.DestroyUnit, RuinEmptyCells, FireCells.BurnCell).
+                    var under = structureRow.Structure ?? text;
                     var start = row * Columns;
-                    var end = Math.Min(text.Length, Columns);
+                    var end = Math.Min(Math.Min(text.Length, under.Length), Columns);
                     for (var x = 0; x < end; x++)
                     {
-                        switch (text[x])
+                        byte mark = under[x] switch
                         {
-                            case 'f': cells[start + x] = FloorMark; break;
-                            case 'l': cells[start + x] = LobbyMark; break;
-                            case 'r': cells[start + x] = RuinsMark; break;
-                        }
+                            'f' => FloorMark,
+                            'l' => LobbyMark,
+                            'r' => FloorMark,
+                            _ => (byte)0,
+                        };
+                        if (text[x] == 'r') mark |= RuinsMark;
+                        cells[start + x] = mark;
                     }
                 }
 
@@ -613,7 +622,7 @@ namespace TowerMagnate.Client.Core.Ui
                 return true;
             }
 
-            /// <summary>Floor, lobby, ruins or a unit or site over the cell (hasStructure).</summary>
+            /// <summary>Floor, lobby, or a unit or site over the cell (Structure.HasStructure).</summary>
             public bool HasStructure(int row, int x) => Has(row, x, StructureMarks);
 
             /// <summary>C-03 and C-04: above ground a cell rests on the one below, a basement hangs from the one above.</summary>

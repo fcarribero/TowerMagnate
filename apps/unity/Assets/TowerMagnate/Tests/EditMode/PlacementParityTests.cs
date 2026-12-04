@@ -253,10 +253,10 @@ namespace TowerMagnate.Client.Tests.EditMode
             return null;
         }
 
-        static void Sweep(string name, TowerState state)
+        static void Sweep(string name, TowerState state, List<Probe>? only = null, bool everyFamilyBothWays = false)
         {
             var watch = Stopwatch.StartNew();
-            var probes = AllProbes(state);
+            var probes = only ?? AllProbes(state);
             var byFamily = new Dictionary<string, int[]>();
             var codes = new Dictionary<string, int>();
             var mismatches = Mismatches(state, probes, out var greens, byFamily, codes);
@@ -265,6 +265,15 @@ namespace TowerMagnate.Client.Tests.EditMode
                 mismatches.Count + " mismatches, " + watch.Elapsed.TotalSeconds.ToString("0.0") + " s; accepted/refused by family: " +
                 string.Join(", ", byFamily.OrderBy(entry => entry.Key).Select(entry => entry.Key + " " + entry.Value[0] + "/" + entry.Value[1])) +
                 "; engine answers: " + string.Join(", ", codes.OrderByDescending(entry => entry.Value).Select(entry => entry.Key + " " + entry.Value)));
+            if (everyFamilyBothWays)
+            {
+                // As the web's "exercises both green and red for every kind of tool".
+                foreach (var family in new[] { "unit", "stairs", "escalator", "floor", "lobby", "shaft", "resize" })
+                {
+                    Assert.IsTrue(byFamily.TryGetValue(family, out var counts) && counts[0] > 0 && counts[1] > 0,
+                        name + ": " + family + " has both an accepted and a refused probe");
+                }
+            }
             if (mismatches.Count == 0) return;
             var text = new StringBuilder();
             text.AppendLine(name + ": " + mismatches.Count + " of " + probes.Count + " probes differ from the engine");
@@ -281,7 +290,86 @@ namespace TowerMagnate.Client.Tests.EditMode
             var open = LoadState(tower);
             open.Stars = 6;
             open.Money = 50000000;
-            Sweep(tower + " open", open);
+            Sweep(tower + " open", open, everyFamilyBothWays: tower == "hundred-floor");
+        }
+
+        /// <summary>hundred-floor with 6 stars and cash to spare: the base of the web's poor, broke and ruined towers.</summary>
+        static TowerState RichTower()
+        {
+            var state = LoadState("hundred-floor");
+            state.Stars = 6;
+            state.Money = 50000000;
+            return state;
+        }
+
+        [Test]
+        [Timeout(1200000)]
+        public void ParityOnAPoorTower()
+        {
+            var state = RichTower();
+            state.Money = 12000;
+            state.Stars = 2;
+            Sweep("poor", state);
+        }
+
+        [Test]
+        [Timeout(1200000)]
+        public void ParityOnABrokeTower()
+        {
+            var state = RichTower();
+            state.Money = -500;
+            Sweep("broke", state);
+        }
+
+        /// <summary>
+        /// Ruins on floor cells of four levels, a sky lobby two levels high on 15 with ruins on both of its
+        /// rows (a bomb or a fire leaves the lobby structure under them), and a construction site.
+        /// </summary>
+        [Test]
+        [Timeout(1200000)]
+        public void ParityOnARuinedTower()
+        {
+            var state = RichTower();
+            Grid.AddOccupant(state.Grid, 3, 20, 22, new RuinsOccupant());
+            Grid.AddOccupant(state.Grid, 2, 50, 53, new RuinsOccupant());
+            Grid.AddOccupant(state.Grid, 4, 14, 16, new RuinsOccupant());
+            Grid.AddOccupant(state.Grid, 9, 30, 34, new RuinsOccupant());
+            Grid.SetStructure(state.Grid, 15, 0, 40, "lobby");
+            Grid.SetStructure(state.Grid, 16, 0, 40, "lobby");
+            state.Grid.SkyLobbyHeights.Set("15", 2);
+            Grid.AddOccupant(state.Grid, 15, 20, 30, new RuinsOccupant());
+            Grid.AddOccupant(state.Grid, 16, 5, 8, new RuinsOccupant());
+            var restaurant = Balance.UnitCatalog["restaurant"];
+            state.Sites.Set("u900", new ConstructionSite { Id = "u900", Type = "restaurant", X = 70, Level = 11, Paid = 0, PlacedAtStep = 0, Points = 0 });
+            Grid.AddOccupant(state.Grid, 11, 70, 70 + restaurant.Width - 1, new UnitOccupant { Id = "u900" });
+            Sweep("ruined", state);
+        }
+
+        /// <summary>The 64 stairs and escalators and the 24 shafts of the tower limits, built through the engine.</summary>
+        [Test]
+        [Timeout(1200000)]
+        public void ParityWithTheTowerLimitsReached()
+        {
+            var state = RichTower();
+            var queue = new QueuedCommand[1];
+            void Build(Command command)
+            {
+                queue[0] = new QueuedCommand { Id = "c1", Command = command };
+                var result = EngineApi.Step(state, queue, 0).Results.Single();
+                Assert.IsTrue(result.Ok, command.Type + ": " + result.Error);
+            }
+            for (var level = 20; state.Transports.Count < Balance.TowerLimits["stairs-and-escalators"]; level += 2)
+            {
+                Build(new BuildTransportCommand { TransportType = "stairs", X = 360, Level = level });
+            }
+            for (var x = 20; state.Shafts.Count < Balance.TowerLimits["elevator-shafts"]; x += 30)
+            {
+                Build(new BuildShaftCommand { ShaftType = "standard", X = x, Bottom = 92, Top = 99 });
+            }
+            var probes = UnitProbes(new[] { 2, 3, 4, 5, 50, 93 }).Where(probe => probe.Tool == "stairs" || probe.Tool == "escalator")
+                .Concat(ShaftProbes(state).Where(probe => !probe.Tool.StartsWith("resize", StringComparison.Ordinal)))
+                .ToList();
+            Sweep("limits", state, probes);
         }
 
         [Test]
@@ -309,6 +397,11 @@ namespace TowerMagnate.Client.Tests.EditMode
                 .ToList();
             var input = InputOf(state);
             foreach (var probe in probes) Assert.AreEqual(ErrorCodes.ShaftInUse, PlacementCheck.Check(probe.Command, input), probe.Cell);
+            // A resize that keeps the loaded car inside is fine.
+            var keeps = new Probe("resize " + shaft.Id, shaft.Bottom + ".." + shaft.Top,
+                new ResizeShaftCommand { ShaftId = shaft.Id, Bottom = shaft.Bottom, Top = shaft.Top });
+            Assert.IsNull(PlacementCheck.Check(keeps.Command, input), keeps.Cell);
+            probes.Add(keeps);
             var mismatches = Mismatches(state, probes, out _);
             Assert.IsEmpty(mismatches, string.Join("\n", mismatches));
         }

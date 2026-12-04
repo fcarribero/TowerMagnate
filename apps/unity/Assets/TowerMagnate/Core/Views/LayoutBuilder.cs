@@ -51,22 +51,29 @@ namespace TowerMagnate.Client.Core
             foreach (var entry in grid.Levels.Entries)
             {
                 var level = int.Parse(entry.Key, CultureInfo.InvariantCulture);
-                rows[WorldMap.LevelIndex(level)] = new StructureRow(StructureString(entry.Value));
+                rows[WorldMap.LevelIndex(level)] = StructureRowOf(entry.Value);
             }
             return rows;
         }
 
-        /// <summary>The structureString of snapshot.ts: '.' empty, 'f' floor, 'l' lobby, 'r' ruins.</summary>
-        static string StructureString(LevelRow row)
+        /// <summary>
+        /// The structureString of snapshot.ts: '.' empty, 'f' floor, 'l' lobby, 'r' ruins. A row with ruins
+        /// also keeps its structure alone, which the placement check reads (the engine keeps the floor or
+        /// lobby under a ruin).
+        /// </summary>
+        static StructureRow StructureRowOf(LevelRow row)
         {
             var cells = new char[WorldMap.Columns];
             for (var column = 0; column < cells.Length; column++) cells[column] = '.';
             foreach (var span in row.Structure) Fill(cells, span, span.Kind == "lobby" ? 'l' : 'f');
+            string? structure = null;
             foreach (var span in row.Occupants)
             {
-                if (span.Occupant.Kind == "ruins") Fill(cells, span, 'r');
+                if (span.Occupant.Kind != "ruins") continue;
+                structure ??= new string(cells);
+                Fill(cells, span, 'r');
             }
-            return new string(cells);
+            return new StructureRow(new string(cells), structure);
         }
 
         static void Fill(char[] cells, ColumnSpan span, char mark)
