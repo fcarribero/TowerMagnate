@@ -92,6 +92,7 @@ namespace TowerMagnate.Client.Ui
         readonly VisualElement buybackHolder;
         readonly Button buyback;
         readonly List<VisualElement> controls = new List<VisualElement>();
+        readonly Dictionary<string, string?> upgradeTips = new Dictionary<string, string?>();
 
         string unitId = "";
         UnitRows? rows;
@@ -109,6 +110,7 @@ namespace TowerMagnate.Client.Ui
         int shownOpen;
         int shownClose;
         DialogSpec? asking;
+        bool loadingBuyBack;
 
         public UnitBody(VisualElement parent, UnitServices services)
         {
@@ -267,6 +269,7 @@ namespace TowerMagnate.Client.Ui
             Show(PeopleRowSlot, true);
             Show(gone, false);
             foreach (var control in controls) control.SetEnabled(true);
+            buyback.SetEnabled(!loadingBuyBack);
 
             FillVenueTable(built);
             FillTiles(built, view);
@@ -323,49 +326,99 @@ namespace TowerMagnate.Client.Ui
 
         // ---- Sections ----
 
+        /// <summary>
+        /// True when the container's children are the rows of these ids in this order, so a build
+        /// with the same shape updates them in place: the element under the pointer stays, with its
+        /// handlers and its tooltip. Each row's element keeps its id in userData.
+        /// </summary>
+        static bool SameShape(VisualElement container, int count, Func<int, string> idAt)
+        {
+            if (container.childCount != count) return false;
+            for (var index = 0; index < count; index++)
+            {
+                if (!(container[index].userData is string id) || id != idAt(index)) return false;
+            }
+            return true;
+        }
+
+        static void SetText(VisualElement label, string text)
+        {
+            var shown = (Label)label;
+            if (shown.text != text) shown.text = text;
+        }
+
         /// <summary>A fast food's or restaurant's day: the result row, as the finance window's last line.</summary>
         void FillVenueTable(UnitRows built)
         {
-            venueTable.Clear();
             var isVenue = built.Chart != null;
             Show(venueTable, isVenue && built.Tiles.Count > 0);
-            if (!isVenue) return;
-            foreach (var row in built.Tiles)
+            if (!isVenue)
             {
-                var line = new VisualElement();
-                line.AddToClassList("tm-unit__table-row");
-                if (row.Id == "result") line.AddToClassList("tm-unit__table-result");
-                Tone(line, row.Tone);
-                line.Add(Text(row.Label, "tm-unit__table-label"));
-                line.Add(Text(row.Value, "tm-unit__table-value"));
-                venueTable.Add(line);
+                venueTable.Clear();
+                return;
+            }
+            var rows = built.Tiles;
+            if (!SameShape(venueTable, rows.Count, index => rows[index].Id))
+            {
+                venueTable.Clear();
+                foreach (var row in rows)
+                {
+                    var line = new VisualElement { userData = row.Id };
+                    line.AddToClassList("tm-unit__table-row");
+                    if (row.Id == "result") line.AddToClassList("tm-unit__table-result");
+                    line.Add(Text("", "tm-unit__table-label"));
+                    line.Add(Text("", "tm-unit__table-value"));
+                    venueTable.Add(line);
+                }
+            }
+            for (var index = 0; index < rows.Count; index++)
+            {
+                var line = venueTable[index];
+                Tone(line, rows[index].Tone);
+                SetText(line[0], rows[index].Label);
+                SetText(line[1], rows[index].Value);
             }
         }
 
         void FillTiles(UnitRows built, UnitInspection view)
         {
-            tiles.Clear();
             var shown = built.Chart == null && built.Tiles.Count > 0;
             Show(tiles, shown);
             goodReasons = Join(built.Reasons, RowTone.Good);
             badReasons = Join(built.Reasons, RowTone.Bad);
-            if (!shown) return;
-            foreach (var row in built.Tiles)
+            if (!shown)
             {
-                var tile = new VisualElement { name = "tm-unit-tile-" + row.Id };
-                tile.AddToClassList("tm-unit__tile");
-                Tone(tile, row.Tone);
-                tile.Add(Text(strings.UpperOf(row.Label), "tm-unit__tile-label"));
-                tile.Add(Text(row.Value, "tm-unit__tile-value"));
-                if (row.Id == "evaluation" && built.Reasons.Count > 0)
+                tiles.Clear();
+                return;
+            }
+            var rows = built.Tiles;
+            if (!SameShape(tiles, rows.Count, index => rows[index].Id))
+            {
+                tiles.Clear();
+                foreach (var row in rows)
                 {
-                    tile.focusable = true;
-                    tile.RegisterCallback<PointerEnterEvent>(_ => ShowReasons(tile));
-                    tile.RegisterCallback<FocusInEvent>(_ => ShowReasons(tile));
-                    tile.RegisterCallback<PointerLeaveEvent>(_ => services.Tooltip.HideFor(tile));
-                    tile.RegisterCallback<FocusOutEvent>(_ => services.Tooltip.HideFor(tile));
+                    var tile = new VisualElement { name = "tm-unit-tile-" + row.Id, userData = row.Id };
+                    tile.AddToClassList("tm-unit__tile");
+                    tile.Add(Text("", "tm-unit__tile-label"));
+                    tile.Add(Text("", "tm-unit__tile-value"));
+                    if (row.Id == "evaluation")
+                    {
+                        // The reasons are read when the tooltip opens, so a new build needs no new handler.
+                        tile.focusable = true;
+                        tile.RegisterCallback<PointerEnterEvent>(_ => ShowReasons(tile));
+                        tile.RegisterCallback<FocusInEvent>(_ => ShowReasons(tile));
+                        tile.RegisterCallback<PointerLeaveEvent>(_ => services.Tooltip.HideFor(tile));
+                        tile.RegisterCallback<FocusOutEvent>(_ => services.Tooltip.HideFor(tile));
+                    }
+                    tiles.Add(tile);
                 }
-                tiles.Add(tile);
+            }
+            for (var index = 0; index < rows.Count; index++)
+            {
+                var tile = tiles[index];
+                Tone(tile, rows[index].Tone);
+                SetText(tile[0], strings.UpperOf(rows[index].Label));
+                SetText(tile[1], rows[index].Value);
             }
         }
 
@@ -426,15 +479,24 @@ namespace TowerMagnate.Client.Ui
 
         void FillLines(UnitRows built)
         {
-            lines.Clear();
-            Show(lines, built.Lines.Count > 0);
-            foreach (var row in built.Lines)
+            var rows = built.Lines;
+            Show(lines, rows.Count > 0);
+            if (!SameShape(lines, rows.Count, index => rows[index].Id))
             {
-                var line = new VisualElement { name = "tm-unit-row-" + row.Id };
-                line.AddToClassList("tm-unit__row");
-                line.Add(Text(row.Label, "tm-unit__row-label"));
-                line.Add(Text(row.Value, "tm-unit__row-value"));
-                lines.Add(line);
+                lines.Clear();
+                foreach (var row in rows)
+                {
+                    var line = new VisualElement { name = "tm-unit-row-" + row.Id, userData = row.Id };
+                    line.AddToClassList("tm-unit__row");
+                    line.Add(Text("", "tm-unit__row-label"));
+                    line.Add(Text("", "tm-unit__row-value"));
+                    lines.Add(line);
+                }
+            }
+            for (var index = 0; index < rows.Count; index++)
+            {
+                SetText(lines[index][0], rows[index].Label);
+                SetText(lines[index][1], rows[index].Value);
             }
         }
 
@@ -480,9 +542,19 @@ namespace TowerMagnate.Client.Ui
 
         void FillChips(UnitRows built)
         {
-            chips.Clear();
-            Show(chips, built.Chips.Count > 0);
-            foreach (var row in built.Chips) chips.Add(Text(row.Label + " · " + row.Value, "tm-unit__chip"));
+            var rows = built.Chips;
+            Show(chips, rows.Count > 0);
+            if (!SameShape(chips, rows.Count, index => rows[index].Id))
+            {
+                chips.Clear();
+                foreach (var row in rows)
+                {
+                    var chip = Text("", "tm-unit__chip");
+                    chip.userData = row.Id;
+                    chips.Add(chip);
+                }
+            }
+            for (var index = 0; index < rows.Count; index++) SetText(chips[index], rows[index].Label + " · " + rows[index].Value);
         }
 
         void FillVenue(UnitRows built)
@@ -537,36 +609,48 @@ namespace TowerMagnate.Client.Ui
 
         void FillUpgrades(UnitInspection view, double money)
         {
-            upgradeRows.Clear();
             var list = UnitWindowModel.UpgradeRows(view, money, false, strings);
             Show(upgrades, list.Count > 0);
-            foreach (var row in list)
+            upgradeTips.Clear();
+            foreach (var row in list) upgradeTips[row.Id] = row.Tooltip;
+            if (!SameShape(upgradeRows, list.Count, index => list[index].Id))
             {
-                var line = new VisualElement { name = "tm-unit-upgrade-" + row.Id };
-                line.AddToClassList("tm-unit__upgrade");
-                line.Add(Text(row.Label, "tm-unit__upgrade-name"));
-                line.Add(Text(row.LevelText, "tm-unit__upgrade-level"));
-                var holder = new VisualElement();
-                holder.AddToClassList("tm-unit__action");
-                var button = new Button
+                upgradeRows.Clear();
+                foreach (var row in list)
                 {
-                    text = row.PriceText == null
-                        ? strings.Upper(StringKeys.UnitUpgradeMax)
-                        : strings.UpperOf(strings.Get(StringKeys.UnitUpgradeBuy) + " " + row.PriceText),
-                };
-                button.AddToClassList("tm-button");
-                button.SetEnabled(!row.Disabled);
-                var upgradeId = row.Id;
-                button.clicked += () => Send(new BuyUpgradeCommand { UnitId = unitId, UpgradeId = upgradeId });
-                var tip = row.Tooltip;
-                if (tip != null)
-                {
-                    holder.RegisterCallback<PointerEnterEvent>(_ => services.Tooltip.ShowAfterDelay(holder, tip, true));
+                    var upgradeId = row.Id;
+                    var line = new VisualElement { name = "tm-unit-upgrade-" + upgradeId, userData = upgradeId };
+                    line.AddToClassList("tm-unit__upgrade");
+                    line.Add(Text("", "tm-unit__upgrade-name"));
+                    line.Add(Text("", "tm-unit__upgrade-level"));
+                    var holder = new VisualElement();
+                    holder.AddToClassList("tm-unit__action");
+                    var button = new Button { name = "tm-unit-upgrade-buy-" + upgradeId };
+                    button.AddToClassList("tm-button");
+                    button.clicked += () => Send(new BuyUpgradeCommand { UnitId = unitId, UpgradeId = upgradeId });
+                    // The tooltip is read when the pointer comes in, so a new build keeps the handlers.
+                    holder.RegisterCallback<PointerEnterEvent>(_ =>
+                    {
+                        if (upgradeTips.TryGetValue(upgradeId, out var tip) && tip != null) services.Tooltip.ShowAfterDelay(holder, tip, true);
+                    });
                     holder.RegisterCallback<PointerLeaveEvent>(_ => services.Tooltip.HideFor(holder));
+                    holder.Add(button);
+                    line.Add(holder);
+                    upgradeRows.Add(line);
                 }
-                holder.Add(button);
-                line.Add(holder);
-                upgradeRows.Add(line);
+            }
+            for (var index = 0; index < list.Count; index++)
+            {
+                var row = list[index];
+                var line = upgradeRows[index];
+                SetText(line[0], row.Label);
+                SetText(line[1], row.LevelText);
+                var button = (Button)line[2][0];
+                var text = row.PriceText == null
+                    ? strings.Upper(StringKeys.UnitUpgradeMax)
+                    : strings.UpperOf(strings.Get(StringKeys.UnitUpgradeBuy) + " " + row.PriceText);
+                if (button.text != text) button.text = text;
+                button.SetEnabled(!row.Disabled);
             }
         }
 
@@ -599,12 +683,18 @@ namespace TowerMagnate.Client.Ui
         /// </summary>
         void AskBuyBack()
         {
-            if (isGone) return;
+            if (isGone || loadingBuyBack) return;
             var id = unitId;
+            // The button waits for the price; without a real one nothing is asked or sent.
+            loadingBuyBack = true;
+            buyback.SetEnabled(false);
             services.Commands.Load(new[] { id }, deals =>
             {
+                loadingBuyBack = false;
                 if (id != unitId || isGone) return;
+                buyback.SetEnabled(true);
                 var amount = deals?.BuyBackPrice(id) ?? 0;
+                if (!(amount > 0)) return;
                 Ask(new DialogSpec(DialogIds.BuyBack, DialogKind.Confirm,
                     strings.Upper(StringKeys.BuyBackUnitTitle),
                     strings.Get(StringKeys.BuyBackUnitBody),

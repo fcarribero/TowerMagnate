@@ -308,6 +308,43 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator UpgradeButtonStaysThroughRefreshesAndItsClickBuys()
+        {
+            yield return Load();
+            const string Security = "u15";
+            var window = OpenWindow(Security);
+            yield return UntilLive(window);
+            Assert.IsTrue(TryView(Security, out var view) && view.Upgrades.Count > 0, "the security office has upgrades");
+            var upgrade = view.Upgrades.First(candidate => candidate.NextPrice.HasValue);
+            var levelBefore = upgrade.Level;
+            var upgradeId = upgrade.Id;
+            var button = window.UnitBody.Root.Q<Button>("tm-unit-upgrade-buy-" + upgradeId);
+            Assert.IsNotNull(button, "the buy button of " + upgradeId);
+            Assert.IsTrue(button.enabledSelf, "the tower can pay for it");
+
+            // Running, the host builds the slot again about once a real second, mostly with nothing changed; the elements stay.
+            bootstrap!.Host.SetSpeed(1);
+            var built = window.UnitBody.Rows;
+            for (var rebuild = 0; rebuild < 2; rebuild++)
+            {
+                var seen = window.UnitBody.Rows;
+                var deadline = Time.realtimeSinceStartup + 5f;
+                while (window.UnitBody.Rows == seen && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.AreNotSame(seen, window.UnitBody.Rows, "the window built its rows again within 5 s");
+            }
+            Assert.AreNotSame(built, window.UnitBody.Rows, "two refreshes happened");
+            Assert.AreSame(button, window.UnitBody.Root.Q<Button>("tm-unit-upgrade-buy-" + upgradeId), "the same button after the refreshes");
+
+            bootstrap!.Host.SetSpeed(0);
+            Ui.Windows.DragTo(window, window.Entry.Rect.At(60f, 60f));
+            yield return null;
+            yield return null;
+            yield return ClickElement(button);
+            yield return Until(() => TryView(Security, out var after) && after.Upgrades.First(candidate => candidate.Id == upgradeId).Level == levelBefore + 1,
+                "the click sent BuyUpgradeCommand and the level went up");
+        }
+
+        [UnityTest]
         public IEnumerator DemolishedUnitShowsGone()
         {
             yield return Load();
