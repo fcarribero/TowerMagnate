@@ -607,7 +607,9 @@ namespace TowerMagnate.Client.Ui
                 if (notice != null) Notices.Add(notice);
                 return;
             }
-            if (IncomeEvents.TryFloat(e, out var amount, out var unitId) && TryUnitFootprint(unitId, out var footprint)) Floats.Income(amount, footprint);
+            // The unit is looked up in the layout of the event's own tower: for a frame or so after a
+            // Replace the newest frame may still be the old tower's, and the float would rise over another unit.
+            if (IncomeEvents.TryFloat(e, out var amount, out var unitId) && Bootstrap.Frame?.TowerEpoch == epoch && TryUnitFootprint(unitId, out var footprint)) Floats.Income(amount, footprint);
         }
 
         /// <summary>

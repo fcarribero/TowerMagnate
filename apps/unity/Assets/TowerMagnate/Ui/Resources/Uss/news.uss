@@ -41,7 +41,7 @@
     border-radius: 0;
     background-color: var(--obra-ink);
     color: var(--obra-yellow);
-    text-shadow: 0 0 4px var(--news-glow);
+    text-shadow: 0 0 var(--news-glow-blur) var(--news-glow);
     -unity-text-align: middle-left;
 }
 

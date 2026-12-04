@@ -173,9 +173,9 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Ui.Windows.Close(WindowKind.Unit, "u3");
             Assert.IsTrue(Ui.Windows.Open(WindowKind.Unit, "u3")!.Entry.Remembered, "a window opened again takes the place it was left at");
             Ui.Windows.Close(WindowKind.Unit, "u3");
-            var locked = ToolAbove(2);
-            Ui.BuildBar.Select(locked);
-            Assert.AreEqual(locked, Ui.BuildBar.CurrentTool, "every-unit has 6 stars: the tool is free");
+            // The Topadora is never locked, so only the reset can take it away.
+            Ui.BuildBar.Select(ToolIds.Bulldozer);
+            Assert.AreEqual(ToolIds.Bulldozer, Ui.BuildBar.CurrentTool);
             Ui.Dialogs.Show(new DialogSpec("test-info", DialogKind.Information, "T", "B", new[] { new DialogButton("OK", () => { }) }, 0));
             Ui.Toasts.Show("toast");
             Ui.Floats.Cost(1000, new Vec3(10f, 10f, 0f));
@@ -290,6 +290,9 @@ namespace TowerMagnate.Client.Tests.PlayMode
             RaiseNews("news.officeLeft", "u3");
             yield return null;
             Assert.AreEqual("Una oficina quedó vacía. Los inquilinos no renovaron.", Ui.NewsLine.Text.text);
+            var glow = Ui.NewsLine.Text.resolvedStyle.textShadow;
+            Assert.AreEqual(6f, glow.blurRadius, 0.01f, "the text glows 6 wide");
+            Assert.AreEqual(0.6f, glow.color.a, 0.01f, "in yellow at 60%");
             yield return ClickElement(Ui.NewsLine.Button);
             Assert.IsTrue(Ui.Windows.IsOpen(WindowKind.Avisos), "a click opens Avisos");
             var center = Ui.Bootstrap.TowerCamera.Center;
