@@ -44,6 +44,7 @@ namespace TowerMagnate.Client.Core
             Freeze,
             SaveNow,
             StopSaving,
+            RetireSaves,
             PauseSaves,
             ResumeSaves,
             SendSavesOffline,
@@ -419,6 +420,23 @@ namespace TowerMagnate.Client.Core
         /// now) and reconnects for a token of its own, then resumes. Undoes PauseSaves like ResumeSaves.
         /// </summary>
         public void SendSavesOffline() => Send(new Inbound(InboundKind.SendSavesOffline));
+
+        /// <summary>
+        /// Main thread, after a new tower's reset: the current coordinator is retired, so it saves
+        /// nothing more, not even the local copy on quit, then waits at most wait until no upload
+        /// or local write of it runs. True when it was idle in time.
+        /// </summary>
+        public async Task<bool> RetireSavesAsync(TimeSpan wait, CancellationToken ct)
+        {
+            Send(new Inbound(InboundKind.RetireSaves));
+            // Requests run in order: the idle callback comes after the retire, once nothing of it runs.
+            var idle = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            PauseSaves(() => idle.TrySetResult(true));
+            if (await Task.WhenAny(idle.Task, Task.Delay(wait, ct)).ConfigureAwait(false) == idle.Task) return true;
+            ct.ThrowIfCancellationRequested();
+            log.Warning("The retired session was still writing after " + wait.TotalSeconds + " s");
+            return false;
+        }
 
         /// <summary>
         /// Main thread, before a new start: PauseSaves, then waits at most wait for the coordinator
@@ -849,6 +867,10 @@ namespace TowerMagnate.Client.Core
                     return;
                 case InboundKind.StopSaving:
                     saves?.EndSession();
+                    dirty = true;
+                    return;
+                case InboundKind.RetireSaves:
+                    saves?.Retire();
                     dirty = true;
                     return;
                 case InboundKind.PauseSaves:

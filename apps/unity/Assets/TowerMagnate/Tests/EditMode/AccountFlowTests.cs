@@ -34,6 +34,11 @@ namespace TowerMagnate.Client.Tests.EditMode
             public TowerApi? Api { get; set; }
             public SessionStore Sessions { get; }
             public long UserId { get; set; }
+            public bool TowerRunning { get; set; } = true;
+            public int Speed { get; set; } = 1;
+
+            /// <summary>The epoch PlayAsync answers; -1 is a start that launched no tower.</summary>
+            public int PlayEpoch = 1;
 
             /// <summary>What SaveNow does with its callback; by default the save ends at once.</summary>
             public Action<Action<SaveStatus>> OnSaveNow = done => done(SaveStatus.Saved);
@@ -59,11 +64,22 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Note("play");
                 LocalCopyAtPlay = localFor(UserId).HasSave;
                 if (PlayGate != null) await PlayGate.ConfigureAwait(false);
-                return (new StartOutcome.Online(TowerSource.New(1), "play-1", null), 1);
+                if (PlayEpoch < 0) return (new StartOutcome.CannotPlay(CannotPlayReason.PlayRefused, ApiStatus.ServerError), -1);
+                return (new StartOutcome.Online(TowerSource.New(1), "play-1", null), PlayEpoch);
             }
 
             public void EndSession() => Note("endSession");
-            public void SetSpeed(int speed) => Note("speed " + speed.ToString(CultureInfo.InvariantCulture));
+            public void SetSpeed(int speed)
+            {
+                Speed = speed;
+                Note("speed " + speed.ToString(CultureInfo.InvariantCulture));
+            }
+
+            public Task RetireSavesAsync()
+            {
+                Note("retireSaves");
+                return Task.CompletedTask;
+            }
 
             public void SaveNow(Action<SaveStatus> done)
             {
@@ -368,7 +384,8 @@ namespace TowerMagnate.Client.Tests.EditMode
 
             Assert.IsTrue(Run(rig.Flow.NewTowerAsync()));
 
-            CollectionAssert.AreEqual(new[] { "stopSaving", "play" }, rig.Host.Calls);
+            // Retired before the delete: the ended session's quit save cannot write the old tower back.
+            CollectionAssert.AreEqual(new[] { "stopSaving", "retireSaves", "play" }, rig.Host.Calls);
             Assert.AreEqual(false, rig.Host.LocalCopyAtPlay, "the local copy was gone when the start ran");
             var reset = rig.Handler.Last;
             Assert.AreEqual(HttpMethod.Post, reset.Method);
@@ -396,6 +413,92 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(true, rig.Host.LocalCopyAtPlay, "the local copy is kept");
             Assert.AreEqual(ClientNoticeKind.NewTowerFailed, notices.Single().Kind);
             Assert.IsFalse(rig.Flow.Running);
+        }
+
+        [Test]
+        public void LogoutWithNoTowerRunningEndsAtOnceAndLeavesTheSpeed()
+        {
+            using var rig = new Rig();
+            rig.LoggedIn();
+            rig.Host.TowerRunning = false;
+            rig.Handler.Status(HttpStatusCode.NoContent);
+            // No tower: the host would never answer the save.
+            rig.Host.OnSaveNow = _ => { };
+            var waited = new List<TimeSpan>();
+            rig.Flow.Delay = span =>
+            {
+                lock (waited) waited.Add(span);
+                return new TaskCompletionSource<bool>().Task;
+            };
+
+            var result = Run(rig.Flow.LogoutAsync());
+
+            Assert.IsTrue(result.Cleared);
+            Assert.AreEqual(ApiStatus.Ok, result.ServerStatus);
+            CollectionAssert.AreEqual(new[] { "endSession" }, rig.Host.Calls, "no speed and no save without a tower");
+            CollectionAssert.IsEmpty(waited);
+            Assert.AreEqual(1, rig.Host.Speed);
+        }
+
+        [Test]
+        public void SignInAfterALogoutPlaysAtTheSpeedPickedBefore()
+        {
+            using var rig = new Rig();
+            rig.LoggedIn();
+            rig.Host.Speed = 3;
+            rig.Handler.Status(HttpStatusCode.NoContent).Json(HttpStatusCode.OK, SignedIn(42, "ana"));
+
+            Run(rig.Flow.LogoutAsync());
+            Assert.AreEqual(0, rig.Host.Speed, "the logout pauses");
+            Assert.IsTrue(Run(rig.Flow.LoginAsync("ana", "secreto123")).Ok);
+
+            CollectionAssert.AreEqual(new[] { "speed 0", "saveNow", "endSession", "play", "speed 3" }, rig.Host.Calls);
+            Assert.AreEqual(3, rig.Host.Speed);
+        }
+
+        [Test]
+        public void PausedLogoutResumesAtTheLastSpeedSeenOrOne()
+        {
+            using var rig = new Rig();
+            rig.LoggedIn();
+            rig.Host.Speed = 0;
+            rig.Handler.Status(HttpStatusCode.NoContent).Json(HttpStatusCode.OK, SignedIn(42, "ana"));
+
+            Run(rig.Flow.LogoutAsync());
+            Run(rig.Flow.LoginAsync("ana", "secreto123"));
+
+            Assert.AreEqual(1, rig.Host.Speed, "paused before the logout: the default speed, as the web's first visit");
+        }
+
+        [Test]
+        public void SignInWhoseStartLaunchedNoTowerLeavesTheSpeed()
+        {
+            using var rig = new Rig();
+            rig.LoggedIn();
+            rig.Host.Speed = 2;
+            rig.Host.PlayEpoch = -1;
+            rig.Handler.Status(HttpStatusCode.NoContent).Json(HttpStatusCode.OK, SignedIn(42, "ana")).Json(HttpStatusCode.OK, SignedIn(42, "ana"));
+
+            Run(rig.Flow.LogoutAsync());
+            Run(rig.Flow.LoginAsync("ana", "secreto123"));
+            Assert.AreEqual(0, rig.Host.Speed, "no tower started");
+
+            // The next sign-in that launches a tower still resumes.
+            rig.Host.PlayEpoch = 2;
+            Run(rig.Flow.LoginAsync("ana", "secreto123"));
+            Assert.AreEqual(2, rig.Host.Speed);
+        }
+
+        [Test]
+        public void SignInWithoutALogoutLeavesTheSpeed()
+        {
+            using var rig = new Rig();
+            rig.Host.Speed = 4;
+            rig.Handler.Json(HttpStatusCode.OK, SignedIn(42, "ana"));
+
+            Run(rig.Flow.LoginAsync("ana", "secreto123"));
+
+            CollectionAssert.AreEqual(new[] { "play" }, rig.Host.Calls);
         }
 
         [Test]

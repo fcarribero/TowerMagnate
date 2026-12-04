@@ -425,9 +425,20 @@ namespace TowerMagnate.Client.Scene
 
         void IAccountHost.SetSpeed(int speed) => Host.SetSpeed(speed);
 
-        void IAccountHost.SaveNow(Action<SaveStatus> done) => Host.SaveNow(done);
+        /// <summary>Before any tower was launched the host's thread does not run, so the answer comes at once.</summary>
+        void IAccountHost.SaveNow(Action<SaveStatus> done)
+        {
+            if (hostStarted) Host.SaveNow(done);
+            else done(SaveStatus.LocalOnly);
+        }
 
         void IAccountHost.StopSaving() => Host.StopSaving();
+
+        bool IAccountHost.TowerRunning => hostStarted;
+
+        int IAccountHost.Speed => host?.Speed ?? InitialSpeed;
+
+        Task IAccountHost.RetireSavesAsync() => Host.RetireSavesAsync(PauseWait, quitting.Token);
 
         int Apply(StartOutcome outcome)
         {

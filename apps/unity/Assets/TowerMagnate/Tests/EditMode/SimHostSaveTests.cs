@@ -358,6 +358,35 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(1, host.Speed, "the new tower keeps its speed");
         }
 
+        /// <summary>
+        /// Review M3: a new tower whose reset worked but whose start then failed leaves the old tower
+        /// running with its ended session. Its quit save must not write the old tower back as the
+        /// local copy: never uploaded, it is based on no server save, as the reset server is, so the
+        /// next start would load it as the new tower.
+        /// </summary>
+        [Test]
+        public void M3RetiredSessionDoesNotWriteTheOldTowerBackOnQuit()
+        {
+            using var rig = new Rig();
+            var saves = rig.Session("session-7", "7", "play-1");
+            var local = new LocalSaveStore(Path.Combine(rig.Root, "7"));
+            using var host = rig.Host(saves);
+            using var reader = new HostReader(host);
+            host.Start(TowerSource.New(1));
+            reader.WaitFor(frame => frame.Phase == HostPhase.Running);
+
+            // As AccountFlow.NewTowerAsync: stop saving, reset (on the server), retire and wait, delete the local copy.
+            host.StopSaving();
+            var retired = host.RetireSavesAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
+            HostReader.Until(() => retired.IsCompleted, "the retire");
+            local.Delete();
+            // The start failed (no Replace): the old tower plays on until the game quits.
+            host.Shutdown(TimeSpan.FromSeconds(5));
+            HostReader.Until(() => !host.IsThreadAlive, "the simulation thread to end");
+
+            Assert.IsFalse(local.HasSave, "the quit save wrote the old tower back over the deleted local copy");
+        }
+
         [Test]
         public void N3CannotPlayAfterPlaySendsTheSameUsersSessionOffline()
         {

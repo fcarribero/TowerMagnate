@@ -22,6 +22,15 @@ namespace TowerMagnate.Client.Core.Ui
         LocalSaveStore LocalFor(long userId);
         /// <summary>The user of the running save session, or 0.</summary>
         long UserId { get; }
+        /// <summary>True once a tower was launched: the host's thread runs and answers SaveNow.</summary>
+        bool TowerRunning { get; }
+        /// <summary>The speed index last set.</summary>
+        int Speed { get; }
+        /// <summary>
+        /// The running session saves nothing more, not even the local copy on quit; completes once no
+        /// save of it is still writing (or after a bounded wait).
+        /// </summary>
+        Task RetireSavesAsync();
     }
 
     /// <summary>
@@ -98,6 +107,10 @@ namespace TowerMagnate.Client.Core.Ui
         readonly Func<string, TowerApi> apiFor;
         readonly ILog log;
         int running;
+        /// <summary>True from a logout that paused a running tower until a sign-in launches the next one.</summary>
+        bool pausedByLogout;
+        /// <summary>The speed to resume at after that: the speed before the logout, or the last one seen above 0, or 1.</summary>
+        int resumeSpeed = 1;
 
         /// <summary>Test hook: the wait that bounds the logout's save.</summary>
         internal Func<TimeSpan, Task> Delay = span => Task.Delay(span);
@@ -136,21 +149,29 @@ namespace TowerMagnate.Client.Core.Ui
         }
 
         /// <summary>
-        /// Speed 0, the last save (waited for at most SaveWait), the server logout with the stored
-        /// token, session.json deleted, then the host's EndSession. Ends logged out whether or not the
-        /// server answered.
+        /// Speed 0 and the last save (waited for at most SaveWait) when a tower runs, the server logout
+        /// with the stored token, session.json deleted, then the host's EndSession. Ends logged out
+        /// whether or not the server answered. The next sign-in that launches a tower resumes at the
+        /// speed from before the logout (1 when it was paused and no other speed was seen).
         /// </summary>
         public async Task<LogoutResult> LogoutAsync()
         {
             if (!Enter()) return LogoutResult.IgnoredResult;
             try
             {
-                host.SetSpeed(0);
-                var saved = new TaskCompletionSource<SaveStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
-                host.SaveNow(status => saved.TrySetResult(status));
-                if (await Task.WhenAny(saved.Task, Delay(SaveWait)) != saved.Task)
+                // Without a tower there is nothing to pause or save, and the host would not answer SaveNow.
+                if (host.TowerRunning)
                 {
-                    log.Warning("Logout: the last save did not end within " + SaveWait.TotalSeconds + " s; logging out anyway");
+                    var speed = host.Speed;
+                    if (speed > 0) resumeSpeed = speed;
+                    host.SetSpeed(0);
+                    pausedByLogout = true;
+                    var saved = new TaskCompletionSource<SaveStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    host.SaveNow(status => saved.TrySetResult(status));
+                    if (await Task.WhenAny(saved.Task, Delay(SaveWait)) != saved.Task)
+                    {
+                        log.Warning("Logout: the last save did not end within " + SaveWait.TotalSeconds + " s; logging out anyway");
+                    }
                 }
 
                 var api = host.Api;
@@ -173,7 +194,7 @@ namespace TowerMagnate.Client.Core.Ui
 
         /// <summary>
         /// The Menú's new tower: the running session stops saving, the server resets the tower,
-        /// then the user's local copy is deleted (an unuploaded copy must not come back as the new
+        /// the session is retired, then the user's local copy is deleted (an unuploaded copy must not come back as the new
         /// tower) and the start runs. When the reset fails the start runs anyway, so the old tower
         /// comes back as the web's new play session does, a NewTowerFailed notice is raised and
         /// the result is false.
@@ -201,6 +222,10 @@ namespace TowerMagnate.Client.Core.Ui
                     Notice?.Invoke(new ClientNotice(ClientNoticeKind.NewTowerFailed));
                     return false;
                 }
+                // The ended session would still write the old tower as the local copy on quit; if the
+                // start below fails, that copy (never uploaded, based on no server save, like the reset
+                // server) would come back as the new tower. Retired, it writes nothing more.
+                await host.RetireSavesAsync();
                 DeleteLocalCopy(host.UserId != 0 ? host.UserId : stored.UserId);
                 await host.PlayAsync();
                 return true;
@@ -229,6 +254,12 @@ namespace TowerMagnate.Client.Core.Ui
                     return new AccountResult(false, StringKeys.AuthNetworkError, null, sessionNotStored: true);
                 }
                 var (outcome, epoch) = await host.PlayAsync();
+                if (epoch >= 0 && pausedByLogout)
+                {
+                    // The web resumes a tower at the speed picked last; the pause of the logout is not kept.
+                    pausedByLogout = false;
+                    host.SetSpeed(resumeSpeed);
+                }
                 return new AccountResult(true, null, null, outcome: outcome, epoch: epoch);
             }
             finally
