@@ -12,9 +12,9 @@ namespace TowerMagnate.Client.Scene
     /// quads in the overlay plane with Marker.shader, in one instanced draw over a buffer of Capacity
     /// quads made once. The UI hands it quads through SetQuads when the pointer cell, the tool, the
     /// plan or the selection changed; quads equal to the ones on the GPU are not sent again, so a
-    /// steady frame uploads nothing and allocates nothing. The quads blend over the scene but write
-    /// depth, last of the opaque queues, so the depth of field keeps them as sharp as the tower front
-    /// even over the sky (Marker.shader).
+    /// steady frame uploads nothing and allocates nothing. The quads blend over the scene and write
+    /// depth, after the other transparents; the depth for the depth of field is copied after the
+    /// transparents, so they stay as sharp as the tower front even over the sky (Marker.shader).
     /// </summary>
     public sealed class MarkerRenderer : MonoBehaviour
     {

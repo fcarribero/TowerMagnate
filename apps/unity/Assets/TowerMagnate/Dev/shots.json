@@ -1592,10 +1592,10 @@
     },
     {
       "name": "u4-drag-shaft",
-      "tower": "vertical-slice",
+      "tower": "hundred-floor",
       "hour": 12,
       "weather": "sunny",
-      "center": [185, 26],
+      "center": [30, 26],
       "zoom": 3,
       "width": 1920,
       "height": 1080,
@@ -1603,7 +1603,7 @@
       "waitSteps": 0,
       "commands": [],
       "sequence": null,
-      "ui": { "tool": "standard-elevator", "drag": [[199.5, 2], [199.5, 46]] }
+      "ui": { "tool": "standard-elevator", "drag": [[25.5, 2], [25.5, 46]] }
     },
     {
       "name": "u4-bulldozer",
@@ -1619,6 +1619,51 @@
       "commands": [],
       "sequence": null,
       "ui": { "tool": "bulldozer", "pointer": [144.5, 18] }
+    },
+    {
+      "name": "u4-drag-shaft-refused",
+      "tower": "vertical-slice",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [185, 26],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "tool": "standard-elevator", "drag": [[199.5, 2], [199.5, 46]] }
+    },
+    {
+      "name": "u4-ghost-rain",
+      "tower": "vertical-slice",
+      "hour": 12,
+      "weather": "rain",
+      "center": [130, 30],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "tool": "office", "pointer": [104.5, 42] }
+    },
+    {
+      "name": "u4-ghost-heat",
+      "tower": "vertical-slice",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [130, 30],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": ["overlay heat"],
+      "sequence": null,
+      "ui": { "tool": "office", "pointer": [144.5, 18] }
     }
   ]
 }
