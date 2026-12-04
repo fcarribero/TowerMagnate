@@ -26,7 +26,7 @@ namespace TowerMagnate.Client.Core
     /// <summary>
     /// A construction site as unitLayer.ts draws it: the unit's sprite on the back wall, cut to the
     /// share its stage has built (ConstructionStages.BuiltPixels), and the site rectangles (dirt,
-    /// fence, crane, scaffolding) as flat quads on the tower front. A stage that was just reached
+    /// fence, crane, scaffolding) as flat quads between the wall and the people inside. A stage that was just reached
     /// rises in TowerQuad.shader as constructionReveal.ts reveals a run, with the yellow build edge on
     /// top, from the reveal's start; the CPU does nothing per frame. Simulation thread; each thread
     /// reuses its own rectangle list.
@@ -46,6 +46,12 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>The back wall of a site, just in front of the floor's own back wall at z = 3.</summary>
         public const float WallZ = StructureGeometry.BackZ - 0.01f;
+
+        /// <summary>
+        /// The dirt, fence, crane and scaffolding: behind the people inside the site (z = 1 in
+        /// PeopleCommon.hlsl), as the web draws the people layer over the units, and in front of the wall.
+        /// </summary>
+        public const float RectZ = 2f;
 
         const float Px = WorldMap.ArtPixel;
         const uint White = 0xFFFFFFFF;
@@ -106,7 +112,7 @@ namespace TowerMagnate.Client.Core
                 into.AddQuad(levelIndex, scaffold.Atlas, ChunkBatch.LayerQuad, new QuadInstance
                 {
                     // The rectangles are y down from the top of the footprint.
-                    Origin = new Vec3(rect.X * Px, floorY + (heightPixels - rect.Y - rect.H) * Px, FrontMarks.Z),
+                    Origin = new Vec3(rect.X * Px, floorY + (heightPixels - rect.Y - rect.H) * Px, RectZ),
                     Size = new Vec2(rect.W * Px, rect.H * Px),
                     Sprite = scaffold.Index,
                     Tint = BoxInstance.Rgba((byte)(rect.Color >> 16), (byte)(rect.Color >> 8), (byte)rect.Color),

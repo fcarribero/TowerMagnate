@@ -98,8 +98,11 @@ namespace TowerMagnate.Client.Tests.EditMode
 
             var rects = new List<SiteRect>();
             ConstructionStages.SiteRects(ConstructionStages.BuildStageFor(50)!.Value, site.X * 8, 0, site.Width * 8, 32, rects);
-            var scaffold = quads.Where(q => q.Quad.Origin.Z <= StructureGeometry.FrontZ).ToList();
-            Assert.AreEqual(rects.Count, scaffold.Count, "a quad per site rect, in front");
+            var scaffold = quads.Where(q => q.Quad.Origin.Z == SiteGeometry.RectZ).ToList();
+            Assert.AreEqual(rects.Count, scaffold.Count, "a quad per site rect");
+            // The web draws people over the units: the crew inside (z = 1, PeopleCommon.hlsl Z_INSIDE) stays in front of the scaffold.
+            Assert.Greater(SiteGeometry.RectZ, 1f, "the scaffold is behind the people inside");
+            Assert.Less(SiteGeometry.RectZ, SiteGeometry.WallZ, "and in front of the site wall");
             for (var i = 0; i < rects.Count; i++)
             {
                 var quad = scaffold[i].Quad;
@@ -113,7 +116,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             }
 
             var bare = SiteQuads(Site(3));
-            Assert.IsFalse(bare.Any(q => q.Quad.Origin.Z > StructureGeometry.FrontZ), "a bare site shows no unit yet");
+            Assert.IsFalse(bare.Any(q => q.Quad.Origin.Z > SiteGeometry.RectZ), "a bare site shows no unit yet");
             Assert.IsTrue(bare.Any(q => q.Quad.Tint == BoxInstance.Rgba(0xff, 0xd4, 0x00)), "a bare site has its hazard tape");
             CollectionAssert.IsEmpty(SiteQuads(Site(100)), "a finished site draws nothing");
         }
