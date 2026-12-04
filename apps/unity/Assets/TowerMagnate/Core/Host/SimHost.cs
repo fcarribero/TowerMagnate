@@ -1154,18 +1154,24 @@ namespace TowerMagnate.Client.Core
                 frame.Weather = UiStateRefresher.WeatherCode(Weather.ConditionAt(step));
                 frame.StarsPending = held;
                 frame.Money = current.Money;
+                // The UI blocks first, so the people fill reads the newest ones (Task 18).
+                uiRefresher.Refresh(current, RealTimeMs(), uiChanged, dev.InfiniteMoney, frame.Ui);
+                uiChanged = false;
                 // The population is a count for display, worked out again every PopulationSteps steps (and at once
-                // after a command, a new tower or a step that went back) instead of on every publish.
+                // after a command, a new tower or a step that went back) instead of on every publish. The UI's
+                // minute refresh counts it on the same cadence, so a count it made at this step is taken as is.
                 var sincePopulation = step - populationStep;
-                if (double.IsNaN(sincePopulation) || sincePopulation < 0 || sincePopulation >= PopulationSteps)
+                if (uiRefresher.PopulationStep == step)
+                {
+                    population = (int)uiRefresher.Population;
+                    populationStep = step;
+                }
+                else if (double.IsNaN(sincePopulation) || sincePopulation < 0 || sincePopulation >= PopulationSteps)
                 {
                     population = (int)Population.PopulationOf(current).Total;
                     populationStep = step;
                 }
                 frame.Population = population;
-                // The UI blocks first, so the people fill reads the newest ones (Task 18).
-                uiRefresher.Refresh(current, RealTimeMs(), uiChanged, dev.InfiniteMoney, frame.Ui);
-                uiChanged = false;
                 frame.LagSteps = Math.Max(0, target - step);
                 lastPublishedStep = step;
                 var published = unitState.Layout;

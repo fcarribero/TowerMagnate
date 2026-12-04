@@ -38,6 +38,14 @@ namespace TowerMagnate.Client.Core
         /// <summary>session/inspections.ts INSPECT_INTERVAL_MS: a watched target is built again after this much real time.</summary>
         public const double InspectIntervalMs = 1000;
 
+        /// <summary>Progress.MilestoneGroups index of each unit type seen so far, -1 for a type in no group.</summary>
+        readonly Dictionary<string, int> milestoneGroupOfType = new Dictionary<string, int>();
+        readonly int[] milestoneCounts = new int[Progress.MilestoneGroups.Length];
+
+        /// <summary>The population count of the last minute refresh, and the step it was counted at (NaN before the first).</summary>
+        public double Population { get; private set; }
+        public double PopulationStep { get; private set; } = double.NaN;
+
         readonly WatchList<UnitInspection> unitWatches;
         readonly WatchList<PersonInspection> personWatches;
         readonly WatchList<ShaftInspection> shaftWatches;
@@ -134,7 +142,9 @@ namespace TowerMagnate.Client.Core
             if (commandOrEventChanged || minute != minuteIndex || infiniteMoney != master.Status.InfiniteMoney)
             {
                 minuteIndex = minute;
-                var population = Population.PopulationOf(state).Total;
+                var population = TowerMagnate.Engine.Population.PopulationOf(state).Total;
+                Population = population;
+                PopulationStep = step;
                 RefreshStatus(state, population, infiniteMoney);
                 RefreshFinance(state);
                 RefreshFollowed(state);
@@ -303,12 +313,14 @@ namespace TowerMagnate.Client.Core
             var progress = state.Progress;
 
             goals.Milestones.Clear();
-            var counts = Milestones.MilestoneCounts(state);
-            foreach (var group in Progress.MilestoneGroups)
+            CountMilestones(state);
+            var groups = Progress.MilestoneGroups;
+            for (var index = 0; index < groups.Length; index++)
             {
+                var group = groups[index];
                 double tier = 0;
                 if (progress != null && progress.Milestones.TryGetValue(group, out var reached)) tier = reached;
-                goals.Milestones.Add(new MilestoneEntry { Group = group, Count = (int)counts[group], Tier = (int)tier });
+                goals.Milestones.Add(new MilestoneEntry { Group = group, Count = milestoneCounts[index], Tier = (int)tier });
             }
 
             goals.Reputation.Clear();
@@ -368,6 +380,26 @@ namespace TowerMagnate.Client.Core
             goals.StoryPleased = story != null && Stories.StoryOutlook(state, story.Kind);
             goals.StoriesDone = (int)(progress?.StoriesDone ?? 0);
             goals.Version++;
+        }
+
+        /// <summary>
+        /// Milestones.MilestoneCounts into milestoneCounts: the units of each family. The engine's version
+        /// looks every unit's type up in each family's type list and took 0.3 ms on the 15k save; this one
+        /// keeps the family of each type it has seen.
+        /// </summary>
+        void CountMilestones(TowerState state)
+        {
+            Array.Clear(milestoneCounts, 0, milestoneCounts.Length);
+            foreach (var unit in state.Units.Values)
+            {
+                if (!milestoneGroupOfType.TryGetValue(unit.Type, out var index))
+                {
+                    var group = Progress.MilestoneGroupOf(unit.Type);
+                    index = group == null ? -1 : Array.IndexOf(Progress.MilestoneGroups, group);
+                    milestoneGroupOfType.Add(unit.Type, index);
+                }
+                if (index >= 0) milestoneCounts[index]++;
+            }
         }
 
         /// <summary>requestBalloons.ts bindRequesters: the askers of the open requests.</summary>
