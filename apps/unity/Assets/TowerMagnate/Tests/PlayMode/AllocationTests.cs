@@ -236,6 +236,12 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var bytes = new long[MeasuredFrames];
             var mainAllocations = new long[MeasuredFrames];
             var excluded = new bool[MeasuredFrames];
+            // Engine event frames (news, money events) are the spec's exception: the UI builds notice
+            // text in them. They are left out of the floor and of the frames over it, and counted apart.
+            var eventFrame = new bool[MeasuredFrames];
+            var events = 0;
+            Action<EngineEvent, int> onEvent = (_, _) => events++;
+            tower.Host.EventRaised += onEvent;
             using var allocated = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
             yield return null;
             Assert.IsTrue(allocated.Valid, "the GC Allocated In Frame counter is available");
@@ -247,8 +253,12 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var firstSequence = tower.Frame!.Sequence;
             var inspections = tower.Frame!.Ui.Inspections.Version;
             var movedBefore = false;
+            var eventsSeen = events;
             for (var index = 0; index < MeasuredFrames; index++)
             {
+                // Events are raised in TowerBootstrap.Update, before this loop runs in the frame.
+                eventFrame[index] = events != eventsSeen;
+                eventsSeen = events;
                 // A slot built again this frame or the one before: the window's one allocating refresh.
                 var current = tower.Frame!.Ui.Inspections.Version;
                 var moved = open != null && current != inspections;
@@ -260,17 +270,20 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 mainAllocations[index] = mainThread.Count > 0 ? mainThread.GetSample(0).Count : 0;
             }
             var taken = tower.Frame!.Sequence - firstSequence;
+            tower.Host.EventRaised -= onEvent;
+            var eventFrames = 0;
+            foreach (var flagged in eventFrame)
+            {
+                if (flagged) eventFrames++;
+            }
 
             var floor = long.MaxValue;
             var floorBytes = long.MaxValue;
             var excludedCount = 0;
             for (var index = 0; index < MeasuredFrames; index++)
             {
-                if (excluded[index])
-                {
-                    excludedCount++;
-                    continue;
-                }
+                if (excluded[index]) excludedCount++;
+                if (excluded[index] || eventFrame[index]) continue;
                 if (mainAllocations[index] < floor)
                 {
                     floor = mainAllocations[index];
@@ -286,13 +299,13 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var overCount = 0;
             for (var index = 0; index < MeasuredFrames; index++)
             {
-                if (excluded[index] || mainAllocations[index] <= floor) continue;
+                if (excluded[index] || eventFrame[index] || mainAllocations[index] <= floor) continue;
                 overCount++;
                 over.Append(index.ToString(CultureInfo.InvariantCulture)).Append(": main thread ").Append(mainAllocations[index].ToString(CultureInfo.InvariantCulture))
                     .Append(", ").Append(bytes[index].ToString(CultureInfo.InvariantCulture)).Append(" B; ");
             }
             Debug.Log("AllocationTests " + towerName + (withUi ? " with the UI" : "") + ": " + components + " client components; baseline floor " + baselineFloor + " allocations, " + baselineOver +
-                      " frames over it; " + taken + " frames taken; floor " + floor + " allocations (" + floorBytes + " B in all), " + overCount +
+                      " frames over it; " + taken + " frames taken; " + eventFrames + " event frames left out; floor " + floor + " allocations (" + floorBytes + " B in all), " + overCount +
                       " frames over it: " + (over.Length == 0 ? "none" : over.ToString()));
             Assert.Greater(taken, 0, "frames were taken while measuring");
             Assert.Less(excludedCount, open != null ? MaxExcludedFramesWithWindows : MaxExcludedFrames, "frames with a chunk upload, a look append or a slot built again");

@@ -72,11 +72,31 @@ namespace TowerMagnate.Client.Tests.EditMode
             host.Start(TowerSource.FromJson(root["initialState"]!.ToString(Formatting.None)));
 
             var clock = Stopwatch.StartNew();
+            // A host that stops stepping (its clock held on pending stars, say) fails at once with where it stood.
+            double lastSeen = -1;
+            var starsPending = false;
+            var nextProgress = TimeSpan.FromMinutes(1);
+            var lastMove = Stopwatch.StartNew();
             while (!done.Wait(10))
             {
-                host.TryTakeFrame(out _);
+                if (host.TryTakeFrame(out var frame))
+                {
+                    starsPending = frame.StarsPending;
+                    if (frame.Step != lastSeen)
+                    {
+                        lastSeen = frame.Step;
+                        lastMove.Restart();
+                    }
+                }
+                if (clock.Elapsed > nextProgress)
+                {
+                    nextProgress += TimeSpan.FromMinutes(1);
+                    UnityEngine.Debug.Log("HostDeterminismTests " + caseName + ": step " + lastSeen + " of " + lastStep + " after " + clock.Elapsed.TotalSeconds.ToString("0") + " s");
+                }
+                if (lastMove.Elapsed > TimeSpan.FromSeconds(60))
+                    Assert.Fail(caseName + ": the host stopped at step " + lastSeen + " (stars pending " + starsPending + ") for 60 s");
                 host.DrainResults();
-                if (clock.Elapsed > TimeSpan.FromMinutes(19)) Assert.Fail("the host did not reach step " + lastStep + " in 19 minutes");
+                if (clock.Elapsed > TimeSpan.FromMinutes(19)) Assert.Fail("the host did not reach step " + lastStep + " in 19 minutes; last step " + lastSeen);
                 if (log.Errors.Length > 0) Assert.Fail(string.Join("\n", log.Errors));
             }
             host.Shutdown(TimeSpan.FromSeconds(5));
