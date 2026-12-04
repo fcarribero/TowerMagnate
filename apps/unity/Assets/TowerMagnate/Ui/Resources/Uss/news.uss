@@ -1,0 +1,182 @@
+/*
+ * The news line (NewsLinePresenter) and Avisos (AvisosWindowPresenter), after the web's
+ * notices.css: the LED line on ink with the red NOTICIAS tag, one notice in yellow IBM Plex Mono
+ * with a yellow glow, red for an alert, muted after 20 seconds; the Avisos rows with an ink stamp
+ * tag (red for an alert), the text and Ver.
+ */
+.tm-news {
+    flex-direction: row;
+    flex-grow: 1;
+    height: 100%;
+    overflow: hidden;
+}
+
+.tm-news__tag {
+    flex-shrink: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0 var(--space-6);
+    background-color: var(--obra-red);
+    color: var(--obra-paper);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-status-label);
+    letter-spacing: 0.8px;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}
+
+.tm-news__button,
+.tm-news__button:hover,
+.tm-news__button:hover:enabled,
+.tm-news__button:active,
+.tm-news__button:focus {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0 var(--space-6);
+    overflow: hidden;
+    border-width: 0;
+    border-radius: 0;
+    background-color: var(--obra-ink);
+    color: var(--obra-yellow);
+    text-shadow: 0 0 4px var(--news-glow);
+    -unity-text-align: middle-left;
+}
+
+.tm-news--empty .tm-news__button {
+    display: none;
+}
+
+.tm-news__notice {
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+}
+
+.tm-news__square {
+    flex-shrink: 0;
+    width: 5px;
+    height: 5px;
+    margin: 0 var(--space-3) 0 0;
+    background-color: var(--obra-red);
+}
+
+.tm-news__icon {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    margin: 0 var(--space-3) 0 0;
+    color: var(--obra-red);
+}
+
+.tm-news__stamp {
+    flex-shrink: 0;
+    margin: 0 var(--space-3) 0 0;
+    padding: 0;
+    -unity-font-definition: var(--font-mono);
+    font-size: var(--text-news);
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}
+
+.tm-news__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    -unity-font-definition: var(--font-mono);
+    font-size: 9.5px;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.tm-news--alert .tm-news__button {
+    color: var(--obra-red);
+    text-shadow: initial;
+}
+
+.tm-news--muted .tm-news__button {
+    color: var(--obra-muted);
+    text-shadow: initial;
+}
+
+/* Avisos: the list scrolls past 200, like the web's ScrollArea. */
+.tm-avisos {
+    max-height: 200px;
+}
+
+.tm-avisos__empty {
+    margin: 0;
+    padding: var(--space-1) 0;
+    color: var(--obra-muted);
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+}
+
+.tm-avisos__item {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 16px;
+    padding: var(--space-1) var(--space-1);
+}
+
+/* The web's inset rule under each row, 1 tall. */
+.tm-avisos__rule {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background-color: var(--obra-rule);
+}
+
+.tm-avisos__item:hover {
+    background-color: var(--obra-yellow);
+}
+
+.tm-avisos__stamp {
+    flex-shrink: 0;
+    margin: 0 var(--space-2) 0 0;
+    padding: 0 var(--space-1);
+    background-color: var(--obra-ink);
+    color: var(--obra-yellow);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-status-label);
+    white-space: nowrap;
+}
+
+.tm-avisos__item--alert .tm-avisos__stamp {
+    background-color: var(--obra-red);
+    color: var(--obra-paper);
+}
+
+.tm-avisos__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    color: var(--obra-ink);
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    white-space: normal;
+}
+
+.tm-avisos__item .tm-avisos__see {
+    flex-shrink: 0;
+    min-width: 24px;
+    width: 24px;
+    height: 16px;
+    margin: 0 0 0 var(--space-2);
+    padding: 0;
+}
+
+.tm-avisos__see--hidden {
+    display: none;
+}

@@ -34,6 +34,14 @@ namespace TowerMagnate.Client.Core.Ui
             Tick(realMs);
         }
 
+        /// <summary>Empties the line and drops every notice waiting for it (a new tower).</summary>
+        public void Clear()
+        {
+            waiting.Clear();
+            shown = null;
+            shownAt = 0;
+        }
+
         /// <summary>The notice on the line at this time: moves on to the next one once the current one had its time.</summary>
         public Notice? Current(double realMs)
         {

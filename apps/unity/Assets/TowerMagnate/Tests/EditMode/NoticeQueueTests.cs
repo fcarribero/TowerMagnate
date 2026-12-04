@@ -21,6 +21,19 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void ClearEmptiesTheLineAndTheWaitingNotices()
+        {
+            var queue = new NoticeQueue();
+            queue.Push(Make(1), 0);
+            queue.Push(Make(2), 10);
+            queue.Clear();
+            Assert.IsNull(queue.Current(5000));
+            Assert.IsFalse(queue.Muted(30000));
+            queue.Push(Make(3), 5000);
+            Assert.AreEqual("n3", queue.Current(5000)!.Id, "a notice after Clear shows at once");
+        }
+
+        [Test]
         public void ShowsTheFirstNoticeAtOnceAndRaisesShown()
         {
             var queue = new NoticeQueue();

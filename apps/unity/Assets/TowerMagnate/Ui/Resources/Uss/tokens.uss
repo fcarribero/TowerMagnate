@@ -62,6 +62,8 @@
     --block-shadow: 3px;
     /* Not in tokens.css: the negative margin by which a tab overlaps the row by one control border. */
     --tab-overlap: -2px;
+    /* Not in tokens.css: the glow of the news line's text, notices.css rgb(255 212 0 / 60%). */
+    --news-glow: rgba(255, 212, 0, 0.6);
 
     --space-1: 2px;
     --space-2: 4px;

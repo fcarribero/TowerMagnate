@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The news line on the bottom edge (NewsLinePresenter), as the web's NewsLine.tsx: the red
+        NOTICIAS tag, then a button over one notice: the red square, the alarm icon of an alert
+        (added in code), the stamp and the text. Every text is set from the string table.
+    -->
+    <ui:VisualElement name="tm-news" class="tm-news">
+        <ui:Label name="tm-news-tag" class="tm-news__tag" />
+        <ui:Button name="tm-news-button" class="tm-news__button">
+            <ui:VisualElement name="tm-news-notice" class="tm-news__notice">
+                <ui:VisualElement name="tm-news-square" class="tm-news__square" />
+                <ui:Label name="tm-news-stamp" class="tm-news__stamp" />
+                <ui:Label name="tm-news-text" class="tm-news__text" />
+            </ui:VisualElement>
+        </ui:Button>
+    </ui:VisualElement>
+</ui:UXML>

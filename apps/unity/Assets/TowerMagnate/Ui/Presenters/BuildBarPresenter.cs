@@ -252,6 +252,17 @@ namespace TowerMagnate.Client.Ui
         {
             if (!enabled || toolId == null || !ToolbarModel.TryTool(toolId, out var tool)) return;
             if (ToolbarModel.Locked(tool, stars)) return;
+            Use(toolId);
+        }
+
+        /// <summary>
+        /// Goes back to the Lupa even while the bar is off: a new tower, or a tool its stars no
+        /// longer allow. Nothing happens when the Lupa is already in use.
+        /// </summary>
+        public void ResetToInspect() => Use(ToolIds.Inspect);
+
+        void Use(string toolId)
+        {
             if (toolId == currentTool) return;
             currentTool = toolId;
             ShowCurrent();
@@ -327,6 +338,8 @@ namespace TowerMagnate.Client.Ui
                     ShowLocks();
                     shownDetail = null;
                     ShowDetail();
+                    // A tower with fewer stars locks the tool in hand: it drops to the Lupa.
+                    if (ToolbarModel.Locked(ToolbarModel.Tool(currentTool), stars)) ResetToInspect();
                 }
                 mainLobbyHeight = status.MainLobbyHeight;
             }

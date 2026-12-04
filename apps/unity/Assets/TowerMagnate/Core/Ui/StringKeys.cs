@@ -63,6 +63,8 @@ namespace TowerMagnate.Client.Core.Ui
         public const string GameNameTop = "ui.gameNameTop";
         public const string GameNameBottom = "ui.gameNameBottom";
         public const string NewsTag = "ui.newsTag";
+        public const string NoticesTitle = "window.notices.title";
+        public const string NoticesEmpty = "window.notices.empty";
         public const string GoneFromTower = "ui.goneFromTower";
         public const string CategoryStructure = "category.structure";
         public const string CategoryTransport = "category.transport";

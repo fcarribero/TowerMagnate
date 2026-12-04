@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using TowerMagnate.Client.Core;
 using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Client.Scene;
+using TowerMagnate.Engine.Shared;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Notice = TowerMagnate.Client.Core.Ui.Notice;
 using Object = UnityEngine.Object;
 
 [assembly: InternalsVisibleTo("TowerMagnate.Client.Tests.EditMode")]
@@ -62,7 +65,7 @@ namespace TowerMagnate.Client.Ui
         bool forcedTooSmall;
         int lastWidth = -1;
         int lastHeight = -1;
-        int towerEpoch = int.MinValue;
+        List<string>? shotNotices;
         SettingsStore? settingsStore;
         SimHost? eventsHost;
         Func<bool>? keysBlocked;
@@ -131,6 +134,18 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>The amounts that rise from what was built or removed, on the world layer.</summary>
         public FloatingAmounts Floats { get; private set; } = null!;
+
+        /// <summary>The notices Avisos lists and the unread count of the Avisos button.</summary>
+        public NoticeStore Notices { get; } = new NoticeStore();
+
+        /// <summary>What the news line shows.</summary>
+        public NoticeQueue News { get; } = new NoticeQueue();
+
+        /// <summary>The news line in the bottom chrome's slot.</summary>
+        public NewsLinePresenter NewsLine { get; private set; } = null!;
+
+        /// <summary>The new-tower reset and the seeding of Avisos.</summary>
+        public UiEpoch Epoch { get; private set; } = null!;
 
         /// <summary>The Lupa's unit panel beside its unit.</summary>
         public FixedUnitPanel FixedPanel { get; private set; } = null!;
@@ -383,7 +398,7 @@ namespace TowerMagnate.Client.Ui
             Tooltip = new TooltipPresenter(Layer(UiLayer.Toasts));
             BuildBar = new BuildBarPresenter(BottomChrome.BuildBarSlot, Strings, () => Bootstrap.Frame, () => Ruler.HoveredLevel, direction => Bootstrap.TowerCamera.StepZoom(direction, null), Tooltip);
             Driver.OnTool(BuildBar.ApplyShot);
-            Floats = new FloatingAmounts(Layer(UiLayer.World), Bootstrap.TowerCamera, () => Scale);
+            Floats = new FloatingAmounts(Layer(UiLayer.World), Bootstrap.TowerCamera, () => Scale, null, () => SizeUi);
             Ghost = new GhostLabelPresenter(Layer(UiLayer.World), Strings, Bootstrap.TowerCamera, () => Scale, Bootstrap.Markers);
             Toasts = new ToastPresenter(Layer(UiLayer.Toasts));
             Commands = new UiCommands(StartedHost, () => Bootstrap.Frame, Strings, Toasts, Floats);
@@ -423,6 +438,7 @@ namespace TowerMagnate.Client.Ui
             Shortcuts.SetEscapeStep(EscStep.SelectLupa, () => BuildBar.CurrentTool != ToolIds.Inspect, () => BuildBar.BackToInspect());
             Shortcuts.PickTool = BuildBar.Select;
             BuildTowerWindows();
+            BuildNotices();
             Driver.OnOpen("menu", (_, _) => Menu.Open());
             Driver.OnReset("menu", Menu.Close);
             ScaleChanged += Windows.ClampAll;
@@ -510,6 +526,107 @@ namespace TowerMagnate.Client.Ui
             Driver.OnOverlay(OverlaySelector.ApplyShot);
             Driver.OnSettle(() => OverlaySelector.Settled);
             FrameUpdate += OverlaySelector.Refresh;
+        }
+
+        /// <summary>
+        /// The news line, Avisos, the unread badge and the new-tower reset; the shot driver's
+        /// notices and avisos. A click on the news line opens Avisos and centers on the notice's
+        /// unit; Ver in Avisos centers on the unit and opens its window.
+        /// </summary>
+        void BuildNotices()
+        {
+            Notices.Added += notice => News.Push(notice, RealMs());
+            NewsLine = new NewsLinePresenter(BottomChrome.NewsLineSlot, Strings, News, () => Settings.AnimateNews, Tooltip);
+            NewsLine.Clicked += OnNewsClicked;
+            Windows.Register(WindowKind.Avisos, entry => new AvisosWindowPresenter(entry, Strings, Notices, SeeUnit));
+            Epoch = new UiEpoch(Windows, FixedPanel, Dialogs, Toasts, Floats, News, Notices, BuildBar, Strings, StartedHost);
+            Driver.OnOpen("avisos", (_, _) => Windows.Open(WindowKind.Avisos));
+            Driver.OnReset("avisos", () =>
+            {
+                Windows.Close(WindowKind.Avisos);
+                Windows.Stack.ForgetPlace(WindowKind.Avisos);
+            });
+            // The run to the shot's hour may have put real news on the line and on the badge; a shot starts with neither.
+            Driver.OnReset("news", () =>
+            {
+                News.Clear();
+                Notices.MarkRead();
+                shotNotices = null;
+            });
+            Driver.OnNotices(keys => shotNotices = new List<string>(keys));
+            // The shot waits for its notices and for the line to finish sliding in.
+            Driver.OnSettle(() => shotNotices == null && !NewsLine.Sliding);
+        }
+
+        static double RealMs() => Time.realtimeSinceStartupAsDouble * 1000.0;
+
+        void OnNewsClicked(Notice notice)
+        {
+            Windows.Open(WindowKind.Avisos);
+            if (notice.UnitId != null) CenterOnUnit(notice.UnitId);
+        }
+
+        /// <summary>Ver in Avisos: centers on the unit and opens its window, when the tower still has it.</summary>
+        void SeeUnit(string unitId)
+        {
+            if (!CenterOnUnit(unitId)) return;
+            Windows.Open(WindowKind.Unit, unitId);
+        }
+
+        /// <summary>Puts the middle of the unit at the middle of the view; false when the layout has no such unit.</summary>
+        bool CenterOnUnit(string unitId)
+        {
+            if (!TryUnitFootprint(unitId, out var footprint)) return false;
+            var bottom = WorldMap.FloorY(footprint.Level);
+            var top = WorldMap.FloorYOfIndex(WorldMap.LevelIndex(footprint.Level) + footprint.Floors);
+            Bootstrap.TowerCamera.CenterOn(footprint.X + footprint.Width / 2f, (bottom + top) / 2f);
+            return true;
+        }
+
+        bool TryUnitFootprint(string unitId, out CellRect footprint)
+        {
+            footprint = default;
+            var frame = Bootstrap.Frame;
+            if (frame == null || frame.Phase != HostPhase.Running || frame.Layout == null) return false;
+            if (!DemolishPlan.TryFindUnit(frame.Layout, unitId, out var unit)) return false;
+            footprint = unit.Footprint;
+            return true;
+        }
+
+        /// <summary>
+        /// SimHost.EventRaised: an event of a newer tower resets the UI first (UiEpoch); one of an
+        /// older tower is dropped. A news event goes to Avisos and the news line (the news the
+        /// client words itself are skipped); money moved by a unit on screen floats over it.
+        /// </summary>
+        internal void OnEngineEvent(EngineEvent e, int epoch)
+        {
+            if (!Epoch.Observe(epoch)) return;
+            if (e is NewsEvent)
+            {
+                var notice = ClientEvents.ToNotice(e, e.Step, Strings);
+                if (notice != null) Notices.Add(notice);
+                return;
+            }
+            if (IncomeEvents.TryFloat(e, out var amount, out var unitId) && TryUnitFootprint(unitId, out var footprint)) Floats.Income(amount, footprint);
+        }
+
+        /// <summary>
+        /// The shot's notices, once Avisos has the tower's stored notices: each key (with or without
+        /// <c>news.</c>, then <c>:unitId</c> for a notice tied to a unit) as a news event at the
+        /// current step, with the fixture's sample parameters.
+        /// </summary>
+        void PushShotNotices(RenderFrame frame)
+        {
+            if (shotNotices == null || frame.Phase != HostPhase.Running || Epoch.SeededEpoch != frame.TowerEpoch) return;
+            foreach (var token in shotNotices)
+            {
+                var colon = token.IndexOf(':');
+                var name = colon < 0 ? token : token.Substring(0, colon);
+                var key = name.StartsWith("news.", StringComparison.Ordinal) ? name : "news." + name;
+                var unitId = colon < 0 ? null : token.Substring(colon + 1);
+                OnEngineEvent(new NewsEvent { Key = key, UnitId = unitId, Step = frame.Step, Params = UiDriver.SampleParams(key) }, frame.TowerEpoch);
+            }
+            shotNotices = null;
         }
 
         static readonly WindowKind[] TowerWindowKinds = { WindowKind.Finance, WindowKind.Map, WindowKind.Stars, WindowKind.Forecast, WindowKind.Goals };
@@ -636,17 +753,6 @@ namespace TowerMagnate.Client.Ui
             foreach (var id in ConfirmDialogs.AllIds) Dialogs.Close(id);
         }
 
-        /// <summary>A new tower takes the toast and the floating amounts away; ToolInput makes its own state machines again.</summary>
-        void NewTower(RenderFrame frame)
-        {
-            if (frame.TowerEpoch == towerEpoch) return;
-            var first = towerEpoch == int.MinValue;
-            towerEpoch = frame.TowerEpoch;
-            if (first) return;
-            Toasts.Clear();
-            Floats.Clear();
-        }
-
         /// <summary>The height in pixels of what the panel draws on: the target texture, else the screen.</summary>
         int DrawnHeight() => targetTexture != null ? targetTexture.height : Screen.height;
 
@@ -656,7 +762,12 @@ namespace TowerMagnate.Client.Ui
             Refresh(false);
             Ruler.Refresh();
             var latest = Bootstrap.Frame;
-            if (latest != null) NewTower(latest);
+            // A new tower resets the UI (UiEpoch); ToolInput makes its own state machines again.
+            if (latest != null)
+            {
+                Epoch.Observe(latest.TowerEpoch);
+                PushShotNotices(latest);
+            }
             Tools.Update();
             Ghost.Refresh();
             Selection.Refresh();
@@ -665,9 +776,14 @@ namespace TowerMagnate.Client.Ui
             var host = StartedHost();
             if (host != null && host != eventsHost)
             {
-                if (eventsHost != null) eventsHost.EventRaised -= SpeedRow.OnEvent;
+                if (eventsHost != null)
+                {
+                    eventsHost.EventRaised -= SpeedRow.OnEvent;
+                    eventsHost.EventRaised -= OnEngineEvent;
+                }
                 eventsHost = host;
                 host.EventRaised += SpeedRow.OnEvent;
+                host.EventRaised += OnEngineEvent;
             }
             var playable = host != null && !host.Frozen && !Bootstrap.Starting;
             SpeedRow.Enabled = playable;
@@ -680,6 +796,8 @@ namespace TowerMagnate.Client.Ui
                 SpeedRow.Refresh(frame);
                 FrameUpdate?.Invoke(frame);
             }
+            NewsLine.Refresh();
+            TopBar.SetUnread(Notices.Unread);
         }
 
         /// <summary>Recomputes the scale when the screen size changed or force is set; two integer compares otherwise.</summary>
@@ -728,6 +846,7 @@ namespace TowerMagnate.Client.Ui
         {
             if (Current == this) Current = null;
             if (eventsHost != null && SpeedRow != null) eventsHost.EventRaised -= SpeedRow.OnEvent;
+            if (eventsHost != null) eventsHost.EventRaised -= OnEngineEvent;
             eventsHost = null;
             if (keysBlocked != null && CameraInput.KeysBlocked == keysBlocked) CameraInput.KeysBlocked = ConsoleFocused;
             Pointer?.Uninstall();

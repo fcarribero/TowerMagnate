@@ -95,6 +95,19 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void ForgetPlacesDropsEveryRememberedPlace()
+        {
+            var stack = new WindowStack();
+            var map = stack.Open(WindowKind.Map, null, Origin);
+            var unit = stack.Open(WindowKind.Unit, "1", Origin);
+            stack.Close(map);
+            stack.Close(unit);
+            stack.ForgetPlaces();
+            Assert.IsFalse(stack.Open(WindowKind.Map, null, Origin).Remembered);
+            Assert.IsFalse(stack.Open(WindowKind.Unit, "1", Origin).Remembered);
+        }
+
+        [Test]
         public void ReopenedWindowComesBackWhereItWas()
         {
             var stack = new WindowStack();

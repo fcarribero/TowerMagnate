@@ -254,6 +254,9 @@ namespace TowerMagnate.Client.Ui
             dateBlock.hierarchy.Add(row);
         }
 
+        /// <summary>The unread count on the Avisos button (tests).</summary>
+        internal Label Badge => badge;
+
         /// <summary>The unread notices on the Avisos button: hidden at 0, the count up to 9, 9+ above.</summary>
         public void SetUnread(int count)
         {

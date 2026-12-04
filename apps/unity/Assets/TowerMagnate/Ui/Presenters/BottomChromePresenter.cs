@@ -6,7 +6,7 @@ namespace TowerMagnate.Client.Ui
     /// <summary>
     /// The chrome under the tower view: the opaque soil strip (y H - 135, 108 tall), the build bar's
     /// slot on it (x 8, (W - 16) x 100, 8 above the news line) and the news line's slot (27 tall on
-    /// the bottom edge). The slots start empty; the build bar (Task 11) and the news line (Task 24)
+    /// the bottom edge). The build bar (BuildBarPresenter) and the news line (NewsLinePresenter)
     /// fill them. The soil strip and the news line take the pointer, so a click under the bar never
     /// reaches the tower; the build bar's slot lets it through to the strip where it draws nothing.
     /// </summary>

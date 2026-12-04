@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using TowerMagnate.Client.Core;
 using TowerMagnate.Client.Core.Ui;
+using TowerMagnate.Engine.Shared;
 
 namespace TowerMagnate.Client.Ui
 {
@@ -134,6 +135,48 @@ namespace TowerMagnate.Client.Ui
             dialog?.Invoke();
             if (spec.Notices.Count > 0) notices!(spec.Notices);
         }
+
+        /// <summary>
+        /// The parameters a shot's notice is shown with: those of the first entry for its key in the
+        /// notices fixture (packages/engine-cs/fixtures/client/notices.json); a key that is not
+        /// listed has none.
+        /// </summary>
+        internal static NoticeParams SampleParams(string key)
+        {
+            var parameters = new NoticeParams();
+            if (!SampleTable.TryGetValue(key, out var sample)) return parameters;
+            parameters.Level = sample.Level;
+            parameters.Amount = sample.Amount;
+            parameters.N = sample.N;
+            parameters.M = sample.M;
+            return parameters;
+        }
+
+        static readonly Dictionary<string, (double? Level, double? Amount, double? N, double? M)> SampleTable =
+            new Dictionary<string, (double?, double?, double?, double?)>(StringComparer.Ordinal)
+            {
+                ["news.cockroaches"] = (7, null, null, null),
+                ["news.starsUp"] = (null, null, 3, null),
+                ["news.bombExploded"] = (7, null, null, null),
+                ["news.fire"] = (7, null, null, null),
+                ["news.treasure"] = (7, 50000, null, null),
+                ["news.morningReport"] = (null, 50000, 3, null),
+                ["news.reportPoorUnits"] = (null, null, 3, null),
+                ["news.milestoneOffice"] = (null, null, 3, 15),
+                ["news.milestoneCondo"] = (null, null, 3, 15),
+                ["news.milestoneHotel"] = (null, null, 3, 15),
+                ["news.milestoneFood"] = (null, null, 3, 15),
+                ["news.milestoneShop"] = (null, null, 3, 15),
+                ["news.contractDone"] = (null, 50000, 3, null),
+                ["news.awardsWon"] = (null, 50000, 3, null),
+                ["news.loanInterest"] = (null, 50000, null, null),
+                ["news.requestDone"] = (null, null, 3, null),
+                ["news.storyCriticArrives"] = (null, null, 3, null),
+                ["news.storyInspectorArrives"] = (null, null, 3, null),
+                ["news.storyInfluencerArrives"] = (null, null, 3, null),
+                ["news.storyInspectorGood"] = (null, 50000, null, null),
+                ["news.storyInspectorBad"] = (null, 50000, null, null),
+            };
 
         /// <summary><c>shaft:auto:cars</c> is (shaft, auto, cars); <c>finance</c> is (finance, null, null).</summary>
         internal static (string Prefix, string? Target, string? Remainder) Split(string token)

@@ -8,8 +8,10 @@ using UnityEngine.UIElements;
 namespace TowerMagnate.Client.Ui
 {
     /// <summary>
-    /// The amounts that rise from what a command built or removed (the web's BuildFeedback floats):
-    /// <c>-$X</c> in cloth-red with a 1 px ink outline for a cost, <c>+$X</c> in leaf for a refund.
+    /// The amounts that rise from what a command built or removed (the web's BuildFeedback floats)
+    /// and from the units that earned or paid money (the web's IncomeFloaters, only for units on
+    /// screen): <c>-$X</c> in cloth-red with a 1 px ink outline for a cost, <c>+$X</c> in leaf for
+    /// a refund or an income.
     /// Each rises 16 UI pixels and fades out over 1 real second in 8 steps (the web's
     /// <c>steps(8)</c>), centered over its world point, which it follows when the camera moves. A
     /// pool of 16 labels made once; with all 16 in the air the oldest one is taken. A frame with
@@ -47,13 +49,16 @@ namespace TowerMagnate.Client.Ui
         readonly TowerCamera camera;
         readonly Func<float> scale;
         readonly Func<float> clock;
+        readonly Func<Vector2>? sizeUi;
 
         /// <param name="layer">The world layer, under the HUD.</param>
         /// <param name="camera">The tower camera, for the screen place of the world points.</param>
         /// <param name="scale">Screen pixels per UI pixel.</param>
         /// <param name="clock">Real seconds; Time.realtimeSinceStartup when null.</param>
-        public FloatingAmounts(VisualElement layer, TowerCamera camera, Func<float> scale, Func<float>? clock = null)
+        /// <param name="sizeUi">The panel size in UI pixels, for which units are on screen; without it no income floats.</param>
+        public FloatingAmounts(VisualElement layer, TowerCamera camera, Func<float> scale, Func<float>? clock = null, Func<Vector2>? sizeUi = null)
         {
+            this.sizeUi = sizeUi;
             if (layer == null) throw new ArgumentNullException(nameof(layer));
             this.camera = camera != null ? camera : throw new ArgumentNullException(nameof(camera));
             this.scale = scale ?? throw new ArgumentNullException(nameof(scale));
@@ -96,6 +101,34 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary><c>+$X</c> in leaf rising from the world point.</summary>
         public void Refund(double amount, Vec3 world) => Start(UiFormat.SignedMoney(Math.Abs(amount)), true, world);
+
+        /// <summary>
+        /// Money a unit earned (<c>+$X</c> in leaf) or paid (<c>-$X</c> in cloth-red), rising from the
+        /// top center of its cells, when any part of them is in the tower view. False when the unit
+        /// is off screen and nothing floats.
+        /// </summary>
+        public bool Income(double amount, CellRect footprint)
+        {
+            if (amount == 0 || !OnScreen(footprint)) return false;
+            var top = CommandAnchor.TopCenter(footprint);
+            if (amount > 0) Refund(amount, top);
+            else Cost(amount, top);
+            return true;
+        }
+
+        /// <summary>True when part of the cells is in the tower view: the panel above the bottom chrome.</summary>
+        public bool OnScreen(CellRect footprint)
+        {
+            if (sizeUi == null) return false;
+            var size = sizeUi();
+            var left = (float)footprint.X;
+            var right = left + footprint.Width;
+            var bottom = WorldMap.FloorY(footprint.Level);
+            var top = WorldMap.FloorYOfIndex(WorldMap.LevelIndex(footprint.Level) + footprint.Floors);
+            if (!GhostLabelPresenter.WorldToPanel(camera, scale(), left, top, out var x0, out var y0)) return false;
+            if (!GhostLabelPresenter.WorldToPanel(camera, scale(), right, bottom, out var x1, out var y1)) return false;
+            return x1 > 0f && x0 < size.x && y1 > 0f && y0 < size.y - UiScale.BottomChromeUi;
+        }
 
         /// <summary>Takes every amount away (a new tower).</summary>
         public void Clear()

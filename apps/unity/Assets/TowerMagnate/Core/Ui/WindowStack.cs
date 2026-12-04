@@ -125,6 +125,9 @@ namespace TowerMagnate.Client.Core.Ui
         /// <summary>Drops the place a closed window of this kind and target was left at, so its next opening takes the default place.</summary>
         public void ForgetPlace(WindowKind kind, string? target = null) => lastPlaces.Remove((kind, target));
 
+        /// <summary>Drops every remembered place (a new tower): each window opens next at its default place.</summary>
+        public void ForgetPlaces() => lastPlaces.Clear();
+
         public void Front(WindowEntry entry)
         {
             var index = order.IndexOf(entry);

@@ -16,7 +16,7 @@ namespace TowerMagnate.Client.Ui
     /// Pedir and Devolver). The buttons send TakeLoanCommand and RepayLoanCommand through
     /// UiCommands and are off where the engine would refuse. The body is written at most once a
     /// real second while the finance block, the money or the loan moves, and at once when the
-    /// loan changes after a command; a refresh writes only the texts that changed.
+    /// loan changes after a command or the tower changes; a refresh writes only the texts that changed.
     /// </summary>
     public sealed class FinanceWindowPresenter : WindowPresenter
     {
@@ -43,6 +43,7 @@ namespace TowerMagnate.Client.Ui
         Button repay = null!;
         FinanceWeeksTable table = null!;
         LoanButtons loan;
+        int shownEpoch = -1;
         int shownFinance = -1;
         int shownMonday = -1;
         double shownMoney = double.NaN;
@@ -72,6 +73,9 @@ namespace TowerMagnate.Client.Ui
 
         public Button RepayButton => repay;
 
+        /// <summary>The TowerEpoch of the tower the body shows, or -1 before the first fill (tests).</summary>
+        public int ShownEpoch => shownEpoch;
+
         protected override void Build(VisualElement body)
         {
             Template().CloneTree(body);
@@ -100,12 +104,24 @@ namespace TowerMagnate.Client.Ui
             if (frame.Phase != HostPhase.Running) return;
             var finance = frame.Ui.Finance;
             var status = frame.Ui.Status;
+            // Finanzas stays open on a new tower, whose block versions start over: the tower counts too.
+            var newTower = frame.TowerEpoch != shownEpoch;
+            if (newTower)
+            {
+                shownFinance = -1;
+                shownMonday = -1;
+                shownMoney = double.NaN;
+                shownOwed = double.NaN;
+                shownLimit = double.NaN;
+                loan = default;
+            }
             var loanMoved = !status.LoanOwed.Equals(shownOwed) || !status.LoanLimit.Equals(shownLimit);
             var moved = loanMoved || finance.Version != shownFinance || !frame.Money.Equals(shownMoney);
             if (!moved) return;
             var now = realTime();
-            if (!loanMoved && now - lastFill < RefreshSeconds) return;
+            if (!newTower && !loanMoved && now - lastFill < RefreshSeconds) return;
             lastFill = now;
+            shownEpoch = frame.TowerEpoch;
             Fill(finance, frame.Money, status.LoanOwed, status.LoanLimit);
         }
 

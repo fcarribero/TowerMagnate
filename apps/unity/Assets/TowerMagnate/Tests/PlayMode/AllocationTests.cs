@@ -9,6 +9,7 @@ using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Client.Dev;
 using TowerMagnate.Client.Scene;
 using TowerMagnate.Client.Ui;
+using TowerMagnate.Engine.Shared;
 using Unity.Profiling;
 using Unity.Profiling.LowLevel.Unsafe;
 using UnityEngine;
@@ -112,7 +113,8 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         /// <summary>
-        /// The same check with the UI attached in its default state (HUD on, Lupa, no window open).
+        /// The same check with the UI attached in its default state (HUD on, Lupa, no window open)
+        /// and a notice on the news line, which stays there while the frames are measured.
         /// ClientComponents also turns the UIDocument off, so the panel's own work counts against the UI.
         /// </summary>
         [UnityTest]
@@ -120,7 +122,12 @@ namespace TowerMagnate.Client.Tests.PlayMode
         public IEnumerator HudAllocatesNothingInSteadyFrames()
         {
             StartWith("every-unit");
-            yield return Measure("every-unit", true);
+            yield return Measure("every-unit", true, prepare: ui =>
+            {
+                var frame = ui.Bootstrap.Frame!;
+                ui.OnEngineEvent(new NewsEvent { Key = "news.officeLeft", Step = frame.Step }, frame.TowerEpoch);
+                Assert.IsNotNull(ui.News.Current(Time.realtimeSinceStartupAsDouble * 1000.0), "the news line shows a notice");
+            });
         }
 
         /// <summary>
@@ -147,7 +154,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             });
         }
 
-        IEnumerator Measure(string towerName, bool withUi, Action<UiRoot>? open = null)
+        IEnumerator Measure(string towerName, bool withUi, Action<UiRoot>? open = null, Action<UiRoot>? prepare = null)
         {
             SceneManager.LoadScene("Tower");
             yield return null;
@@ -172,6 +179,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 Assert.IsFalse(ui.TooSmall, "the HUD shows");
                 Assert.IsFalse(ui.Pointer.OverUi, "the pointer is over the tower view");
                 Assert.IsNotNull(ui.Ruler.HoveredLevel, "the ruler follows the pointer");
+                prepare?.Invoke(ui);
                 if (open != null)
                 {
                     open(ui);
