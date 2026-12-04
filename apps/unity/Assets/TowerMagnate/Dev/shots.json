@@ -1664,6 +1664,36 @@
       "commands": ["overlay heat"],
       "sequence": null,
       "ui": { "tool": "office", "pointer": [144.5, 18] }
+    },
+    {
+      "name": "u4-toast",
+      "tower": "vertical-slice",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [130, 30],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": ["refused unit office 200 80"],
+      "sequence": null,
+      "ui": {}
+    },
+    {
+      "name": "u4-confirm-shaft",
+      "tower": "vertical-slice",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [130, 30],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "dialog": "demolishShaft" }
     }
   ]
 }

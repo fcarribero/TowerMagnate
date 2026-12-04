@@ -11,7 +11,8 @@ namespace TowerMagnate.Client.Ui
 {
     /// <summary>
     /// Draws what the current tool shows at the pointer: the build ghost or the Topadora's frames as
-    /// world markers (MarkerBuilder into MarkerRenderer), and the cost label next to the pointer (the
+    /// world markers (MarkerBuilder into MarkerRenderer), with the hover cell frame of a build tool and
+    /// the Lupa's frame around what it would open, and the cost label next to the pointer (the
     /// web's tm-drag-label): the price of what the ghost would build, with "{n} pisos" first for a
     /// shaft, red when the check fails. The quads are made again only when the preview changed, and
     /// the label's text, color and place are written only when they changed, so a steady frame
@@ -44,6 +45,8 @@ namespace TowerMagnate.Client.Ui
         bool shownTwoLevels;
         RunKind shownRun;
         readonly List<CellRect> shownCells = new List<CellRect>();
+        CellPoint? shownHover;
+        CellRect? shownInspect;
 
         // What the label shows.
         bool labelShown;
@@ -73,6 +76,12 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The world point (x, y) on the tower front under the pointer; null hides the label.</summary>
         public Vector2? PointerWorld { get; set; }
 
+        /// <summary>The cell under the pointer while a build tool is in use, framed in white; null for none.</summary>
+        public CellPoint? HoverCell { get; set; }
+
+        /// <summary>What the Lupa would open under the pointer, framed in white; null for none.</summary>
+        public CellRect? InspectFrame { get; set; }
+
         /// <summary>The quads handed to the renderer the last time the preview changed.</summary>
         public int QuadCount { get; private set; }
 
@@ -100,6 +109,7 @@ namespace TowerMagnate.Client.Ui
 
         bool Changed()
         {
+            if (!SameCell(HoverCell, shownHover) || !Nullable.Equals(InspectFrame, shownInspect)) return true;
             if (build != null)
             {
                 return build.Visible != shownVisible || (build.Visible &&
@@ -141,9 +151,42 @@ namespace TowerMagnate.Client.Ui
                 for (var index = 0; index < cells.Count; index++) shownCells.Add(cells[index]);
                 count = MarkerBuilder.Demolish(demolish, quads, 0, out truncated);
             }
+            shownHover = HoverCell;
+            shownInspect = InspectFrame;
+            if (HoverCell.HasValue && !truncated)
+            {
+                count += MarkerBuilder.Hover(HoverCell.Value, 1, quads, count, out truncated);
+            }
+            if (InspectFrame.HasValue && !truncated)
+            {
+                count += MarkerBuilder.InspectHover(InspectFrame.Value, quads, count, out truncated);
+            }
             QuadCount = count;
             Truncated = truncated;
             markers.SetQuads(quads, count);
+        }
+
+        static bool SameCell(CellPoint? a, CellPoint? b) =>
+            a.HasValue == b.HasValue && (!a.HasValue || (a.Value.Column == b!.Value.Column && a.Value.Level == b.Value.Level));
+
+        /// <summary>
+        /// A world point on the tower front in UI pixels from the panel's top left, from TowerCamera's
+        /// own view math (the top left of the panel is the top left of the view). False before the
+        /// camera or the scale is known.
+        /// </summary>
+        public static bool WorldToPanel(TowerCamera camera, float scale, float worldX, float worldY, out float x, out float y)
+        {
+            x = 0f;
+            y = 0f;
+            var unitsPerPixel = camera.UnitsPerPixel;
+            if (scale <= 0f || unitsPerPixel <= 0f) return false;
+            // World units per UI pixel.
+            var unitsPerUi = unitsPerPixel * scale;
+            var center = camera.Center;
+            var visible = camera.Visible;
+            x = (worldX - (center.X - visible.X / 2f)) / unitsPerUi;
+            y = (center.Y + visible.Y / 2f - worldY) / unitsPerUi;
+            return true;
         }
 
         void RefreshLabel()
@@ -175,15 +218,9 @@ namespace TowerMagnate.Client.Ui
                 Label.EnableInClassList(FailedUssClassName, failed);
             }
 
-            var pixels = scale();
-            var unitsPerPixel = camera.UnitsPerPixel;
-            if (pixels <= 0f || unitsPerPixel <= 0f) return;
-            // World units per UI pixel; the top left of the panel is the top left of the view.
-            var unitsPerUi = unitsPerPixel * pixels;
-            var center = camera.Center;
-            var visible = camera.Visible;
-            var x = (pointer!.Value.x - (center.X - visible.X / 2f)) / unitsPerUi + Offset;
-            var y = (center.Y + visible.Y / 2f - pointer.Value.y) / unitsPerUi + Offset;
+            if (!WorldToPanel(camera, scale(), pointer!.Value.x, pointer.Value.y, out var x, out var y)) return;
+            x += Offset;
+            y += Offset;
             if (Mathf.Abs(x - labelX) < 0.001f && Mathf.Abs(y - labelY) < 0.001f) return;
             labelX = x;
             labelY = y;

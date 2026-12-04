@@ -387,7 +387,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 var bar = FreshBuildBar(panel, strings);
                 var speed = new SpeedRowPresenter(strings, () => null, () => null, GameSpeeds.Slowest, null);
                 var keys = new ShortcutMap(speed, () => false, () => false) { PickTool = bar.Select };
-                keys.AddEscapeStep(ShortcutMap.EscapeTool, bar.BackToInspect);
+                keys.SetEscapeStep(EscStep.SelectLupa, () => bar.CurrentTool != ToolIds.Inspect, () => bar.BackToInspect());
                 yield return null;
 
                 keys.Dispatch(UiAction.ToolBulldozer);

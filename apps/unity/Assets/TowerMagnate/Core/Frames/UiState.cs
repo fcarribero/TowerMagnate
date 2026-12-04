@@ -21,6 +21,7 @@ namespace TowerMagnate.Client.Core
         public GoalsBlock Goals = new GoalsBlock();
         public RequestersBlock Requesters = new RequestersBlock();
         public InspectionBlock Inspections = new InspectionBlock();
+        public DealsBlock Deals = new DealsBlock();
     }
 
     /// <summary>A decision event waiting for the player's choice.</summary>
@@ -380,8 +381,37 @@ namespace TowerMagnate.Client.Core
         }
     }
 
+    /// <summary>
+    /// What the Topadora must know of units that the layout does not carry: the weekly rent locked in
+    /// each lease and the price a condo buyback pays (the condo's appraisal, which BuyBackCondo
+    /// checks). Looked at each game minute and after a command or event; Version moves only when an
+    /// entry changed, so a steady minute copies nothing.
+    /// </summary>
+    public sealed class DealsBlock
+    {
+        public int Version;
+        /// <summary>Unit id to the weekly rent of its lease, for every unit with a lease.</summary>
+        public readonly Dictionary<string, double> LeaseRents = new Dictionary<string, double>();
+        /// <summary>Unit id to today's appraisal, for every condo.</summary>
+        public readonly Dictionary<string, double> BuyBackPrices = new Dictionary<string, double>();
+
+        public void CopyFrom(DealsBlock source)
+        {
+            Version = source.Version;
+            UiCopy.Dictionary(source.LeaseRents, LeaseRents);
+            UiCopy.Dictionary(source.BuyBackPrices, BuyBackPrices);
+        }
+    }
+
     static class UiCopy
     {
+        /// <summary>Clears target and adds source's entries.</summary>
+        public static void Dictionary<TKey, TValue>(Dictionary<TKey, TValue> source, Dictionary<TKey, TValue> target)
+        {
+            target.Clear();
+            foreach (var entry in source) target[entry.Key] = entry.Value;
+        }
+
         /// <summary>Clears target and adds source's items; the list keeps its array once it is large enough.</summary>
         public static void List<T>(List<T> source, List<T> target)
         {

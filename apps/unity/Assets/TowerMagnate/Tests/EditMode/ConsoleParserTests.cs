@@ -130,6 +130,18 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void RefusedWrapsACommandLineThatShouldBeRefused()
+        {
+            var refused = Parse<ConsoleAction.Cmd>("refused unit office 200 80");
+            Assert.IsTrue(refused.ExpectRefusal);
+            Assert.AreEqual(Parse<ConsoleAction.Cmd>("unit office 200 80").Json, refused.Json);
+            Assert.IsFalse(Parse<ConsoleAction.Cmd>("unit office 200 80").ExpectRefusal);
+            AssertError("refused");
+            AssertError("refused speed 2");
+            AssertError("refused unit office");
+        }
+
+        [Test]
         public void FloorShortcutExpandsToBuildFloorJson()
         {
             Assert.AreEqual("{\"type\":\"buildFloor\",\"level\":2,\"x0\":10,\"x1\":40}",

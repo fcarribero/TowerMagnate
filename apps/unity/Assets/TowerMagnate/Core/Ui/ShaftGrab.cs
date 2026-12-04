@@ -25,9 +25,12 @@ namespace TowerMagnate.Client.Core.Ui
     }
 
     /// <summary>
-    /// The Manito: takes hold of a shaft by its base or its top (grabShaft of buildPlan.ts), follows the
-    /// pointer up and down, and on release gives the resize that serves the new levels (commandForResize).
-    /// A one-level shaft has both ends on the same cell, so it grows the way it is dragged. An express
+    /// The Manito: takes hold of a shaft by the end closer to the press (the spec's "press near a shaft
+    /// end"; the web's grabShaft of buildPlan.ts takes only the base or the top level itself), moves
+    /// that end up and down by as many levels as the pointer moves, and on release gives the resize
+    /// that serves the new levels (commandForResize). A press anywhere on the shaft, its pit under the
+    /// base or its machine room over the top counts; the middle level of an odd shaft takes the top. A
+    /// one-level shaft has both ends on the same cell, so it grows the way it is dragged. An express
     /// shaft's end goes to the nearest express stop.
     /// </summary>
     public sealed class ShaftGrab
@@ -35,6 +38,8 @@ namespace TowerMagnate.Client.Core.Ui
         readonly Func<Command, string?>? check;
         readonly ResizeShaftCommand scratch = new ResizeShaftCommand();
         int releaseLevel;
+        /// <summary>The grabbed end's dense index minus the press's: the end keeps this distance from the pointer.</summary>
+        int offset;
 
         /// <param name="check">The placement check of the current frame (PlacementCheck.Check), or null to use the height limit alone.</param>
         public ShaftGrab(Func<Command, string?>? check = null)
@@ -52,32 +57,38 @@ namespace TowerMagnate.Client.Core.Ui
 
         public ShaftPreview Preview { get; } = new ShaftPreview();
 
-        /// <summary>Takes hold of the shaft whose base or top is under the point; nothing in the middle can be taken.</summary>
+        /// <summary>Takes hold of the shaft under the point, or whose pit or machine room is under it, by the closer end.</summary>
         public bool TryGrab(CellPoint at, LayoutSnapshot layout)
         {
             Cancel();
-            var index = BuildPlan.ShaftIndexAt(layout, at.Column, at.Level, 0);
+            var index = BuildPlan.ShaftIndexAt(layout, at.Column, at.Level, 1);
             if (index < 0) return false;
             var shaft = layout.Shafts[index];
-            // A one-level shaft is taken by its top.
-            if (at.Level == shaft.Top) End = ShaftEnd.Top;
-            else if (at.Level == shaft.Bottom) End = ShaftEnd.Bottom;
-            else return false;
+            var pressIndex = WorldMap.LevelIndex(at.Level);
+            var bottomIndex = WorldMap.LevelIndex(shaft.Bottom);
+            var topIndex = WorldMap.LevelIndex(shaft.Top);
+            // Nearer the base takes the base; a tie (and a one-level shaft) takes the top.
+            End = pressIndex - bottomIndex < topIndex - pressIndex ? ShaftEnd.Bottom : ShaftEnd.Top;
+            var endLevel = End == ShaftEnd.Top ? shaft.Top : shaft.Bottom;
+            offset = WorldMap.LevelIndex(endLevel) - pressIndex;
             Active = true;
             ShaftId = shaft.Id;
             ShaftType = shaft.Type;
             X = shaft.X;
             Bottom = shaft.Bottom;
             Top = shaft.Top;
-            releaseLevel = at.Level;
+            releaseLevel = endLevel;
             Show();
             return true;
         }
 
         public void Move(CellPoint at)
         {
-            if (!Active || at.Level == 0 || at.Level == releaseLevel) return;
-            releaseLevel = at.Level;
+            if (!Active || at.Level == 0) return;
+            var index = Math.Max(0, Math.Min(LayoutSnapshot.LevelCount - 1, WorldMap.LevelIndex(at.Level) + offset));
+            var level = WorldMap.LevelOfIndex(index);
+            if (level == releaseLevel) return;
+            releaseLevel = level;
             Show();
         }
 

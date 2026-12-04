@@ -1,0 +1,82 @@
+/*
+ * The feedback of a command (Task 15): the toast of a refusal and the floating amounts of an
+ * acceptance, after the web's kit.css (.tm-toast) and buildFeedback.css (.tm-float-cost).
+ * Neither takes the mouse.
+ */
+
+/*
+ * The toast slot: centered over the tower view, 8 above the build bar (the web's
+ * --chrome-bottom-edge + --chrome-gap from the bottom). ToastPresenter hides the holder.
+ */
+.tm-toast-holder {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 143px;
+    margin-bottom: var(--chrome-gap);
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.tm-toast-holder--hidden {
+    display: none;
+}
+
+.tm-toast {
+    max-width: 480px;
+}
+
+/* Red with paper text and the window border; the Shadowed adds the window shadow. */
+.tm-toast > .tm-shadowed__face {
+    max-width: 480px;
+    padding: var(--space-3);
+    border-width: var(--border-window);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-red);
+}
+
+.tm-toast__text {
+    margin: 0;
+    padding: 0;
+    color: var(--obra-paper);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-body-strong);
+    white-space: normal;
+}
+
+/*
+ * A floating amount: a zero-size holder at the world point, moved with translate and faded with
+ * opacity by FloatingAmounts; the label inside centers itself over the point and stands on it.
+ */
+.tm-float {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    overflow: visible;
+}
+
+.tm-float--hidden {
+    display: none;
+}
+
+.tm-float__label {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: 0;
+    padding: 0;
+    translate: -50% -100%;
+    -unity-font-definition: var(--font-display);
+    font-size: var(--text-price);
+    color: var(--tm-cloth-red);
+    -unity-text-outline-width: var(--tm-outline);
+    -unity-text-outline-color: var(--obra-ink);
+    white-space: nowrap;
+}
+
+.tm-float--refund > .tm-float__label {
+    color: var(--tm-leaf);
+}

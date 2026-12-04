@@ -54,6 +54,7 @@ namespace TowerMagnate.Client.Core
                 case "hour": return Hour(args);
                 case "money": return Money(args);
                 case "cmd": return rest.Length == 0 ? Fail("cmd needs a JSON command") : new ConsoleAction.Cmd(rest);
+                case "refused": return Refused(rest);
                 case "weather": return Weather(args);
                 case "overlay": return Overlay(args);
                 case "effect": return Effect(args);
@@ -231,6 +232,15 @@ namespace TowerMagnate.Client.Core
             if (args.Length != 3 || !TryInt(args[0], out var level) || !TryInt(args[1], out var x0) || !TryInt(args[2], out var x1))
                 return Usage("floor <level> <x0> <x1>");
             return Json("{\"type\":\"buildFloor\",\"level\":" + N(level) + ",\"x0\":" + N(x0) + ",\"x1\":" + N(x1) + "}");
+        }
+
+        /// <summary>A command line that the engine should refuse, such as a shot's refused build for the toast.</summary>
+        static ConsoleAction Refused(string rest)
+        {
+            if (rest.Length == 0) return Usage("refused <command line>");
+            var inner = Parse(rest);
+            if (inner is ConsoleAction.Cmd cmd) return new ConsoleAction.Cmd(cmd.Json, true);
+            return inner is ConsoleAction.Error ? inner : Fail("refused takes a command line, such as unit, floor or cmd");
         }
 
         static ConsoleAction Unit(string[] args)

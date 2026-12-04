@@ -106,6 +106,29 @@ namespace TowerMagnate.Client.Core.Ui
         // Named by the cost label next to the build ghost (Task 14).
         public const string ShaftSpanCost = "ui.shaftSpanCost";
 
+        // Named by the Topadora's confirm dialogs (Task 15). The titles and bodies are
+        // dialog.<id>.title and dialog.<id>.body of each ConfirmDialogs id.
+        public const string Demolish = "dialog.demolish";
+        public const string DemolishRentedConfirm = "dialog.demolishRented.confirm";
+        public const string DemolishRentedKeep = "dialog.demolishRented.keep";
+        public const string BuyBackCondoConfirm = "dialog.buyBackCondo.confirm";
+        public const string BuyBackCondoTitle = "dialog.buyBackCondo.title";
+        public const string BuyBackCondoBody = "dialog.buyBackCondo.body";
+        public const string BuyBackCondosTitle = "dialog.buyBackCondos.title";
+        public const string BuyBackCondosBody = "dialog.buyBackCondos.body";
+        public const string DemolishExpensiveTitle = "dialog.demolishExpensive.title";
+        public const string DemolishExpensiveBody = "dialog.demolishExpensive.body";
+        public const string DemolishShaftTitle = "dialog.demolishShaft.title";
+        public const string DemolishShaftBody = "dialog.demolishShaft.body";
+        public const string DemolishUnitsTitle = "dialog.demolishUnits.title";
+        public const string DemolishUnitsBody = "dialog.demolishUnits.body";
+        public const string DemolishRentedTitle = "dialog.demolishRented.title";
+        public const string DemolishRentedBody = "dialog.demolishRented.body";
+        public const string DemolishRentedUnitsTitle = "dialog.demolishRentedUnits.title";
+        public const string DemolishRentedUnitsBody = "dialog.demolishRentedUnits.body";
+        public const string DemolishLastCarTitle = "dialog.demolishLastCar.title";
+        public const string DemolishLastCarBody = "dialog.demolishLastCar.body";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {
@@ -122,6 +145,16 @@ namespace TowerMagnate.Client.Core.Ui
             [PriceShaft] = new[] { "total", "car" },
             [LockedStars] = new[] { "n" },
             [ShaftSpanCost] = new[] { "n", "price" },
+            [BuyBackCondoConfirm] = new[] { "price" },
+            [BuyBackCondosBody] = new[] { "count" },
+            [DemolishExpensiveTitle] = new[] { "typeName" },
+            [DemolishExpensiveBody] = new[] { "typeName", "price" },
+            [DemolishShaftBody] = new[] { "price" },
+            [DemolishUnitsBody] = new[] { "count", "price" },
+            [DemolishRentedTitle] = new[] { "typeName" },
+            [DemolishRentedBody] = new[] { "indemnity" },
+            [DemolishRentedUnitsBody] = new[] { "count", "indemnity" },
+            [DemolishLastCarBody] = new[] { "price" },
         };
     }
 }

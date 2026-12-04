@@ -62,6 +62,7 @@ namespace TowerMagnate.Client.Ui
         bool forcedTooSmall;
         int lastWidth = -1;
         int lastHeight = -1;
+        int towerEpoch = int.MinValue;
         SettingsStore? settingsStore;
         SimHost? eventsHost;
         Func<bool>? keysBlocked;
@@ -113,8 +114,17 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The ghost's world markers and its cost label on the world layer.</summary>
         public GhostLabelPresenter Ghost { get; private set; } = null!;
 
-        /// <summary>The shot driver's pointer and drag on the current tool, until ToolInput takes them (Task 15).</summary>
-        internal ShotToolFeed ToolFeed { get; private set; } = null!;
+        /// <summary>The pointer on the tower for the current tool: the tools' state machines, their commands and questions.</summary>
+        public ToolInput Tools { get; private set; } = null!;
+
+        /// <summary>Every command the UI sends goes through here: the toast on a refusal, the floating amount on an acceptance.</summary>
+        public UiCommands Commands { get; private set; } = null!;
+
+        /// <summary>The toast slot above the build bar.</summary>
+        public ToastPresenter Toasts { get; private set; } = null!;
+
+        /// <summary>The amounts that rise from what was built or removed, on the world layer.</summary>
+        public FloatingAmounts Floats { get; private set; } = null!;
 
         /// <summary>The key shortcuts and the Esc chain.</summary>
         public ShortcutMap Shortcuts { get; private set; } = null!;
@@ -333,12 +343,21 @@ namespace TowerMagnate.Client.Ui
             Tooltip = new TooltipPresenter(Layer(UiLayer.Toasts));
             BuildBar = new BuildBarPresenter(BottomChrome.BuildBarSlot, Strings, () => Bootstrap.Frame, () => Ruler.HoveredLevel, direction => Bootstrap.TowerCamera.StepZoom(direction, null), Tooltip);
             Driver.OnTool(BuildBar.ApplyShot);
+            Floats = new FloatingAmounts(Layer(UiLayer.World), Bootstrap.TowerCamera, () => Scale);
             Ghost = new GhostLabelPresenter(Layer(UiLayer.World), Strings, Bootstrap.TowerCamera, () => Scale, Bootstrap.Markers);
-            ToolFeed = new ShotToolFeed(Bootstrap, BuildBar, Ghost);
-            BuildBar.ToolChanged += ToolFeed.UseTool;
-            Driver.OnPointer(ToolFeed.Pointer);
-            Driver.OnDrag(ToolFeed.Drag);
-            Driver.OnReset("toolPreview", ToolFeed.Reset);
+            Toasts = new ToastPresenter(Layer(UiLayer.Toasts));
+            Commands = new UiCommands(StartedHost, () => Bootstrap.Frame, Strings, Toasts, Floats);
+            Tools = new ToolInput(Bootstrap, BuildBar, Ghost, Pointer, Commands, Dialogs, Strings);
+            BuildBar.ToolChanged += Tools.UseTool;
+            Driver.OnPointer(Tools.ShotPointer);
+            Driver.OnDrag(Tools.ShotDrag);
+            Driver.OnReset("toolPreview", Tools.ShotReset);
+            foreach (var id in ConfirmDialogs.AllIds)
+            {
+                var dialogId = id;
+                Driver.OnDialog(dialogId, () => Dialogs.Show(ToolInput.ConfirmSpec(Strings, ToolInput.SampleConfirmation(dialogId), () => { }, null, () => { })));
+            }
+            Driver.OnReset("confirmDialogs", CloseConfirmDialogs);
             Menu = new MenuPresenter(Layer(UiLayer.Toasts));
             TopBar = new TopBarPresenter(Layer(UiLayer.Hud), Strings, Windows, Menu, () => SizeUi);
             var startSpeed = Bootstrap.InitialSpeed >= GameSpeeds.Slowest ? Bootstrap.InitialSpeed : Settings.Speed;
@@ -350,12 +369,15 @@ namespace TowerMagnate.Client.Ui
             Driver.OnOpen("skip", (_, _) => SpeedRow.OpenList());
             Driver.OnReset("skip", SpeedRow.CloseList);
             Shortcuts = new ShortcutMap(SpeedRow, () => TextFieldFocused, () => ConsoleFocused?.Invoke() == true);
-            // One Esc closes one thing: a dialog in front (a decision swallows it), else the Menú, else a window.
-            Shortcuts.AddEscapeStep(ShortcutMap.EscapeDialog, Dialogs.CloseFrontWithSafeChoice);
-            Shortcuts.AddEscapeStep(ShortcutMap.EscapeMenu, Menu.CloseIfOpen);
-            Shortcuts.AddEscapeStep(ShortcutMap.EscapeWindowDrag, CancelWindowDrag);
-            Shortcuts.AddEscapeStep(ShortcutMap.EscapeWindow, Windows.CloseFront);
-            Shortcuts.AddEscapeStep(ShortcutMap.EscapeTool, BuildBar.BackToInspect);
+            // One Esc does one thing, in EscChain's order: drop the tool's gesture, else the front dialog
+            // (a confirm closes with its safe choice, a decision takes the press and stays), else the
+            // Menú, a window drag, the front window, then back to the Lupa. The fixed panel's step is Task 16's.
+            Shortcuts.SetEscapeStep(EscStep.CancelDrag, () => Tools.Active, () => Tools.CancelGesture());
+            Shortcuts.SetEscapeStep(EscStep.CloseDialog, () => Dialogs.Count > 0, () => Dialogs.CloseFrontWithSafeChoice());
+            Shortcuts.SetEscapeStep(EscStep.CloseMenu, () => Menu.IsOpen, () => Menu.CloseIfOpen());
+            Shortcuts.SetEscapeStep(EscStep.CancelWindowDrag, () => Windows.Dragging, Windows.CancelDrag);
+            Shortcuts.SetEscapeStep(EscStep.CloseWindow, () => Windows.Stack.Order.Count > 0, () => Windows.CloseFront());
+            Shortcuts.SetEscapeStep(EscStep.SelectLupa, () => BuildBar.CurrentTool != ToolIds.Inspect, () => BuildBar.BackToInspect());
             Shortcuts.PickTool = BuildBar.Select;
             Driver.OnOpen("menu", (_, _) => Menu.Open());
             Driver.OnReset("menu", Menu.Close);
@@ -392,11 +414,21 @@ namespace TowerMagnate.Client.Ui
             tree.Add(rootElement);
         }
 
-        bool CancelWindowDrag()
+        /// <summary>Closes the confirm dialogs a shot's ui.dialog opened.</summary>
+        void CloseConfirmDialogs()
         {
-            if (!Windows.Dragging) return false;
-            Windows.CancelDrag();
-            return true;
+            foreach (var id in ConfirmDialogs.AllIds) Dialogs.Close(id);
+        }
+
+        /// <summary>A new tower takes the toast and the floating amounts away; ToolInput makes its own state machines again.</summary>
+        void NewTower(RenderFrame frame)
+        {
+            if (frame.TowerEpoch == towerEpoch) return;
+            var first = towerEpoch == int.MinValue;
+            towerEpoch = frame.TowerEpoch;
+            if (first) return;
+            Toasts.Clear();
+            Floats.Clear();
         }
 
         /// <summary>The height in pixels of what the panel draws on: the target texture, else the screen.</summary>
@@ -407,7 +439,12 @@ namespace TowerMagnate.Client.Ui
             KeepTreeInDocument();
             Refresh(false);
             Ruler.Refresh();
+            var latest = Bootstrap.Frame;
+            if (latest != null) NewTower(latest);
+            Tools.Update();
             Ghost.Refresh();
+            Floats.Refresh();
+            Toasts.Update();
             var host = StartedHost();
             if (host != null && host != eventsHost)
             {

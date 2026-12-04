@@ -77,5 +77,28 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Assert.AreEqual(UiAction.None, ShortcutKeys.Map(key, false, false, false, false, false, true), key.ToString());
             }
         }
+
+        [Test]
+        public void EscChainOrder()
+        {
+            // Each flag on its own, with the Lupa away, gives its step.
+            Assert.AreEqual(EscStep.CancelDrag, EscChain.Next(true, false, false, false, false, false, false));
+            Assert.AreEqual(EscStep.CloseDialog, EscChain.Next(false, true, false, false, false, false, false));
+            Assert.AreEqual(EscStep.CloseMenu, EscChain.Next(false, false, true, false, false, false, false));
+            Assert.AreEqual(EscStep.CancelWindowDrag, EscChain.Next(false, false, false, true, false, false, false));
+            Assert.AreEqual(EscStep.CloseWindow, EscChain.Next(false, false, false, false, true, false, false));
+            Assert.AreEqual(EscStep.CloseFixedPanel, EscChain.Next(false, false, false, false, false, true, false));
+            Assert.AreEqual(EscStep.SelectLupa, EscChain.Next(false, false, false, false, false, false, false));
+            Assert.AreEqual(EscStep.None, EscChain.Next(false, false, false, false, false, false, true), "the Lupa on and nothing open");
+
+            // Each step wins over every one after it.
+            Assert.AreEqual(EscStep.CancelDrag, EscChain.Next(true, true, true, true, true, true, false), "a drag first");
+            Assert.AreEqual(EscStep.CloseDialog, EscChain.Next(false, true, true, true, true, true, false), "then a dialog");
+            Assert.AreEqual(EscStep.CloseMenu, EscChain.Next(false, false, true, true, true, true, false), "then the Menú");
+            Assert.AreEqual(EscStep.CancelWindowDrag, EscChain.Next(false, false, false, true, true, true, false), "then a window drag");
+            Assert.AreEqual(EscStep.CloseWindow, EscChain.Next(false, false, false, false, true, true, false), "then a window");
+            Assert.AreEqual(EscStep.CloseFixedPanel, EscChain.Next(false, false, false, false, false, true, false), "then the fixed panel");
+            Assert.AreEqual(EscStep.CloseWindow, EscChain.Next(false, false, false, false, true, false, true), "a window closes with the Lupa on");
+        }
     }
 }

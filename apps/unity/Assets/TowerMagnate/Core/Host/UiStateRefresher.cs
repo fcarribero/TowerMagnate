@@ -170,6 +170,7 @@ namespace TowerMagnate.Client.Core
             if (back.Goals.Version != master.Goals.Version) back.Goals.CopyFrom(master.Goals);
             if (back.Requesters.Version != master.Requesters.Version) back.Requesters.CopyFrom(master.Requesters);
             if (back.Inspections.Version != master.Inspections.Version) back.Inspections.CopyFrom(master.Inspections);
+            if (back.Deals.Version != master.Deals.Version) back.Deals.CopyFrom(master.Deals);
         }
 
         void RefreshStatus(TowerState state, double population, bool infiniteMoney)
@@ -389,9 +390,18 @@ namespace TowerMagnate.Client.Core
         /// looks every unit's type up in each family's type list and took 0.3 ms on the 15k save; this one
         /// keeps the family of each type it has seen.
         /// </summary>
+        /// <remarks>
+        /// The same pass checks the deals block (leases and condo appraisals) against the tower, so the
+        /// Topadora's cache costs no second walk over the units; the block is filled again only when
+        /// an entry changed.
+        /// </remarks>
         void CountMilestones(TowerState state)
         {
             Array.Clear(milestoneCounts, 0, milestoneCounts.Length);
+            var deals = master.Deals;
+            var dealsChanged = false;
+            var leases = 0;
+            var condos = 0;
             foreach (var unit in state.Units.Values)
             {
                 if (!milestoneGroupOfType.TryGetValue(unit.Type, out var index))
@@ -401,7 +411,36 @@ namespace TowerMagnate.Client.Core
                     milestoneGroupOfType.Add(unit.Type, index);
                 }
                 if (index >= 0) milestoneCounts[index]++;
+                if (dealsChanged) continue;
+                var lease = unit.Lease;
+                if (lease != null)
+                {
+                    leases++;
+                    if (!deals.LeaseRents.TryGetValue(unit.Id, out var rent) || rent != lease.Rent) dealsChanged = true;
+                }
+                if (unit.Type == CondoType)
+                {
+                    condos++;
+                    if (!deals.BuyBackPrices.TryGetValue(unit.Id, out var price) || price != unit.Appraisal) dealsChanged = true;
+                }
             }
+            if (dealsChanged || leases != deals.LeaseRents.Count || condos != deals.BuyBackPrices.Count) RefreshDeals(state);
+        }
+
+        const string CondoType = "condo";
+
+        /// <summary>demolishPlan.ts reads unit.rent (the lease's rent) and unit.appraisal (buyBackPrice); BuyBackCondo checks the price against the appraisal.</summary>
+        void RefreshDeals(TowerState state)
+        {
+            var deals = master.Deals;
+            deals.LeaseRents.Clear();
+            deals.BuyBackPrices.Clear();
+            foreach (var unit in state.Units.Values)
+            {
+                if (unit.Lease != null) deals.LeaseRents[unit.Id] = unit.Lease.Rent;
+                if (unit.Type == CondoType) deals.BuyBackPrices[unit.Id] = unit.Appraisal;
+            }
+            deals.Version++;
         }
 
         /// <summary>requestBalloons.ts bindRequesters: the askers of the open requests.</summary>

@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TowerMagnate.Client.Core;
 using TowerMagnate.Client.Scene;
+using TowerMagnate.Client.Ui;
 using TowerMagnate.Engine.Shared;
 using UnityEngine;
 
@@ -172,12 +173,21 @@ namespace TowerMagnate.Client.Dev
                         failed);
                     return;
                 case ConsoleAction.Cmd cmd:
-                    host.SubmitJson(cmd.Json, result =>
+                    Action<CommandResult> finished = result =>
                     {
                         CommandFinished?.Invoke(result);
-                        if (result.Ok) done(result.Id + " ok");
+                        if (cmd.ExpectRefusal)
+                        {
+                            if (result.Ok) failed(result.Id + " was accepted, a refusal was expected");
+                            else done(result.Id + " refused as expected: " + result.Error);
+                        }
+                        else if (result.Ok) done(result.Id + " ok");
                         else failed(result.Id + " rejected: " + result.Error);
-                    });
+                    };
+                    // With the game UI on this tower, a refusal shows its toast as a player's command does.
+                    var ui = UiRoot.Current;
+                    if (ui != null && ui.Bootstrap == bootstrap) ui.Commands.SubmitJson(cmd.Json, finished);
+                    else host.SubmitJson(cmd.Json, finished);
                     return;
                 case ConsoleAction.Hash _:
                     host.Ask(new HashQuery(), hash => done("hash " + hash), failed);

@@ -78,18 +78,53 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
-        public void GrabsAShaftOnlyByItsBaseOrItsTop()
+        public void GrabsAShaftByTheCloserEnd()
         {
+            // Spec: "press near a shaft end (the closer end)". Levels 1 to 9 are dense indexes 10 to 18.
             var layout = new UiTestTower().Shaft("s1", "standard", 10, 1, 9).Layout();
             var grab = new ShaftGrab();
             Assert.IsTrue(grab.TryGrab(new CellPoint(11.5f, 9), layout));
             Assert.AreEqual(("s1", ShaftEnd.Top), (grab.ShaftId, grab.End));
             Assert.IsTrue(grab.TryGrab(new CellPoint(11.5f, 1), layout));
             Assert.AreEqual(ShaftEnd.Bottom, grab.End);
-            Assert.IsFalse(grab.TryGrab(new CellPoint(11.5f, 8), layout));
-            Assert.IsFalse(grab.TryGrab(new CellPoint(11.5f, 2), layout));
+            Assert.IsTrue(grab.TryGrab(new CellPoint(11.5f, 8), layout));
+            Assert.AreEqual(ShaftEnd.Top, grab.End, "level 8 is nearer the top");
+            Assert.IsTrue(grab.TryGrab(new CellPoint(11.5f, 2), layout));
+            Assert.AreEqual(ShaftEnd.Bottom, grab.End, "level 2 is nearer the base");
+            Assert.IsTrue(grab.TryGrab(new CellPoint(11.5f, 5), layout));
+            Assert.AreEqual(ShaftEnd.Top, grab.End, "the middle takes the top, as a one-level shaft does");
+            Assert.IsTrue(grab.TryGrab(new CellPoint(11.5f, 10), layout));
+            Assert.AreEqual(ShaftEnd.Top, grab.End, "the machine room over the top");
+            Assert.IsTrue(grab.TryGrab(new CellPoint(11.5f, -1), layout));
+            Assert.AreEqual(ShaftEnd.Bottom, grab.End, "the pit under the base");
+            Assert.AreEqual(1, grab.Bottom);
+            Assert.AreEqual(9, grab.Top);
+
+            Assert.IsFalse(grab.TryGrab(new CellPoint(11.5f, 11), layout), "two levels over the top is not near");
             Assert.IsFalse(grab.TryGrab(new CellPoint(30f, 2), layout));
             Assert.IsFalse(grab.Active);
+        }
+
+        [Test]
+        public void AGrabNearAnEndMovesThatEndByAsManyLevelsAsThePointer()
+        {
+            var layout = new UiTestTower().Shaft("s1", "standard", 10, 1, 9).Layout();
+            var grab = new ShaftGrab();
+            Assert.IsTrue(grab.TryGrab(new CellPoint(11.5f, 8), layout));
+            Assert.AreEqual(9, grab.Preview.Levels, "a press alone changes nothing");
+            Assert.IsNull(grab.Release(), "a click without a drag sends nothing");
+
+            Assert.IsTrue(grab.TryGrab(new CellPoint(11.5f, 8), layout));
+            grab.Move(new CellPoint(11.5f, 12));
+            var command = grab.Release();
+            Assert.IsNotNull(command);
+            Assert.AreEqual((1d, 13d), (command!.Bottom, command.Top), "four levels up from the top");
+
+            Assert.IsTrue(grab.TryGrab(new CellPoint(11.5f, 2), layout));
+            grab.Move(new CellPoint(11.5f, -1));
+            command = grab.Release();
+            Assert.IsNotNull(command);
+            Assert.AreEqual((-2d, 9d), (command!.Bottom, command.Top), "level 2 to -1 is two dense levels down (there is no level 0), so the base goes from 1 to -2");
         }
 
         [Test]

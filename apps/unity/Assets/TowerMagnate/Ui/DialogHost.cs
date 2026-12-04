@@ -152,6 +152,13 @@ namespace TowerMagnate.Client.Ui
             Remove(spec.Id);
         }
 
+        /// <summary>Closes the dialog with this id, if one is open, without running any button.</summary>
+        public void Close(string id)
+        {
+            if (id == null) throw new ArgumentNullException(nameof(id));
+            Remove(id);
+        }
+
         /// <summary>
         /// Esc: picks the safe button of the front dialog and returns true. With a decision in
         /// front Esc does nothing more, as on the web: the decision stays open, nothing behind it

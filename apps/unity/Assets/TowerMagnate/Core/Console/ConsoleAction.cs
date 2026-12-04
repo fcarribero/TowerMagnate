@@ -84,7 +84,13 @@ namespace TowerMagnate.Client.Core
         public sealed class Cmd : ConsoleAction
         {
             public string Json { get; }
-            public Cmd(string json) { Json = json; }
+            /// <summary>The line is meant to be refused (<c>refused unit office 200 80</c>): a refusal finishes it, an acceptance fails it.</summary>
+            public bool ExpectRefusal { get; }
+            public Cmd(string json, bool expectRefusal = false)
+            {
+                Json = json;
+                ExpectRefusal = expectRefusal;
+            }
         }
 
         public sealed class Weather : ConsoleAction

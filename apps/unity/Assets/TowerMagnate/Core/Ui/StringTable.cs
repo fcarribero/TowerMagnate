@@ -107,6 +107,9 @@ namespace TowerMagnate.Client.Core.Ui
         /// </summary>
         public string UpperOf(string text) => text.ToUpper(Spanish);
 
+        /// <summary>A text in lower case with the es-AR culture (a unit name inside a sentence). A new string each call.</summary>
+        public string LowerOf(string text) => text.ToLower(Spanish);
+
         /// <summary>The message for a rejected command; codes without a text get <c>error.unknown</c>.</summary>
         public string Error(string? code)
         {

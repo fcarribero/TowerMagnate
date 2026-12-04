@@ -48,6 +48,53 @@ namespace TowerMagnate.Client.Core.Ui
         Escape,
     }
 
+    /// <summary>What one Esc press does, in the order the Esc chain tries them.</summary>
+    public enum EscStep
+    {
+        /// <summary>Nothing is open and the Lupa is already the tool.</summary>
+        None,
+        /// <summary>A drag, a sweep or a held run of the current tool is dropped; the tool stays.</summary>
+        CancelDrag,
+        /// <summary>The front dialog: a confirm closes with its safe choice, a decision takes the press and stays.</summary>
+        CloseDialog,
+        /// <summary>The Menú list closes.</summary>
+        CloseMenu,
+        /// <summary>A window being dragged by its title bar goes back where it was.</summary>
+        CancelWindowDrag,
+        /// <summary>The front window closes.</summary>
+        CloseWindow,
+        /// <summary>The fixed unit panel of the Lupa closes (Task 16).</summary>
+        CloseFixedPanel,
+        /// <summary>The tool goes back to the Lupa.</summary>
+        SelectLupa,
+    }
+
+    /// <summary>
+    /// The spec's Esc order: one press does one thing, the first of: cancel the tool's drag, close
+    /// the front dialog, close the Menú, cancel a window drag, close the front window, close the
+    /// fixed unit panel, go back to the Lupa.
+    /// </summary>
+    public static class EscChain
+    {
+        /// <param name="dragging">The current tool has a gesture in progress.</param>
+        /// <param name="dialogOpen">A dialog is open.</param>
+        /// <param name="menuOpen">The Menú list is open.</param>
+        /// <param name="windowDragging">A window is being dragged by its title bar.</param>
+        /// <param name="windowOpen">A window is open.</param>
+        /// <param name="fixedPanelOpen">The Lupa's fixed unit panel is open.</param>
+        /// <param name="lupa">The Lupa is the current tool.</param>
+        public static EscStep Next(bool dragging, bool dialogOpen, bool menuOpen, bool windowDragging, bool windowOpen, bool fixedPanelOpen, bool lupa)
+        {
+            if (dragging) return EscStep.CancelDrag;
+            if (dialogOpen) return EscStep.CloseDialog;
+            if (menuOpen) return EscStep.CloseMenu;
+            if (windowDragging) return EscStep.CancelWindowDrag;
+            if (windowOpen) return EscStep.CloseWindow;
+            if (fixedPanelOpen) return EscStep.CloseFixedPanel;
+            return lupa ? EscStep.None : EscStep.SelectLupa;
+        }
+    }
+
     /// <summary>
     /// The game's key shortcuts, after the web's keys.ts (isPlainShortcut), gameSpeed.ts,
     /// overlayModel.ts and toolbarModel.ts: 1 to 5 pick the speed and Space pauses; Shift with 1

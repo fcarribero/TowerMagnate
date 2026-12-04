@@ -136,12 +136,12 @@ namespace TowerMagnate.Client.Tests.PlayMode
 
             ui.BuildBar.ApplyShot("office", null);
             // Over the offices of level 10, on level 11: green, the office and the floor under it.
-            ui.ToolFeed.Pointer(104.5f, 42f);
+            ui.Tools.ShotPointer(104.5f, 42f);
             yield return null;
             yield return null;
             var tower = bootstrap.Markers;
-            Assert.AreEqual(2, ui.Ghost.QuadCount, "a fill and an outline");
-            Assert.AreEqual(2, tower.Count);
+            Assert.AreEqual(3, ui.Ghost.QuadCount, "a fill and an outline, and the hover cell frame");
+            Assert.AreEqual(3, tower.Count);
             Assert.IsFalse(ui.Ghost.Label.ClassListContains(GhostLabelPresenter.FailedUssClassName), "a free cell is green");
             Assert.IsFalse(ui.Ghost.Label.ClassListContains(GhostLabelPresenter.HiddenUssClassName), "the cost label shows");
             Assert.AreEqual("$44.500", ui.Ghost.Label.text);
@@ -149,12 +149,12 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var rebuilds = ui.Ghost.Rebuilds;
 
             for (var frame = 0; frame < 5; frame++) yield return null;
-            ui.ToolFeed.Pointer(104.9f, 43.5f);
+            ui.Tools.ShotPointer(104.9f, 43.5f);
             for (var frame = 0; frame < 3; frame++) yield return null;
             Assert.AreEqual(uploads, tower.UploadCount, "a still pointer, or one in the same cell, uploads nothing");
             Assert.AreEqual(rebuilds, ui.Ghost.Rebuilds, "and makes no quads");
 
-            ui.ToolFeed.Pointer(144.5f, 18f);
+            ui.Tools.ShotPointer(144.5f, 18f);
             yield return null;
             Assert.AreEqual(uploads + 1, tower.UploadCount, "a new cell uploads once");
             Assert.IsTrue(ui.Ghost.Label.ClassListContains(GhostLabelPresenter.FailedUssClassName), "an occupied cell is red");

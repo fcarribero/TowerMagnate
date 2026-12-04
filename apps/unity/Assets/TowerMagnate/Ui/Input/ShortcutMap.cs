@@ -9,8 +9,9 @@ namespace TowerMagnate.Client.Ui
     /// The game's key shortcuts: reads the Input System keyboard by key code once a frame, maps
     /// each key pressed through ShortcutKeys and handles the speed keys on the speed row and L, T
     /// and H on the build bar (through PickTool). Every other action but Esc goes to the Action
-    /// event, for the task that owns it. Esc runs the Esc chain instead: its steps run in order
-    /// until one returns true, so one press closes one thing.
+    /// event, for the task that owns it. Esc runs the Esc chain instead: EscChain.Next picks the
+    /// one step whose state holds (each part of the UI registers a step with SetEscapeStep), and
+    /// only that step runs, so one press does one thing.
     /// </summary>
     public sealed class ShortcutMap
     {
@@ -22,19 +23,16 @@ namespace TowerMagnate.Client.Ui
             Key.Space, Key.Escape, Key.L, Key.T, Key.H, Key.M, Key.F,
         };
 
-        /// <summary>The order of the Esc steps; steps of later tasks go between these.</summary>
-        public const int EscapeToolDrag = 0;
-        public const int EscapeDialog = 100;
-        public const int EscapeMenu = 200;
-        public const int EscapeWindowDrag = 300;
-        public const int EscapeWindow = 400;
-        public const int EscapeUnitPanel = 500;
-        public const int EscapeTool = 600;
+        sealed class EscapeStep
+        {
+            public Func<bool> Applies = null!;
+            public Action Run = null!;
+        }
 
         readonly SpeedRowPresenter speed;
         readonly Func<bool> textFocused;
         readonly Func<bool> consoleFocused;
-        readonly List<(int Order, Func<bool> Step)> escapeSteps = new List<(int, Func<bool>)>();
+        readonly Dictionary<EscStep, EscapeStep> escapeSteps = new Dictionary<EscStep, EscapeStep>();
 
         public ShortcutMap(SpeedRowPresenter speed, Func<bool> textFocused, Func<bool> consoleFocused)
         {
@@ -80,17 +78,31 @@ namespace TowerMagnate.Client.Ui
         public event Action<UiAction>? Action;
 
         /// <summary>
-        /// Adds a step of the Esc chain at an order (the Escape* constants). A step returns true
-        /// when it handled the press, which ends the chain; steps of the same order run in the
-        /// order they were added.
+        /// Sets the Esc chain's step: applies says whether its state holds now (a drag in progress, a
+        /// dialog open, ...), run does it. For SelectLupa, applies is "a tool other than the Lupa is
+        /// in use". A step that nothing set never applies. Setting a step again replaces it.
         /// </summary>
-        public void AddEscapeStep(int order, Func<bool> step)
+        public void SetEscapeStep(EscStep step, Func<bool> applies, Action run)
         {
-            if (step == null) throw new ArgumentNullException(nameof(step));
-            var index = escapeSteps.Count;
-            while (index > 0 && escapeSteps[index - 1].Order > order) index--;
-            escapeSteps.Insert(index, (order, step));
+            if (step == EscStep.None) throw new ArgumentException("None is not a step", nameof(step));
+            escapeSteps[step] = new EscapeStep
+            {
+                Applies = applies ?? throw new ArgumentNullException(nameof(applies)),
+                Run = run ?? throw new ArgumentNullException(nameof(run)),
+            };
         }
+
+        /// <summary>The step one Esc press would run now.</summary>
+        public EscStep NextEscape() => EscChain.Next(
+            Applies(EscStep.CancelDrag),
+            Applies(EscStep.CloseDialog),
+            Applies(EscStep.CloseMenu),
+            Applies(EscStep.CancelWindowDrag),
+            Applies(EscStep.CloseWindow),
+            Applies(EscStep.CloseFixedPanel),
+            !Applies(EscStep.SelectLupa));
+
+        bool Applies(EscStep step) => escapeSteps.TryGetValue(step, out var found) && found.Applies();
 
         /// <summary>Reads the keys pressed this frame. UiRoot calls it once a frame.</summary>
         public void Update()
@@ -143,14 +155,13 @@ namespace TowerMagnate.Client.Ui
             Action?.Invoke(action);
         }
 
-        /// <summary>Runs the Esc steps in order until one handles the press; false when none did.</summary>
+        /// <summary>Runs the step EscChain.Next picks; false when there is none.</summary>
         public bool RunEscape()
         {
-            for (var index = 0; index < escapeSteps.Count; index++)
-            {
-                if (escapeSteps[index].Step()) return true;
-            }
-            return false;
+            var step = NextEscape();
+            if (step == EscStep.None) return false;
+            escapeSteps[step].Run();
+            return true;
         }
     }
 }
