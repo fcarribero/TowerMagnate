@@ -218,15 +218,27 @@ namespace TowerMagnate.Client.Core
         /// <summary>
         /// The options of an open decision as an array the frames share. A decision's options never
         /// change, so the array of each event id is made once and kept while the decision is open.
+        /// The host keeps this refresher across towers and two towers can use the same event id, so
+        /// a kept array is used only while its items still equal the decision's options.
         /// </summary>
         string[] OptionsOf(string eventId, List<string> options)
         {
-            if (!decisionOptions.TryGetValue(eventId, out var kept))
+            if (!decisionOptions.TryGetValue(eventId, out var kept) || !SameOptions(kept, options))
             {
                 kept = options.ToArray();
                 decisionOptions[eventId] = kept;
             }
             return kept;
+        }
+
+        static bool SameOptions(string[] kept, List<string> options)
+        {
+            if (kept.Length != options.Count) return false;
+            for (var index = 0; index < kept.Length; index++)
+            {
+                if (!string.Equals(kept[index], options[index], StringComparison.Ordinal)) return false;
+            }
+            return true;
         }
 
         static int OpenDecisionCount(TowerState state)

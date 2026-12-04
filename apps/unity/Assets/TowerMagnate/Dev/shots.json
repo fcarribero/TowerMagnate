@@ -1550,7 +1550,7 @@
       "tower": "event-showcase",
       "hour": 17.01,
       "weather": "sunny",
-      "center": [150, 166],
+      "center": [150, 20],
       "zoom": 2,
       "width": 1920,
       "height": 1080,

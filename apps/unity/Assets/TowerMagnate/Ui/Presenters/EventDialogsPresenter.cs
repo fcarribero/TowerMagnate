@@ -9,8 +9,9 @@ namespace TowerMagnate.Client.Ui
 {
     /// <summary>
     /// The decision and information dialogs (the web's DecisionDialogs.tsx and InfoDialogs.tsx) on
-    /// the DialogHost, one at a time: the information messages first, in arrival order, then the
-    /// open decisions. Decisions come from the status block, so a loaded tower with an open decision
+    /// the DialogHost, in two slots: the information messages one at a time in arrival order, and
+    /// the open decisions one at a time, always in front of the message (the web shows both, the
+    /// decision on top). Decisions come from the status block, so a loaded tower with an open decision
     /// shows it; a button sends AnswerEventCommand through UiCommands (a refusal such as
     /// EVENT_EXPIRED shows its toast there). A decision that closes, by an answer or at its
     /// deadline, closes its dialog; at the deadline the news line gets the web's wording of the
@@ -44,9 +45,10 @@ namespace TowerMagnate.Client.Ui
         int statusVersion = -1;
         int stars;
         int infoSerial;
-        string? shownDialogId;
-        string? shownEventId;
+        string? infoDialogId;
         InfoMessage? shownInfo;
+        string? decisionDialogId;
+        string? shownEventId;
         int shownDay;
         /// <summary>The kind of the last decision that closed at its deadline, until its notice comes.</summary>
         string? timedOutKind;
@@ -63,8 +65,11 @@ namespace TowerMagnate.Client.Ui
             info = new InfoDialogModel(strings);
         }
 
-        /// <summary>The DialogHost id of the dialog this presenter shows, or null.</summary>
-        public string? ShownDialogId => shownDialogId;
+        /// <summary>The DialogHost id of the information message on screen, or null.</summary>
+        public string? ShownInfoDialogId => infoDialogId;
+
+        /// <summary>The DialogHost id of the decision on screen, or null.</summary>
+        public string? ShownDecisionDialogId => decisionDialogId;
 
         /// <summary>The event id of the decision on screen, or null.</summary>
         public string? ShownEventId => shownEventId;
@@ -75,12 +80,12 @@ namespace TowerMagnate.Client.Ui
         /// <summary>True once a shot's dialog is on screen.</summary>
         public bool ShotSettled =>
             (shotKind == null || (shownEventId != null && kinds.TryGetValue(shownEventId, out var kind) && kind == shotKind)) &&
-            (info.Current == null || shownDialogId != null);
+            (info.Current == null || infoDialogId != null);
 
         /// <summary>
         /// Once a frame (Running frames only): the first frame of a tower queues the welcome or the
-        /// pending stars, a new status block opens or closes decisions, and with nothing on screen
-        /// the next dialog shows. A steady frame compares a few numbers and allocates nothing.
+        /// pending stars, a new status block opens or closes decisions, and each empty slot shows its
+        /// next dialog. A steady frame compares a few numbers and allocates nothing.
         /// </summary>
         public void Refresh(RenderFrame frame)
         {
@@ -102,8 +107,10 @@ namespace TowerMagnate.Client.Ui
                 statusVersion = status.Version;
                 SyncDecisions(status.Decisions);
             }
-            if (shownEventId != null && DecisionModel.DayOf(frame.Step) != shownDay) ShowDecisionAgain(status.Decisions, frame.Step);
-            if (shownDialogId == null) ShowNext(status.Decisions, frame.Step);
+            if (shownEventId != null && DecisionModel.DayOf(frame.Step) != shownDay) RewordDeadline(status.Decisions, frame.Step);
+            // The message first, so a decision shown in the same frame lands in front of it.
+            if (infoDialogId == null) ShowNextInfo();
+            if (decisionDialogId == null) ShowNextDecision(status.Decisions, frame.Step);
         }
 
         /// <summary>
@@ -125,7 +132,7 @@ namespace TowerMagnate.Client.Ui
                     // An answer carries its command's id; a close without one is the deadline's default.
                     timedOutKind = closed.CommandId == null && kinds.TryGetValue(closed.EventId, out var kind) ? kind : null;
                     answered.Add(closed.EventId);
-                    if (shownEventId == closed.EventId) CloseShown();
+                    if (shownEventId == closed.EventId) CloseDecision();
                     break;
                 case NewsEvent news when news.Key == StringKeys.NewsDecisionDefault:
                     var choice = news.Params?.Option;
@@ -142,7 +149,7 @@ namespace TowerMagnate.Client.Ui
         internal void Answer(string eventId, string choice)
         {
             answered.Add(eventId);
-            if (shownEventId == eventId) CloseShown();
+            if (shownEventId == eventId) CloseDecision();
             commands.Submit(new AnswerEventCommand { EventId = eventId, Choice = choice });
         }
 
@@ -152,7 +159,8 @@ namespace TowerMagnate.Client.Ui
         /// </summary>
         public void ResetForShot()
         {
-            CloseShown();
+            CloseInfoDialog();
+            CloseDecision();
             info.Clear(welcomed: true);
             towerSeen = true;
             foreach (var id in openIds) answered.Add(id);
@@ -192,7 +200,8 @@ namespace TowerMagnate.Client.Ui
 
         void BeginEpoch(int towerEpoch)
         {
-            CloseShown();
+            CloseInfoDialog();
+            CloseDecision();
             epoch = towerEpoch;
             towerSeen = false;
             statusVersion = -1;
@@ -219,17 +228,17 @@ namespace TowerMagnate.Client.Ui
                 if (!openIds.Contains(id)) scratch.Add(id);
             }
             foreach (var id in scratch) answered.Remove(id);
-            if (shownEventId != null && !openIds.Contains(shownEventId)) CloseShown();
+            if (shownEventId != null && !openIds.Contains(shownEventId)) CloseDecision();
         }
 
-        void ShowNext(List<ActiveDecision> decisions, double step)
+        void ShowNextInfo()
         {
             var message = info.Current;
-            if (message != null)
-            {
-                ShowInfo(message);
-                return;
-            }
+            if (message != null) ShowInfo(message);
+        }
+
+        void ShowNextDecision(List<ActiveDecision> decisions, double step)
+        {
             foreach (var decision in decisions)
             {
                 if (answered.Contains(decision.Id)) continue;
@@ -239,16 +248,19 @@ namespace TowerMagnate.Client.Ui
             }
         }
 
-        /// <summary>The deadline line names the weekday only while the deadline is on another day: a new day words it again.</summary>
-        void ShowDecisionAgain(List<ActiveDecision> decisions, double step)
+        /// <summary>
+        /// The deadline line names the weekday only while the deadline is on another day: a new day
+        /// words it again, in place, so the dialog keeps its place in the stack and the focus stays.
+        /// </summary>
+        void RewordDeadline(List<ActiveDecision> decisions, double step)
         {
+            shownDay = DecisionModel.DayOf(step);
             foreach (var decision in decisions)
             {
                 if (decision.Id != shownEventId) continue;
-                ShowDecision(decision, step);
+                dialogs.SetDeadline(decisionDialogId!, DecisionModel.DeadlineText(strings, step, decision.DeadlineStep));
                 return;
             }
-            shownDay = DecisionModel.DayOf(step);
         }
 
         void ShowDecision(ActiveDecision decision, double step)
@@ -263,9 +275,8 @@ namespace TowerMagnate.Client.Ui
             }
             var spec = new DialogSpec(DecisionIdPrefix + view.EventId, DialogKind.Decision, strings.UpperOf(view.Title), view.Body, buttons, buttons.Length - 1, view.Deadline);
             dialogs.Show(spec);
-            shownDialogId = spec.Id;
+            decisionDialogId = spec.Id;
             shownEventId = view.EventId;
-            shownInfo = null;
             shownDay = DecisionModel.DayOf(step);
         }
 
@@ -281,28 +292,35 @@ namespace TowerMagnate.Client.Ui
                 Closable = message.Stars == null,
             };
             dialogs.Show(spec);
-            shownDialogId = spec.Id;
-            shownEventId = null;
+            infoDialogId = spec.Id;
             shownInfo = message;
+            // A decision stays in front of a message that comes after it.
+            if (decisionDialogId != null) dialogs.BringToFront(decisionDialogId);
         }
 
         void CloseInfo(InfoMessage message)
         {
             if (shownInfo == message)
             {
-                shownDialogId = null;
+                infoDialogId = null;
                 shownInfo = null;
             }
             if (info.Current == message) info.CloseCurrent();
             if (message.Stars != null) commands.Submit(new AcceptStarsCommand());
         }
 
-        void CloseShown()
+        void CloseInfoDialog()
         {
-            if (shownDialogId != null) dialogs.Close(shownDialogId);
-            shownDialogId = null;
-            shownEventId = null;
+            if (infoDialogId != null) dialogs.Close(infoDialogId);
+            infoDialogId = null;
             shownInfo = null;
+        }
+
+        void CloseDecision()
+        {
+            if (decisionDialogId != null) dialogs.Close(decisionDialogId);
+            decisionDialogId = null;
+            shownEventId = null;
         }
     }
 }

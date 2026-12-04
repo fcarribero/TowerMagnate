@@ -255,7 +255,21 @@ namespace TowerMagnate.Client.Ui
             spec.Buttons[index].OnClick();
         }
 
-        void BringToFront(string id)
+        /// <summary>
+        /// Rewords the deadline line of an open dialog in place: its place in the stack and the focus
+        /// stay as they are. Does nothing when no dialog with this id is open.
+        /// </summary>
+        public void SetDeadline(string id, string deadline)
+        {
+            if (id == null) throw new ArgumentNullException(nameof(id));
+            var index = IndexOf(id);
+            if (index < 0) return;
+            var label = open[index].Holder.Q<Label>("tm-dialog-deadline");
+            if (label != null && label.text != deadline) label.text = deadline;
+        }
+
+        /// <summary>Puts an open dialog in front of the others. Does nothing when it is not open or already in front.</summary>
+        public void BringToFront(string id)
         {
             var index = IndexOf(id);
             if (index < 0 || index == open.Count - 1) return;

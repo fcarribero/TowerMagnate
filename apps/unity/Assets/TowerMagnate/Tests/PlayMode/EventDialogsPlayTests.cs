@@ -10,6 +10,7 @@ using TowerMagnate.Client.Dev;
 using TowerMagnate.Client.Scene;
 using TowerMagnate.Client.Ui;
 using TowerMagnate.Engine;
+using TowerMagnate.Engine.Shared;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -219,6 +220,41 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ADecisionOpensInFrontOfAnInformationMessage()
+        {
+            yield return Load("bomb-search");
+
+            // A tower-rank message waits for the player when the bomb comes: both show, the decision in front.
+            Ui.EventDialogs.OnEvent(new WeddingCompletedEvent { Step = Frame.Step }, Frame.TowerEpoch);
+            yield return Until(() => Ui.EventDialogs.ShownInfo != null, "the tower-rank message shows");
+            var infoId = Ui.EventDialogs.ShownInfoDialogId!;
+            yield return Console("event bomb");
+            yield return Until(() => Ui.EventDialogs.ShownEventId != null, "the bomb's dialog shows beside the message");
+            var decisionId = Ui.EventDialogs.ShownDecisionDialogId!;
+            Assert.AreEqual(2, Ui.Dialogs.Count, "both dialogs are open");
+            Assert.IsTrue(Ui.Dialogs.IsOpen(infoId), "the message stays open");
+            Assert.AreEqual(decisionId, Ui.Dialogs.Front!.Id, "the decision is in front");
+            Assert.IsTrue(Ui.Dialogs.CloseFrontWithSafeChoice(), "Esc stops at the decision");
+            Assert.AreEqual(2, Ui.Dialogs.Count, "Esc closes neither");
+
+            yield return ClickElement(Buttons(decisionId)[1]);
+            Assert.IsFalse(Ui.Dialogs.IsOpen(decisionId), "the answer closes the decision");
+            Assert.AreEqual(infoId, Ui.Dialogs.Front!.Id, "the message is in front again");
+            Assert.IsTrue(Ui.Dialogs.CloseFrontWithSafeChoice(), "Esc closes the message");
+            Assert.AreEqual(0, Ui.Dialogs.Count);
+
+            // A message that comes while a decision is open goes behind it.
+            yield return Console("event bomb");
+            yield return Until(() => Ui.EventDialogs.ShownEventId != null, "the second bomb's dialog shows");
+            decisionId = Ui.EventDialogs.ShownDecisionDialogId!;
+            Ui.EventDialogs.OnEvent(new WeddingCompletedEvent { Step = Frame.Step }, Frame.TowerEpoch);
+            yield return Until(() => Ui.EventDialogs.ShownInfo != null, "the message shows behind the decision");
+            Assert.AreEqual(2, Ui.Dialogs.Count, "both dialogs are open");
+            Assert.AreEqual(decisionId, Ui.Dialogs.Front!.Id, "the decision stays in front");
+            lock (errors) CollectionAssert.IsEmpty(errors);
+        }
+
+        [UnityTest]
         public IEnumerator ATimedOutDecisionClosesAndWordsItsNotice()
         {
             yield return Load("bomb-search");
@@ -261,7 +297,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsTrue(Frame.StarsPending, "the tower waits for the player");
             var stars = Frame.Ui.Status.Stars;
             Assert.AreEqual(stars, Ui.EventDialogs.ShownInfo!.Stars);
-            var id = Ui.EventDialogs.ShownDialogId!;
+            var id = Ui.EventDialogs.ShownInfoDialogId!;
             var spec = Ui.Dialogs.Front!;
             Assert.AreEqual(DialogKind.Information, spec.Kind);
             Assert.IsTrue(spec.Scrim, "a new rating holds the game: the scrim");
@@ -293,7 +329,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
 
             yield return ReplaceWith(TowerSource.New(7));
             yield return Until(() => Ui.EventDialogs.ShownInfo != null, "the welcome shows");
-            var id = Ui.EventDialogs.ShownDialogId!;
+            var id = Ui.EventDialogs.ShownInfoDialogId!;
             Assert.AreEqual("BIENVENIDA", Text(id, "tm-dialog-title"));
             Assert.AreEqual(Ui.Strings.Get(StringKeys.WelcomeBody), Text(id, "tm-dialog-body"));
             var spec = Ui.Dialogs.Front!;
@@ -309,7 +345,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             // The next new tower gets its own welcome.
             yield return ReplaceWith(TowerSource.New(8));
             yield return Until(() => Ui.EventDialogs.ShownInfo != null, "the next tower's welcome shows");
-            Assert.AreEqual("BIENVENIDA", Text(Ui.EventDialogs.ShownDialogId!, "tm-dialog-title"));
+            Assert.AreEqual("BIENVENIDA", Text(Ui.EventDialogs.ShownInfoDialogId!, "tm-dialog-title"));
             Assert.AreEqual(1, Ui.Dialogs.Count, "one dialog");
             lock (errors) CollectionAssert.IsEmpty(errors);
         }

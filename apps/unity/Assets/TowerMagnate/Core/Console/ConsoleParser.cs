@@ -223,7 +223,7 @@ namespace TowerMagnate.Client.Core
             return new ConsoleAction.Effect(TransientKind.Blast, level, x0, x1, elapsed);
         }
 
-        /// <summary>light &lt;intensity&gt;: the sun's intensity, 0 to 4, instead of the sky key's, until a shot starts (SceneLighting.IntensityOverride).</summary>
+        /// <summary>event bomb|fire: opens a bomb threat or a fire now, as the daily roll would (DevRequest.OpenEvent, dev towers only).</summary>
         static ConsoleAction Event(string[] args)
         {
             if (args.Length != 1) return Usage("event bomb|fire");
@@ -231,6 +231,7 @@ namespace TowerMagnate.Client.Core
             return kind == "bomb" || kind == "fire" ? new ConsoleAction.Event(kind) : Fail("unknown event: " + args[0]);
         }
 
+        /// <summary>light &lt;intensity&gt;: the sun's intensity, 0 to 4, instead of the sky key's, until a shot starts (SceneLighting.IntensityOverride).</summary>
         static ConsoleAction Light(string[] args)
         {
             if (args.Length != 1 || !double.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var intensity) || !(intensity >= 0 && intensity <= 4))

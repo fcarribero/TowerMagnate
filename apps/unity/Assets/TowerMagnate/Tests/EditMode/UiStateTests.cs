@@ -30,6 +30,32 @@ namespace TowerMagnate.Client.Tests.EditMode
 
         static string? Text(JToken? token) => token == null || token.Type == JTokenType.Null ? null : (string?)token;
 
+        /// <summary>A tower with its first disaster's decision open again under the event id e412.</summary>
+        static TowerState WithOpenDecision(string name, string kind)
+        {
+            var state = LoadState(name);
+            var active = state.ActiveEvents.Single(item => item.Kind == kind);
+            active.Id = "e412";
+            active.Decision.Choice = null;
+            return state;
+        }
+
+        [Test]
+        public void DecisionOptionsFollowTheTowerNotAReusedEventId()
+        {
+            // The host keeps one refresher across towers; two towers can both have an event e412.
+            var refresher = new UiStateRefresher();
+            var first = new UiState();
+            refresher.Refresh(WithOpenDecision("bomb-search", "bomb"), 0, true, false, first);
+            CollectionAssert.AreEqual(new[] { "pay", "refuse" }, first.Status.Decisions.Single().Options);
+
+            var second = new UiState();
+            refresher.Refresh(WithOpenDecision("event-showcase", "fire"), 0, true, false, second);
+            var decision = second.Status.Decisions.Single();
+            Assert.AreEqual("fire", decision.Kind);
+            CollectionAssert.AreEqual(new[] { "helicopter", "burn" }, decision.Options);
+        }
+
         [TestCase("every-unit")]
         [TestCase("vertical-slice")]
         public void GoalsBlockMatchesProgressFixture(string name)
