@@ -59,6 +59,8 @@ namespace TowerMagnate.Client.Core
         public int NextStarTotal;
         /// <summary>The ids of the unmet checklist lines in order: "population", then requirement ids such as "security".</summary>
         public List<string> MissingRequirements = new List<string>();
+        /// <summary>Every requirement id of the next step besides population, met or not, in the engine's order (Stars.NextStarRequirements). Empty at Torre.</summary>
+        public List<string> NextStarRequirements = new List<string>();
         /// <summary>0 sunny, 1 cloudy, 2 rain.</summary>
         public byte Weather;
         public bool Night;
@@ -88,6 +90,7 @@ namespace TowerMagnate.Client.Core
             NextStarDone = source.NextStarDone;
             NextStarTotal = source.NextStarTotal;
             UiCopy.List(source.MissingRequirements, MissingRequirements);
+            UiCopy.List(source.NextStarRequirements, NextStarRequirements);
             Weather = source.Weather;
             Night = source.Night;
             Temperature = source.Temperature;

@@ -379,7 +379,7 @@ namespace TowerMagnate.Client.Ui
                 nextStar.EnableInClassList(NextStarReadyUssClassName, nextTotal > 0 && nextDone == nextTotal);
             }
 
-            var icon = WeatherIcon(status.Weather, status.Night);
+            var icon = WeatherModel.IconOf(status.Weather, status.Night);
             if (!ReferenceEquals(icon, weatherIconName))
             {
                 weatherIconName = icon;
@@ -446,14 +446,6 @@ namespace TowerMagnate.Client.Ui
             upper = strings.UpperOf(line);
             upperDayLines[line] = upper;
             return upper;
-        }
-
-        /// <summary>weatherIcon in weatherModel.ts: rain, cloud, or sun by day and moon by night.</summary>
-        static string WeatherIcon(byte condition, bool night)
-        {
-            if (condition == 2) return "weatherRain";
-            if (condition == 1) return "weatherCloud";
-            return night ? "weatherMoon" : "weatherSun";
         }
 
         /// <summary>The word of ui.population without the number, upper-cased (<c>POBLACIÓN</c>).</summary>

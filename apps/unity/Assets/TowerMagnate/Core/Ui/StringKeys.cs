@@ -302,6 +302,55 @@ namespace TowerMagnate.Client.Core.Ui
         public const string FinanceLoanRepay = "window.finance.loanRepay";
         public const string MapTitle = "window.map.title";
 
+        // Estrellas, Pronóstico and Objetivos (Task 21). The keys built from data (a rank, a
+        // requirement id, a milestone group, a segment, a condition, a season, a visit kind, an award
+        // id) take their prefixes from StarsModel, WeatherModel and GoalsModel.
+        public const string StarsTitle = "window.stars.title";
+        public const string StarsCurrent = "window.stars.current";
+        public const string StarsCurrentOne = "window.stars.currentOne";
+        public const string StarsCurrentTower = "window.stars.currentTower";
+        public const string StarsNext = "window.stars.next";
+        public const string StarsNextTower = "window.stars.nextTower";
+        public const string StarsMax = "window.stars.max";
+        public const string StarsPopulation = "window.stars.population";
+        public const string StarsReputation = "window.stars.reputation";
+        public const string StarsMilestones = "window.stars.milestones";
+        public const string StarsMilestone = "window.stars.milestone";
+        public const string StarsMilestoneMax = "window.stars.milestoneMax";
+        public const string StarsCheckPopulation = "stars.check.population";
+        public const string StarsRequirementTower = "stars.req.tower";
+        public const string WeatherTitle = "window.weather.title";
+        public const string WeatherToday = "window.weather.today";
+        public const string WeatherSeasonLine = "window.weather.seasonLine";
+        public const string WeatherConditionClear = "window.weather.condition.clear";
+        public const string GoalsTitle = "window.goals.title";
+        public const string GoalsContracts = "window.goals.contracts";
+        public const string GoalsNoContracts = "window.goals.noContracts";
+        public const string GoalsContractUnits = "window.goals.contract.units";
+        public const string GoalsContractGoodGrades = "window.goals.contract.goodGrades";
+        public const string GoalsContractPopulation = "window.goals.contract.population";
+        public const string GoalsContractGuests = "window.goals.contract.guests";
+        public const string GoalsProgress = "window.goals.progress";
+        public const string GoalsReward = "window.goals.reward";
+        public const string GoalsDayLeft = "window.goals.dayLeft";
+        public const string GoalsDaysLeft = "window.goals.daysLeft";
+        public const string GoalsDone = "window.goals.done";
+        public const string GoalsRequests = "window.goals.requests";
+        public const string GoalsRequestsHow = "window.goals.requestsHow";
+        public const string GoalsNoRequests = "window.goals.noRequests";
+        public const string GoalsRequest = "window.goals.request";
+        public const string GoalsRequestsDone = "window.goals.requestsDone";
+        public const string GoalsVisits = "window.goals.visits";
+        public const string GoalsNoVisit = "window.goals.noVisit";
+        public const string GoalsVisitPleased = "window.goals.visitPleased";
+        public const string GoalsVisitDispleased = "window.goals.visitDispleased";
+        public const string GoalsVisitsDone = "window.goals.visitsDone";
+        public const string GoalsAwards = "window.goals.awards";
+        public const string GoalsAwardsHow = "window.goals.awardsHow";
+        public const string GoalsLastAwards = "window.goals.lastAwards";
+        public const string GoalsLastAwardsNone = "window.goals.lastAwardsNone";
+        public const string GoalsAwardsWon = "window.goals.awardsWon";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {
@@ -367,6 +416,28 @@ namespace TowerMagnate.Client.Core.Ui
             [FinanceLoanInterest] = new[] { "amount", "percent" },
             [FinanceLoanTake] = new[] { "amount" },
             [FinanceLoanRepay] = new[] { "amount" },
+            [StarsCurrent] = new[] { "n" },
+            [StarsNext] = new[] { "n" },
+            [StarsPopulation] = new[] { "n", "target" },
+            [StarsMilestone] = new[] { "name", "count", "next", "bonus" },
+            [StarsMilestoneMax] = new[] { "name", "count", "bonus" },
+            [StarsCheckPopulation] = new[] { "n", "target" },
+            [WeatherToday] = new[] { "condition", "temperature" },
+            [WeatherSeasonLine] = new[] { "season" },
+            [GoalsContractUnits] = new[] { "name", "target" },
+            [GoalsContractGoodGrades] = new[] { "target" },
+            [GoalsContractPopulation] = new[] { "target" },
+            [GoalsContractGuests] = new[] { "target" },
+            [GoalsProgress] = new[] { "current", "target" },
+            [GoalsReward] = new[] { "amount" },
+            [GoalsDaysLeft] = new[] { "n" },
+            [GoalsDone] = new[] { "n" },
+            [GoalsRequest] = new[] { "name" },
+            [GoalsRequestsDone] = new[] { "n" },
+            [GoalsVisitsDone] = new[] { "n" },
+            [GoalsLastAwards] = new[] { "month", "list" },
+            [GoalsLastAwardsNone] = new[] { "month" },
+            [GoalsAwardsWon] = new[] { "n" },
         };
     }
 }

@@ -216,6 +216,7 @@ namespace TowerMagnate.Client.Core
         static void RefreshNextStar(TowerState state, double population, StatusBlock status)
         {
             status.MissingRequirements.Clear();
+            status.NextStarRequirements.Clear();
             status.NextStarDone = 0;
             status.NextStarTotal = 0;
             if (state.Stars == 6) return;
@@ -226,6 +227,7 @@ namespace TowerMagnate.Client.Core
             foreach (var requirement in Stars.NextStarRequirements(state))
             {
                 status.NextStarTotal++;
+                status.NextStarRequirements.Add(requirement.Requirement);
                 if (requirement.Met) status.NextStarDone++;
                 else status.MissingRequirements.Add(requirement.Requirement);
             }

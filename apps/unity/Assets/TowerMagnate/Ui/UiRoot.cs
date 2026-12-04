@@ -488,22 +488,30 @@ namespace TowerMagnate.Client.Ui
             Driver.OnSettle(UnitWindowsBuilt);
         }
 
+        static readonly WindowKind[] TowerWindowKinds = { WindowKind.Finance, WindowKind.Map, WindowKind.Stars, WindowKind.Forecast, WindowKind.Goals };
+
         /// <summary>
-        /// Finanzas and Mapa de la torre: their factories, M and F, and the shot driver's finance
-        /// and map. Between shots both close and forget their places, so each shot shows them where
-        /// a first opening puts them.
+        /// Finanzas, Mapa de la torre, Estrellas, Pronóstico and Objetivos: their factories, M and
+        /// F, and the shot driver's finance, map, stars, forecast and goals. Between shots they
+        /// close and forget their places, so each shot shows them where a first opening puts them.
         /// </summary>
         void BuildTowerWindows()
         {
             var camera = Bootstrap.TowerCamera;
             Windows.Register(WindowKind.Finance, entry => new FinanceWindowPresenter(entry, Strings, Commands));
             Windows.Register(WindowKind.Map, entry => new MapWindowPresenter(entry, Strings, () => camera.Center, () => camera.Visible, camera.CenterOn));
+            Windows.Register(WindowKind.Stars, entry => new StarsWindowPresenter(entry, Strings));
+            Windows.Register(WindowKind.Forecast, entry => new ForecastWindowPresenter(entry, Strings));
+            Windows.Register(WindowKind.Goals, entry => new GoalsWindowPresenter(entry, Strings));
             Shortcuts.ToggleWindow = Windows.Toggle;
             Driver.OnOpen("finance", (_, _) => Windows.Open(WindowKind.Finance));
             Driver.OnOpen("map", (_, _) => Windows.Open(WindowKind.Map));
+            Driver.OnOpen("stars", (_, _) => Windows.Open(WindowKind.Stars));
+            Driver.OnOpen("forecast", (_, _) => Windows.Open(WindowKind.Forecast));
+            Driver.OnOpen("goals", (_, _) => Windows.Open(WindowKind.Goals));
             Driver.OnReset("towerWindows", () =>
             {
-                foreach (var kind in new[] { WindowKind.Finance, WindowKind.Map })
+                foreach (var kind in TowerWindowKinds)
                 {
                     Windows.Close(kind);
                     Windows.Stack.ForgetPlace(kind);

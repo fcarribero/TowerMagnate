@@ -2053,6 +2053,66 @@
       "commands": [],
       "sequence": null,
       "ui": { "open": ["map", "finance"] }
+    },
+    {
+      "name": "u6-stars",
+      "tower": "hundred-floor",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [150, 60],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["stars"] }
+    },
+    {
+      "name": "u6-stars-top",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [350, 10],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["stars"] }
+    },
+    {
+      "name": "u6-forecast",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [350, 10],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["forecast"] }
+    },
+    {
+      "name": "u6-goals",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [350, 10],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["goals"] }
     }
   ]
 }

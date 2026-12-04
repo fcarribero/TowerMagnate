@@ -1,0 +1,249 @@
+/*
+ * Estrellas (StarsWindowPresenter), Pronóstico (ForecastWindowPresenter) and Objetivos
+ * (GoalsWindowPresenter), after the web's starsWindow.css, weatherWindow.css and goalsWindow.css
+ * and ui.md 6.8 and 6.8.1: body lines in text.body with space-2 under each, headings in
+ * text.body-strong, green bars in a control border on obra.field, the stars checklist (unmet
+ * lines in red), the reputation rows, the forecast rows over a rule, and the contracts.
+ */
+.tm-towerwin {
+    flex-direction: column;
+    color: var(--obra-ink);
+}
+
+.tm-towerwin .tm-towerwin__text {
+    margin: 0 0 var(--space-2) 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    color: var(--obra-ink);
+    white-space: nowrap;
+}
+
+.tm-towerwin .tm-towerwin__wrap {
+    white-space: normal;
+}
+
+.tm-towerwin .tm-towerwin__strong {
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-body-strong);
+}
+
+.tm-towerwin .tm-towerwin__heading {
+    margin: var(--space-4) 0 var(--space-2) 0;
+}
+
+.tm-towerwin .tm-towerwin__item {
+    margin: 0 0 var(--space-1) 0;
+}
+
+.tm-towerwin--hidden {
+    display: none;
+}
+
+.tm-towerwin__bar {
+    flex-shrink: 0;
+    height: 10px;
+    overflow: hidden;
+    background-color: var(--obra-field);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+}
+
+.tm-towerwin__fill {
+    height: 100%;
+    background-color: var(--obra-green);
+}
+
+.tm-towerwin__bar--small {
+    height: 6px;
+    flex-grow: 1;
+}
+
+/* ---- Estrellas ---- */
+
+.tm-stars__next {
+    flex-direction: column;
+}
+
+.tm-towerwin .tm-stars__population {
+    margin: var(--space-1) 0 0 0;
+}
+
+.tm-stars__checklist {
+    flex-direction: column;
+    margin: var(--space-3) 0 0 0;
+}
+
+.tm-stars__check {
+    flex-direction: row;
+    align-items: flex-start;
+    margin: 0 0 var(--space-1) 0;
+}
+
+.tm-stars__mark {
+    flex-shrink: 0;
+    width: 8px;
+    height: 10px;
+    margin: 0 var(--space-2) 0 0;
+}
+
+.tm-stars__mark-check {
+    width: 8px;
+    height: 8px;
+    margin: var(--tm-outline) 0 0 0;
+    color: var(--obra-ink);
+    display: none;
+}
+
+.tm-stars__mark > .tm-stars__mark-cross {
+    left: 0;
+    top: 4px;
+    background-color: var(--obra-red);
+}
+
+.tm-stars__check--met .tm-stars__mark-check {
+    display: flex;
+}
+
+.tm-stars__check--met .tm-stars__mark-cross {
+    display: none;
+}
+
+.tm-towerwin .tm-stars__check-text {
+    flex-shrink: 1;
+    flex-grow: 1;
+    margin: 0;
+    color: var(--obra-red);
+}
+
+.tm-towerwin .tm-stars__check--met .tm-stars__check-text {
+    color: var(--obra-ink);
+}
+
+.tm-stars__reputation {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 var(--space-1) 0;
+}
+
+.tm-towerwin .tm-stars__reputation-name,
+.tm-towerwin .tm-stars__reputation-level {
+    width: 50px;
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.tm-stars__reputation > .tm-towerwin__bar--small {
+    margin: 0 var(--space-2) 0 var(--space-2);
+}
+
+/* ---- Pronóstico ---- */
+
+.tm-forecast__today {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 var(--space-2) 0;
+}
+
+.tm-forecast__today > .tm-forecast__icon {
+    margin: 0 var(--space-3) 0 0;
+}
+
+.tm-towerwin .tm-forecast__today-text {
+    margin: 0;
+}
+
+.tm-forecast__icon {
+    width: 14px;
+    height: 14px;
+    color: var(--obra-ink);
+}
+
+.tm-forecast__days {
+    flex-direction: column;
+    margin: var(--space-3) 0 0 0;
+}
+
+.tm-forecast__day {
+    flex-direction: row;
+    align-items: center;
+    padding: var(--space-1) 0 var(--space-1) 0;
+    border-top-width: var(--tm-outline);
+    border-color: var(--obra-rule);
+}
+
+.tm-towerwin .tm-forecast__weekday {
+    flex-grow: 1;
+    margin: 0;
+}
+
+.tm-forecast__condition {
+    width: 20px;
+    flex-shrink: 0;
+    align-items: center;
+    margin: 0 var(--space-3) 0 var(--space-3);
+}
+
+.tm-forecast__range {
+    width: 60px;
+    flex-shrink: 0;
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+.tm-towerwin .tm-forecast__min {
+    margin: 0 var(--space-3) 0 0;
+    color: var(--obra-blue);
+}
+
+.tm-towerwin .tm-forecast__max {
+    margin: 0;
+}
+
+/* ---- Objetivos ---- */
+
+.tm-goals__contract {
+    flex-direction: column;
+    padding: var(--space-2) 0 var(--space-2) 0;
+    border-bottom-width: var(--border-control);
+    border-color: var(--obra-ink);
+}
+
+.tm-goals__contract .tm-towerwin__text {
+    margin: 0 0 var(--space-1) 0;
+}
+
+.tm-goals__contract .tm-goals__bar {
+    height: 8px;
+    margin: 0 0 var(--space-1) 0;
+}
+
+.tm-towerwin .tm-goals__done {
+    margin: var(--space-3) 0 var(--space-2) 0;
+}
+
+.tm-goals__list {
+    flex-direction: column;
+    padding: 0 0 0 var(--space-4);
+    margin: 0 0 var(--space-2) 0;
+}
+
+.tm-goals__item {
+    flex-direction: row;
+    align-items: flex-start;
+    margin: 0 0 var(--space-1) 0;
+}
+
+.tm-goals__bullet {
+    flex-shrink: 0;
+    width: 3px;
+    height: 3px;
+    margin: var(--space-2) var(--space-2) 0 0;
+    background-color: var(--obra-ink);
+}
+
+.tm-towerwin .tm-goals__item-text {
+    flex-shrink: 1;
+    flex-grow: 1;
+    margin: 0;
+}
