@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using Newtonsoft.Json;
+using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Engine;
 using TowerMagnate.Engine.Shared;
 using EngineClock = TowerMagnate.Engine.Clock;
@@ -45,6 +46,8 @@ namespace TowerMagnate.Client.Core
             PauseSaves,
             ResumeSaves,
             CancelReconnect,
+            Watch,
+            Unwatch,
         }
 
         readonly struct Inbound
@@ -403,6 +406,25 @@ namespace TowerMagnate.Client.Core
             Send(new Inbound(InboundKind.Dev, dev: request, onFailed: onFailed));
         }
 
+        /// <summary>
+        /// Adds a target to the watch list: its inspection slot in the frames is filled from the next
+        /// publish, then about once a real second and at once after any command result. A watch past
+        /// the slots of its kind (InspectionBlock) is refused with an error in the log. A Replace drops
+        /// every watch. Called when a window opens, not per frame.
+        /// </summary>
+        public void Watch(InspectTarget target)
+        {
+            if (!target.IsSet) throw new ArgumentException("No target", nameof(target));
+            Send(new Inbound(InboundKind.Watch, target.Id, value: (int)target.Kind));
+        }
+
+        /// <summary>Removes a target from the watch list; its slot empties at the next publish.</summary>
+        public void Unwatch(InspectTarget target)
+        {
+            if (!target.IsSet) throw new ArgumentException("No target", nameof(target));
+            Send(new Inbound(InboundKind.Unwatch, target.Id, value: (int)target.Kind));
+        }
+
         /// <summary>Turns infinite money on or off (DevRequest.InfiniteMoney); the UI state's status block shows the flag.</summary>
         public void SetInfiniteMoney(bool on) => Dev(DevRequest.InfiniteMoney(on));
 
@@ -648,6 +670,8 @@ namespace TowerMagnate.Client.Core
                     var refreshHeap = options.MeasureAllocations ? GC.GetTotalMemory(false) : 0;
                     RefreshLayout();
                     if (options.MeasureAllocations) refreshHeapGrowth = GC.GetTotalMemory(false) - refreshHeap;
+                    // A watched target due its once-a-second build needs a publish even while paused.
+                    if (!dirty && uiRefresher.HasWatches && uiRefresher.InspectionsDue(RealTimeMs())) dirty = true;
                     TickSaves();
                 }
                 AnswerIdle();
@@ -745,6 +769,16 @@ namespace TowerMagnate.Client.Core
                     return;
                 case InboundKind.CommandAt:
                     Schedule(item.Value, new QueuedCommand { Id = item.Id, Command = item.Command! });
+                    return;
+                case InboundKind.Watch:
+                    var watched = new InspectTarget((InspectKind)(int)item.Value, item.Id);
+                    if (!uiRefresher.Watch(watched))
+                        log.Error("Refused to watch " + watched + ": every " + watched.Kind + " slot is in use");
+                    dirty = true;
+                    return;
+                case InboundKind.Unwatch:
+                    uiRefresher.Unwatch(new InspectTarget((InspectKind)(int)item.Value, item.Id));
+                    dirty = true;
                     return;
             }
 
@@ -864,6 +898,8 @@ namespace TowerMagnate.Client.Core
             }
             pending.Clear();
             pendingAnswered = 0;
+            // Any command result may change a watched target (a rename, a price, a demolish).
+            uiRefresher.InspectNow();
             if (accepted && saves != null && !localOnly) saves.Changed();
             if (result != null) PushEvents(result.Events);
             populationStep = double.NaN;
@@ -1033,6 +1069,8 @@ namespace TowerMagnate.Client.Core
             ClearLayout();
             commandLog.Clear();
             dev.TowerUnloaded();
+            // No window of the old tower keeps its target on the new one.
+            uiRefresher.DropWatches();
             if (replacing)
             {
                 towerEpoch++;
@@ -1126,7 +1164,7 @@ namespace TowerMagnate.Client.Core
                 }
                 frame.Population = population;
                 // The UI blocks first, so the people fill reads the newest ones (Task 18).
-                uiRefresher.Refresh(current, options.Ticks.Now * 1000.0 / options.Ticks.TicksPerSecond, uiChanged, dev.InfiniteMoney, frame.Ui);
+                uiRefresher.Refresh(current, RealTimeMs(), uiChanged, dev.InfiniteMoney, frame.Ui);
                 uiChanged = false;
                 frame.LagSteps = Math.Max(0, target - step);
                 lastPublishedStep = step;
@@ -1190,6 +1228,9 @@ namespace TowerMagnate.Client.Core
             lastPublishedFrame = frame;
             dirty = false;
         }
+
+        /// <summary>The tick source's time in milliseconds (SimHostOptions.Ticks, never a raw Stopwatch).</summary>
+        double RealTimeMs() => options.Ticks.Now * 1000.0 / options.Ticks.TicksPerSecond;
 
         static void NoPeople(RenderFrame frame)
         {

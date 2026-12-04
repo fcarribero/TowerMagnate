@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Engine.Shared;
 
 namespace TowerMagnate.Client.Core
@@ -306,10 +307,74 @@ namespace TowerMagnate.Client.Core
         }
     }
 
-    /// <summary>The inspection slots of the watched targets. A placeholder until Task 7 fills it.</summary>
+    /// <summary>
+    /// The inspection slots of the watched targets (SimHost.Watch): 4 units, 4 people, 2 shafts and 1
+    /// lobby, as many as the WindowStack lets open. Version moves whenever any slot does; a frame then
+    /// copies only the slots whose own Version differs.
+    /// </summary>
     public sealed class InspectionBlock
     {
+        public const int UnitSlots = 4;
+        public const int PersonSlots = 4;
+        public const int ShaftSlots = 2;
+        public const int LobbySlots = 1;
+
         public int Version;
+        public readonly InspectionSlot<UnitInspection>[] Units = Slots<UnitInspection>(UnitSlots);
+        public readonly InspectionSlot<PersonInspection>[] People = Slots<PersonInspection>(PersonSlots);
+        public readonly InspectionSlot<ShaftInspection>[] Shafts = Slots<ShaftInspection>(ShaftSlots);
+        public readonly InspectionSlot<LobbyInspection>[] Lobbies = Slots<LobbyInspection>(LobbySlots);
+
+        static InspectionSlot<T>[] Slots<T>(int count) where T : class, IInspectionView<T>, new()
+        {
+            var slots = new InspectionSlot<T>[count];
+            for (var index = 0; index < count; index++) slots[index] = new InspectionSlot<T>();
+            return slots;
+        }
+
+        /// <summary>The slot that watches this target, Live or Gone; false when none does.</summary>
+        public bool TryFind(InspectTarget target, out InspectionSlot<UnitInspection> slot) => Find(Units, InspectKind.Unit, target, out slot);
+
+        public bool TryFind(InspectTarget target, out InspectionSlot<PersonInspection> slot) => Find(People, InspectKind.Person, target, out slot);
+
+        public bool TryFind(InspectTarget target, out InspectionSlot<ShaftInspection> slot) => Find(Shafts, InspectKind.Shaft, target, out slot);
+
+        public bool TryFind(InspectTarget target, out InspectionSlot<LobbyInspection> slot) => Find(Lobbies, InspectKind.Lobby, target, out slot);
+
+        static bool Find<T>(InspectionSlot<T>[] slots, InspectKind kind, InspectTarget target, out InspectionSlot<T> found)
+            where T : class, IInspectionView<T>, new()
+        {
+            if (target.Kind == kind && target.IsSet)
+            {
+                foreach (var slot in slots)
+                {
+                    if (slot.Status != SlotStatus.Empty && slot.Target == target)
+                    {
+                        found = slot;
+                        return true;
+                    }
+                }
+            }
+            found = null!;
+            return false;
+        }
+
+        public void CopyFrom(InspectionBlock source)
+        {
+            Version = source.Version;
+            CopySlots(source.Units, Units);
+            CopySlots(source.People, People);
+            CopySlots(source.Shafts, Shafts);
+            CopySlots(source.Lobbies, Lobbies);
+        }
+
+        static void CopySlots<T>(InspectionSlot<T>[] source, InspectionSlot<T>[] target) where T : class, IInspectionView<T>, new()
+        {
+            for (var index = 0; index < source.Length; index++)
+            {
+                if (target[index].Version != source[index].Version) target[index].CopyFrom(source[index]);
+            }
+        }
     }
 
     static class UiCopy

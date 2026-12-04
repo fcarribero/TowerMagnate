@@ -24,6 +24,13 @@ import { buildStageFor, siteRects } from '../../apps/web/src/render/construction
 import { isVenue, openVenuesAt } from '../../apps/web/src/render/venueHours';
 import { peopleViews } from '../../packages/host/src/views/snapshot';
 import { progressView } from '../../packages/host/src/views/progress-view';
+import {
+  inspectLobby,
+  inspectPerson,
+  inspectShaft,
+  inspectUnit,
+} from '../../packages/host/src/views/inspect';
+import { lobbiesOf } from '../../packages/engine/src/lobbies';
 import { populationOf } from '../../packages/engine/src/population';
 import { step as engineStep } from '../../packages/engine/src/step';
 import { listPeople } from '../../packages/engine/src/people';
@@ -1093,6 +1100,36 @@ function inspectSection(): void {
   for (const name of ['every-unit', 'vertical-slice']) {
     const state = loadState(name);
     write(`progress-${name}.json`, progressView(state, populationOf(state).total));
+  }
+  inspectViewsSection();
+}
+
+/** The number of people the inspect fixtures sample: the first ones by person number. */
+const INSPECTED_PEOPLE = 50;
+
+/**
+ * Second part: what inspect.ts answers for every unit and site, the first 50 people by number,
+ * every shaft and every lobby of every-unit and vertical-slice at their fixture step.
+ */
+function inspectViewsSection(): void {
+  for (const name of ['every-unit', 'vertical-slice']) {
+    const state = loadState(name);
+    const entries: { target: { kind: string; id: string }; data: unknown }[] = [];
+    for (const id of [...Object.keys(state.units), ...Object.keys(state.sites)]) {
+      entries.push({ target: { kind: 'unit', id }, data: inspectUnit(state, id) });
+    }
+    const people = [...state.people.id].sort((a, b) => a - b).slice(0, INSPECTED_PEOPLE);
+    for (const number of people) {
+      const id = `p${number}`;
+      entries.push({ target: { kind: 'person', id }, data: inspectPerson(state, id) });
+    }
+    for (const id of Object.keys(state.shafts)) {
+      entries.push({ target: { kind: 'shaft', id }, data: inspectShaft(state, id) });
+    }
+    for (const lobby of lobbiesOf(state.grid)) {
+      entries.push({ target: { kind: 'lobby', id: lobby.id }, data: inspectLobby(state, lobby.id) });
+    }
+    write(`inspect-${name}.json`, entries, true);
   }
 }
 

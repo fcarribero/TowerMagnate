@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Engine;
 using TowerMagnate.Engine.Shared;
 using EngineClock = TowerMagnate.Engine.Clock;
@@ -18,6 +19,12 @@ namespace TowerMagnate.Client.Core
     /// The engine reads are those of progress-view.ts and of the web's status, weather, finance and
     /// followed views. A refresh allocates (dates, requirement lists, person names); a steady publish
     /// does not. Person ids ("p12") are made once per person and kept.
+    ///
+    /// The inspection slots follow the watch list (Watch, Unwatch, DropWatches, which SimHost calls
+    /// from its inbound queue): each watched target is built when it is first watched, again once
+    /// InspectIntervalMs of real time passed since its last build, and at once after any command
+    /// result (InspectNow), as session/inspections.ts answers a target. A target that is not in the
+    /// tower turns its slot Gone, which is not built again unless the target is watched anew.
     /// </remarks>
     public sealed class UiStateRefresher
     {
@@ -27,6 +34,89 @@ namespace TowerMagnate.Client.Core
         readonly Dictionary<double, string> personIds = new Dictionary<double, string>();
         /// <summary>Above this many kept person ids the cache starts again, so a long run does not grow it for ever.</summary>
         const int PersonIdLimit = 8192;
+
+        /// <summary>session/inspections.ts INSPECT_INTERVAL_MS: a watched target is built again after this much real time.</summary>
+        public const double InspectIntervalMs = 1000;
+
+        readonly WatchList<UnitInspection> unitWatches;
+        readonly WatchList<PersonInspection> personWatches;
+        readonly WatchList<ShaftInspection> shaftWatches;
+        readonly WatchList<LobbyInspection> lobbyWatches;
+
+        public UiStateRefresher()
+        {
+            var inspections = master.Inspections;
+            unitWatches = new WatchList<UnitInspection>(inspections.Units, InspectionBuilders.FillUnit);
+            personWatches = new WatchList<PersonInspection>(inspections.People, InspectionBuilders.FillPerson);
+            shaftWatches = new WatchList<ShaftInspection>(inspections.Shafts, InspectionBuilders.FillShaft);
+            lobbyWatches = new WatchList<LobbyInspection>(inspections.Lobbies, InspectionBuilders.FillLobby);
+        }
+
+        /// <summary>
+        /// Adds a target to the watch list; it is built at the next Refresh. Watching a target again
+        /// builds it again. False when every slot of its kind is in use: the target is not watched.
+        /// </summary>
+        public bool Watch(InspectTarget target)
+        {
+            if (!target.IsSet) throw new ArgumentException("No target", nameof(target));
+            switch (target.Kind)
+            {
+                case InspectKind.Unit: return Changed(unitWatches.Watch(target));
+                case InspectKind.Person: return Changed(personWatches.Watch(target));
+                case InspectKind.Shaft: return Changed(shaftWatches.Watch(target));
+                default: return Changed(lobbyWatches.Watch(target));
+            }
+        }
+
+        /// <summary>Empties the target's slot; nothing happens when it is not watched.</summary>
+        public void Unwatch(InspectTarget target)
+        {
+            if (!target.IsSet) return;
+            switch (target.Kind)
+            {
+                case InspectKind.Unit: Changed(unitWatches.Unwatch(target)); break;
+                case InspectKind.Person: Changed(personWatches.Unwatch(target)); break;
+                case InspectKind.Shaft: Changed(shaftWatches.Unwatch(target)); break;
+                default: Changed(lobbyWatches.Unwatch(target)); break;
+            }
+        }
+
+        /// <summary>Empties every slot: a new tower keeps none of the old one's watches.</summary>
+        public void DropWatches()
+        {
+            Changed(unitWatches.DropAll() | personWatches.DropAll() | shaftWatches.DropAll() | lobbyWatches.DropAll());
+        }
+
+        /// <summary>Builds every watched target again at the next Refresh: a command result may have changed any of them.</summary>
+        public void InspectNow()
+        {
+            unitWatches.MarkDue();
+            personWatches.MarkDue();
+            shaftWatches.MarkDue();
+            lobbyWatches.MarkDue();
+        }
+
+        /// <summary>True while any target is watched. The host reads the clock for InspectionsDue only then.</summary>
+        public bool HasWatches => unitWatches.Count + personWatches.Count + shaftWatches.Count + lobbyWatches.Count > 0;
+
+        /// <summary>True when the next Refresh at this time would build a watched target. Allocates nothing.</summary>
+        public bool InspectionsDue(double realTimeMs) =>
+            unitWatches.AnyDue(realTimeMs) || personWatches.AnyDue(realTimeMs) || shaftWatches.AnyDue(realTimeMs) || lobbyWatches.AnyDue(realTimeMs);
+
+        bool Changed(bool changed)
+        {
+            if (changed) master.Inspections.Version++;
+            return changed;
+        }
+
+        void RefreshInspections(TowerState state, double realTimeMs)
+        {
+            var changed = unitWatches.Refresh(state, realTimeMs);
+            changed |= personWatches.Refresh(state, realTimeMs);
+            changed |= shaftWatches.Refresh(state, realTimeMs);
+            changed |= lobbyWatches.Refresh(state, realTimeMs);
+            Changed(changed);
+        }
 
         /// <summary>
         /// Brings the masters up to date and copies the ones that moved into back. realTimeMs is the
@@ -56,6 +146,7 @@ namespace TowerMagnate.Client.Core
                 dayIndex = day;
                 RefreshForecast(day);
             }
+            RefreshInspections(state, realTimeMs);
             CopyInto(back);
         }
 
@@ -68,6 +159,7 @@ namespace TowerMagnate.Client.Core
             if (back.Followed.Version != master.Followed.Version) back.Followed.CopyFrom(master.Followed);
             if (back.Goals.Version != master.Goals.Version) back.Goals.CopyFrom(master.Goals);
             if (back.Requesters.Version != master.Requesters.Version) back.Requesters.CopyFrom(master.Requesters);
+            if (back.Inspections.Version != master.Inspections.Version) back.Inspections.CopyFrom(master.Inspections);
         }
 
         void RefreshStatus(TowerState state, double population, bool infiniteMoney)
@@ -301,6 +393,140 @@ namespace TowerMagnate.Client.Core
             id = TowerMagnate.Engine.People.PersonEntityId(personId);
             personIds.Add(personId, id);
             return id;
+        }
+
+        /// <summary>The master slots of one kind, with when each was last built and whether it must be built now.</summary>
+        sealed class WatchList<T> where T : class, IInspectionView<T>, new()
+        {
+            readonly InspectionSlot<T>[] slots;
+            readonly double[] builtAt;
+            readonly bool[] due;
+            /// <summary>True for a slot with a target, including one not built yet (still Empty).</summary>
+            readonly bool[] watched;
+            readonly Func<TowerState, string, T, bool> fill;
+
+            public WatchList(InspectionSlot<T>[] slots, Func<TowerState, string, T, bool> fill)
+            {
+                this.slots = slots;
+                this.fill = fill;
+                builtAt = new double[slots.Length];
+                due = new bool[slots.Length];
+                watched = new bool[slots.Length];
+            }
+
+            /// <summary>How many slots have a target.</summary>
+            public int Count
+            {
+                get
+                {
+                    var count = 0;
+                    foreach (var on in watched)
+                    {
+                        if (on) count++;
+                    }
+                    return count;
+                }
+            }
+
+            int IndexOf(InspectTarget target)
+            {
+                for (var index = 0; index < slots.Length; index++)
+                {
+                    if (watched[index] && slots[index].Target == target) return index;
+                }
+                return -1;
+            }
+
+            /// <summary>True when the target has a slot now. A new target's slot stays Empty until its first build.</summary>
+            public bool Watch(InspectTarget target)
+            {
+                var index = IndexOf(target);
+                if (index >= 0)
+                {
+                    due[index] = true;
+                    return true;
+                }
+                for (index = 0; index < slots.Length; index++)
+                {
+                    if (watched[index]) continue;
+                    var slot = slots[index];
+                    // Empty until the first build, so no frame shows the view of an earlier target or a false Gone.
+                    slot.Target = target;
+                    slot.Status = SlotStatus.Empty;
+                    slot.Version++;
+                    watched[index] = true;
+                    due[index] = true;
+                    return true;
+                }
+                return false;
+            }
+
+            public bool Unwatch(InspectTarget target)
+            {
+                var index = IndexOf(target);
+                if (index < 0) return false;
+                Empty(index);
+                return true;
+            }
+
+            public bool DropAll()
+            {
+                var dropped = false;
+                for (var index = 0; index < slots.Length; index++)
+                {
+                    if (!watched[index]) continue;
+                    Empty(index);
+                    dropped = true;
+                }
+                return dropped;
+            }
+
+            void Empty(int index)
+            {
+                var slot = slots[index];
+                slot.Target = default;
+                slot.Status = SlotStatus.Empty;
+                slot.Version++;
+                watched[index] = false;
+                due[index] = false;
+            }
+
+            public void MarkDue()
+            {
+                for (var index = 0; index < slots.Length; index++)
+                {
+                    if (slots[index].Status == SlotStatus.Live) due[index] = true;
+                }
+            }
+
+            bool IsDue(int index, double now) =>
+                watched[index] && (due[index] || (slots[index].Status == SlotStatus.Live && now - builtAt[index] >= InspectIntervalMs));
+
+            public bool AnyDue(double now)
+            {
+                for (var index = 0; index < slots.Length; index++)
+                {
+                    if (IsDue(index, now)) return true;
+                }
+                return false;
+            }
+
+            /// <summary>Builds the slots that are due; true when any slot changed.</summary>
+            public bool Refresh(TowerState state, double now)
+            {
+                var changed = false;
+                for (var index = 0; index < slots.Length; index++)
+                {
+                    if (!IsDue(index, now)) continue;
+                    var slot = slots[index];
+                    slot.Status = fill(state, slot.Target.Id, slot.View) ? SlotStatus.Live : SlotStatus.Gone;
+                    slot.Version++;
+                    builtAt[index] = now;
+                    due[index] = false;
+                    changed = true;
+                }
+                return changed;
+            }
         }
 
         /// <summary>0 sunny, 1 cloudy, 2 rain, as RenderFrame.Weather.</summary>

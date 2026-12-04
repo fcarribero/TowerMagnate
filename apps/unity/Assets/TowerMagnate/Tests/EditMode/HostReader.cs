@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using NUnit.Framework;
 using TowerMagnate.Client.Core;
+using TowerMagnate.Client.Core.Ui;
 
 namespace TowerMagnate.Client.Tests.EditMode
 {
@@ -44,6 +46,9 @@ namespace TowerMagnate.Client.Tests.EditMode
             public readonly int ForecastFirstDay;
             public readonly double LoanOwed;
             public readonly bool InfiniteMoney;
+            public readonly int InspectionsVersion;
+            /// <summary>Every inspection slot: units, then people, shafts and the lobby.</summary>
+            public readonly SlotSnapshot[] Slots;
 
             public Snapshot(RenderFrame frame)
             {
@@ -76,10 +81,48 @@ namespace TowerMagnate.Client.Tests.EditMode
                 ForecastFirstDay = ui.Forecast.Days.Count > 0 ? ui.Forecast.Days[0].DayIndex : -1;
                 LoanOwed = ui.Status.LoanOwed;
                 InfiniteMoney = ui.Status.InfiniteMoney;
+                var inspections = ui.Inspections;
+                InspectionsVersion = inspections.Version;
+                var slots = new List<SlotSnapshot>();
+                foreach (var slot in inspections.Units) slots.Add(new SlotSnapshot(slot.Target, slot.Status, slot.Version, slot.View, slot.Status == SlotStatus.Live ? slot.View.Name : null));
+                foreach (var slot in inspections.People) slots.Add(new SlotSnapshot(slot.Target, slot.Status, slot.Version, slot.View, null));
+                foreach (var slot in inspections.Shafts) slots.Add(new SlotSnapshot(slot.Target, slot.Status, slot.Version, slot.View, null));
+                foreach (var slot in inspections.Lobbies) slots.Add(new SlotSnapshot(slot.Target, slot.Status, slot.Version, slot.View, null));
+                Slots = slots.ToArray();
+            }
+
+            /// <summary>The slot that watches this target, or null.</summary>
+            public SlotSnapshot? SlotOf(InspectTarget target)
+            {
+                foreach (var slot in Slots)
+                {
+                    if (slot.Status != SlotStatus.Empty && slot.Target == target) return slot;
+                }
+                return null;
             }
 
             public override string ToString() =>
                 "frame " + Sequence + " epoch " + TowerEpoch + " step " + Step + " phase " + Phase + " speed " + Speed + " save " + Save;
+        }
+
+        /// <summary>One inspection slot of a taken frame. View is the frame's own object, kept only to compare by reference.</summary>
+        public readonly struct SlotSnapshot
+        {
+            public readonly InspectTarget Target;
+            public readonly SlotStatus Status;
+            public readonly int Version;
+            public readonly object View;
+            /// <summary>A Live unit slot's name.</summary>
+            public readonly string? UnitName;
+
+            public SlotSnapshot(InspectTarget target, SlotStatus status, int version, object view, string? unitName)
+            {
+                Target = target;
+                Status = status;
+                Version = version;
+                View = view;
+                UnitName = unitName;
+            }
         }
 
         readonly SimHost host;
