@@ -31,6 +31,7 @@ import {
   inspectUnit,
 } from '../../packages/host/src/views/inspect';
 import { lobbiesOf } from '../../packages/engine/src/lobbies';
+import { trekPhaseAt } from '../../packages/engine/src/trek';
 import { populationOf } from '../../packages/engine/src/population';
 import { step as engineStep } from '../../packages/engine/src/step';
 import { listPeople } from '../../packages/engine/src/people';
@@ -1104,33 +1105,116 @@ function inspectSection(): void {
   inspectViewsSection();
 }
 
-/** The number of people the inspect fixtures sample: the first ones by person number. */
+/** The people the inspect fixtures sample: the first ones by person number. */
 const INSPECTED_PEOPLE = 50;
+/** Added to the sample: the first people by number who are on a trip (trek phase not idle). */
+const INSPECTED_TRAVELERS = 20;
+/** Added to the sample: the first drivers by number whose vehicle is parked in the tower. */
+const INSPECTED_DRIVERS = 5;
+
+type InspectEntry = { target: { kind: string; id: string }; data: unknown };
 
 /**
- * Second part: what inspect.ts answers for every unit and site, the first 50 people by number,
- * every shaft and every lobby of every-unit and vertical-slice at their fixture step.
+ * The people of the sample: the first 50 by number, then the first 20 on a trip and the first 5
+ * with a parked vehicle who are not in it yet, by number.
+ */
+function inspectedPeople(state: TowerState): number[] {
+  const pool = state.people;
+  const numbers = [...pool.id].sort((a, b) => a - b);
+  const slotOf = new Map<number, number>();
+  pool.id.forEach((number, slot) => slotOf.set(number, slot));
+  const sample = numbers.slice(0, INSPECTED_PEOPLE);
+  const rest = numbers.filter((number) => !sample.includes(number));
+  const travelers = rest
+    .filter((number) => trekPhaseAt(pool, slotOf.get(number) as number) !== 'idle')
+    .slice(0, INSPECTED_TRAVELERS);
+  const drivers = rest
+    .filter((number) => !travelers.includes(number) && state.parking.spaces[number] !== undefined)
+    .slice(0, INSPECTED_DRIVERS);
+  return [...sample, ...travelers, ...drivers];
+}
+
+/** What inspect.ts answers for every unit and site, the sampled people, every shaft and every lobby. */
+function inspectEntries(state: TowerState): InspectEntry[] {
+  const entries: InspectEntry[] = [];
+  for (const id of [...Object.keys(state.units), ...Object.keys(state.sites)]) {
+    entries.push({ target: { kind: 'unit', id }, data: inspectUnit(state, id) });
+  }
+  for (const number of inspectedPeople(state)) {
+    const id = `p${number}`;
+    entries.push({ target: { kind: 'person', id }, data: inspectPerson(state, id) });
+  }
+  for (const id of Object.keys(state.shafts)) {
+    entries.push({ target: { kind: 'shaft', id }, data: inspectShaft(state, id) });
+  }
+  for (const lobby of lobbiesOf(state.grid)) {
+    entries.push({ target: { kind: 'lobby', id: lobby.id }, data: inspectLobby(state, lobby.id) });
+  }
+  return entries;
+}
+
+/** How many sampled people are on a trip, have a path, a destination and a parked vehicle. */
+function personCoverage(entries: InspectEntry[]): Record<string, number> {
+  const people = entries
+    .filter((entry) => entry.target.kind === 'person')
+    .map((entry) => entry.data as Record<string, unknown>);
+  return {
+    people: people.length,
+    trips: people.filter((data) => data.destination !== null && data.destination !== undefined).length,
+    paths: people.filter((data) => data.path !== undefined).length,
+    unitDestinations: people.filter((data) => (data.destination as { kind?: string } | null)?.kind === 'unit').length,
+    parked: people.filter((data) => data.parkedIn !== undefined).length,
+  };
+}
+
+/**
+ * A parked car for the morning part of every-unit. No fixture tower parks a car on its own: every-unit's
+ * spaces are cut off from the street, and with ramps built to connect them no driver came in over 6
+ * days of play. So the script parks the first sampled person in u29 the way the engine's own tests
+ * do (state.parking.spaces[person] = space), and the C# test does the same before it inspects.
+ */
+const PARKED_SPACE: Record<string, number> = { 'every-unit': 29 };
+
+/**
+ * Second part: inspect.ts for every-unit and vertical-slice, twice. `saved` is at the step the
+ * state fixture is saved at; `morning` is at its next 08:30 (the step of the people-views
+ * fixtures), stepped by the full tower engine, when people are on their way, with the parked car of
+ * PARKED_SPACE added. The run fails when a tower's sample has no person on a trip, with a path or
+ * going to a unit, or when no tower has a parked car, so coverage cannot drop back to zero.
  */
 function inspectViewsSection(): void {
+  let parked = 0;
   for (const name of ['every-unit', 'vertical-slice']) {
-    const state = loadState(name);
-    const entries: { target: { kind: string; id: string }; data: unknown }[] = [];
-    for (const id of [...Object.keys(state.units), ...Object.keys(state.sites)]) {
-      entries.push({ target: { kind: 'unit', id }, data: inspectUnit(state, id) });
+    const saved = loadState(name);
+    // A copy: the elevator sections share the stepped state.
+    const morning = structuredClone(morningState(name).state);
+    const parkedCars: { person: number; space: number }[] = [];
+    const space = PARKED_SPACE[name];
+    if (space !== undefined) {
+      const person = inspectedPeople(morning)[0] as number;
+      morning.parking.spaces[person] = space;
+      parkedCars.push({ person, space });
     }
-    const people = [...state.people.id].sort((a, b) => a - b).slice(0, INSPECTED_PEOPLE);
-    for (const number of people) {
-      const id = `p${number}`;
-      entries.push({ target: { kind: 'person', id }, data: inspectPerson(state, id) });
+    const savedEntries = inspectEntries(saved);
+    const morningEntries = inspectEntries(morning);
+    const coverage = { saved: personCoverage(savedEntries), morning: personCoverage(morningEntries) };
+    for (const field of ['trips', 'paths', 'unitDestinations']) {
+      if ((coverage.saved[field] ?? 0) + (coverage.morning[field] ?? 0) === 0) {
+        throw new Error(`inspect-${name}.json: no sampled person with ${field}`);
+      }
     }
-    for (const id of Object.keys(state.shafts)) {
-      entries.push({ target: { kind: 'shaft', id }, data: inspectShaft(state, id) });
-    }
-    for (const lobby of lobbiesOf(state.grid)) {
-      entries.push({ target: { kind: 'lobby', id: lobby.id }, data: inspectLobby(state, lobby.id) });
-    }
-    write(`inspect-${name}.json`, entries, true);
+    parked += (coverage.saved.parked ?? 0) + (coverage.morning.parked ?? 0);
+    console.log(`inspect-${name}: ${JSON.stringify(coverage)}`);
+    write(
+      `inspect-${name}.json`,
+      {
+        saved: { step: saved.step, entries: savedEntries },
+        morning: { step: morning.step, parked: parkedCars, entries: morningEntries },
+      },
+      true,
+    );
   }
+  if (parked === 0) throw new Error('inspect: no sampled person with a parked car');
 }
 
 const SECTIONS: Record<string, () => void> = {

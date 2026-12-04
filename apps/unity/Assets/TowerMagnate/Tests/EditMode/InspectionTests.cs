@@ -22,40 +22,87 @@ namespace TowerMagnate.Client.Tests.EditMode
         static TowerState LoadState(string name) =>
             EngineApi.DeserializeState(File.ReadAllText(Path.Combine(FixturePaths.Root, "states", "state-" + name + ".json")));
 
-        static List<JObject> Entries(string name, string kind) =>
-            JArray.Parse(File.ReadAllText(Path.Combine(FixturePaths.Client, "inspect-" + name + ".json")))
+        static readonly string[] Parts = { "saved", "morning" };
+
+        static readonly Dictionary<string, JObject> fixtures = new Dictionary<string, JObject>();
+        static readonly Dictionary<string, TowerState> states = new Dictionary<string, TowerState>();
+
+        static JObject Fixture(string name)
+        {
+            if (!fixtures.TryGetValue(name, out var fixture))
+            {
+                fixture = JObject.Parse(File.ReadAllText(Path.Combine(FixturePaths.Client, "inspect-" + name + ".json")));
+                fixtures[name] = fixture;
+            }
+            return fixture;
+        }
+
+        /// <summary>
+        /// The state of a fixture part: the saved state, or the morning one, stepped by the C# engine
+        /// to the fixture's step with the fixture's parked cars added (as the generator adds them).
+        /// Its own copy, never MorningStates' shared one. Tests only read it.
+        /// </summary>
+        static TowerState StateOf(string name, string part)
+        {
+            var key = name + "/" + part;
+            if (states.TryGetValue(key, out var state)) return state;
+            state = LoadState(name);
+            var fixture = (JObject)Fixture(name)[part]!;
+            var steps = (int)((double)fixture["step"]! - state.Step);
+            if (steps > 0) EngineApi.Step(state, new List<QueuedCommand>(), steps);
+            Assert.AreEqual((double)fixture["step"]!, state.Step, key + ": step");
+            if (fixture["parked"] is JArray parked)
+            {
+                foreach (var car in parked)
+                {
+                    state.Parking.Spaces.Set(JsNumber.ToJsString((double)car["person"]!), (double)car["space"]!);
+                }
+            }
+            states[key] = state;
+            return state;
+        }
+
+        static List<JObject> Entries(string name, string part, string kind) =>
+            ((JArray)Fixture(name)[part]!["entries"]!)
                 .Cast<JObject>()
                 .Where(entry => (string)entry["target"]!["kind"]! == kind)
                 .ToList();
 
-        /// <summary>Builds each target of a kind on both towers and compares it with the fixture.</summary>
+        /// <summary>Builds each target of a kind in both parts of both towers and compares it with the fixture.</summary>
         static void CheckKind(string kind, Func<TowerState, string, JObject?> build, Func<JObject, bool>? only = null)
         {
             var checkedCount = 0;
             foreach (var name in Towers)
             {
-                var state = LoadState(name);
-                foreach (var entry in Entries(name, kind))
+                foreach (var part in Parts)
                 {
-                    if (only != null && !only(entry)) continue;
-                    var id = (string)entry["target"]!["id"]!;
-                    var expected = (JObject)entry["data"]!;
-                    var actual = build(state, id);
-                    var context = "tower " + name + ", target " + kind + " " + id;
-                    if ((string)expected["status"]! == "gone")
+                    var state = StateOf(name, part);
+                    foreach (var entry in Entries(name, part, kind))
                     {
-                        Assert.IsNull(actual, context + ": gone");
+                        if (only != null && !only(entry)) continue;
+                        var id = (string)entry["target"]!["id"]!;
+                        var expected = (JObject)entry["data"]!;
+                        var actual = build(state, id);
+                        var context = "tower " + name + " (" + part + "), target " + kind + " " + id;
+                        if ((string)expected["status"]! == "gone")
+                        {
+                            Assert.IsNull(actual, context + ": gone");
+                        }
+                        else
+                        {
+                            Assert.IsNotNull(actual, context + ": the builder found nothing");
+                            JsonCompare.Equal(expected, actual!, context, "");
+                        }
+                        checkedCount++;
                     }
-                    else
-                    {
-                        Assert.IsNotNull(actual, context + ": the builder found nothing");
-                        JsonCompare.Equal(expected, actual!, context, "");
-                    }
-                    checkedCount++;
                 }
             }
             Assert.Greater(checkedCount, 0, "the fixtures have " + kind + " entries");
         }
+
+        /// <summary>How many sampled people of a tower's fixture have this field, over both parts.</summary>
+        static int PeopleWith(string name, Func<JObject, bool> has) =>
+            Parts.Sum(part => Entries(name, part, "person").Count(entry => has((JObject)entry["data"]!)));
 
         static bool IsSite(JObject entry) => entry["data"]!["details"] is JObject details && (string)details["group"]! == "construction";
 
@@ -74,6 +121,20 @@ namespace TowerMagnate.Client.Tests.EditMode
                 var view = new PersonInspection();
                 return InspectionBuilders.FillPerson(state, id, view) ? InspectionJson.Person(view) : null;
             });
+
+        [Test]
+        public void PersonSampleCoversTripsPathsAndParking()
+        {
+            // The fixture must keep people on a trip, with a path and going to a unit in each tower,
+            // and a parked car, or PersonViewsMatchTheHost would pass on those fields unchecked.
+            foreach (var name in Towers)
+            {
+                Assert.Greater(PeopleWith(name, data => data["destination"]!.Type == JTokenType.Object), 0, name + ": trips");
+                Assert.Greater(PeopleWith(name, data => data["path"] != null), 0, name + ": paths");
+                Assert.Greater(PeopleWith(name, data => data["destination"] is JObject destination && (string)destination["kind"]! == "unit"), 0, name + ": unit destinations");
+            }
+            Assert.Greater(PeopleWith("every-unit", data => data["parkedIn"] != null), 0, "every-unit: parked cars");
+        }
 
         [Test]
         public void ShaftViewsMatchTheHost() =>
@@ -96,9 +157,9 @@ namespace TowerMagnate.Client.Tests.EditMode
         {
             // A slot reuses its view for whatever unit it watches next: every unit of every-unit,
             // built in turn into one object, still matches the host.
-            var state = LoadState("every-unit");
+            var state = StateOf("every-unit", "saved");
             var shared = new UnitInspection();
-            foreach (var entry in Entries("every-unit", "unit"))
+            foreach (var entry in Entries("every-unit", "saved", "unit"))
             {
                 var id = (string)entry["target"]!["id"]!;
                 var actual = Build(state, id, shared);
