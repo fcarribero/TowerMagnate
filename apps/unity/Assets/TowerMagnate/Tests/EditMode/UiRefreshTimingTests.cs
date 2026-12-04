@@ -37,8 +37,46 @@ namespace TowerMagnate.Client.Tests.EditMode
                 "ui refresh: minute {0:0.000} ms, steady {1:0.000} ms; engine reads in it: population {2:0.000} ms, next-star checklist {3:0.000} ms",
                 minute, steady, population, stars));
             Assert.Less(minute, CeilingMs);
+
+            // A new minute spread over five publishes, one block each; the host passes its population count in.
+            var count = Population.PopulationOf(state).Total;
+            var spread = new double[5];
+            // Each new minute a few seconds after the last, so the slow parts (next-star checklist, goals) refresh every time.
+            double now = 0;
+            for (var publish = 0; publish < 5; publish++)
+            {
+                var index = publish;
+                spread[index] = Median(() =>
+                {
+                    state.Step += TowerMagnate.Engine.Calendar.StepsPerMinute;
+                    now += 5000;
+                    for (var skip = 0; skip < index; skip++) refresher.Refresh(state, count, now, false, false, back);
+                    var watch = Stopwatch.StartNew();
+                    refresher.Refresh(state, count, now, false, false, back);
+                    watch.Stop();
+                    for (var rest = index + 1; rest < 5; rest++) refresher.Refresh(state, count, now, false, false, back);
+                    return watch.Elapsed.TotalMilliseconds;
+                });
+            }
+            TestContext.Out.WriteLine(string.Format(CultureInfo.InvariantCulture,
+                "spread minute refresh, one block a publish (status, finance, followed, goals, requesters): {0:0.000} {1:0.000} {2:0.000} {3:0.000} {4:0.000} ms; whole minute {5:0.000} ms",
+                spread[0], spread[1], spread[2], spread[3], spread[4], refresher.LastMinuteRefreshMs));
             var counts = Milestones.MilestoneCounts(state);
             foreach (var entry in back.Goals.Milestones) Assert.AreEqual((int)counts[entry.Group], entry.Count, entry.Group);
+        }
+
+        /// <summary>The median of Rounds rounds of PerRound runs, each run timing itself.</summary>
+        static double Median(Func<double> timed)
+        {
+            var rounds = new double[Rounds];
+            for (var round = 0; round < Rounds; round++)
+            {
+                double total = 0;
+                for (var i = 0; i < PerRound; i++) total += timed();
+                rounds[round] = total / PerRound;
+            }
+            Array.Sort(rounds);
+            return rounds[Rounds / 2];
         }
 
         static double Median(Action action)

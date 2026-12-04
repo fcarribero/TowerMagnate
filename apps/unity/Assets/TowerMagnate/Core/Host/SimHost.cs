@@ -803,6 +803,8 @@ namespace TowerMagnate.Client.Core
                     if (options.MeasureAllocations) refreshHeapGrowth = GC.GetTotalMemory(false) - refreshHeap;
                     // A watched target due its once-a-second build needs a publish even while paused.
                     if (!dirty && uiRefresher.HasWatches && uiRefresher.InspectionsDue(RealTimeMs())) dirty = true;
+                    // A minute refresh spread over publishes finishes even while the clock is paused.
+                    if (!dirty && uiRefresher.BlocksPending) dirty = true;
                     TickSaves();
                 }
                 AnswerIdle();
@@ -1312,24 +1314,22 @@ namespace TowerMagnate.Client.Core
                 frame.Weather = UiStateRefresher.WeatherCode(Weather.ConditionAt(step));
                 frame.StarsPending = held;
                 frame.Money = current.Money;
-                // The UI blocks first, so the people fill marks the newest followed people and requesters.
-                uiRefresher.Refresh(current, RealTimeMs(), uiChanged, dev.InfiniteMoney, frame.Ui);
-                uiChanged = false;
                 // The population is a count for display, worked out again every PopulationSteps steps (and at once
                 // after a command, a new tower or a step that went back) instead of on every publish. The UI's
-                // minute refresh counts it on the same cadence, so a count it made at this step is taken as is.
+                // status and goals blocks take this count, so the UI refresh does not count again.
                 var sincePopulation = step - populationStep;
-                if (uiRefresher.PopulationStep == step)
-                {
-                    population = (int)uiRefresher.Population;
-                    populationStep = step;
-                }
-                else if (double.IsNaN(sincePopulation) || sincePopulation < 0 || sincePopulation >= PopulationSteps)
+                if (double.IsNaN(sincePopulation) || sincePopulation < 0 || sincePopulation >= PopulationSteps)
                 {
                     population = (int)Population.PopulationOf(current).Total;
                     populationStep = step;
                 }
                 frame.Population = population;
+                // The UI blocks before the people fill, so it marks the newest followed people and requesters.
+                var uiStarted = Stopwatch.GetTimestamp();
+                uiRefresher.Refresh(current, population, RealTimeMs(), uiChanged, dev.InfiniteMoney, frame.Ui);
+                frame.UiRefreshMs = (float)((Stopwatch.GetTimestamp() - uiStarted) * 1000.0 / Stopwatch.Frequency);
+                frame.UiMinuteRefreshMs = (float)uiRefresher.LastMinuteRefreshMs;
+                uiChanged = false;
                 frame.LagSteps = Math.Max(0, target - step);
                 lastPublishedStep = step;
                 var published = unitState.Layout;

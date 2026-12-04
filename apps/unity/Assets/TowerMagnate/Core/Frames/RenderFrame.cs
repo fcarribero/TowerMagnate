@@ -107,6 +107,10 @@ namespace TowerMagnate.Client.Core
         public float StepMsMax;
         /// <summary>Milliseconds the simulation thread took to fill this frame, people included.</summary>
         public float PublishMs;
+        /// <summary>Of PublishMs: the UI state refresh (UiStateRefresher.Refresh) of this frame.</summary>
+        public float UiRefreshMs;
+        /// <summary>The last finished minute refresh of the UI blocks, summed over the publishes it was spread on; NaN before the first.</summary>
+        public float UiMinuteRefreshMs = float.NaN;
         /// <summary>
         /// With SimHostOptions.MeasureAllocations, running totals since the host started over the loop
         /// iterations that stepped and saw no collection: their steps, the heap growth inside Engine.Step

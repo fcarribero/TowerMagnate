@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Engine;
 using TowerMagnate.Engine.Shared;
@@ -13,8 +14,18 @@ namespace TowerMagnate.Client.Core
     /// the masters on their schedule (status, finance, followed, goals and requesters each game minute
     /// and at once after a command or event; the forecast each game day) and copies a master into the
     /// frame only when the frame's block has an older version. A publish within the same game minute
-    /// with nothing changed reads nothing and copies nothing.
+    /// with nothing changed and no block left to refresh reads nothing and copies nothing.
     /// </summary>
+    /// <remarks>
+    /// The minute refresh is spread over the publishes that follow the new minute: each publish
+    /// refreshes one of the five minute blocks, round robin, until none is left, so no publish
+    /// carries the whole refresh. The two slow parts, the next-star checklist of the status block
+    /// and the goals block (each about 0.3 ms on the 15k tower), refresh at a new minute only once
+    /// SlowPartIntervalMs of real time passed since their last refresh (two seconds: with an inspection
+    /// slot built about once a second, more frequent slow parts put over 5% of publishes above the
+    /// 0.3 ms p95 budget). A command result or event still refreshes every block, slow parts included,
+    /// at once.
+    /// </remarks>
     /// <remarks>
     /// The engine reads are those of progress-view.ts and of the web's status, weather, finance and
     /// followed views. A refresh allocates (dates, requirement lists, person names); a steady publish
@@ -42,9 +53,36 @@ namespace TowerMagnate.Client.Core
         readonly Dictionary<string, int> milestoneGroupOfType = new Dictionary<string, int>();
         readonly int[] milestoneCounts = new int[Progress.MilestoneGroups.Length];
 
-        /// <summary>The population count of the last minute refresh, and the step it was counted at (NaN before the first).</summary>
-        public double Population { get; private set; }
-        public double PopulationStep { get; private set; } = double.NaN;
+        /// <summary>The minute blocks in the order a spread refresh takes them.</summary>
+        const int StatusPart = 0, FinancePart = 1, FollowedPart = 2, GoalsPart = 3, MinuteBlocks = 5;
+        readonly bool[] pending = new bool[MinuteBlocks];
+        int nextBlock;
+        /// <summary>The last time of each block's full refresh (slow parts included), in ticks; 0 before the first.</summary>
+        readonly long[] blockTicks = new long[MinuteBlocks];
+
+        /// <summary>The next-star checklist and the goals block refresh at a new minute at most this often (real time).</summary>
+        public const double SlowPartIntervalMs = 2000;
+        double nextStarAt = double.NegativeInfinity;
+        double goalsAt = double.NegativeInfinity;
+
+        /// <summary>True while a minute block waits for its turn; the host publishes again until none does.</summary>
+        public bool BlocksPending
+        {
+            get
+            {
+                foreach (var waiting in pending)
+                {
+                    if (waiting) return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Milliseconds a whole minute refresh takes: the sum of each minute block's last full refresh
+        /// (slow parts included), wherever it was spread. NaN until every block has had one.
+        /// </summary>
+        public double LastMinuteRefreshMs { get; private set; } = double.NaN;
 
         readonly WatchList<UnitInspection> unitWatches;
         readonly WatchList<PersonInspection> personWatches;
@@ -127,29 +165,49 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>
-        /// Brings the masters up to date and copies the ones that moved into back. realTimeMs is the
-        /// simulation thread's clock in milliseconds, for the inspections of Task 7.
-        /// commandOrEventChanged is true after a command result, an engine event that may change a
-        /// block or a new tower; infiniteMoney is DevContext's switch, and a change of it refreshes the status.
+        /// Brings the masters up to date and copies the ones that moved into back, counting the
+        /// population itself when a block needs it. See the other overload.
         /// </summary>
-        public void Refresh(TowerState state, double realTimeMs, bool commandOrEventChanged, bool infiniteMoney, UiState back)
+        public void Refresh(TowerState state, double realTimeMs, bool commandOrEventChanged, bool infiniteMoney, UiState back) =>
+            Refresh(state, double.NaN, realTimeMs, commandOrEventChanged, infiniteMoney, back);
+
+        /// <summary>
+        /// Brings the masters up to date and copies the ones that moved into back. population is the
+        /// host's latest count, or NaN to have the refresher count it when the status or goals block
+        /// refreshes. realTimeMs is the simulation thread's clock in milliseconds, for the inspections.
+        /// commandOrEventChanged is true after a command result, an engine event that may change a
+        /// block or a new tower: every minute block refreshes at once. infiniteMoney is DevContext's
+        /// switch, and a change of it does the same. A new game minute marks the minute blocks due,
+        /// and each call refreshes the next due one.
+        /// </summary>
+        public void Refresh(TowerState state, double population, double realTimeMs, bool commandOrEventChanged, bool infiniteMoney, UiState back)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             if (back == null) throw new ArgumentNullException(nameof(back));
             var step = state.Step;
             var minute = Math.Floor(step / Calendar.StepsPerMinute);
             var day = Math.Floor(step / EngineClock.StepsPerDay);
-            if (commandOrEventChanged || minute != minuteIndex || infiniteMoney != master.Status.InfiniteMoney)
+            if (commandOrEventChanged || infiniteMoney != master.Status.InfiniteMoney)
             {
                 minuteIndex = minute;
-                var population = TowerMagnate.Engine.Population.PopulationOf(state).Total;
-                Population = population;
-                PopulationStep = step;
-                RefreshStatus(state, population, infiniteMoney);
-                RefreshFinance(state);
-                RefreshFollowed(state);
-                RefreshGoals(state, population);
-                RefreshRequesters(state);
+                if (double.IsNaN(population)) population = TowerMagnate.Engine.Population.PopulationOf(state).Total;
+                nextStarAt = realTimeMs;
+                goalsAt = realTimeMs;
+                for (var block = 0; block < MinuteBlocks; block++)
+                {
+                    pending[block] = false;
+                    RefreshBlock(block, state, population, infiniteMoney, true);
+                }
+            }
+            else
+            {
+                if (minute != minuteIndex)
+                {
+                    minuteIndex = minute;
+                    for (var block = 0; block < MinuteBlocks; block++) pending[block] = block != GoalsPart || realTimeMs - goalsAt >= SlowPartIntervalMs;
+                    if (pending[GoalsPart]) goalsAt = realTimeMs;
+                }
+                if (BlocksPending) RefreshNextBlock(state, population, realTimeMs, infiniteMoney);
             }
             if (day != dayIndex)
             {
@@ -158,6 +216,47 @@ namespace TowerMagnate.Client.Core
             }
             RefreshInspections(state, realTimeMs);
             CopyInto(back);
+        }
+
+        /// <summary>Refreshes the first due minute block from nextBlock on, round robin.</summary>
+        void RefreshNextBlock(TowerState state, double population, double realTimeMs, bool infiniteMoney)
+        {
+            for (var offset = 0; offset < MinuteBlocks; offset++)
+            {
+                var block = (nextBlock + offset) % MinuteBlocks;
+                if (!pending[block]) continue;
+                pending[block] = false;
+                if (double.IsNaN(population) && (block == StatusPart || block == GoalsPart))
+                    population = TowerMagnate.Engine.Population.PopulationOf(state).Total;
+                var nextStar = block == StatusPart && realTimeMs - nextStarAt >= SlowPartIntervalMs;
+                if (nextStar) nextStarAt = realTimeMs;
+                RefreshBlock(block, state, population, infiniteMoney, nextStar);
+                nextBlock = (block + 1) % MinuteBlocks;
+                return;
+            }
+        }
+
+        /// <summary>Refreshes one minute block; the status block's next-star checklist only with nextStar. A full refresh updates LastMinuteRefreshMs.</summary>
+        void RefreshBlock(int block, TowerState state, double population, bool infiniteMoney, bool nextStar)
+        {
+            var started = Stopwatch.GetTimestamp();
+            switch (block)
+            {
+                case StatusPart: RefreshStatus(state, population, infiniteMoney, nextStar); break;
+                case FinancePart: RefreshFinance(state); break;
+                case FollowedPart: RefreshFollowed(state); break;
+                case GoalsPart: RefreshGoals(state, population); break;
+                default: RefreshRequesters(state); break;
+            }
+            if (block == StatusPart && !nextStar) return;
+            blockTicks[block] = Math.Max(1, Stopwatch.GetTimestamp() - started);
+            long total = 0;
+            foreach (var ticks in blockTicks)
+            {
+                if (ticks == 0) return;
+                total += ticks;
+            }
+            LastMinuteRefreshMs = total * 1000.0 / Stopwatch.Frequency;
         }
 
         /// <summary>Copies each master block whose version the frame's block does not have.</summary>
@@ -172,7 +271,8 @@ namespace TowerMagnate.Client.Core
             if (back.Inspections.Version != master.Inspections.Version) back.Inspections.CopyFrom(master.Inspections);
         }
 
-        void RefreshStatus(TowerState state, double population, bool infiniteMoney)
+        /// <summary>The status block; the next-star checklist (an engine read of about 0.3 ms on the 15k tower) only with nextStar, else it keeps the last one.</summary>
+        void RefreshStatus(TowerState state, double population, bool infiniteMoney, bool nextStar)
         {
             var status = master.Status;
             var step = state.Step;
@@ -185,7 +285,7 @@ namespace TowerMagnate.Client.Core
             status.Year = (int)date.Year;
             status.Stars = (int)state.Stars;
             status.TowerRank = state.Stars == 6;
-            RefreshNextStar(state, population, status);
+            if (nextStar) RefreshNextStar(state, population, status);
             var weather = Weather.WeatherAt(step);
             status.Weather = WeatherCode(weather.Condition);
             status.Night = weather.IsNight;

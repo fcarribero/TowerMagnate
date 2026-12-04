@@ -40,6 +40,72 @@ namespace TowerMagnate.Client.Tests.EditMode
             return state;
         }
 
+        static int[] MinuteVersions(UiState ui) =>
+            new[] { ui.Status.Version, ui.Finance.Version, ui.Followed.Version, ui.Goals.Version, ui.Requesters.Version };
+
+        [Test]
+        public void MinuteRefreshSpreadsOneBlockPerPublish()
+        {
+            var state = LoadState("every-unit");
+            var refresher = new UiStateRefresher();
+            var back = new UiState();
+            refresher.Refresh(state, 0, true, false, back);
+            Assert.IsFalse(refresher.BlocksPending, "a command or event refreshes every block at once");
+
+            // SlowPartIntervalMs later, so the goals block is due too.
+            var later = UiStateRefresher.SlowPartIntervalMs;
+            state.Step += Calendar.StepsPerMinute;
+            var refreshed = new int[5];
+            for (var publish = 0; publish < 5; publish++)
+            {
+                var before = MinuteVersions(back);
+                refresher.Refresh(state, later + publish, false, false, back);
+                var after = MinuteVersions(back);
+                var moved = 0;
+                for (var block = 0; block < 5; block++)
+                {
+                    if (after[block] == before[block]) continue;
+                    moved++;
+                    refreshed[block]++;
+                }
+                Assert.AreEqual(1, moved, "publish " + publish + " refreshes one block");
+                Assert.AreEqual(publish < 4, refresher.BlocksPending, "publish " + publish);
+            }
+            CollectionAssert.AreEqual(new[] { 1, 1, 1, 1, 1 }, refreshed, "each block once");
+
+            var steady = MinuteVersions(back);
+            refresher.Refresh(state, later + 10, false, false, back);
+            CollectionAssert.AreEqual(steady, MinuteVersions(back), "nothing left to refresh in the same minute");
+            Assert.Less(refresher.LastMinuteRefreshMs, 100, "the whole minute refresh, summed over its publishes");
+
+            refresher.Refresh(state, later + 20, true, false, back);
+            var all = MinuteVersions(back);
+            for (var block = 0; block < 5; block++) Assert.Greater(all[block], steady[block], "a command refreshes block " + block + " at once");
+        }
+
+        [Test]
+        public void GoalsWaitTheSlowIntervalBetweenMinuteRefreshes()
+        {
+            var state = LoadState("every-unit");
+            var refresher = new UiStateRefresher();
+            var back = new UiState();
+            refresher.Refresh(state, 0, true, false, back);
+            var goals = back.Goals.Version;
+
+            // A new minute before SlowPartIntervalMs passed: four blocks, not the goals.
+            var early = UiStateRefresher.SlowPartIntervalMs / 2;
+            state.Step += Calendar.StepsPerMinute;
+            for (var publish = 0; publish < 4; publish++) refresher.Refresh(state, early, false, false, back);
+            Assert.IsFalse(refresher.BlocksPending, "four blocks were due");
+            Assert.AreEqual(goals, back.Goals.Version, "the goals wait");
+
+            // The next minute SlowPartIntervalMs after the last goals refresh brings them.
+            state.Step += Calendar.StepsPerMinute;
+            for (var publish = 0; publish < 5; publish++) refresher.Refresh(state, UiStateRefresher.SlowPartIntervalMs, false, false, back);
+            Assert.IsFalse(refresher.BlocksPending);
+            Assert.Greater(back.Goals.Version, goals, "the goals after a second");
+        }
+
         [Test]
         public void DecisionOptionsFollowTheTowerNotAReusedEventId()
         {
