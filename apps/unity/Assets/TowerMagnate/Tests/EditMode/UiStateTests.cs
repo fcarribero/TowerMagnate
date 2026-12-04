@@ -107,6 +107,28 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void GoalsStillWaitingWhenTheNextMinuteStartsAreNotDropped()
+        {
+            var state = LoadState("every-unit");
+            var refresher = new UiStateRefresher();
+            var back = new UiState();
+            refresher.Refresh(state, 0, true, false, back);
+            var goals = back.Goals.Version;
+
+            // A new minute with the goals due: one publish refreshes the first block, the goals still wait their turn.
+            var due = UiStateRefresher.SlowPartIntervalMs;
+            state.Step += Calendar.StepsPerMinute;
+            refresher.Refresh(state, due, false, false, back);
+            Assert.AreEqual(goals, back.Goals.Version, "the goals wait their turn");
+
+            // At speed 5 the next minute can start before the round ends; the goals stay due.
+            state.Step += Calendar.StepsPerMinute;
+            for (var publish = 0; publish < 5; publish++) refresher.Refresh(state, due + 10 + publish, false, false, back);
+            Assert.IsFalse(refresher.BlocksPending);
+            Assert.Greater(back.Goals.Version, goals, "the goals refreshed despite the new minute");
+        }
+
+        [Test]
         public void DecisionOptionsFollowTheTowerNotAReusedEventId()
         {
             // The host keeps one refresher across towers; two towers can both have an event e412.

@@ -204,8 +204,10 @@ namespace TowerMagnate.Client.Core
                 if (minute != minuteIndex)
                 {
                     minuteIndex = minute;
-                    for (var block = 0; block < MinuteBlocks; block++) pending[block] = block != GoalsPart || realTimeMs - goalsAt >= SlowPartIntervalMs;
-                    if (pending[GoalsPart]) goalsAt = realTimeMs;
+                    // A goals refresh still waiting its turn from the minute before stays due.
+                    var goalsDue = !pending[GoalsPart] && realTimeMs - goalsAt >= SlowPartIntervalMs;
+                    if (goalsDue) goalsAt = realTimeMs;
+                    for (var block = 0; block < MinuteBlocks; block++) pending[block] = block != GoalsPart || pending[block] || goalsDue;
                 }
                 if (BlocksPending) RefreshNextBlock(state, population, realTimeMs, infiniteMoney);
             }
