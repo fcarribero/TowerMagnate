@@ -102,6 +102,13 @@ namespace TowerMagnate.Client.Ui
 
         public void SetRowEnabled(string id, bool enabled) => Get(id).Element.SetEnabled(enabled);
 
+        /// <summary>Changes a row's text, such as "Cerrar sesión" saying "Guardando..." while the logout saves.</summary>
+        public void SetRowText(string id, string label)
+        {
+            var element = Get(id).Element;
+            if (element.text != label) element.text = label;
+        }
+
         /// <summary>Shows or hides a row; the rules between groups follow the rows shown.</summary>
         public void SetRowShown(string id, bool shown)
         {

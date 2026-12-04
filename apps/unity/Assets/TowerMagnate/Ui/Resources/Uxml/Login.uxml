@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The login window, cloned by AuthPresenter into the face of a Shadowed with the window frame:
+        the blue title bar, then the form: the closed-session notice, Usuario and Contraseña with
+        their error lines, the server's message, Entrar and the link to the register window.
+    -->
+    <ui:VisualElement class="tm-window__title" picking-mode="Ignore">
+        <ui:VisualElement class="tm-window__heading" picking-mode="Ignore">
+            <ui:Label name="tm-auth-title" class="tm-window__title-text" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="tm-auth-body" class="tm-window__body">
+        <ui:Label name="tm-auth-notice" class="tm-auth__notice tm-auth__message--hidden" picking-mode="Ignore" />
+        <ui:VisualElement class="tm-auth__field">
+            <ui:Label name="tm-auth-label-user" class="tm-auth__label" picking-mode="Ignore" />
+            <ui:TextField name="tm-auth-user" class="tm-text-field" />
+            <ui:Label name="tm-auth-error-user" class="tm-auth__error tm-auth__message--hidden" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement class="tm-auth__field">
+            <ui:Label name="tm-auth-label-password" class="tm-auth__label" picking-mode="Ignore" />
+            <ui:TextField name="tm-auth-password" class="tm-text-field" password="true" />
+            <ui:Label name="tm-auth-error-password" class="tm-auth__error tm-auth__message--hidden" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:Label name="tm-auth-error" class="tm-auth__error tm-auth__general tm-auth__message--hidden" picking-mode="Ignore" />
+        <ui:Button name="tm-auth-submit" class="tm-button tm-button--primary tm-auth__submit" />
+        <ui:Button name="tm-auth-switch" class="tm-auth__switch" />
+    </ui:VisualElement>
+</ui:UXML>

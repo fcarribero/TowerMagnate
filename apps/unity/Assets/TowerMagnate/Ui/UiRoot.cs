@@ -180,6 +180,9 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The green arrow over the selected person and the yellow line of their trip.</summary>
         public SelectionMarkerPresenter Selection { get; private set; } = null!;
 
+        /// <summary>The start screens on the start layer: the login, the blockers, the start notices.</summary>
+        public StartScreenPresenter StartScreen { get; private set; } = null!;
+
         /// <summary>The key shortcuts and the Esc chain.</summary>
         public ShortcutMap Shortcuts { get; private set; } = null!;
 
@@ -445,6 +448,7 @@ namespace TowerMagnate.Client.Ui
             Driver.OnOpen("menu", (_, _) => Menu.Open());
             Driver.OnReset("menu", Menu.Close);
             BuildEventDialogs();
+            BuildStartScreens();
             ScaleChanged += Windows.ClampAll;
             FrameUpdate += Windows.Refresh;
             FrameUpdate += FixedPanel.Refresh;
@@ -577,6 +581,28 @@ namespace TowerMagnate.Client.Ui
             }
             Driver.OnReset("eventDialogs", EventDialogs.ResetForShot);
             Driver.OnSettle(() => EventDialogs.ShotSettled);
+        }
+
+        /// <summary>
+        /// The start screens on the start layer and the Menú's account rows; the shot driver's
+        /// start screens (login, register, connecting, loading, stale, cannotPlay, failed), the
+        /// register form's errors (open registerErrors) and dialogs (newTower, newTowerSure, newTowerFailed, offline, conflictKept, serverWon).
+        /// </summary>
+        void BuildStartScreens()
+        {
+            StartScreen = new StartScreenPresenter(Layer(UiLayer.Start), Strings, Dialogs, Menu, Bootstrap);
+            foreach (var id in StartScreenPresenter.ShotScreens)
+            {
+                var screenId = id;
+                Driver.OnScreen(screenId, () => StartScreen.ShowForShot(screenId));
+            }
+            foreach (var id in StartScreenPresenter.ShotDialogs)
+            {
+                var dialogId = id;
+                Driver.OnDialog(dialogId, () => StartScreen.ShowDialogForShot(dialogId));
+            }
+            Driver.OnOpen("registerErrors", (_, _) => StartScreen.FillRegisterErrorsForShot());
+            Driver.OnReset("startScreen", StartScreen.ResetForShot);
         }
 
         static double RealMs() => Time.realtimeSinceStartupAsDouble * 1000.0;
@@ -809,9 +835,12 @@ namespace TowerMagnate.Client.Ui
                 host.EventRaised += SpeedRow.OnEvent;
                 host.EventRaised += OnEngineEvent;
             }
-            var playable = host != null && !host.Frozen && !Bootstrap.Starting;
+            // Speed, tools and shortcuts work only while the tower plays: not behind a start screen, not frozen.
+            StartScreen.Refresh();
+            var playable = host != null && !host.Frozen && !Bootstrap.Starting && !StartScreen.Covering;
             SpeedRow.Enabled = playable;
             BuildBar.Enabled = playable;
+            Shortcuts.Enabled = !StartScreen.Covering;
             Shortcuts.Update();
             Menu.Update();
             var frame = Bootstrap.Frame;

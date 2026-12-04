@@ -399,6 +399,49 @@ namespace TowerMagnate.Client.Core.Ui
         public const string AuthNetworkError = "auth.networkError";
         public const string AuthNoServer = "auth.noServer";
 
+        // Named by the start screens, the login and register windows and the Menú's account rows (Task 28).
+        public const string GameName = "ui.gameName";
+        public const string AuthLoginTitle = "auth.login.title";
+        public const string AuthLoginSubmit = "auth.login.submit";
+        public const string AuthLoginBusy = "auth.login.busy";
+        public const string AuthRegisterTitle = "auth.register.title";
+        public const string AuthRegisterSubmit = "auth.register.submit";
+        public const string AuthRegisterBusy = "auth.register.busy";
+        public const string AuthUsername = "auth.username";
+        public const string AuthUsernameHint = "auth.usernameHint";
+        public const string AuthPassword = "auth.password";
+        public const string AuthPasswordHint = "auth.passwordHint";
+        public const string AuthPasswordRepeat = "auth.passwordRepeat";
+        public const string AuthToRegister = "auth.toRegister";
+        public const string AuthToLogin = "auth.toLogin";
+        public const string AuthSessionClosed = "auth.sessionClosed";
+        public const string Connecting = "dialog.connecting.body";
+        public const string Loading = "game.loading";
+        public const string GameFatal = "game.fatal";
+        public const string PlayHere = "game.playHere";
+        public const string Retry = "game.retry";
+        public const string Quit = "ui.quit";
+        public const string Logout = "ui.logout";
+        public const string Saving = "ui.saving";
+        public const string NewTower = "ui.newTower";
+        public const string NewTowerSureTitle = "dialog.newTowerSure.title";
+        public const string NewTowerSureBody = "dialog.newTowerSure.body";
+        public const string NewTowerSureConfirm = "dialog.newTowerSure.confirm";
+        public const string NewTowerFailedTitle = "dialog.newTowerFailed.title";
+        public const string NewTowerFailedBody = "dialog.newTowerFailed.body";
+        public const string StartStale = "start.stale";
+        public const string StartCode = "start.code";
+        public const string StartOffline = "start.offline";
+        public const string StartConflictTitle = "start.conflictTitle";
+        public const string StartConflictKept = "start.conflictKept";
+        public const string StartServerWon = "start.serverWon";
+        public const string StartNoUser = "start.noUser";
+        public const string StartPlayRefused = "start.playRefused";
+        public const string StartDownloadFailed = "start.downloadFailed";
+        public const string StartNoServerNoCopy = "start.noServerNoCopy";
+        public const string StartConflictNotKept = "start.conflictNotKept";
+        public const string StartFailed = "start.failed";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {
@@ -493,6 +536,9 @@ namespace TowerMagnate.Client.Core.Ui
             [GoalsLastAwards] = new[] { "month", "list" },
             [GoalsLastAwardsNone] = new[] { "month" },
             [GoalsAwardsWon] = new[] { "n" },
+            [StartCode] = new[] { "code" },
+            [StartConflictKept] = new[] { "path" },
+            [StartServerWon] = new[] { "path" },
         };
     }
 }

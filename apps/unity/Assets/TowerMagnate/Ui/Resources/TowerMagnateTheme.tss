@@ -17,3 +17,4 @@
 @import url("Uss/towerwindows.uss");
 @import url("Uss/overlay.uss");
 @import url("Uss/news.uss");
+@import url("Uss/auth.uss");

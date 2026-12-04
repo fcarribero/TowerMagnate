@@ -1,0 +1,238 @@
+/*
+ * The start screens (StartScreenPresenter) and the login and register windows (AuthPresenter,
+ * Uxml/Login and Uxml/Register), after the web's auth.css and the connection box and blocker of
+ * style.css: the night backdrop, the game name in an ink block, the 240 wide window with its
+ * fields, the "Conectando..." and "Cargando la torre…" box, and the blocker dialog.
+ */
+
+/* The start layer's screen: it covers the panel and takes the clicks while it shows. */
+.tm-start-screen {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.tm-start-screen--hidden {
+    display: none;
+}
+
+/* NightBackdrop reads its colors from these copies: customStyle never sees the :root variables. */
+.tm-night-backdrop {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    --night-sky-top: var(--auth-sky-top);
+    --night-sky-mid: var(--auth-sky-mid);
+    --night-sky-bottom: var(--auth-sky-bottom);
+    --night-ground: var(--auth-ground);
+    --night-tower-near: var(--auth-tower-near);
+    --night-tower-far: var(--auth-tower-far);
+}
+
+.tm-start-part--hidden {
+    display: none;
+}
+
+/* The connection box: paper, the dialog border and shadow, the dialog title face in upper case. */
+.tm-start-box__face {
+    padding: var(--space-4);
+    background-color: var(--obra-paper);
+    border-width: var(--border-dialog);
+    border-color: var(--obra-ink);
+}
+
+.tm-start-box__text {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-display);
+    font-size: var(--text-dialog-title);
+    color: var(--obra-ink);
+}
+
+/* The blocker: the scrim over a frozen or failed tower, and the dialog with the hazard stripe. */
+.tm-start-blocker {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.tm-start-blocker--scrim {
+    background-color: var(--obra-scrim);
+}
+
+.tm-start-dialog__face {
+    width: 280px;
+    background-color: var(--obra-paper);
+    border-width: var(--border-dialog);
+    border-color: var(--obra-ink);
+}
+
+.tm-start-dialog__stripe {
+    flex-shrink: 0;
+    border-bottom-width: var(--border-control);
+    border-color: var(--obra-ink);
+}
+
+.tm-start-dialog__text {
+    margin: 0;
+    padding: var(--space-4);
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    white-space: normal;
+    color: var(--obra-ink);
+}
+
+/* The server's code under the reason, small and muted. */
+.tm-start-dialog__code {
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-4) var(--space-4);
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-status-label);
+    color: var(--obra-muted);
+}
+
+.tm-start-dialog__buttons {
+    margin-top: 0;
+}
+
+/* The login and register screen: the game name over the window, 8 apart. */
+.tm-auth {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.tm-auth__game-name {
+    margin-bottom: var(--space-4);
+}
+
+.tm-auth__game-name-face {
+    padding: var(--space-2) var(--space-4);
+    background-color: var(--obra-ink);
+    border-width: var(--border-window);
+    border-color: var(--obra-ink);
+}
+
+.tm-auth__game-name-text {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-display);
+    font-size: var(--text-dialog-title);
+    color: var(--obra-yellow);
+}
+
+.tm-auth__window-face {
+    width: 240px;
+}
+
+.tm-auth__window--hidden {
+    display: none;
+}
+
+.tm-auth__field {
+    flex-shrink: 0;
+    margin-bottom: var(--space-4);
+}
+
+.tm-auth__label {
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-status-label);
+    color: var(--obra-ink);
+}
+
+.tm-auth__hint,
+.tm-auth__error {
+    margin: var(--space-1) 0 0 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    white-space: normal;
+}
+
+.tm-auth__hint {
+    color: var(--obra-muted);
+}
+
+.tm-auth__error {
+    color: var(--obra-red);
+}
+
+.tm-auth__message--hidden {
+    display: none;
+}
+
+/* A field with an error: the web's 2 px red border (var(--space-1) solid var(--obra-red)). */
+.tm-auth__input--invalid > .unity-base-text-field__input,
+.tm-auth__input--invalid:hover > .unity-base-text-field__input,
+.tm-auth__input--invalid:focus > .unity-base-text-field__input {
+    border-width: var(--space-1);
+    border-color: var(--obra-red);
+}
+
+/* A server message that belongs to no field, above the button. */
+.tm-auth__general {
+    margin: 0 0 var(--space-3) 0;
+}
+
+/* After a closed session: paper text on red, above the form. */
+.tm-auth__notice {
+    margin: 0 0 var(--space-4) 0;
+    padding: var(--space-2);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-body-strong);
+    white-space: normal;
+    background-color: var(--obra-red);
+    color: var(--obra-paper);
+}
+
+.tm-auth__submit,
+.tm-auth__submit:hover,
+.tm-auth__submit:hover:enabled,
+.tm-auth__submit:active,
+.tm-auth__submit:focus {
+    width: 100%;
+    height: 20px;
+    color: var(--obra-ink);
+}
+
+.tm-auth__submit:disabled {
+    color: var(--obra-muted);
+}
+
+/* The link to the other form: blue, no box. */
+.tm-auth__switch,
+.tm-auth__switch:hover,
+.tm-auth__switch:hover:enabled,
+.tm-auth__switch:active,
+.tm-auth__switch:focus {
+    align-self: flex-start;
+    margin: var(--space-4) 0 0 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: transparent;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-body-strong);
+    color: var(--obra-blue);
+}
+
+.tm-auth__switch:disabled {
+    color: var(--obra-muted);
+    opacity: 1;
+}

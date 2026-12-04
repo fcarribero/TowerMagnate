@@ -69,6 +69,8 @@ namespace TowerMagnate.Client.Dev
             else if (state.Phase == ClientPhase.SessionLost) text = TowerBootstrap.SessionEndedMessage;
             else return;
             Print(text);
+            // With the game UI the login window asks instead; the console would cover it.
+            if (bootstrap.UiAttached) return;
             var console = GetComponent<DevConsole>();
             if (console != null && !console.HasFocus) console.Toggle();
         }

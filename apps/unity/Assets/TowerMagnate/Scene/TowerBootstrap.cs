@@ -238,6 +238,12 @@ namespace TowerMagnate.Client.Scene
         /// <summary>The tower to start with. Null means the default start, through StartFlow.</summary>
         public TowerSource? StartSource { get; set; }
 
+        /// <summary>
+        /// The folder of session.json and the local copies instead of persistentDataPath, or null.
+        /// Set by a test's startup hook, so a test never reads or deletes the player's own session.
+        /// </summary>
+        public string? DataPathOverride { get; set; }
+
         /// <summary>The speed index the host starts at.</summary>
         public int InitialSpeed { get; set; } = 1;
 
@@ -329,7 +335,7 @@ namespace TowerMagnate.Client.Scene
             // Blasts, the helicopter and Santa start when their events are drained, on the animation clock.
             host.EventRaised += StartEffect;
             Application.quitting += ShutDownHost;
-            dataPath = Application.persistentDataPath;
+            dataPath = DataPathOverride ?? Application.persistentDataPath;
             var server = ServerAddress.Resolve(Environment.GetEnvironmentVariable, Application.streamingAssetsPath, Debug.isDebugBuild);
             if (server != null)
             {

@@ -223,8 +223,12 @@ namespace TowerMagnate.Client.Tests.PlayMode
             SceneManager.LoadScene("Tower");
             yield return null;
             bootstrap = Object.FindAnyObjectByType<TowerBootstrap>();
-            for (var index = 0; index < 10; index++) yield return null;
+            // The start screen covers the view until the tower runs.
+            for (var index = 0; index < 600 && bootstrap!.Frame?.Phase != HostPhase.Running; index++) yield return null;
+            Assert.AreEqual(HostPhase.Running, bootstrap!.Frame?.Phase, "the tower runs");
+            yield return null;
             var ui = UiRoot.Current!;
+            Assert.AreEqual(StartScreen.None, ui.StartScreen.Shown, "no start screen over the view");
             // The batch screen is 640 x 480, under the UI's minimum; the scale follows 1280 x 720 instead.
             ui.ScreenSizeOverride = new Vector2Int(1280, 720);
             yield return null;
@@ -469,8 +473,12 @@ namespace TowerMagnate.Client.Tests.PlayMode
             SceneManager.LoadScene("Tower");
             yield return null;
             bootstrap = Object.FindAnyObjectByType<TowerBootstrap>();
-            for (var index = 0; index < 10; index++) yield return null;
+            // The start screen covers the view until the tower runs.
+            for (var index = 0; index < 600 && bootstrap!.Frame?.Phase != HostPhase.Running; index++) yield return null;
+            Assert.AreEqual(HostPhase.Running, bootstrap!.Frame?.Phase, "the tower runs");
+            yield return null;
             var ui = UiRoot.Current!;
+            Assert.AreEqual(StartScreen.None, ui.StartScreen.Shown, "no start screen over the view");
             var updateMode = UiTestPanel.EventSystemUpdateMode();
             var previousMode = updateMode.GetValue(null);
             updateMode.SetValue(null, Enum.Parse(updateMode.PropertyType, "Always"));

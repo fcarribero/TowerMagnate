@@ -1,5 +1,6 @@
 using System.IO;
 using TowerMagnate.Client.Scene;
+using TowerMagnate.Client.Ui;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -7,7 +8,8 @@ namespace TowerMagnate.Client.Dev
 {
     /// <summary>
     /// Dev keys: F1 to F8 load the dev towers, F9 toggles the overlay and backquote opens the console.
-    /// Quiet while the console has focus. The speed keys belong to the UI (ShortcutMap).
+    /// Quiet while the console has focus, and while a text field of the game UI has focus, so the
+    /// backquote and the F keys reach the field. The speed keys belong to the UI (ShortcutMap).
     /// </summary>
     [RequireComponent(typeof(TowerBootstrap))]
     public sealed class DevKeys : MonoBehaviour
@@ -34,6 +36,7 @@ namespace TowerMagnate.Client.Dev
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
             if (console != null && console.HasFocus) return;
+            if (UiRoot.Current?.TextFieldFocused == true) return;
 
             var host = bootstrap.Host;
             for (var index = 0; index < TowerKeys.Length; index++)

@@ -13,7 +13,9 @@ namespace TowerMagnate.Client.Ui
     /// action but Esc goes to the Action
     /// event, for the task that owns it. Esc runs the Esc chain instead: EscChain.Next picks the
     /// one step whose state holds (each part of the UI registers a step with SetEscapeStep), and
-    /// only that step runs, so one press does one thing.
+    /// only that step runs, so one press does one thing. No key does anything while a start screen
+    /// covers the game (Enabled), while a UI text field has focus (the key, the backquote too, goes
+    /// to the field) or while the dev console has focus.
     /// </summary>
     public sealed class ShortcutMap
     {
@@ -42,6 +44,9 @@ namespace TowerMagnate.Client.Ui
             this.textFocused = textFocused ?? throw new ArgumentNullException(nameof(textFocused));
             this.consoleFocused = consoleFocused ?? throw new ArgumentNullException(nameof(consoleFocused));
         }
+
+        /// <summary>False while a start screen covers the game: no key does anything.</summary>
+        public bool Enabled { get; set; } = true;
 
         /// <summary>Picks a tool by id; L, T and H call it with the Lupa, the Topadora and the Manito.</summary>
         public Action<string>? PickTool { get; set; }
@@ -116,7 +121,7 @@ namespace TowerMagnate.Client.Ui
         public void Update()
         {
             var keyboard = Keyboard.current;
-            if (keyboard == null) return;
+            if (keyboard == null || !Enabled) return;
             var shift = keyboard.shiftKey.isPressed;
             var ctrl = keyboard.ctrlKey.isPressed;
             var alt = keyboard.altKey.isPressed;
