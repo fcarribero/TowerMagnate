@@ -1,0 +1,74 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The body of a unit window and of the fixed unit panel (UnitBody), top to bottom as the web's
+        UnitWindow.tsx: the people row, the gone note, the venue's day, the stat tiles, the customers
+        chart, the label and value rows, the price control, the listed and priority switches, the
+        chips, a fast food's switch and hours, the upgrades and the action buttons. Every text is set
+        from the string table; sections a unit does not have are hidden.
+    -->
+    <ui:VisualElement name="tm-unit-people" class="tm-unit__people-slot" />
+    <ui:Label name="tm-unit-gone" class="tm-unit__gone" />
+    <ui:VisualElement name="tm-unit-venue-table" class="tm-unit__table" />
+    <ui:VisualElement name="tm-unit-tiles" class="tm-unit__tiles" />
+    <ui:VisualElement name="tm-unit-chart" class="tm-unit__chart">
+        <ui:Label name="tm-unit-chart-title" class="tm-unit__chart-title" />
+        <ui:VisualElement name="tm-unit-chart-plot" class="tm-unit__chart-plot">
+            <ui:Label name="tm-unit-chart-tip" class="tm-unit__chart-tip" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement class="tm-unit__chart-hours">
+            <ui:Label name="tm-unit-chart-from" class="tm-unit__chart-label" />
+            <ui:Label name="tm-unit-chart-max" class="tm-unit__chart-label" />
+            <ui:Label name="tm-unit-chart-to" class="tm-unit__chart-label" />
+        </ui:VisualElement>
+        <ui:VisualElement class="tm-unit__chart-legend">
+            <ui:VisualElement class="tm-unit__chart-key">
+                <ui:VisualElement class="tm-unit__chart-swatch tm-unit__chart-swatch--today" />
+                <ui:Label name="tm-unit-chart-today" class="tm-unit__chart-label" />
+            </ui:VisualElement>
+            <ui:VisualElement class="tm-unit__chart-key">
+                <ui:VisualElement class="tm-unit__chart-swatch tm-unit__chart-swatch--average" />
+                <ui:Label name="tm-unit-chart-average" class="tm-unit__chart-label" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="tm-unit-lines" class="tm-unit__rows" />
+    <ui:VisualElement name="tm-unit-price" class="tm-unit__price-control">
+        <ui:Label name="tm-unit-price-title" class="tm-unit__price-title" />
+        <ui:VisualElement class="tm-unit__price-line">
+            <ui:VisualElement class="tm-unit__price-bar">
+                <ui:Slider name="tm-unit-price-slider" class="tm-slider tm-unit__price-slider" />
+                <ui:VisualElement name="tm-unit-price-mark" class="tm-unit__appraisal-mark" />
+            </ui:VisualElement>
+            <ui:IntegerField name="tm-unit-price-input" class="tm-number-field tm-unit__price-input" is-delayed="true" />
+        </ui:VisualElement>
+        <ui:Label name="tm-unit-price-band" class="tm-unit__band" />
+    </ui:VisualElement>
+    <ui:Toggle name="tm-unit-listed" class="tm-checkbox tm-unit__toggle" />
+    <ui:Toggle name="tm-unit-priority" class="tm-checkbox tm-unit__toggle" />
+    <ui:VisualElement name="tm-unit-chips" class="tm-unit__chips" />
+    <ui:VisualElement name="tm-unit-venue" class="tm-unit__venue">
+        <ui:Toggle name="tm-unit-enabled" class="tm-checkbox tm-unit__toggle" />
+        <ui:Label name="tm-unit-enabled-note" class="tm-unit__note" />
+        <ui:Label name="tm-unit-hours-title" class="tm-unit__price-title" />
+        <ui:VisualElement class="tm-unit__hours-row">
+            <ui:Label name="tm-unit-hours-open-label" class="tm-unit__hours-label" />
+            <ui:SliderInt name="tm-unit-hours-open" class="tm-slider tm-unit__hours-slider" low-value="0" high-value="24" />
+        </ui:VisualElement>
+        <ui:VisualElement class="tm-unit__hours-row">
+            <ui:Label name="tm-unit-hours-close-label" class="tm-unit__hours-label" />
+            <ui:SliderInt name="tm-unit-hours-close" class="tm-slider tm-unit__hours-slider" low-value="0" high-value="24" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="tm-unit-upgrades" class="tm-unit__upgrades">
+        <ui:Label name="tm-unit-upgrades-title" class="tm-unit__upgrades-title" />
+        <ui:VisualElement name="tm-unit-upgrade-rows" />
+    </ui:VisualElement>
+    <ui:VisualElement name="tm-unit-actions" class="tm-unit__primary">
+        <ui:VisualElement name="tm-unit-film-holder" class="tm-unit__action">
+            <ui:Button name="tm-unit-film" class="tm-button tm-button--primary" />
+        </ui:VisualElement>
+        <ui:VisualElement name="tm-unit-buyback-holder" class="tm-unit__action">
+            <ui:Button name="tm-unit-buyback" class="tm-button tm-button--primary" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

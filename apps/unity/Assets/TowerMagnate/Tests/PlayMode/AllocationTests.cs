@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Text;
 using NUnit.Framework;
 using TowerMagnate.Client.Core;
+using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Client.Dev;
 using TowerMagnate.Client.Scene;
 using TowerMagnate.Client.Ui;
@@ -45,6 +46,8 @@ namespace TowerMagnate.Client.Tests.PlayMode
         const int MeasuredFrames = 300;
         const long AllowedBytes = 2048;
         const int MaxExcludedFrames = 10;
+        /// <summary>Two slots built about once a real second, two frames each, over the measured frames.</summary>
+        const int MaxExcludedFramesWithWindows = 100;
         const int MaxExtraFrames = 2;
         const int SettleFrames = 3;
         const int RewarmFrames = 60;
@@ -120,7 +123,26 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return Measure("every-unit", true);
         }
 
-        IEnumerator Measure(string towerName, bool withUi)
+        /// <summary>
+        /// The HUD case with a unit window open on the restaurant (rows, tiles and the chart) and the
+        /// fixed panel on an office. The host builds each watched slot again about once a real second,
+        /// and the window builds its rows again then (one refresh may allocate); the frames in which
+        /// a slot moved, and the one after for the panel's layout, are left out. Every other frame
+        /// must allocate no more than the HUD alone.
+        /// </summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator UnitWindowAllocatesOnlyWhenItsSlotMoves()
+        {
+            StartWith("every-unit");
+            yield return Measure("every-unit", true, ui =>
+            {
+                ui.Windows.Open(WindowKind.Unit, "u17");
+                ui.FixedPanel.Open("u1");
+            });
+        }
+
+        IEnumerator Measure(string towerName, bool withUi, Action<UiRoot>? open = null)
         {
             SceneManager.LoadScene("Tower");
             yield return null;
@@ -145,6 +167,11 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 Assert.IsFalse(ui.TooSmall, "the HUD shows");
                 Assert.IsFalse(ui.Pointer.OverUi, "the pointer is over the tower view");
                 Assert.IsNotNull(ui.Ruler.HoveredLevel, "the ruler follows the pointer");
+                if (open != null)
+                {
+                    open(ui);
+                    yield return Until(() => ui.Driver.Settled, 30, "the unit windows to be built");
+                }
             }
 
             var overlay = tower.GetComponent<DebugOverlay>();
@@ -205,9 +232,16 @@ namespace TowerMagnate.Client.Tests.PlayMode
             // The loop runs after Update in frame N; the counters' last values are frame N - 1, so each
             // frame's flags are read in it and its counts in the next one. Nothing here allocates.
             var firstSequence = tower.Frame!.Sequence;
+            var inspections = tower.Frame!.Ui.Inspections.Version;
+            var movedBefore = false;
             for (var index = 0; index < MeasuredFrames; index++)
             {
-                excluded[index] = chunks.UploadedThisFrame || people.LooksAppendedThisFrame;
+                // A slot built again this frame or the one before: the window's one allocating refresh.
+                var current = tower.Frame!.Ui.Inspections.Version;
+                var moved = open != null && current != inspections;
+                inspections = current;
+                excluded[index] = chunks.UploadedThisFrame || people.LooksAppendedThisFrame || moved || movedBefore;
+                movedBefore = moved;
                 yield return null;
                 bytes[index] = allocated.LastValue;
                 mainAllocations[index] = mainThread.Count > 0 ? mainThread.GetSample(0).Count : 0;
@@ -248,7 +282,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
                       " frames over it; " + taken + " frames taken; floor " + floor + " allocations (" + floorBytes + " B in all), " + overCount +
                       " frames over it: " + (over.Length == 0 ? "none" : over.ToString()));
             Assert.Greater(taken, 0, "frames were taken while measuring");
-            Assert.Less(excludedCount, MaxExcludedFrames, "frames with a chunk upload or a look append");
+            Assert.Less(excludedCount, open != null ? MaxExcludedFramesWithWindows : MaxExcludedFrames, "frames with a chunk upload, a look append or a slot built again");
             Assert.LessOrEqual(floor, baselineFloor, "main-thread allocations in the quietest frame, against the baseline's (the client allocates in every frame)");
             Assert.Less(floorBytes, AllowedBytes, "the quietest frames (editor and test runner only)");
             Assert.LessOrEqual(overCount, baselineOver + MaxExtraFrames, "frames in which the main thread allocated more than its floor (baseline " + baselineOver + "): " + over);

@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace TowerMagnate.Client.Ui
@@ -7,7 +8,9 @@ namespace TowerMagnate.Client.Ui
     /// The kit's tooltip (Tooltip.tsx): a paper box with the window border, at most 160 wide, that
     /// shows 0.5 s after the pointer rests on an element, 4 above or below it, pushed back inside
     /// the panel. An optional last line is red (the unlock line of a locked tool). The mouse passes
-    /// through it. One tooltip shows at a time; showing another replaces it.
+    /// through it. One tooltip shows at a time; showing another replaces it. Besides an element, the
+    /// anchor may be a rectangle of the panel (the Lupa's name tooltip at the pointer), and the box
+    /// may show a green first line over the red one (the evaluation reasons).
     /// </summary>
     public sealed class TooltipPresenter
     {
@@ -15,6 +18,7 @@ namespace TowerMagnate.Client.Ui
         public const string HiddenUssClassName = "tm-tooltip--hidden";
         public const string LineUssClassName = "tm-tooltip__line";
         public const string AlertUssClassName = "tm-tooltip__line--alert";
+        public const string GoodUssClassName = "tm-tooltip__line--good";
 
         /// <summary>Tooltip.tsx TOOLTIP_DELAY_MS.</summary>
         public const long DelayMs = 500;
@@ -27,6 +31,8 @@ namespace TowerMagnate.Client.Ui
         readonly Label alert;
         IVisualElementScheduledItem? pending;
         VisualElement? anchor;
+        Rect? anchorRect;
+        object? owner;
         bool above;
 
         public TooltipPresenter(VisualElement layer)
@@ -62,11 +68,59 @@ namespace TowerMagnate.Client.Ui
             if (anchor == null) throw new ArgumentNullException(nameof(anchor));
             Hide();
             this.anchor = anchor;
+            owner = anchor;
+            Fill(text ?? "", false, alertLine);
             this.above = above;
-            this.text.text = text ?? "";
+            pending = layer.schedule.Execute(Show).StartingIn(DelayMs);
+        }
+
+        /// <summary>
+        /// Shows good lines in green over bad lines in red by the anchor after the delay (the
+        /// evaluation reasons); either may be null.
+        /// </summary>
+        public void ShowLinesAfterDelay(VisualElement anchor, string? goodLines, string? badLines, bool above)
+        {
+            if (anchor == null) throw new ArgumentNullException(nameof(anchor));
+            Hide();
+            this.anchor = anchor;
+            owner = anchor;
+            Fill(goodLines ?? "", true, badLines);
+            text.style.display = goodLines != null ? DisplayStyle.Flex : DisplayStyle.None;
+            this.above = above;
+            pending = layer.schedule.Execute(Show).StartingIn(DelayMs);
+        }
+
+        /// <summary>
+        /// Shows the text under a rectangle of the panel (UI pixels) after the delay, for an owner
+        /// that is not an element. HideFor with the same owner takes it away.
+        /// </summary>
+        public void ShowAtAfterDelay(object owner, Rect panelRect, string text)
+        {
+            if (owner == null) throw new ArgumentNullException(nameof(owner));
+            Hide();
+            anchorRect = panelRect;
+            this.owner = owner;
+            Fill(text ?? "", false, null);
+            above = false;
+            pending = layer.schedule.Execute(Show).StartingIn(DelayMs);
+        }
+
+        /// <summary>Hides the tooltip only when this owner showed it (or is about to).</summary>
+        public void HideFor(object owner)
+        {
+            if (owner != null && ReferenceEquals(this.owner, owner)) Hide();
+        }
+
+        /// <summary>The owner of the tooltip on show or about to show, or null.</summary>
+        public object? Owner => owner;
+
+        void Fill(string first, bool good, string? alertLine)
+        {
+            text.text = first;
+            text.style.display = DisplayStyle.Flex;
+            text.EnableInClassList(GoodUssClassName, good);
             alert.text = alertLine ?? "";
             alert.style.display = alertLine != null ? DisplayStyle.Flex : DisplayStyle.None;
-            pending = layer.schedule.Execute(Show).StartingIn(DelayMs);
         }
 
         public void Hide()
@@ -74,6 +128,8 @@ namespace TowerMagnate.Client.Ui
             pending?.Pause();
             pending = null;
             anchor = null;
+            anchorRect = null;
+            owner = null;
             if (!Shown) return;
             Shown = false;
             Root.AddToClassList(HiddenUssClassName);
@@ -82,7 +138,7 @@ namespace TowerMagnate.Client.Ui
         void Show()
         {
             pending = null;
-            if (anchor == null || anchor.panel == null) return;
+            if ((anchor == null || anchor.panel == null) && !anchorRect.HasValue) return;
             Shown = true;
             Root.RemoveFromClassList(HiddenUssClassName);
             Place();
@@ -91,10 +147,10 @@ namespace TowerMagnate.Client.Ui
         /// <summary>Puts the box by the anchor once its size is known; GeometryChanged calls it again.</summary>
         void Place()
         {
-            if (!Shown || anchor == null) return;
+            if (!Shown || (anchor == null && !anchorRect.HasValue)) return;
             var box = Root.layout;
             if (float.IsNaN(box.width) || float.IsNaN(box.height)) return;
-            var target = anchor.worldBound;
+            var target = anchor != null ? anchor.worldBound : anchorRect!.Value;
             var area = layer.worldBound;
             var left = Math.Max(Math.Min(target.xMin, area.xMax - box.width), area.xMin) - area.xMin;
             var top = above ? target.yMin - Gap - box.height : target.yMax + Gap;

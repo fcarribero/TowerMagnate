@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The body of the rename window (RenameWindowPresenter), as the web's PromptDialog: the
+        "Nombre" label, the name field of 24 characters with the type's name as placeholder, then
+        Cancelar and Aceptar. Every text is set from the string table.
+    -->
+    <ui:VisualElement name="tm-rename" class="tm-rename">
+        <ui:Label name="tm-rename-label" class="tm-rename__label" />
+        <ui:TextField name="tm-rename-field" class="tm-text-field tm-rename__field" max-length="24" />
+        <ui:VisualElement class="tm-rename__buttons">
+            <ui:Button name="tm-rename-cancel" class="tm-button" />
+            <ui:Button name="tm-rename-accept" class="tm-button tm-button--primary" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

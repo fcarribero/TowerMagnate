@@ -185,6 +185,12 @@ namespace TowerMagnate.Client.Dev
 
             yield return null;
             yield return null;
+            // A window's slot is built at the host's next publish after its watch.
+            if (ui != null && shot.Ui != null)
+            {
+                yield return Until(() => ui.Driver.Settled, shot, "the UI to settle");
+                yield return null;
+            }
 
             var camera = towerCamera.GetComponent<Camera>();
             var names = new List<string>(shot.FileNames());

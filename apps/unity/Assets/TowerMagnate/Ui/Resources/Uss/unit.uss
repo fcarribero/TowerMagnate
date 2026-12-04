@@ -1,0 +1,424 @@
+/*
+ * The unit window and the fixed unit panel (UnitBody, Uxml/UnitWindow), after the web's unit.css:
+ * the red gone note, the stat tiles three to a row, the label and value rows over a rule, the
+ * venue's day table, the customers chart, the price slider with its fair price mark and number
+ * field, the switches, the black chips, the fast food's hours, the upgrades and the yellow action
+ * buttons. The rename pencil in the title bar and the rename window are here too.
+ */
+.tm-unit {
+    flex-direction: column;
+    color: var(--obra-ink);
+}
+
+.tm-unit--hidden {
+    display: none;
+}
+
+.tm-unit .tm-unit--hidden {
+    display: none;
+}
+
+.tm-unit Label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    color: var(--obra-ink);
+}
+
+.tm-unit__gone {
+    margin: 0 0 var(--space-3) 0;
+    padding: var(--space-1) var(--space-2);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-red);
+    white-space: normal;
+}
+
+.tm-unit .tm-unit__gone {
+    -unity-font-definition: var(--font-body-bold);
+    color: var(--obra-paper);
+}
+
+/* ---- Stat tiles ---- */
+
+.tm-unit__tiles {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 0 0 var(--space-3) 0;
+}
+
+.tm-unit__tile {
+    width: 32%;
+    min-width: 0;
+    margin: 0 var(--space-1) var(--space-1) 0;
+    padding: var(--space-1) var(--space-2);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+}
+
+.tm-unit__tile.tm-unit--good {
+    background-color: var(--obra-green);
+}
+
+.tm-unit__tile.tm-unit--warn {
+    background-color: var(--obra-yellow);
+}
+
+.tm-unit__tile.tm-unit--bad {
+    background-color: var(--obra-red);
+}
+
+.tm-unit .tm-unit__tile-label {
+    font-size: var(--text-tile-label);
+    -unity-font-definition: var(--font-body);
+}
+
+.tm-unit .tm-unit__tile-value {
+    -unity-font-definition: var(--font-mono);
+    font-size: var(--text-price);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tm-unit .tm-unit--bad .tm-unit__tile-label,
+.tm-unit .tm-unit--bad .tm-unit__tile-value {
+    color: var(--obra-paper);
+}
+
+/* ---- Label and value rows ---- */
+
+.tm-unit__rows {
+    margin: 0 0 var(--space-3) 0;
+}
+
+.tm-unit__row {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: var(--space-1) 0;
+    border-bottom-width: var(--size-press-offset);
+    border-color: var(--obra-rule);
+}
+
+.tm-unit .tm-unit__row-label {
+    flex-shrink: 1;
+    margin-right: var(--space-3);
+}
+
+.tm-unit .tm-unit__row-value {
+    flex-shrink: 1;
+    -unity-font-definition: var(--font-body-bold);
+    -unity-text-align: upper-right;
+    white-space: normal;
+}
+
+/* ---- The venue's day, as the finance window's table ---- */
+
+.tm-unit__table {
+    margin: 0 0 var(--space-3) 0;
+}
+
+.tm-unit__table-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    height: 16px;
+    border-bottom-width: var(--tm-outline);
+    border-color: var(--obra-rule);
+}
+
+.tm-unit .tm-unit__table-value {
+    -unity-font-definition: var(--font-body-bold);
+    white-space: nowrap;
+}
+
+.tm-unit__table-result {
+    padding: 0 var(--space-1);
+    border-top-width: var(--border-control);
+    border-bottom-width: 0;
+    border-color: var(--obra-ink);
+}
+
+.tm-unit .tm-unit__table-result Label {
+    -unity-font-definition: var(--font-mono);
+    font-size: var(--text-price);
+}
+
+.tm-unit__table-result.tm-unit--good {
+    background-color: var(--obra-green);
+}
+
+.tm-unit__table-result.tm-unit--bad {
+    background-color: var(--obra-red);
+}
+
+.tm-unit .tm-unit__table-result.tm-unit--bad Label {
+    color: var(--obra-paper);
+}
+
+/* ---- Customers per hour ---- */
+
+.tm-unit__chart {
+    margin: 0 0 var(--space-3) 0;
+}
+
+.tm-unit .tm-unit__chart-title,
+.tm-unit .tm-unit__chart-label {
+    font-size: var(--text-tile-label);
+}
+
+.tm-unit__chart-plot {
+    height: 60px;
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+}
+
+.tm-sparkline {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    --chart-today: var(--obra-red);
+    --chart-average: var(--obra-blue);
+    --chart-veil: var(--obra-ink);
+    --chart-axis: var(--obra-rule);
+}
+
+.tm-unit .tm-unit__chart-tip {
+    display: none;
+    position: absolute;
+    bottom: 100%;
+    translate: -50% 0;
+    padding: var(--space-1) var(--space-2);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+    font-size: var(--text-tile-label);
+    white-space: nowrap;
+}
+
+.tm-unit__chart-hours,
+.tm-unit__chart-legend {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.tm-unit__chart-key {
+    flex-direction: row;
+    align-items: center;
+}
+
+.tm-unit__chart-swatch {
+    width: 8px;
+    height: 2px;
+    margin-right: var(--space-1);
+    background-color: var(--obra-red);
+}
+
+.tm-unit__chart-swatch--average {
+    background-color: var(--obra-blue);
+}
+
+/* ---- Price ---- */
+
+.tm-unit__price-control {
+    margin: 0 0 var(--space-3) 0;
+}
+
+.tm-unit .tm-unit__price-title {
+    margin: 0 0 var(--space-1) 0;
+}
+
+.tm-unit__price-line {
+    flex-direction: row;
+    align-items: center;
+}
+
+.tm-unit__price-bar {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    margin-right: var(--space-2);
+}
+
+.tm-unit__price-slider {
+    margin: 0;
+}
+
+/* The fair price: a short red bar over the track, as the web's appraisal mark. */
+.tm-unit__appraisal-mark {
+    position: absolute;
+    top: -3px;
+    width: 2px;
+    height: 6px;
+    translate: -50% 0;
+    background-color: var(--obra-red);
+}
+
+.tm-unit__price-input {
+    flex-shrink: 0;
+    width: 64px;
+    margin: 0;
+}
+
+.tm-unit .tm-unit__band {
+    margin: var(--space-1) 0 0 0;
+    -unity-font-definition: var(--font-body-bold);
+}
+
+.tm-unit__toggle {
+    margin: 0 0 var(--space-3) 0;
+}
+
+.tm-unit__chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 0 0 var(--space-3) 0;
+}
+
+.tm-unit .tm-unit__chip {
+    margin: 0 var(--space-1) var(--space-1) 0;
+    padding: var(--space-1) var(--space-2);
+    background-color: var(--obra-ink);
+    color: var(--obra-paper);
+    -unity-font-definition: var(--font-body-bold);
+}
+
+.tm-unit .tm-unit__note {
+    margin: 0 0 var(--space-3) 0;
+    color: var(--obra-muted);
+}
+
+/* ---- A fast food's switch and hours ---- */
+
+.tm-unit__venue {
+    margin: 0 0 var(--space-3) 0;
+}
+
+.tm-unit__hours-row {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 var(--space-1) 0;
+}
+
+.tm-unit .tm-unit__hours-label {
+    width: 96px;
+    flex-shrink: 0;
+}
+
+.tm-unit__hours-slider {
+    flex-grow: 1;
+    margin: 0;
+}
+
+/* ---- Upgrades and actions ---- */
+
+.tm-unit__upgrades {
+    margin: var(--space-3) 0;
+}
+
+.tm-unit .tm-unit__upgrades-title {
+    margin: 0 0 var(--space-1) 0;
+    -unity-font-definition: var(--font-body-bold);
+}
+
+.tm-unit__upgrade {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 var(--space-1) 0;
+}
+
+.tm-unit .tm-unit__upgrade-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.tm-unit .tm-unit__upgrade-level {
+    margin: 0 var(--space-2);
+    -unity-font-definition: var(--font-body-bold);
+}
+
+.tm-unit__primary {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.tm-unit__action {
+    flex-shrink: 0;
+}
+
+.tm-unit__primary .tm-unit__action {
+    margin: 0 var(--space-2) 0 0;
+}
+
+/* ---- The rename pencil in the unit window's title bar ---- */
+
+.tm-window__title-action,
+.tm-window__title-action:hover,
+.tm-window__title-action:focus {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    min-width: 0;
+    margin: 0 var(--space-1) 0 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 0.8;
+    align-items: center;
+    justify-content: center;
+}
+
+.tm-window__title-action:hover {
+    opacity: 1;
+}
+
+.tm-window__title-action .tm-icon {
+    width: 11px;
+    height: 11px;
+    color: var(--obra-paper);
+}
+
+/* ---- The fixed unit panel: a unit window without its close button ---- */
+
+.tm-fixed-panel .tm-window__close {
+    display: none;
+}
+
+/* ---- The rename window ---- */
+
+.tm-rename {
+    flex-direction: column;
+}
+
+.tm-rename Label {
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    color: var(--obra-ink);
+}
+
+.tm-rename__field {
+    margin: 0 0 var(--space-3) 0;
+}
+
+.tm-rename__buttons {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+.tm-rename__buttons .tm-button {
+    margin: 0 0 0 var(--space-2);
+}
+
+/* The tooltip's lines for: the evaluation reasons that count in favor. */
+.tm-tooltip__line--good {
+    color: var(--obra-green);
+}

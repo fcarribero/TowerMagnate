@@ -25,6 +25,8 @@ namespace TowerMagnate.Client.Ui
         Action<string>? overlay;
         Action<float, float>? pointer;
         Action<float, float, float, float>? drag;
+        Action<float, float>? click;
+        readonly List<Func<bool>> settles = new List<Func<bool>>();
         Action<IReadOnlyList<string>>? notices;
 
         /// <param name="frame">The newest frame, for <c>auto</c> targets.</param>
@@ -67,10 +69,32 @@ namespace TowerMagnate.Client.Ui
 
         public void OnDrag(Action<float, float, float, float> drag) => this.drag = drag;
 
+        /// <summary>The handler of a click at the shot's pointer, a world point.</summary>
+        public void OnClick(Action<float, float> click) => this.click = click;
+
+        /// <summary>
+        /// A check the shot waits on after Apply, such as a window whose slot the host has not built
+        /// yet; every check must hold before the capture. Checks add up.
+        /// </summary>
+        public void OnSettle(Func<bool> settled) => settles.Add(settled);
+
+        /// <summary>True when every settle check holds: what Apply asked for has had its data.</summary>
+        public bool Settled
+        {
+            get
+            {
+                foreach (var settled in settles)
+                {
+                    if (!settled()) return false;
+                }
+                return true;
+            }
+        }
+
         public void OnNotices(Action<IReadOnlyList<string>> push) => notices = push;
 
         /// <summary>
-        /// Applies a spec: size, screen, overlay, tool, pointer, drag, windows, dialog, notices. Every
+        /// Applies a spec: size, screen, overlay, tool, pointer, drag, click, windows, dialog, notices. Every
         /// field is checked before any handler runs; one that nothing handles throws ArgumentException
         /// naming the field and the value.
         /// </summary>
@@ -84,6 +108,7 @@ namespace TowerMagnate.Client.Ui
             if (tool == null && (spec.Tool != UiShotSpec.DefaultTool || spec.Category != null)) throw Unhandled("tool", spec.Tool + (spec.Category != null ? " in " + spec.Category : ""));
             if (pointer == null && spec.Pointer != null) throw Unhandled("pointer", Point(spec.Pointer));
             if (drag == null && spec.Drag != null) throw Unhandled("drag", Point(spec.Drag[0]) + " to " + Point(spec.Drag[1]));
+            if (click == null && spec.Click) throw Unhandled("click", "true");
             var windows = new List<(Action<string?, string?> Open, string? Target, string? Remainder)>(spec.Open.Count);
             foreach (var token in spec.Open)
             {
@@ -104,6 +129,7 @@ namespace TowerMagnate.Client.Ui
             tool?.Invoke(spec.Tool, spec.Category);
             if (spec.Pointer != null) pointer!(spec.Pointer[0], spec.Pointer[1]);
             if (spec.Drag != null) drag!(spec.Drag[0][0], spec.Drag[0][1], spec.Drag[1][0], spec.Drag[1][1]);
+            if (spec.Click) click!(spec.Pointer![0], spec.Pointer[1]);
             foreach (var window in windows) window.Open(window.Target, window.Remainder);
             dialog?.Invoke();
             if (spec.Notices.Count > 0) notices!(spec.Notices);

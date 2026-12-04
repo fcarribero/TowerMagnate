@@ -33,6 +33,12 @@ namespace TowerMagnate.Client.Ui
     /// pointer), a build tool when the layout, the money or the status changed. A new tower makes new
     /// state machines, so a result lost with the old tower cannot hold up the next demolition.
     /// </para>
+    /// <para>
+    /// With the Lupa, the name of what is under a still pointer shows in the tooltip after 0.5 s:
+    /// the unit's or site's type, the transport's, the lobby, the floor or the ruins. People have
+    /// their own windows and no name tooltip. The name is worked out with the Lupa's frame, so a
+    /// steady pointer picks nothing.
+    /// </para>
     /// </summary>
     public sealed class ToolInput
     {
@@ -80,6 +86,10 @@ namespace TowerMagnate.Client.Ui
 
         DialogSpec? confirm;
 
+        /// <summary>The hover tooltip's owner token, so HideFor leaves other tooltips alone.</summary>
+        readonly object hoverOwner = new object();
+        string? hoverName;
+
         public ToolInput(TowerBootstrap bootstrap, BuildBarPresenter buildBar, GhostLabelPresenter ghost, PointerGate gate, UiCommands commands,
             DialogHost dialogs, StringTable strings)
         {
@@ -119,6 +129,15 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>The Topadora's question being asked, or null.</summary>
         public DialogSpec? Confirm => confirm;
+
+        /// <summary>Where the Lupa's hover name shows; null shows none. Set by UiRoot.</summary>
+        public TooltipPresenter? HoverTooltip { get; set; }
+
+        /// <summary>A world point to UI pixels, for the shot's pointer, which has no mouse position. Set by UiRoot.</summary>
+        public Func<Vector2, Vector2?>? WorldToPanel { get; set; }
+
+        /// <summary>The name the hover tooltip shows or is about to show, or null.</summary>
+        public string? HoverName => hoverName;
 
         /// <summary>New state machines for a tool (BuildBarPresenter.ToolChanged). A question still open is closed unanswered.</summary>
         public void UseTool(string toolId)
@@ -230,6 +249,32 @@ namespace TowerMagnate.Client.Ui
             if (!TryCell(x0, y0, out var from)) return;
             Press(from);
             if (TryCell(x1, y1, out var to)) Move(to);
+            ShowHand();
+            ShowFrames();
+        }
+
+        /// <summary>
+        /// The shot's click: the pointer moves to the world point (x, y), then presses and releases
+        /// there. With the Lupa it raises Inspected with what is under it.
+        /// </summary>
+        public void ShotClick(float x, float y)
+        {
+            shotDriven = true;
+            ghost.PointerWorld = new Vector2(x, y);
+            var onTower = TryCell(x, y, out var at);
+            if (onTower) Move(at);
+            else Leave();
+            if (tool == ToolIds.Inspect)
+            {
+                HideHoverName();
+                var panel = WorldToPanel?.Invoke(new Vector2(x, y)) ?? Vector2.zero;
+                Inspected?.Invoke(onTower ? PickAt(at) : PickResult.None, panel);
+            }
+            else if (onTower)
+            {
+                Press(at);
+                Release(at, true);
+            }
             ShowHand();
             ShowFrames();
         }
@@ -353,6 +398,7 @@ namespace TowerMagnate.Client.Ui
             {
                 var panel = gate.PanelPosition;
                 if (shotDriven || Vector2.Distance(panel, pressPanel) > ClickMoveLimit) return;
+                HideHoverName();
                 Inspected?.Invoke(onTower ? PickAt(at) : PickResult.None, panel);
             }
         }
@@ -431,6 +477,7 @@ namespace TowerMagnate.Client.Ui
             {
                 ghost.InspectFrame = null;
                 inspectColumn = int.MinValue;
+                HideHoverName();
                 return;
             }
             var frame = runningFrame();
@@ -442,6 +489,60 @@ namespace TowerMagnate.Client.Ui
             inspectLayoutVersion = version;
             var pick = PickAt(hover);
             ghost.InspectFrame = pick.Kind == PickKind.None || pick.Kind == PickKind.Person ? (CellRect?)null : pick.Footprint;
+            ShowHoverName(pick);
+        }
+
+        /// <summary>The Lupa's name tooltip for a new pick: shown after the delay, moved or hidden when the pick changed.</summary>
+        void ShowHoverName(PickResult pick)
+        {
+            var tooltip = HoverTooltip;
+            if (tooltip == null || pressed) return;
+            if (pick.Kind == PickKind.None)
+            {
+                // The Lupa opens nothing here, but the floor, the ruins or a transport still have a name.
+                var frame = runningFrame();
+                var layout = frame?.Layout;
+                if (frame != null && layout != null) pick = PickOrder.Pick(hover, false, layout, frame, renderStep());
+            }
+            var name = NameOf(pick);
+            if (name == null)
+            {
+                HideHoverName();
+                return;
+            }
+            if (name == hoverName && tooltip.Owner == hoverOwner) return;
+            Vector2? at = shotDriven ? (ghost.PointerWorld.HasValue ? WorldToPanel?.Invoke(ghost.PointerWorld.Value) : null) : gate.PanelPosition;
+            if (!at.HasValue) return;
+            hoverName = name;
+            tooltip.ShowAtAfterDelay(hoverOwner, new Rect(at.Value.x, at.Value.y, 1f, 12f), name);
+        }
+
+        void HideHoverName()
+        {
+            if (hoverName == null) return;
+            hoverName = null;
+            HoverTooltip?.HideFor(hoverOwner);
+        }
+
+        /// <summary>The hover name of a pick: the type of a unit, site, transport or shaft, the lobby, the floor or the ruins; null for people and nothing.</summary>
+        string? NameOf(PickResult pick)
+        {
+            switch (pick.Kind)
+            {
+                case PickKind.Unit:
+                case PickKind.Transport:
+                case PickKind.Shaft:
+                case PickKind.Car:
+                    return pick.UnitType != null ? strings.Get("unit." + pick.UnitType) : null;
+                case PickKind.Lobby:
+                    return strings.Get(StringKeys.HoverLobby);
+                case PickKind.Floor:
+                    return strings.Get(StringKeys.HoverFloor);
+                case PickKind.Ruins:
+                    return strings.Get(StringKeys.HoverRuins);
+                default:
+                    return null;
+            }
         }
 
         // ---- The Topadora's commands and questions ----

@@ -34,6 +34,9 @@ namespace TowerMagnate.Client.Core.Ui
         /// <summary>A press at the first world point held at the second.</summary>
         [JsonProperty("drag")] public float[][]? Drag { get; set; }
 
+        /// <summary>A click (press and release) at the pointer, after it moved there; needs a pointer.</summary>
+        [JsonProperty("click")] public bool Click { get; set; }
+
         /// <summary>Windows to open in order; inspection windows name their target (<c>unit:u12</c>, <c>shaft:auto:cars</c>).</summary>
         [JsonProperty("open")] public List<string> Open { get; set; } = new List<string>();
 
@@ -57,6 +60,7 @@ namespace TowerMagnate.Client.Core.Ui
             if (Array.IndexOf(UiScale.SizeSettings, Size) < 0)
                 return "ui.size must be one of 0.85, 1.0, 1.15 or 1.3, got " + Size.ToString(CultureInfo.InvariantCulture);
             if (Pointer != null && Pointer.Length != 2) return "ui.pointer must be [x, y]";
+            if (Click && Pointer == null) return "ui.click needs a ui.pointer";
             if (Drag != null && (Drag.Length != 2 || Drag[0] == null || Drag[0].Length != 2 || Drag[1] == null || Drag[1].Length != 2))
                 return "ui.drag must be [[x, y], [x, y]]";
             if (Open == null) Open = new List<string>();

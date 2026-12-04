@@ -126,6 +126,12 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The amounts that rise from what was built or removed, on the world layer.</summary>
         public FloatingAmounts Floats { get; private set; } = null!;
 
+        /// <summary>The Lupa's unit panel beside its unit.</summary>
+        public FixedUnitPanel FixedPanel { get; private set; } = null!;
+
+        /// <summary>What the unit window, the fixed panel and the rename window need.</summary>
+        public UnitServices UnitServices { get; private set; } = null!;
+
         /// <summary>The key shortcuts and the Esc chain.</summary>
         public ShortcutMap Shortcuts { get; private set; } = null!;
 
@@ -331,7 +337,8 @@ namespace TowerMagnate.Client.Ui
             tooSmallMessage = new Label(Strings.Get(StringKeys.WindowTooSmall)) { name = "tm-too-small", pickingMode = PickingMode.Ignore };
             tooSmallMessage.AddToClassList(TooSmallMessageClass);
             Layer(UiLayer.Start).Add(tooSmallMessage);
-            Windows = new WindowHost(Layer(UiLayer.Windows), () => SizeUi);
+            // The host watches the target of each inspection entry while it is on the stack.
+            Windows = new WindowHost(Layer(UiLayer.Windows), () => SizeUi, target => StartedHost()?.Watch(target), target => StartedHost()?.Unwatch(target));
             Dialogs = new DialogHost(Layer(UiLayer.Dialogs));
             Pointer = new PointerGate(() => Document.rootVisualElement, () => Scale, DrawnHeight);
             Pointer.Install();
@@ -352,6 +359,8 @@ namespace TowerMagnate.Client.Ui
             Driver.OnPointer(Tools.ShotPointer);
             Driver.OnDrag(Tools.ShotDrag);
             Driver.OnReset("toolPreview", Tools.ShotReset);
+            Driver.OnClick(Tools.ShotClick);
+            BuildUnitWindows();
             foreach (var id in ConfirmDialogs.AllIds)
             {
                 var dialogId = id;
@@ -371,24 +380,93 @@ namespace TowerMagnate.Client.Ui
             Shortcuts = new ShortcutMap(SpeedRow, () => TextFieldFocused, () => ConsoleFocused?.Invoke() == true);
             // One Esc does one thing, in EscChain's order: drop the tool's gesture, else the front dialog
             // (a confirm closes with its safe choice, a decision takes the press and stays), else the
-            // Menú, a window drag, the front window, then back to the Lupa. The fixed panel's step is Task 16's.
+            // Menú, a window drag, the front window, the fixed unit panel, then back to the Lupa.
             Shortcuts.SetEscapeStep(EscStep.CancelDrag, () => Tools.Active, () => Tools.CancelGesture());
             Shortcuts.SetEscapeStep(EscStep.CloseDialog, () => Dialogs.Count > 0, () => Dialogs.CloseFrontWithSafeChoice());
             Shortcuts.SetEscapeStep(EscStep.CloseMenu, () => Menu.IsOpen, () => Menu.CloseIfOpen());
             Shortcuts.SetEscapeStep(EscStep.CancelWindowDrag, () => Windows.Dragging, Windows.CancelDrag);
-            Shortcuts.SetEscapeStep(EscStep.CloseWindow, () => Windows.Stack.Order.Count > 0, () => Windows.CloseFront());
+            Shortcuts.SetEscapeStep(EscStep.CloseWindow, () => Windows.HasWindows, () => Windows.CloseFront());
+            Shortcuts.SetEscapeStep(EscStep.CloseFixedPanel, () => FixedPanel.IsOpen, FixedPanel.Close);
             Shortcuts.SetEscapeStep(EscStep.SelectLupa, () => BuildBar.CurrentTool != ToolIds.Inspect, () => BuildBar.BackToInspect());
             Shortcuts.PickTool = BuildBar.Select;
             Driver.OnOpen("menu", (_, _) => Menu.Open());
             Driver.OnReset("menu", Menu.Close);
             ScaleChanged += Windows.ClampAll;
             FrameUpdate += Windows.Refresh;
+            FrameUpdate += FixedPanel.Refresh;
             FrameUpdate += TopBar.Refresh;
             FrameUpdate += BuildBar.Refresh;
             ScaleChanged += TopBar.UpdateFit;
             Hidden = hidden;
             Refresh(true);
         }
+
+        /// <summary>
+        /// The unit window, the rename window and the fixed unit panel: their factories, the Lupa
+        /// click that opens the panel, the hover name, and the shot driver's unit:, rename: and click.
+        /// </summary>
+        void BuildUnitWindows()
+        {
+            UnitServices = new UnitServices(Strings, Commands, Dialogs, Tooltip, () => Bootstrap.Frame, RenameWindowPresenter.OpenFor);
+            var services = UnitServices;
+            Windows.Register(WindowKind.Unit, entry => new UnitWindowPresenter(entry, services));
+            Windows.Register(WindowKind.Rename, entry => new RenameWindowPresenter(entry, Strings, Commands));
+            RenameWindowPresenter.Host = Windows;
+            FixedPanel = new FixedUnitPanel(Layer(UiLayer.Windows), rootElement!, Windows, services, Bootstrap.TowerCamera, () => Scale);
+            Tools.HoverTooltip = Tooltip;
+            Tools.WorldToPanel = WorldPointToPanel;
+            Tools.Inspected += OnInspected;
+            BuildBar.ToolChanged += tool =>
+            {
+                if (tool != ToolIds.Inspect) FixedPanel.Close();
+            };
+            Driver.OnOpen("unit", (target, _) => Windows.Open(WindowKind.Unit, target));
+            Driver.OnOpen("rename", OpenRenameShot);
+            Driver.OnReset("unitWindows", () =>
+            {
+                FixedPanel.Close();
+                Windows.CloseTowerBound();
+            });
+            Driver.OnSettle(UnitWindowsBuilt);
+        }
+
+        /// <summary>A Lupa click on a unit or a site shows the fixed panel on it; anywhere else closes the panel.</summary>
+        void OnInspected(PickResult pick, Vector2 panel)
+        {
+            if (pick.Kind == PickKind.Unit) FixedPanel.Open(pick.Id);
+            else FixedPanel.Close();
+        }
+
+        /// <summary><c>rename:unit:u3</c>: the rename window of the unit, with its type's name as placeholder.</summary>
+        void OpenRenameShot(string? kind, string? id)
+        {
+            if (id == null || !RenameWindowPresenter.TryParse(kind + ":" + id, out var target)) throw new ArgumentException("ui.open rename:" + kind + ":" + id + ": rename needs unit:<id> or person:<id>");
+            var placeholder = "";
+            var layout = Bootstrap.Frame?.Layout;
+            if (layout != null && target.Kind == InspectKind.Unit)
+            {
+                foreach (var unit in layout.Units)
+                {
+                    if (unit.Id == id) placeholder = UnitWindowModel.TypeName(Strings, unit.Type);
+                }
+            }
+            RenameWindowPresenter.OpenFor(target, placeholder);
+        }
+
+        /// <summary>True when every unit window and the fixed panel had their slot built (the shot's settle check). Allocates.</summary>
+        bool UnitWindowsBuilt()
+        {
+            if (FixedPanel.Presenter != null && FixedPanel.Presenter.Status == SlotStatus.Empty) return false;
+            foreach (var presenter in Windows.Presenters())
+            {
+                if (presenter is UnitWindowPresenter unit && unit.Status == SlotStatus.Empty) return false;
+            }
+            return true;
+        }
+
+        /// <summary>A world point on the tower front in UI pixels, or null before the camera and the scale are known.</summary>
+        Vector2? WorldPointToPanel(Vector2 world) =>
+            GhostLabelPresenter.WorldToPanel(Bootstrap.TowerCamera, Scale, world.x, world.y, out var x, out var y) ? new Vector2(x, y) : (Vector2?)null;
 
         static void SetUpDocumentTree(VisualElement tree)
         {

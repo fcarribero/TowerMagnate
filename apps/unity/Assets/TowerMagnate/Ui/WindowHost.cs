@@ -18,6 +18,14 @@ namespace TowerMagnate.Client.Ui
     /// from (40, 40) of the area, 12 per earlier opening modulo 4; Mapa and Finanzas at the top right,
     /// 8 in, below any window already there; Seguidos, Avisos, Estrellas, Objetivos and Pronóstico
     /// at the top left, 8 in, the same way; the rest centered.
+    /// <para>
+    /// The host's watch follows the stack: an inspection entry (unit, person, elevator, lobby) is
+    /// watched when it is added and unwatched when it closes, so a presenter only reads its slot.
+    /// An opening past the limit closes the oldest entry, and sends its unwatch, before the new
+    /// entry's watch goes out, so the host never runs out of slots while the limits hold. Hold adds
+    /// an entry with no presenter (the fixed unit panel's), which counts toward the limits like a
+    /// window; Open on a held entry gives it a presenter, and closing that window keeps the entry.
+    /// </para>
     /// </summary>
     public sealed class WindowHost
     {
@@ -43,6 +51,9 @@ namespace TowerMagnate.Client.Ui
         readonly Dictionary<WindowKind, Func<WindowEntry, WindowPresenter>> factories = new Dictionary<WindowKind, Func<WindowEntry, WindowPresenter>>();
         readonly Dictionary<WindowEntry, WindowPresenter> presenters = new Dictionary<WindowEntry, WindowPresenter>();
         readonly Dictionary<WindowEntry, Vector2?> pending = new Dictionary<WindowEntry, Vector2?>();
+        readonly HashSet<WindowEntry> held = new HashSet<WindowEntry>();
+        readonly Action<InspectTarget>? watch;
+        readonly Action<InspectTarget>? unwatch;
         readonly List<UiRect> placedScratch = new List<UiRect>();
         WindowPresenter[] refreshScratch = new WindowPresenter[8];
         Drag? drag;
@@ -57,10 +68,14 @@ namespace TowerMagnate.Client.Ui
 
         /// <param name="layer">The windows layer; frames are added to it.</param>
         /// <param name="sizeUi">The panel size in UI pixels (W and H).</param>
-        public WindowHost(VisualElement layer, Func<Vector2> sizeUi)
+        /// <param name="watch">SimHost.Watch, called when an inspection entry is added; null without a host.</param>
+        /// <param name="unwatch">SimHost.Unwatch, called when it closes.</param>
+        public WindowHost(VisualElement layer, Func<Vector2> sizeUi, Action<InspectTarget>? watch = null, Action<InspectTarget>? unwatch = null)
         {
             this.layer = layer ?? throw new ArgumentNullException(nameof(layer));
             this.sizeUi = sizeUi ?? throw new ArgumentNullException(nameof(sizeUi));
+            this.watch = watch;
+            this.unwatch = unwatch;
             Stack.Closed += OnClosed;
         }
 
@@ -79,14 +94,90 @@ namespace TowerMagnate.Client.Ui
         /// <summary>True while a title bar is dragged; Esc then cancels the drag (CancelDrag).</summary>
         public bool Dragging => drag != null;
 
-        /// <summary>The presenter of the front window, or null when none is open.</summary>
+        /// <summary>The presenter of the front window, or null when none is open. A held entry without a window is skipped.</summary>
         public WindowPresenter? Front
         {
             get
             {
                 var order = Stack.Order;
-                return order.Count > 0 && presenters.TryGetValue(order[order.Count - 1], out var front) ? front : null;
+                for (var index = order.Count - 1; index >= 0; index--)
+                {
+                    if (presenters.TryGetValue(order[index], out var front)) return front;
+                }
+                return null;
             }
+        }
+
+        /// <summary>True while a window shows; a held entry alone does not count (Esc's CloseWindow step).</summary>
+        public bool HasWindows => presenters.Count > 0;
+
+        /// <summary>The presenter of an open window, or null.</summary>
+        public WindowPresenter? PresenterOf(WindowKind kind, string? target = null)
+        {
+            var entry = Stack.Find(kind, target);
+            return entry != null && presenters.TryGetValue(entry, out var presenter) ? presenter : null;
+        }
+
+        /// <summary>The open windows' presenters, back to front (tests and the shot driver). Allocates.</summary>
+        public List<WindowPresenter> Presenters()
+        {
+            var list = new List<WindowPresenter>(presenters.Count);
+            foreach (var entry in Stack.Order)
+            {
+                if (presenters.TryGetValue(entry, out var presenter)) list.Add(presenter);
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// The target the host watches for an entry: units, people, shafts (elevator windows) and
+        /// lobbies; null for the other kinds and for an entry without a target.
+        /// </summary>
+        public static InspectTarget? WatchOf(WindowEntry entry)
+        {
+            if (entry.Target == null) return null;
+            switch (entry.Kind)
+            {
+                case WindowKind.Unit: return InspectTarget.Unit(entry.Target);
+                case WindowKind.Person: return InspectTarget.Person(entry.Target);
+                case WindowKind.Elevator: return InspectTarget.Shaft(entry.Target);
+                case WindowKind.Lobby: return InspectTarget.Lobby(entry.Target);
+                default: return null;
+            }
+        }
+
+        /// <summary>
+        /// Adds an entry with no window for the kind and target (the fixed unit panel's), watched like
+        /// a window's, or returns the entry of the window already open on it, which then stays when
+        /// that window closes. Past the kind's limit the oldest entry of the kind closes, as when a
+        /// window opens.
+        /// </summary>
+        public WindowEntry Hold(WindowKind kind, string target)
+        {
+            if (target == null) throw new ArgumentNullException(nameof(target));
+            var entry = Stack.Find(kind, target) ?? Add(kind, target);
+            held.Add(entry);
+            return entry;
+        }
+
+        /// <summary>Lets go of a held entry: it closes unless a window shows it, which keeps it.</summary>
+        public void Release(WindowEntry entry)
+        {
+            if (entry == null || !held.Remove(entry)) return;
+            if (!presenters.ContainsKey(entry)) Stack.Close(entry);
+        }
+
+        /// <summary>True while a holder keeps the entry.</summary>
+        public bool IsHeld(WindowEntry entry) => held.Contains(entry);
+
+        /// <summary>A new entry at the front, watched once the stack closed any entry past the limit.</summary>
+        WindowEntry Add(WindowKind kind, string? target)
+        {
+            // The size is known after layout; until then the window waits hidden.
+            var entry = Stack.Open(kind, target, new UiRect(0f, 0f, 0f, 0f));
+            var watched = WatchOf(entry);
+            if (watched.HasValue) watch?.Invoke(watched.Value);
+            return entry;
         }
 
         public void Register(WindowKind kind, Func<WindowEntry, WindowPresenter> factory)
@@ -103,15 +194,16 @@ namespace TowerMagnate.Client.Ui
         {
             if (!factories.TryGetValue(kind, out var factory)) return null;
             var existing = Stack.Find(kind, target);
-            if (existing != null)
+            if (existing != null && presenters.TryGetValue(existing, out var shown))
             {
                 Stack.Front(existing);
                 SyncOrder();
-                return presenters[existing];
+                return shown;
             }
 
-            // The size is known after layout; until then the window waits hidden.
-            var entry = Stack.Open(kind, target, new UiRect(0f, 0f, 0f, 0f));
+            // A held entry gets its window; anything else is a new entry.
+            var entry = existing ?? Add(kind, target);
+            if (existing != null) Stack.Front(existing);
             WindowPresenter presenter;
             try
             {
@@ -120,8 +212,8 @@ namespace TowerMagnate.Client.Ui
             }
             catch
             {
-                // Leave no entry without a presenter behind, or every Refresh would fail.
-                Stack.Close(entry);
+                // Leave no entry without a presenter behind, unless a holder keeps it.
+                if (!held.Contains(entry)) Stack.Close(entry);
                 throw;
             }
             presenter.CloseRequested = ClosePresenter;
@@ -156,14 +248,15 @@ namespace TowerMagnate.Client.Ui
             else Open(kind);
         }
 
-        public bool IsOpen(WindowKind kind, string? target = null) => Stack.Find(kind, target) != null;
+        /// <summary>True while a window shows for the kind and target; a held entry alone is not a window.</summary>
+        public bool IsOpen(WindowKind kind, string? target = null) => PresenterOf(kind, target) != null;
 
-        /// <summary>Closes the front window (Esc); false when none is open.</summary>
+        /// <summary>Closes the front window (Esc); false when none is open. A held entry stays.</summary>
         public bool CloseFront()
         {
-            var order = Stack.Order;
-            if (order.Count == 0) return false;
-            Stack.Close(order[order.Count - 1]);
+            var front = Front;
+            if (front == null) return false;
+            ClosePresenter(front);
             return true;
         }
 
@@ -204,8 +297,13 @@ namespace TowerMagnate.Client.Ui
             var count = order.Count;
             if (count == 0) return;
             if (refreshScratch.Length < count) refreshScratch = new WindowPresenter[count * 2];
-            // A refresh may close windows, so the list is copied first.
-            for (var index = 0; index < count; index++) refreshScratch[index] = presenters[order[index]];
+            // A refresh may close windows, so the list is copied first; a held entry has nothing to refresh.
+            var shownCount = 0;
+            for (var index = 0; index < count; index++)
+            {
+                if (presenters.TryGetValue(order[index], out var shown)) refreshScratch[shownCount++] = shown;
+            }
+            count = shownCount;
             for (var index = 0; index < count; index++)
             {
                 var presenter = refreshScratch[index];
@@ -383,7 +481,7 @@ namespace TowerMagnate.Client.Ui
             placedScratch.Clear();
             foreach (var entry in Stack.Order)
             {
-                if (entry != except && !pending.ContainsKey(entry)) placedScratch.Add(entry.Rect);
+                if (entry != except && presenters.ContainsKey(entry) && !pending.ContainsKey(entry)) placedScratch.Add(entry.Rect);
             }
             return placedScratch;
         }
@@ -412,14 +510,30 @@ namespace TowerMagnate.Client.Ui
             }
         }
 
+        /// <summary>Closes a window: its entry closes too, unless a holder keeps it.</summary>
         void ClosePresenter(WindowPresenter presenter)
         {
-            if (presenters.ContainsKey(presenter.Entry)) Stack.Close(presenter.Entry);
+            var entry = presenter.Entry;
+            if (!presenters.ContainsKey(entry)) return;
+            if (!held.Contains(entry))
+            {
+                Stack.Close(entry);
+                return;
+            }
+            // The fixed panel holds the entry: only the window goes, and the slot stays watched.
+            Detach(entry, presenter);
         }
 
         void OnClosed(WindowEntry entry)
         {
-            if (!presenters.TryGetValue(entry, out var presenter)) return;
+            held.Remove(entry);
+            var watched = WatchOf(entry);
+            if (watched.HasValue) unwatch?.Invoke(watched.Value);
+            if (presenters.TryGetValue(entry, out var presenter)) Detach(entry, presenter);
+        }
+
+        void Detach(WindowEntry entry, WindowPresenter presenter)
+        {
             if (drag?.Presenter == presenter) EndDrag();
             presenters.Remove(entry);
             pending.Remove(entry);
