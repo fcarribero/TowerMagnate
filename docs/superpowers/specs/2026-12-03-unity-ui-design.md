@@ -547,14 +547,14 @@ The UI's main-thread time is the sum of five markers read with `ProfilerRecorder
 | Windows pass: UI allocation under 16 KB a second | 12.1 KB a second (main thread in all 15.1 KB) | met |
 | UI GPU time at 1080 under 0.3 ms | 0.03 ms (p50 0.649 on, 0.618 off) | met |
 | UI GPU time at 2160 under 0.6 ms | 0.15 ms (p50 2.361 on, 2.216 off) | met |
-| UI draw calls at 1080, HUD only, at most 12 | 13 at the end of the 5 minute noon pass, 10 on re-run, 10 in the zoom and 2160 passes | missed once |
+| UI draw calls at 1080, HUD only, at most 12 | noon 13, night 16, noon re-run 10, night re-run 13, zoom 10, 2160 10 | missed |
 | Marker draw calls at most 2 | 2 | met |
 | UI blocks in a publish, p95 under 0.3 ms | 0.014 ms noon, 0.020 ms windows | met |
 | Per-minute refresh under 1.5 ms | p99 1.31 ms noon, 1.09 ms windows | met |
 
 The window-open miss is Finanzas: the warm open's frame and the two after it reach 3.6 to 3.7 ms, while a tool change reaches 1.5 ms and a close 0.7 ms. The window is built from its UXML on every open (template clone, weeks table, first layout and text). The first open of a run costs about 20 ms and the first tool change about 17 ms; the recorder makes both before the measured frames and reports them as `uiColdActionMs`. Keeping a closed window's tree for the next open is the likely fix.
 
-The allocation frames over the baseline are nearly all frames with a new frame from the simulation and most carry an engine event; the night re-run had none, the noon re-run 12, the UI-off pass 3. The draw call miss depends on what the news line shows when the counters are read.
+The allocation frames over the baseline are nearly all frames with a new frame from the simulation and most carry an engine event; the night re-run had none, the noon re-run 12, the UI-off pass 3. The draw calls are read once, after the measured frames: 10 with the HUD alone, 13 to 16 when a notice is on the news line, which is normal play.
 
 The publish refresh meets its budget after two changes: the minute blocks are spread over the publishes that follow a new minute, one block per publish, and the next-star checklist and goals block refresh at most every two real seconds (a command or event still refreshes all of it at once).
 

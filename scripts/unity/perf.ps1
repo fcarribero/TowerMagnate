@@ -173,7 +173,7 @@ function Test-LongPassBudgets([string]$Prefix, $Data) {
 }
 
 # The UI's budgets in a pass with the HUD attached (noon, night): its main-thread time in steady frames and in the
-# frames of a tool change or a window open, the simulation thread's UI refresh, and the marker draws.
+# frames of a tool change or a window open, the simulation thread's UI refresh, the marker draws and the UI's draw calls.
 function Test-UiBudgets([string]$Prefix, $Data) {
     if (-not $Data.uiAttached) { $script:misses += "$Prefix uiAttached: false, the UI was not attached"; return }
     if ($null -eq $Data.uiMs) { $script:misses += "$Prefix uiMs.p99: not measured (no UI markers)" }
@@ -182,6 +182,9 @@ function Test-UiBudgets([string]$Prefix, $Data) {
     else { Test-Below "$Prefix uiActionMs.p99" $Data.uiActionMs.p99 2.0 }
     Test-PublishUiBudgets $Prefix $Data
     Test-AtMost "$Prefix markerDrawCalls.max" $Data.markerDrawCalls.max 2
+    # The HUD (no window) at 1080 and zoom 2, sampled after the measured frames.
+    if ($null -eq $Data.uiDrawCalls) { $script:misses += "$Prefix uiDrawCalls: not measured ($($Data.uiDrawCallsError))" }
+    else { Test-AtMost "$Prefix uiDrawCalls.drawCalls" $Data.uiDrawCalls.drawCalls 12 }
 }
 
 # What the UI adds to a publish (the minute blocks and the watched inspections) at p95, and the whole minute refresh.
@@ -228,9 +231,6 @@ else {
         if ($null -ne $noon) {
             Test-LongPassBudgets 'noon' $noon
             Test-UiBudgets 'noon' $noon
-            # HUD only at 1080 and zoom 2, sampled after the measured frames.
-            if ($null -eq $noon.uiDrawCalls) { $script:misses += "noon uiDrawCalls: not measured ($($noon.uiDrawCallsError))" }
-            else { Test-AtMost 'noon uiDrawCalls.drawCalls' $noon.uiDrawCalls.drawCalls 12 }
         }
     }
     if ($Pass -eq 'all' -or $Pass -eq 'night-rain') {
