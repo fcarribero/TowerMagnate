@@ -29,6 +29,10 @@ namespace TowerMagnate.Client.Ui
         public const string RightUssClassName = "tm-ruler--right";
         public const string TagUssClassName = "tm-ruler__tag";
         public const string HoverUssClassName = "tm-ruler__tag--hover";
+        public const string MarkUssClassName = "tm-ruler__tag--mark";
+
+        /// <summary>Level 1 and every 15th level above it show their number in yellow.</summary>
+        public static bool IsMarked(int level) => level == 1 || (level > 0 && level % 15 == 0);
 
         /// <summary>The tag's height in UI pixels, or the floor's when the floors are shorter.</summary>
         public const float TagHeight = 12f;
@@ -200,6 +204,7 @@ namespace TowerMagnate.Client.Ui
                 {
                     indexes[slot] = index;
                     tag.text = label;
+                    tag.EnableInClassList(MarkUssClassName, IsMarked(WorldMap.LevelOfIndex(index)));
                 }
                 if (!(Mathf.Abs(tops[slot] - top) < 0.001f))
                 {

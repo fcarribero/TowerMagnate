@@ -211,6 +211,14 @@ namespace TowerMagnate.Client.Tests.PlayMode
                         if (side == LevelRulerPresenter.Side.Left) Assert.AreEqual(8f, tag.worldBound.xMin, Tolerance, "left tag x");
                         else Assert.AreEqual(size.x - 8f, tag.worldBound.xMax, Tolerance, "right tag x");
                         Assert.GreaterOrEqual(tag.worldBound.width, 20f - Tolerance, "tags are 20 wide or more");
+                        var marked = level == 1 || (level > 0 && level % 15 == 0);
+                        Assert.AreEqual(marked, tag.ClassListContains(LevelRulerPresenter.MarkUssClassName), "yellow mark on level " + level);
+                        if (!tag.ClassListContains(LevelRulerPresenter.HoverUssClassName))
+                        {
+                            var expectedColor = marked ? new Color32(0xff, 0xd4, 0x00, 0xff) : new Color32(0xff, 0xff, 0xff, 0xff);
+                            Assert.AreEqual(expectedColor, (Color32)tag.resolvedStyle.color, "number color on level " + level);
+                            Assert.AreEqual(Color.clear.a, tag.resolvedStyle.backgroundColor.a, "no box on level " + level);
+                        }
                     }
                 }
             }

@@ -29,10 +29,9 @@
     height: 12px;
     margin: 0;
     padding: 0 var(--space-1);
-    border-width: var(--border-control);
-    border-color: var(--obra-ink);
-    background-color: var(--obra-paper);
-    color: var(--obra-ink);
+    color: #ffffff;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--obra-ink);
     -unity-font-definition: var(--font-body-bold);
     font-size: var(--text-status-label);
     -unity-text-align: middle-center;
@@ -48,8 +47,16 @@
     right: 0;
 }
 
+/* Level 1 and every 15th level, as in the web ruler's lobby marks. */
+.tm-ruler__tag--mark {
+    color: var(--obra-yellow);
+}
+
+/* The level under the pointer keeps a yellow box with ink text, so it still reads over a mark. */
 .tm-ruler__tag--hover {
     background-color: var(--obra-yellow);
+    color: var(--obra-ink);
+    -unity-text-outline-width: 0;
 }
 
 .tm-soil {
