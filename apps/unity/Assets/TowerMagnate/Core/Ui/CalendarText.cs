@@ -93,6 +93,13 @@ namespace TowerMagnate.Client.Core.Ui
         public static string DayLine(int dayIndex)
         {
             var lines = dayLines ?? throw NotBuilt();
+            var (day, month) = DayAndMonth(dayIndex);
+            return lines[LineOfMonth[month - 1] + day - 1];
+        }
+
+        /// <summary>The day of the month (1 to 31) and the month (1 to 12) of a day index.</summary>
+        public static (int Day, int Month) DayAndMonth(int dayIndex)
+        {
             if (dayIndex < 0) throw new ArgumentOutOfRangeException(nameof(dayIndex), dayIndex, "day index below 0");
 
             var remaining = dayIndex;
@@ -117,8 +124,11 @@ namespace TowerMagnate.Client.Core.Ui
                 remaining -= length;
                 month += 1;
             }
-            return lines[LineOfMonth[month] + remaining];
+            return (remaining + 1, month + 1);
         }
+
+        /// <summary><c>enero</c> for 1 to <c>diciembre</c> for 12.</summary>
+        public static string MonthName(StringTable strings, int month) => strings.Get(MonthKeys[month - 1]);
 
         static int FieldIndex(string template, string field)
         {

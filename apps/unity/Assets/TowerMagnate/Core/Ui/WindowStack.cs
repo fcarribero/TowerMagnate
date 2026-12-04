@@ -122,6 +122,9 @@ namespace TowerMagnate.Client.Core.Ui
             Closed?.Invoke(entry);
         }
 
+        /// <summary>Drops the place a closed window of this kind and target was left at, so its next opening takes the default place.</summary>
+        public void ForgetPlace(WindowKind kind, string? target = null) => lastPlaces.Remove((kind, target));
+
         public void Front(WindowEntry entry)
         {
             var index = order.IndexOf(entry);

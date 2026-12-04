@@ -69,6 +69,8 @@ namespace TowerMagnate.Client.Ui
         readonly StringTable strings;
         readonly VisualElement gone;
         readonly VisualElement venueTable;
+        readonly VisualElement finances;
+        readonly FinanceWeeksTable financeTable;
         readonly VisualElement tiles;
         readonly VisualElement chart;
         readonly Sparkline sparkline;
@@ -134,6 +136,9 @@ namespace TowerMagnate.Client.Ui
             gone = Find<Label>("tm-unit-gone");
             ((Label)gone).text = strings.Get(StringKeys.GoneFromTower);
             venueTable = Find<VisualElement>("tm-unit-venue-table");
+            finances = Find<VisualElement>("tm-unit-finances");
+            financeTable = new FinanceWeeksTable(strings) { name = "tm-unit-finance-table" };
+            finances.Add(financeTable);
             tiles = Find<VisualElement>("tm-unit-tiles");
             chart = Find<VisualElement>("tm-unit-chart");
             Find<Label>("tm-unit-chart-title").text = strings.Upper(StringKeys.UnitChartTitle);
@@ -228,6 +233,12 @@ namespace TowerMagnate.Client.Ui
         /// <summary>Once a frame: the people row bakes again after a change of the UI scale; nothing otherwise.</summary>
         public void RefreshPortraits() => people?.Refresh();
 
+        /// <summary>The weeks table of a unit that keeps its own finances (venues, parking).</summary>
+        public FinanceWeeksTable WeeksTable => financeTable;
+
+        /// <summary>True while the weeks table shows.</summary>
+        public bool ShowsFinances => !finances.ClassListContains(HiddenUssClassName);
+
         /// <summary>The model of the last build shown, or null before the first.</summary>
         public UnitRows? Rows => rows;
 
@@ -287,6 +298,7 @@ namespace TowerMagnate.Client.Ui
             buyback.SetEnabled(!loadingBuyBack);
 
             FillVenueTable(built);
+            FillFinances(view);
             FillTiles(built, view);
             FillChart(built.Chart);
             FillLines(built);
@@ -393,6 +405,17 @@ namespace TowerMagnate.Client.Ui
                 SetText(line[0], rows[index].Label);
                 SetText(line[1], rows[index].Value);
             }
+        }
+
+        /// <summary>
+        /// The unit's weeks (the web's unitFinanceTable in UnitWindow.tsx): the categories its type
+        /// always shows and any other it moved money in, updated in place by row id.
+        /// </summary>
+        void FillFinances(UnitInspection view)
+        {
+            Show(finances, view.HasFinances);
+            if (!view.HasFinances) return;
+            financeTable.Show(FinanceTable.UnitRows(view.Finances, UnitWindowModel.FinanceCategoriesOf(view.Type)));
         }
 
         void FillTiles(UnitRows built, UnitInspection view)

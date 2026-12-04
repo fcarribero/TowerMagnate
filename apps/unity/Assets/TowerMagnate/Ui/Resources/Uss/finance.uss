@@ -1,0 +1,201 @@
+/*
+ * Finanzas (FinanceWindowPresenter, Uxml/FinanceWindow), its weeks table (FinanceWeeksTable, also
+ * in the unit window of a venue) and Mapa de la torre (MapWindowPresenter, TowerMapImage), after
+ * the web's financeWindow.css and ui.md 6.6 and 6.7: the muted week line, the ink balance block,
+ * a 136 wide category column and two 64 wide amount columns with rows 16 tall over a rule,
+ * Resultado in green, red or paper, the bank loan section, and the map in a control border with
+ * a 1 px white frame for the visible area.
+ */
+.tm-finance {
+    flex-direction: column;
+    color: var(--obra-ink);
+}
+
+.tm-finance Label,
+.tm-finance-table Label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    color: var(--obra-ink);
+}
+
+.tm-finance .tm-finance__week {
+    margin: 0 0 var(--space-2) 0;
+    color: var(--obra-muted);
+}
+
+.tm-finance__balance {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0 0 var(--space-2) 0;
+    padding: var(--space-3);
+    background-color: var(--obra-ink);
+}
+
+.tm-finance .tm-finance__balance-label {
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-status-label);
+    color: var(--obra-yellow);
+}
+
+.tm-finance .tm-finance__balance-amount {
+    -unity-font-definition: var(--font-display);
+    font-size: var(--text-number-large);
+    color: var(--obra-yellow);
+}
+
+.tm-finance .tm-finance__balance--negative .tm-finance__balance-amount {
+    color: var(--obra-red);
+}
+
+/* ---- The weeks table ---- */
+
+.tm-finance-table {
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.tm-finance-table__header,
+.tm-finance-table__row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.tm-finance-table__header {
+    border-bottom-width: var(--border-control);
+    border-color: var(--obra-ink);
+}
+
+.tm-finance-table__row {
+    height: 16px;
+    border-bottom-width: var(--tm-outline);
+    border-color: var(--obra-rule);
+}
+
+.tm-finance-table .tm-finance-table__label {
+    width: 136px;
+    flex-shrink: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+}
+
+.tm-finance-table .tm-finance-table__amount {
+    width: 64px;
+    flex-shrink: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-body-strong);
+    white-space: nowrap;
+    -unity-text-align: middle-right;
+}
+
+/* "SEMANA ANTERIOR" is wider than its 64 wide column: the header words wrap to a second line. */
+.tm-finance-table__header {
+    align-items: flex-end;
+}
+
+.tm-finance-table .tm-finance-table__header Label {
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-status-label);
+    white-space: normal;
+    -unity-text-align: lower-right;
+}
+
+.tm-finance-table .tm-finance-table__amount--negative {
+    color: var(--obra-red);
+}
+
+.tm-finance-table__result {
+    border-top-width: var(--border-control);
+    border-bottom-width: 0;
+    border-color: var(--obra-ink);
+}
+
+.tm-finance-table .tm-finance-table__result Label {
+    height: 100%;
+    -unity-font-definition: var(--font-display);
+    font-size: var(--text-price);
+}
+
+.tm-finance-table .tm-finance-table__result .tm-finance-table__label {
+    padding: 0 0 0 var(--space-1);
+}
+
+.tm-finance-table .tm-finance-table__result .tm-finance-table--positive {
+    background-color: var(--obra-green);
+    color: var(--obra-ink);
+}
+
+.tm-finance-table .tm-finance-table__result .tm-finance-table--loss {
+    background-color: var(--obra-red);
+    color: var(--obra-paper);
+}
+
+.tm-finance-table .tm-finance-table__result .tm-finance-table--zero {
+    background-color: var(--obra-paper);
+    color: var(--obra-ink);
+}
+
+/* ---- The bank loan ---- */
+
+.tm-finance__loan {
+    flex-direction: column;
+    padding: var(--space-2) 0 0 0;
+}
+
+.tm-finance__loan Label {
+    margin: 0 0 var(--space-2) 0;
+    white-space: normal;
+}
+
+.tm-finance .tm-finance__loan-title {
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-body-strong);
+}
+
+.tm-finance__loan-buttons {
+    flex-direction: row;
+}
+
+.tm-finance__loan-buttons .tm-button {
+    margin: 0 var(--space-2) 0 0;
+}
+
+.tm-finance--hidden {
+    display: none;
+}
+
+/* ---- The unit window's table ---- */
+
+.tm-unit__finances {
+    margin: 0 0 var(--space-3) 0;
+}
+
+/* ---- Mapa de la torre ---- */
+
+/* The map window keeps space-2 around the map's frame: 2 + 4 + 377 + 4 + 2 = 389. */
+.tm-window--map .tm-window__body {
+    padding: var(--space-2);
+}
+
+.tm-map {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.tm-map-image {
+    flex-shrink: 0;
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--tm-sky-deep);
+    overflow: hidden;
+}
+
+.tm-map-image__frame {
+    position: absolute;
+    border-width: var(--tm-outline);
+    border-color: var(--tm-white);
+}

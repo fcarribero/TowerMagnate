@@ -1,7 +1,8 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <!--
         The body of a unit window and of the fixed unit panel (UnitBody), top to bottom as the web's
-        UnitWindow.tsx: the people row, the gone note, the venue's day, the stat tiles, the customers
+        UnitWindow.tsx: the people row, the gone note, the venue's day, the weeks table of a unit that
+        keeps its own finances (FinanceWeeksTable, added in code), the stat tiles, the customers
         chart, the label and value rows, the price control, the listed and priority switches, the
         chips, a fast food's switch and hours, the upgrades and the action buttons. Every text is set
         from the string table; sections a unit does not have are hidden.
@@ -9,6 +10,7 @@
     <ui:VisualElement name="tm-unit-people" class="tm-unit__people-slot" />
     <ui:Label name="tm-unit-gone" class="tm-unit__gone" />
     <ui:VisualElement name="tm-unit-venue-table" class="tm-unit__table" />
+    <ui:VisualElement name="tm-unit-finances" class="tm-unit__finances" />
     <ui:VisualElement name="tm-unit-tiles" class="tm-unit__tiles" />
     <ui:VisualElement name="tm-unit-chart" class="tm-unit__chart">
         <ui:Label name="tm-unit-chart-title" class="tm-unit__chart-title" />

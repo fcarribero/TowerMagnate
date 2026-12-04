@@ -27,22 +27,6 @@ namespace TowerMagnate.Client.Core.Ui
             "data-center",
         };
 
-        /// <summary>snapshot.ts REASON_OF_CATEGORY: where each ledger category shows up in the finance reasons.</summary>
-        static readonly Dictionary<string, (string Income, string Expense)> ReasonOfCategory =
-            new Dictionary<string, (string Income, string Expense)>(StringComparer.Ordinal)
-            {
-                ["rent"] = ("rent", "rent"),
-                ["hotel"] = ("hotel", "hotel"),
-                ["condoSales"] = ("sale", "sale"),
-                ["venues"] = ("dailyPayout", "dailyPayout"),
-                ["events"] = ("treasure", "ransom"),
-                ["construction"] = ("refund", "construction"),
-                ["upkeep"] = ("upkeep", "upkeep"),
-                ["condoBuybacks"] = ("condoBuyback", "condoBuyback"),
-                ["films"] = ("film", "film"),
-                ["parking"] = ("parking", "parking"),
-            };
-
         static readonly double StepsPerWeek = EngineClock.StepsPerDay * Calendar.DaysPerWeek;
 
         /// <summary>inspectUnit: a unit, else a construction site with that id; false when neither exists.</summary>
@@ -183,7 +167,7 @@ namespace TowerMagnate.Client.Core.Ui
             {
                 if (only != null && category != only) continue;
                 if (!totals.TryGetValue(category, out var entry) || entry == null) continue;
-                var reasons = ReasonOfCategory[category];
+                var reasons = FinanceTable.ReasonOfCategory[category];
                 if (entry.Income != 0)
                 {
                     week.Income.TryGetValue(reasons.Income, out var income);

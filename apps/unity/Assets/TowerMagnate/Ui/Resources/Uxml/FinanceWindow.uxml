@@ -1,0 +1,25 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The body of Finanzas (FinanceWindowPresenter), as the web's FinanceWindow.tsx and ui.md 6.6:
+        the week line, the balance block, the weeks table (FinanceWeeksTable, added in code) and the
+        bank loan section with what is owed, the Monday interest and the Pedir and Devolver buttons.
+        Every text is set from the string table.
+    -->
+    <ui:VisualElement name="tm-finance" class="tm-finance">
+        <ui:Label name="tm-finance-week" class="tm-finance__week" />
+        <ui:VisualElement name="tm-finance-balance" class="tm-finance__balance">
+            <ui:Label name="tm-finance-balance-label" class="tm-finance__balance-label" />
+            <ui:Label name="tm-finance-balance-amount" class="tm-finance__balance-amount" />
+        </ui:VisualElement>
+        <ui:VisualElement name="tm-finance-table-slot" />
+        <ui:VisualElement name="tm-finance-loan" class="tm-finance__loan">
+            <ui:Label name="tm-finance-loan-title" class="tm-finance__loan-title" />
+            <ui:Label name="tm-finance-loan-owed" />
+            <ui:Label name="tm-finance-loan-interest" />
+            <ui:VisualElement class="tm-finance__loan-buttons">
+                <ui:Button name="tm-finance-loan-take" class="tm-button" />
+                <ui:Button name="tm-finance-loan-repay" class="tm-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

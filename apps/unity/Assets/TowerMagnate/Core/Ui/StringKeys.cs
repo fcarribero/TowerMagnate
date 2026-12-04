@@ -286,6 +286,22 @@ namespace TowerMagnate.Client.Core.Ui
         public const string ElevatorCopyToWeekend = "window.elevator.copyToWeekend";
         public const string ElevatorCopyToWeekdays = "window.elevator.copyToWeekdays";
 
+        // Finanzas and Mapa de la torre (Task 20). The category labels are FinanceTable.CategoryKeyPrefix and the category.
+        public const string FinanceTitle = "window.finance.title";
+        public const string FinanceWeekOf = "window.finance.weekOf";
+        public const string FinanceBalance = "window.finance.balance";
+        public const string FinanceThisWeek = "window.finance.thisWeek";
+        public const string FinanceLastWeek = "window.finance.lastWeek";
+        public const string FinanceTotalIncome = "window.finance.totalIncome";
+        public const string FinanceTotalExpenses = "window.finance.totalExpenses";
+        public const string FinanceResult = "window.finance.result";
+        public const string FinanceLoan = "window.finance.loan";
+        public const string FinanceLoanOwed = "window.finance.loanOwed";
+        public const string FinanceLoanInterest = "window.finance.loanInterest";
+        public const string FinanceLoanTake = "window.finance.loanTake";
+        public const string FinanceLoanRepay = "window.finance.loanRepay";
+        public const string MapTitle = "window.map.title";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {
@@ -346,6 +362,11 @@ namespace TowerMagnate.Client.Core.Ui
             [ShaftAddCar] = new[] { "price" },
             [ElevatorTitleChanged] = new[] { "title" },
             [ElevatorBandRange] = new[] { "from", "to" },
+            [FinanceWeekOf] = new[] { "day", "month" },
+            [FinanceLoanOwed] = new[] { "owed", "limit" },
+            [FinanceLoanInterest] = new[] { "amount", "percent" },
+            [FinanceLoanTake] = new[] { "amount" },
+            [FinanceLoanRepay] = new[] { "amount" },
         };
     }
 }

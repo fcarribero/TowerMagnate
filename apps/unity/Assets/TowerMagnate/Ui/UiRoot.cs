@@ -416,6 +416,7 @@ namespace TowerMagnate.Client.Ui
             Shortcuts.SetEscapeStep(EscStep.CloseFixedPanel, () => FixedPanel.IsOpen, FixedPanel.Close);
             Shortcuts.SetEscapeStep(EscStep.SelectLupa, () => BuildBar.CurrentTool != ToolIds.Inspect, () => BuildBar.BackToInspect());
             Shortcuts.PickTool = BuildBar.Select;
+            BuildTowerWindows();
             Driver.OnOpen("menu", (_, _) => Menu.Open());
             Driver.OnReset("menu", Menu.Close);
             ScaleChanged += Windows.ClampAll;
@@ -485,6 +486,29 @@ namespace TowerMagnate.Client.Ui
             });
             Driver.OnReset("followed", () => Windows.Close(WindowKind.Followed));
             Driver.OnSettle(UnitWindowsBuilt);
+        }
+
+        /// <summary>
+        /// Finanzas and Mapa de la torre: their factories, M and F, and the shot driver's finance
+        /// and map. Between shots both close and forget their places, so each shot shows them where
+        /// a first opening puts them.
+        /// </summary>
+        void BuildTowerWindows()
+        {
+            var camera = Bootstrap.TowerCamera;
+            Windows.Register(WindowKind.Finance, entry => new FinanceWindowPresenter(entry, Strings, Commands));
+            Windows.Register(WindowKind.Map, entry => new MapWindowPresenter(entry, Strings, () => camera.Center, () => camera.Visible, camera.CenterOn));
+            Shortcuts.ToggleWindow = Windows.Toggle;
+            Driver.OnOpen("finance", (_, _) => Windows.Open(WindowKind.Finance));
+            Driver.OnOpen("map", (_, _) => Windows.Open(WindowKind.Map));
+            Driver.OnReset("towerWindows", () =>
+            {
+                foreach (var kind in new[] { WindowKind.Finance, WindowKind.Map })
+                {
+                    Windows.Close(kind);
+                    Windows.Stack.ForgetPlace(kind);
+                }
+            });
         }
 
         /// <summary>
