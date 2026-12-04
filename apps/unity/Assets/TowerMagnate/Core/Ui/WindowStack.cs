@@ -93,6 +93,29 @@ namespace TowerMagnate.Client.Core.Ui
         }
 
         /// <summary>
+        /// BelowCovering kept inside the area: a window that would pass the area's bottom moves up
+        /// to end there (no higher than gap below the area's top). If that covers a window, it goes
+        /// to the left of the window it would cover instead, again below any in the way there. If
+        /// the left has no room either, the moved-up place stands.
+        /// </summary>
+        public static UiRect BelowCoveringInArea(UiRect candidate, IReadOnlyList<UiRect> others, float gap, UiRect area)
+        {
+            var below = BelowCovering(candidate, others, gap);
+            if (below.Bottom <= area.Bottom) return below;
+            var up = below.At(below.X, Math.Max(area.Bottom - below.Height, area.Y + gap));
+            var covering = -1;
+            for (var index = 0; index < others.Count; index++)
+            {
+                if (up.Overlaps(others[index]) && (covering < 0 || others[index].X < others[covering].X)) covering = index;
+            }
+            if (covering < 0) return up;
+            var left = BelowCovering(candidate.At(others[covering].X - gap - candidate.Width, candidate.Y), others, gap);
+            // A window taller than the area cannot end inside it; at the top of its column it is as far in as it goes.
+            var fits = left.Bottom <= area.Bottom || left.Y == candidate.Y;
+            return left.X >= area.X && fits ? left : up;
+        }
+
+        /// <summary>
         /// Opens a window at the front, or brings the one open for the same kind and target to the
         /// front and returns it. A new window takes the place it was last left at, else defaultRect;
         /// its size is always defaultRect's.

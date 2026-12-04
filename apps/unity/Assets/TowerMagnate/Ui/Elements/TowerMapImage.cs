@@ -11,7 +11,8 @@ namespace TowerMagnate.Client.Ui
     /// The picture of Mapa de la torre: a point-filtered 375 x 228 texture painted by
     /// TowerMapPixels, one UI pixel per map pixel, in a control border, with a 1 px white frame
     /// over the part the tower view shows. A press or a drag on it raises Pressed with the map
-    /// point under the pointer. The texture is made once and rewritten in place; Release frees it.
+    /// point under the pointer. The texture is made once and rewritten in place; Release frees it,
+    /// and leaving the panel releases it too.
     /// </summary>
     public sealed class TowerMapImage : VisualElement
     {
@@ -44,6 +45,9 @@ namespace TowerMagnate.Client.Ui
             picture.RegisterCallback<PointerMoveEvent>(OnPointerMove);
             picture.RegisterCallback<PointerUpEvent>(OnPointerUp);
             picture.RegisterCallback<PointerCaptureOutEvent>(_ => pointerId = -1);
+            // The texture is HideAndDontSave: it goes when the map leaves its panel, also when the
+            // whole UI is destroyed with the window open, where no window close runs.
+            RegisterCallback<DetachFromPanelEvent>(_ => Release());
         }
 
         /// <summary>A press or a drag at a map point (map pixels, from the top left).</summary>
@@ -98,7 +102,7 @@ namespace TowerMagnate.Client.Ui
             frame.style.height = rect.Height;
         }
 
-        /// <summary>Frees the texture; the window calls it when it closes.</summary>
+        /// <summary>Frees the texture; the window calls it when it closes, and the element when it leaves its panel.</summary>
         public void Release()
         {
             if (texture == null) return;

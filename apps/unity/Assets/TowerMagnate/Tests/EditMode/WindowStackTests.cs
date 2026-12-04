@@ -242,6 +242,40 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(new UiRect(1280 - 280 - 8, 62 + 300 + 8, 280, 200), finance, "Finanzas goes below the map");
         }
 
+        [Test]
+        public void FinanceThatDoesNotFitBelowTheMapGoesToItsLeftAt1080p()
+        {
+            // 1920 x 1080 at scale 1.5: the map is 270 tall and Finanzas 363, so below the map it would cover the build bar.
+            var map = WindowHost.DefaultRect(WindowKind.Map, Area, 389, 270, null, new UiRect[0], 0);
+            Assert.AreEqual(new UiRect(883, 62, 389, 270), map);
+            var finance = WindowHost.DefaultRect(WindowKind.Finance, Area, 280, 363, null, new[] { map }, 0);
+            Assert.AreEqual(new UiRect(883 - 8 - 280, 62, 280, 363), finance, "Finanzas opens to the left of the map");
+            Assert.LessOrEqual(finance.Bottom, Area.Bottom, "inside the window area");
+            Assert.IsFalse(finance.Overlaps(map));
+        }
+
+        [Test]
+        public void FinanceThatDoesNotFitBelowTheMapGoesToItsLeftAt720p()
+        {
+            // 1280 x 720 at scale 1.5: a UI of 853.33 x 480, a window area 283 tall.
+            var area = new UiRect(0, 54, 1280f / 1.5f, 480 - 143 - 54);
+            var map = WindowHost.DefaultRect(WindowKind.Map, area, 389, 270, null, new UiRect[0], 0);
+            var finance = WindowHost.DefaultRect(WindowKind.Finance, area, 280, 270, null, new[] { map }, 0);
+            Assert.AreEqual(map.X - 8 - 280, finance.X, 1e-3f, "Finanzas opens to the left of the map");
+            Assert.AreEqual(62f, finance.Y);
+            Assert.IsFalse(finance.Overlaps(map));
+        }
+
+        [Test]
+        public void FinanceMovesUpWhenThatClearsTheWindowAbove()
+        {
+            // A short window high up: below it Finanzas passes the bottom, moved up it still clears it.
+            var area = new UiRect(0, 54, 1280, 400);
+            var top = new UiRect(1280 - 280 - 8, 62, 280, 40);
+            var finance = WindowHost.DefaultRect(WindowKind.Finance, area, 280, 350, null, new[] { top }, 0);
+            Assert.AreEqual(new UiRect(1280 - 280 - 8, 454 - 350, 280, 350), finance, "moved up to the area's bottom");
+        }
+
         [TestCase(WindowKind.Followed)]
         [TestCase(WindowKind.Avisos)]
         [TestCase(WindowKind.Stars)]

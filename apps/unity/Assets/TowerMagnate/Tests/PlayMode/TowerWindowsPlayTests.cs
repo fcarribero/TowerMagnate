@@ -223,6 +223,89 @@ namespace TowerMagnate.Client.Tests.PlayMode
             CollectionAssert.IsEmpty(errors);
         }
 
+        /// <summary>Every cell of the header and the rows stays inside its row, and each row ends before the scroll bar when it shows.</summary>
+        static void AssertCellsInsideRows(FinanceWeeksTable table, Scroller scroller)
+        {
+            var lines = new List<VisualElement> { table[0] };
+            lines.AddRange(table[1].Children());
+            var scrolls = scroller.resolvedStyle.display == DisplayStyle.Flex && scroller.worldBound.width > 0f;
+            foreach (var row in lines)
+            {
+                if (scrolls) Assert.LessOrEqual(row.worldBound.xMax, scroller.worldBound.xMin + 0.5f, row.name + " ends before the scroll bar");
+                foreach (var cell in row.Children())
+                {
+                    var what = row.ClassListContains(FinanceWeeksTable.HeaderUssClassName) ? "the header" : row.name;
+                    Assert.LessOrEqual(cell.worldBound.xMax, row.worldBound.xMax + 0.5f, "a cell of " + what + " ends at " + cell.worldBound.xMax + ", past its row at " + row.worldBound.xMax);
+                }
+            }
+            Assert.AreEqual(table.RowCount + 1, lines.Count, "the header and every row");
+        }
+
+        [UnityTest]
+        public IEnumerator FinanzasKeepsItsColumnsClearOfTheScrollBarAt720()
+        {
+            yield return Load();
+            Ui.Shortcuts.Dispatch(UiAction.Finance);
+            var finance = Ui.Windows.PresenterOf(WindowKind.Finance) as FinanceWindowPresenter;
+            Assert.IsNotNull(finance, "F opens Finanzas");
+            yield return Until(() => finance!.Table.RowCount > 0, "the table fills");
+            for (var index = 0; index < 5; index++) yield return null;
+            var scroller = finance!.Scroll.verticalScroller;
+            Assert.AreEqual(DisplayStyle.Flex, scroller.resolvedStyle.display, "at 1280 x 720 the body scrolls");
+            Assert.Greater(scroller.worldBound.width, 0f, "the scroll bar is laid out");
+            AssertCellsInsideRows(finance.Table, scroller);
+
+            // The unit window of a venue holds the same table.
+            var venue = Ui.Windows.Open(WindowKind.Unit, Cinema) as UnitWindowPresenter;
+            Assert.IsNotNull(venue);
+            yield return Until(() => venue!.Status == SlotStatus.Live && venue.UnitBody.WeeksTable.RowCount > 0, "the cinema's weeks fill");
+            for (var index = 0; index < 5; index++) yield return null;
+            AssertCellsInsideRows(venue!.UnitBody.WeeksTable, venue.Scroll.verticalScroller);
+            CollectionAssert.IsEmpty(errors);
+        }
+
+        [UnityTest]
+        public IEnumerator FinanzasOpenedWithTheMapStaysAboveTheBuildBarAt1080()
+        {
+            yield return Load();
+            Ui.ScreenSizeOverride = new Vector2Int(1920, 1080);
+            for (var index = 0; index < 3; index++) yield return null;
+            Ui.Shortcuts.Dispatch(UiAction.Map);
+            var map = Ui.Windows.PresenterOf(WindowKind.Map) as MapWindowPresenter;
+            Assert.IsNotNull(map, "M opens the map");
+            yield return Until(() => map!.PaintCount > 0, "the map paints");
+            Ui.Shortcuts.Dispatch(UiAction.Finance);
+            var finance = Ui.Windows.PresenterOf(WindowKind.Finance) as FinanceWindowPresenter;
+            Assert.IsNotNull(finance, "F opens Finanzas");
+            yield return Until(() => finance!.Table.RowCount > 0, "the table fills");
+            for (var index = 0; index < 10; index++) yield return null;
+            var area = Ui.Windows.Area;
+            var mapRect = map!.Entry.Rect;
+            var financeRect = finance!.Entry.Rect;
+            Assert.AreEqual(finance.Root.layout.height, financeRect.Height, 0.5f, "the entry has the window's height");
+            Assert.LessOrEqual(financeRect.Bottom, area.Bottom + 0.5f, "Finanzas at " + financeRect + " ends above the build bar at " + area.Bottom);
+            Assert.IsFalse(financeRect.Overlaps(mapRect), "Finanzas at " + financeRect + " leaves the map at " + mapRect + " uncovered");
+            CollectionAssert.IsEmpty(errors);
+        }
+
+        [UnityTest]
+        public IEnumerator TheMapTextureGoesWithTheUi()
+        {
+            yield return Load();
+            Ui.Shortcuts.Dispatch(UiAction.Map);
+            var map = Ui.Windows.PresenterOf(WindowKind.Map) as MapWindowPresenter;
+            Assert.IsNotNull(map, "M opens the map");
+            yield return Until(() => map!.PaintCount > 0, "the map paints");
+            var texture = map!.Image.Texture;
+            Assert.IsTrue(texture != null, "the map has its texture");
+            // The UI goes with the map still open (a scene reload, a test that tears the tower down).
+            Object.Destroy(Ui.gameObject);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(texture == null, "the map's texture is destroyed with the UI");
+            CollectionAssert.IsEmpty(errors);
+        }
+
         [UnityTest]
         public IEnumerator AVenueWindowShowsItsWeeks()
         {

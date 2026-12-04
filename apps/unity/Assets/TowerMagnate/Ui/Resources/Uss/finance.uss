@@ -3,6 +3,7 @@
  * in the unit window of a venue) and Mapa de la torre (MapWindowPresenter, TowerMapImage), after
  * the web's financeWindow.css and ui.md 6.6 and 6.7: the muted week line, the ink balance block,
  * a 136 wide category column and two 64 wide amount columns with rows 16 tall over a rule,
+ * the category column narrowing when the body's scroll bar takes its 6 px,
  * Resultado in green, red or paper, the bank loan section, and the map in a control border with
  * a 1 px white frame for the visible area.
  */
@@ -74,9 +75,11 @@
     border-color: var(--obra-rule);
 }
 
+/* The category column gives up width to the scroll bar, so the amount columns stay whole. */
 .tm-finance-table .tm-finance-table__label {
     width: 136px;
-    flex-shrink: 0;
+    min-width: 0;
+    flex-shrink: 1;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;

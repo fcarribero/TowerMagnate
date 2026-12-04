@@ -36,6 +36,10 @@ namespace TowerMagnate.Client.Ui
         public const float AreaBottomInset = 143f;
 
         public const float CornerInset = 8f;
+
+        /// <summary>For this many frames after its first placement, Mapa or Finanzas filling past the area's bottom is placed again.</summary>
+        public const int RefillFrames = 10;
+
         public const float InspectGap = 16f;
 
         /// <summary>The web's cascade for inspection windows without a point: (40, 40) + (openCount % 4) * 12.</summary>
@@ -51,6 +55,8 @@ namespace TowerMagnate.Client.Ui
         readonly Dictionary<WindowKind, Func<WindowEntry, WindowPresenter>> factories = new Dictionary<WindowKind, Func<WindowEntry, WindowPresenter>>();
         readonly Dictionary<WindowEntry, WindowPresenter> presenters = new Dictionary<WindowEntry, WindowPresenter>();
         readonly Dictionary<WindowEntry, Vector2?> pending = new Dictionary<WindowEntry, Vector2?>();
+        // Windows just placed at their default place: the point they opened beside and the frame they were placed on.
+        readonly Dictionary<WindowEntry, (Vector2? Near, int Frame)> atDefault = new Dictionary<WindowEntry, (Vector2?, int)>();
         readonly HashSet<WindowEntry> held = new HashSet<WindowEntry>();
         readonly Action<InspectTarget>? watch;
         readonly Action<InspectTarget>? unwatch;
@@ -350,7 +356,7 @@ namespace TowerMagnate.Client.Ui
             {
                 case WindowKind.Map:
                 case WindowKind.Finance:
-                    return WindowStack.BelowCovering(size.At(Math.Max(area.Right - width - CornerInset, area.X), area.Y + CornerInset), others, CornerInset);
+                    return WindowStack.BelowCoveringInArea(size.At(Math.Max(area.Right - width - CornerInset, area.X), area.Y + CornerInset), others, CornerInset, area);
                 case WindowKind.Followed:
                 case WindowKind.Avisos:
                 case WindowKind.Stars:
@@ -425,6 +431,7 @@ namespace TowerMagnate.Client.Ui
             if (evt.button != 0 || drag != null) return;
             if (evt.target is VisualElement target && presenter.CloseButton.Contains(target)) return;
             drag = new Drag { Presenter = presenter, PointerId = evt.pointerId, Start = evt.position, StartRect = presenter.Entry.Rect };
+            atDefault.Remove(presenter.Entry);
             presenter.TitleBar.CapturePointer(evt.pointerId);
             evt.StopPropagation();
         }
@@ -444,6 +451,7 @@ namespace TowerMagnate.Client.Ui
         /// <summary>Moves a window to where a drag puts it, through WindowStack.Clamp.</summary>
         internal void DragTo(WindowPresenter presenter, UiRect wanted)
         {
+            atDefault.Remove(presenter.Entry);
             Stack.Move(presenter.Entry, Stack.Clamp(wanted, Area));
             Apply(presenter);
         }
@@ -467,8 +475,17 @@ namespace TowerMagnate.Client.Ui
             if (pending.TryGetValue(entry, out var near))
             {
                 pending.Remove(entry);
+                if (entry.Kind == WindowKind.Map || entry.Kind == WindowKind.Finance) atDefault[entry] = (near, Time.frameCount);
                 sized = DefaultRect(entry.Kind, Area, face.width, face.height, near, PlacedRects(entry), entry.OpenIndex);
                 presenter.Root.RemoveFromClassList(PlacingUssClassName);
+            }
+            else if (face.height > entry.Rect.Height && sized.Bottom > Area.Bottom && atDefault.TryGetValue(entry, out var placed)
+                && Time.frameCount - placed.Frame <= RefillFrames)
+            {
+                // Mapa or Finanzas filled just after the first layout (Finanzas' table) and now passes the
+                // area's bottom: the window takes its default place again at its full height, beside the
+                // other one if need be. Later growth leaves it where it is, so it never jumps under the pointer.
+                sized = DefaultRect(entry.Kind, Area, face.width, face.height, placed.Near, PlacedRects(entry), entry.OpenIndex);
             }
             var clamped = Stack.Clamp(sized, Area);
             if (clamped == entry.Rect) return;
@@ -537,6 +554,7 @@ namespace TowerMagnate.Client.Ui
             if (drag?.Presenter == presenter) EndDrag();
             presenters.Remove(entry);
             pending.Remove(entry);
+            atDefault.Remove(entry);
             presenter.Root.RemoveFromHierarchy();
             presenter.Closed();
             SyncOrder();
