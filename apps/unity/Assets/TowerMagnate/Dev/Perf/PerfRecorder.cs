@@ -123,6 +123,9 @@ namespace TowerMagnate.Client.Dev
         bool[] newEventTypeRaw = null!;
         float[] uiRaw = null!;
         bool[] actionRaw = null!;
+        // Which action an action frame belongs to: 0 tool change, 1 tool back, 2 window open, 3 window close.
+        byte[] actionKindRaw = null!;
+        byte actionKind;
         bool[] actionSpanRaw = null!;
         int[] markerDrawsRaw = null!;
         // The profiled tail (-tmUiAlloc): seconds left, -1 before it starts.
@@ -213,6 +216,7 @@ namespace TowerMagnate.Client.Dev
             newEventTypeRaw = new bool[room];
             uiRaw = new float[room];
             actionRaw = new bool[room];
+            actionKindRaw = new byte[room];
             actionSpanRaw = new bool[room];
             markerDrawsRaw = new int[room];
             uiRefreshMs = new float[room];
@@ -467,6 +471,7 @@ namespace TowerMagnate.Client.Dev
                 else root.BuildBar.Select(ToolIds.Floor);
             }
             undoIsWindow = nextIsWindow;
+            actionKind = (byte)(nextIsWindow ? 2 : 0);
             nextIsWindow = !nextIsWindow;
             undoAtFrame = frames + ActionUndoFrames;
             actions++;
@@ -520,6 +525,7 @@ namespace TowerMagnate.Client.Dev
                 if (undoIsWindow) root.Windows.Close(WindowKind.Finance);
                 else root.BuildBar.Select(ToolIds.Inspect);
             }
+            actionKind = (byte)(undoIsWindow ? 3 : 1);
             actions++;
             MarkAction();
             actionSpanOpen = false;
@@ -533,6 +539,7 @@ namespace TowerMagnate.Client.Dev
         {
             if (frames == 0) return;
             actionRaw[frames - 1] = true;
+            actionKindRaw[frames - 1] = actionKind;
             actionSpanRaw[frames - 1] = true;
             actionFramesLeft = ActionTrailFrames;
             actionSpanLeft = ActionTrailFrames;
@@ -588,6 +595,7 @@ namespace TowerMagnate.Client.Dev
             if (actionFramesLeft > 0)
             {
                 actionRaw[k] = true;
+                actionKindRaw[k] = actionKind;
                 actionFramesLeft--;
             }
             if (actionSpanOpen) actionSpanRaw[k] = true;
@@ -684,6 +692,7 @@ namespace TowerMagnate.Client.Dev
             var baselineMean = baselineFrames > 0 ? (double)baselineSum / baselineFrames : 0;
             long mainSum = 0;
             int mainFrames = 0, mainAbove = 0;
+            var actionMax = new double[4];
             for (var j = 0; j < count; j++)
             {
                 var duration = frameMs[j + 1];
@@ -692,7 +701,11 @@ namespace TowerMagnate.Client.Dev
                 work[j] = Math.Max(mainRaw[j + delay], renderRaw[j + delay]);
                 if (uploaded[j]) rebuild[rebuildCount++] = mainRaw[j + delay];
                 else if (!actionSpanRaw[j]) steady[steadyCount++] = mainRaw[j + delay];
-                if (actionRaw[j]) uiAction[uiActionCount++] = uiRaw[j + 1];
+                if (actionRaw[j])
+                {
+                    uiAction[uiActionCount++] = uiRaw[j + 1];
+                    actionMax[actionKindRaw[j]] = Math.Max(actionMax[actionKindRaw[j]], uiRaw[j + 1]);
+                }
                 else if (!actionSpanRaw[j] && !uploaded[j]) uiSteady[uiSteadyCount++] = uiRaw[j + 1];
                 markerDrawMax = Math.Max(markerDrawMax, markerDrawsRaw[j]);
                 drawMax = Math.Max(drawMax, drawCallsRaw[j + 1]);
@@ -771,6 +784,16 @@ namespace TowerMagnate.Client.Dev
             report.UiMs = uiRecorders.Length > 0 ? PerfReport.SpreadOf(uiSteady, uiSteadyCount) : null;
             report.UiActionMs = uiRecorders.Length > 0 && uiActionCount > 0 ? PerfReport.SpreadOf(uiAction, uiActionCount) : null;
             report.UiActionFrames = uiActionCount;
+            if (uiActionCount > 0)
+            {
+                report.UiActionMaxMs = new PerfReport.ColdActions
+                {
+                    ToolChange = Math.Round(actionMax[0], 4),
+                    ToolBack = Math.Round(actionMax[1], 4),
+                    WindowOpen = Math.Round(actionMax[2], 4),
+                    WindowClose = Math.Round(actionMax[3], 4),
+                };
+            }
             report.UiActions = actions;
             if (uiActions && warmStep >= ColdActions && UiRoot.Current != null)
             {

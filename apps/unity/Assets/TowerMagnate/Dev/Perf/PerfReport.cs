@@ -75,6 +75,8 @@ namespace TowerMagnate.Client.Dev
         /// <summary>The UI's main-thread time of the frames where the recorder changed the tool or opened or closed a window, and the two after each. Null without actions.</summary>
         [JsonProperty("uiActionMs")] public Spread? UiActionMs;
         [JsonProperty("uiActionFrames")] public int UiActionFrames;
+        /// <summary>The largest uiActionMs frame by action (the action's frame and the two after it). Null without actions.</summary>
+        [JsonProperty("uiActionMaxMs")] public ColdActions? UiActionMaxMs;
         /// <summary>The first time of each action, done before the recording (the largest UI time of its frame and the three after). Null without actions.</summary>
         [JsonProperty("uiColdActionMs")] public ColdActions? UiColdActionMs;
         /// <summary>Tool changes and window opens and closes the recorder made (-tmUiActions).</summary>
