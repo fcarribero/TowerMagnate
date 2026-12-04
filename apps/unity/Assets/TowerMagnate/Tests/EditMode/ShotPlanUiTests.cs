@@ -171,6 +171,17 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void DriverGivesThePointerToEveryListener()
+        {
+            var driver = new UiDriver(() => null, _ => { }, () => { });
+            var heard = new List<(string, float, float)>();
+            driver.OnPointer((x, y) => heard.Add(("ruler", x, y)));
+            driver.OnPointer((x, y) => heard.Add(("tool", x, y)));
+            driver.Apply(new UiShotSpec { Pointer = new[] { 120.5f, 158f } });
+            CollectionAssert.AreEqual(new[] { ("ruler", 120.5f, 158f), ("tool", 120.5f, 158f) }, heard);
+        }
+
+        [Test]
         public void DriverRunsEveryResetBeforeTheSpec()
         {
             var driver = new UiDriver(() => null, _ => { }, () => { });

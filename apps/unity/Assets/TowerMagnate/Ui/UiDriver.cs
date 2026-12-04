@@ -8,7 +8,7 @@ namespace TowerMagnate.Client.Ui
 {
     /// <summary>
     /// Puts the UI in the state a shot's <c>ui</c> object asks for. Each part of the UI registers a
-    /// handler for the fields it draws; registering again replaces the earlier handler. A field
+    /// handler for the fields it draws; registering again replaces the earlier handler (pointer listeners add up instead). A field
     /// with a value other than its default that nothing handles is an error, so a shot never
     /// silently shows less than it asks for.
     /// </summary>
@@ -59,7 +59,11 @@ namespace TowerMagnate.Client.Ui
 
         public void OnOverlay(Action<string> pick) => overlay = pick;
 
-        public void OnPointer(Action<float, float> at) => pointer = at;
+        /// <summary>
+        /// A listener of the shot's pointer, a world point (x, y) on the tower front. Unlike the other
+        /// handlers, listeners add up: the ruler and the tools each follow the same pointer.
+        /// </summary>
+        public void OnPointer(Action<float, float> at) => pointer += at;
 
         public void OnDrag(Action<float, float, float, float> drag) => this.drag = drag;
 

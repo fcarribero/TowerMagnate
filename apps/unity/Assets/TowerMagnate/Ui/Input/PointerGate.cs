@@ -81,7 +81,7 @@ namespace TowerMagnate.Client.Ui
         }
 
         /// <summary>
-        /// A shot's pointer: the column and the level under it, in place of the mouse. Null in play.
+        /// A shot's pointer: the world point (x, y) on the tower front under it, in place of the mouse. Null in play.
         /// </summary>
         public Vector2? ShotPoint { get; set; }
 

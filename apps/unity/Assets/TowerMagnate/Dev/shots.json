@@ -1468,7 +1468,7 @@
       "waitSteps": 0,
       "commands": [],
       "sequence": null,
-      "ui": { "pointer": [187.5, 40] }
+      "ui": { "pointer": [187.5, 158] }
     },
     {
       "name": "u3-hud-low-1080",
@@ -1483,7 +1483,7 @@
       "waitSteps": 0,
       "commands": [],
       "sequence": null,
-      "ui": { "pointer": [187.5, 1] }
+      "ui": { "pointer": [187.5, 2] }
     }
   ]
 }

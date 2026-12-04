@@ -313,7 +313,7 @@ namespace TowerMagnate.Client.Ui
             Dialogs = new DialogHost(Layer(UiLayer.Dialogs));
             Pointer = new PointerGate(() => Document.rootVisualElement, () => Scale, DrawnHeight);
             Pointer.Install();
-            Driver.OnPointer((column, level) => Pointer.ShotPoint = new Vector2(column, level));
+            Driver.OnPointer((x, y) => Pointer.ShotPoint = new Vector2(x, y));
             Driver.OnReset("pointer", () => Pointer.ShotPoint = null);
             // Back to front on the HUD layer: the ruler, the soil strip and its slots, then the top bar.
             Ruler = new LevelRulerPresenter(Layer(UiLayer.Hud), Strings, Bootstrap.TowerCamera, () => SizeUi, () => Scale, Pointer);

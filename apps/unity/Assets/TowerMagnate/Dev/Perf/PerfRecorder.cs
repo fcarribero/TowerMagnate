@@ -401,6 +401,8 @@ namespace TowerMagnate.Client.Dev
                     if (baselineFrames > 0 && main > baselineMax)
                     {
                         mainAbove++;
+                        Debug.Log("PerfRecorder: frame " + j + " of " + frames + " above the baseline: " + main + " main-thread allocations (baseline max " + baselineMax +
+                                  "), new frame " + publishedRaw[j] + ", event " + eventRaw[j] + ", looks " + looksRaw[j]);
                         // What else happened in that frame (the counter of entry j + 1 describes frame j).
                         if (gcCollectRaw[j + 1] > 0 || (j > 0 && gcCountRaw[j] != gcCountRaw[j - 1])) report.MainGcAllocsPerFrame.AboveBaselineWithCollection++;
                         if (publishedRaw[j]) report.MainGcAllocsPerFrame.AboveBaselineWithNewFrame++;

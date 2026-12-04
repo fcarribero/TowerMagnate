@@ -125,16 +125,19 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The level index under the shot's pointer or the mouse, or -1.</summary>
         int HoveredIndex(float viewTop, float unitsPerUi)
         {
+            float worldY;
             var shot = pointer.ShotPoint;
             if (shot.HasValue)
             {
-                var level = Mathf.RoundToInt(shot.Value.y);
-                return level == 0 || level < WorldMap.LowestLevel || level > WorldMap.HighestLevel ? -1 : WorldMap.LevelIndex(level);
+                worldY = shot.Value.y;
             }
-            if (!pointer.HasPointer || pointer.OverUi) return -1;
-            var y = pointer.PanelPosition.y;
-            if (y < 0f || y >= sizeUi().y - UiScale.BottomChromeUi) return -1;
-            var worldY = viewTop - y * unitsPerUi;
+            else
+            {
+                if (!pointer.HasPointer || pointer.OverUi) return -1;
+                var y = pointer.PanelPosition.y;
+                if (y < 0f || y >= sizeUi().y - UiScale.BottomChromeUi) return -1;
+                worldY = viewTop - y * unitsPerUi;
+            }
             var index = Mathf.FloorToInt(worldY / WorldMap.FloorHeight) + 10;
             return index >= 0 && index < LevelCount ? index : -1;
         }
