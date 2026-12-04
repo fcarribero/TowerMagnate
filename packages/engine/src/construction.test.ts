@@ -130,7 +130,10 @@ describe('construction sites', () => {
 
   it('makes the crew leave when the work day ends and come back the next work day', () => {
     let state = buildOffice(startOfDay(tower(), 0, 7), 0);
-    for (const x of [10, 20, 30, 50, 60, 70]) state = buildOffice(state, x);
+    // Enough sites on two floors that the crew cannot finish them all in one day.
+    for (const level of [2, 3]) {
+      for (const x of [10, 20, 30, 50, 60, 70]) state = buildOffice(state, x, level);
+    }
     state = advance(state, 9.5 * STEPS_PER_HOUR);
     expect(builders(state).length).toBeGreaterThan(0);
     // The crew also has to walk out to the map edge before it is gone.

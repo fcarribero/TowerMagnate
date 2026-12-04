@@ -149,7 +149,11 @@ namespace TowerMagnate.Engine.Tests
         public void CrewLeavesAndComesBack()
         {
             var state = BuildOffice(StartOfDay(Tower(), 0, 7), 0);
-            foreach (var x in new double[] { 10, 20, 30, 50, 60, 70 }) state = BuildOffice(state, x);
+            // Enough sites on two floors that the crew cannot finish them all in one day.
+            foreach (var level in new double[] { 2, 3 })
+            {
+                foreach (var x in new double[] { 10, 20, 30, 50, 60, 70 }) state = BuildOffice(state, x, level);
+            }
             state = Advance(state, 9.5 * Calendar.StepsPerHour);
             Assert.True(Builders(state).Count > 0);
             // The crew also has to walk out to the map edge before it is gone.

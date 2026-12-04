@@ -106,7 +106,7 @@ namespace TowerMagnate.Engine.Tests
                 changed = Builders(state).Any(person => person.Crew == 1 && person.Phase == "changingIn");
             }
             Assert.True(changed);
-            state = Advance(state, 2 * Calendar.StepsPerHour);
+            state = Advance(state, Calendar.StepsPerHour);
             var people = Builders(state);
             List<double?> SitesOf(double crew) =>
                 people.Where(person => person.Crew == crew).Select(person => person.Site).Distinct().ToList();
@@ -152,18 +152,18 @@ namespace TowerMagnate.Engine.Tests
         [Fact(DisplayName = "builds faster with better tools")]
         public void BetterTools()
         {
-            // At 09:30 neither site is done. The crew from outside takes the first site placed (x 0) and
+            // At 08:45 neither site is done. The crew from outside takes the first site placed (x 0) and
             // works the same in both runs; the obrador crew takes the other one (x 20).
-            (double Outside, double Own) PointsAt930(JsRecord<double> upgrades)
+            (double Outside, double Own) PointsAt845(JsRecord<double> upgrades)
             {
                 var state = Build(Build(Tower(upgrades), 0), 20);
-                state = Advance(state, 2.5 * Calendar.StepsPerHour);
+                state = Advance(state, 1.75 * Calendar.StepsPerHour);
                 Assert.Equal(2, state.Sites.Count);
                 double PointsAt(double x) => state.Sites.Values.FirstOrDefault(site => site.X == x)?.Points ?? 0;
                 return (PointsAt(0), PointsAt(20));
             }
-            var plain = PointsAt930(new JsRecord<double>());
-            var tooled = PointsAt930(Upgrades("tools", 3));
+            var plain = PointsAt845(new JsRecord<double>());
+            var tooled = PointsAt845(Upgrades("tools", 3));
             Assert.Equal(plain.Outside, tooled.Outside);
             Assert.True(plain.Own > 0);
             Assert.True(tooled.Own > plain.Own * 1.4);

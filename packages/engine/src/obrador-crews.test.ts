@@ -86,7 +86,7 @@ describe('obrador crews', () => {
       );
     }
     expect(changed).toBe(true);
-    state = advance(state, 2 * STEPS_PER_HOUR);
+    state = advance(state, STEPS_PER_HOUR);
     const people = builders(state);
     const sitesOf = (crew: number) =>
       new Set(people.filter((person) => person.crew === crew).map((person) => person.site));
@@ -127,18 +127,18 @@ describe('obrador crews', () => {
   });
 
   it('builds faster with better tools', () => {
-    // At 09:30 neither site is done. The crew from outside takes the first site placed (x 0) and
+    // At 08:45 neither site is done. The crew from outside takes the first site placed (x 0) and
     // works the same in both runs; the obrador crew takes the other one (x 20).
-    const pointsAt930 = (upgrades: Record<string, number>) => {
+    const pointsAt845 = (upgrades: Record<string, number>) => {
       let state = build(build(tower(upgrades), 0), 20);
-      state = advance(state, 2.5 * STEPS_PER_HOUR);
+      state = advance(state, 1.75 * STEPS_PER_HOUR);
       expect(Object.keys(state.sites)).toHaveLength(2);
       const pointsAt = (x: number) =>
         Object.values(state.sites).find((site) => site.x === x)?.points ?? 0;
       return { outside: pointsAt(0), own: pointsAt(20) };
     };
-    const plain = pointsAt930({});
-    const tooled = pointsAt930({ tools: 3 });
+    const plain = pointsAt845({});
+    const tooled = pointsAt845({ tools: 3 });
     expect(tooled.outside).toBe(plain.outside);
     expect(plain.own).toBeGreaterThan(0);
     expect(tooled.own).toBeGreaterThan(plain.own * 1.4);

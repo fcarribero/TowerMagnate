@@ -299,6 +299,16 @@
      "serving": false,
      "hours": null,
      "garbage": 0
+    },
+    {
+     "id": "u67",
+     "type": "office",
+     "leased": false,
+     "listed": false,
+     "staffed": true,
+     "serving": false,
+     "hours": null,
+     "garbage": 0
     }
    ]
   },
@@ -407,7 +417,7 @@
      "leased": true,
      "listed": true,
      "staffed": true,
-     "serving": false,
+     "serving": true,
      "hours": null,
      "garbage": 0
     },
@@ -922,7 +932,7 @@
      "staffed": false,
      "serving": false,
      "hours": null,
-     "garbage": 3
+     "garbage": 1
     },
     {
      "id": "u24",
@@ -1041,7 +1051,7 @@
      "leased": true,
      "listed": true,
      "staffed": true,
-     "serving": true,
+     "serving": false,
      "hours": null,
      "garbage": 0
     },
@@ -1083,7 +1093,7 @@
      "staffed": false,
      "serving": false,
      "hours": null,
-     "garbage": 1
+     "garbage": 0
     },
     {
      "id": "u24",
@@ -1168,13 +1178,13 @@
      "type": "fast-food",
      "leased": false,
      "listed": null,
-     "staffed": true,
-     "serving": true,
+     "staffed": false,
+     "serving": false,
      "hours": {
       "open": 8,
       "close": 20
      },
-     "garbage": 0
+     "garbage": 3
     },
     {
      "id": "u17",
@@ -1201,8 +1211,8 @@
      "type": "retail-shop",
      "leased": true,
      "listed": true,
-     "staffed": false,
-     "serving": false,
+     "staffed": true,
+     "serving": true,
      "hours": null,
      "garbage": 0
     },
@@ -1254,7 +1264,7 @@
      "staffed": false,
      "serving": false,
      "hours": null,
-     "garbage": 3
+     "garbage": 2
     },
     {
      "id": "u67",
@@ -1335,7 +1345,7 @@
       "open": 8,
       "close": 20
      },
-     "garbage": 3
+     "garbage": 2
     },
     {
      "id": "u17",
@@ -1483,7 +1493,7 @@
       "open": 8,
       "close": 20
      },
-     "garbage": 2
+     "garbage": 1
     },
     {
      "id": "u6",
@@ -1546,7 +1556,7 @@
      "staffed": false,
      "serving": false,
      "hours": null,
-     "garbage": 8
+     "garbage": 10
     },
     {
      "id": "u22",
@@ -1576,7 +1586,7 @@
      "staffed": false,
      "serving": false,
      "hours": null,
-     "garbage": 2
+     "garbage": 1
     },
     {
      "id": "u67",
@@ -1644,7 +1654,7 @@
       "open": 8,
       "close": 20
      },
-     "garbage": 2
+     "garbage": 1
     },
     {
      "id": "u6",
@@ -1707,7 +1717,7 @@
      "staffed": false,
      "serving": false,
      "hours": null,
-     "garbage": 8
+     "garbage": 10
     },
     {
      "id": "u22",
@@ -1737,7 +1747,7 @@
      "staffed": false,
      "serving": false,
      "hours": null,
-     "garbage": 2
+     "garbage": 1
     },
     {
      "id": "u67",
@@ -1805,7 +1815,7 @@
       "open": 8,
       "close": 20
      },
-     "garbage": 2
+     "garbage": 1
     },
     {
      "id": "u6",
@@ -1868,7 +1878,7 @@
      "staffed": false,
      "serving": false,
      "hours": null,
-     "garbage": 7
+     "garbage": 9
     },
     {
      "id": "u22",
@@ -1878,7 +1888,7 @@
      "staffed": false,
      "serving": false,
      "hours": null,
-     "garbage": 10
+     "garbage": 9
     },
     {
      "id": "u23",
@@ -1898,7 +1908,7 @@
      "staffed": false,
      "serving": false,
      "hours": null,
-     "garbage": 1
+     "garbage": 0
     },
     {
      "id": "u67",

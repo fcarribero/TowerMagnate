@@ -37,10 +37,14 @@ namespace TowerMagnate.Engine
         private const double OutsideCrew = 0;
 
         /// <summary>
-        /// Construction points a unit needs. An internal number: players never see it. Each builder adds one
-        /// point a game minute, so a crew of five finishes a site in the points divided by five minutes.
+        /// Construction points a unit needs. An internal number: players never see it. Each builder adds
+        /// BuilderBasePoints a game minute, so a crew of five finishes a site in the points divided by ten
+        /// minutes.
         /// </summary>
         private const double PointsPerCell = 60;
+
+        /// <summary>The points one builder adds in a game minute before the tools bonus.</summary>
+        private const double BuilderBasePoints = 2;
 
         public static double ConstructionPointsFor(string type)
         {
@@ -378,7 +382,7 @@ namespace TowerMagnate.Engine
         }
 
         /// <summary>
-        /// The points a builder adds in a minute: 1, and a share more for each level of the tools of the
+        /// The points a builder adds in a minute: BuilderBasePoints times 1, and a share more for each level of the tools of the
         /// crew's obrador. The share is rounded up or down by a dither on the builder and the minute, so
         /// the crew's average is exact and every run gives the same points.
         /// </summary>
@@ -387,11 +391,11 @@ namespace TowerMagnate.Engine
             var state = builder.Context.State;
             var pool = state.People;
             var tools = UpgradeLevel(ObradorOf(state, CrewOf(pool, builder.Slot)), "tools");
-            if (tools == 0) return 1;
+            if (tools == 0) return BuilderBasePoints;
             var extra = tools * PeopleSchedules.BuilderToolsBonus;
             var whole = Math.Floor(extra);
             var minute = Math.Floor(state.Step / Calendar.StepsPerMinute);
-            return 1 + whole + (Heat.Dither(pool.Id[builder.Slot], minute) < extra - whole ? 1 : 0);
+            return BuilderBasePoints * (1 + whole + (Heat.Dither(pool.Id[builder.Slot], minute) < extra - whole ? 1 : 0));
         }
 
         /// <summary>Handles the phases at the obrador; true when the builder was in one of them.</summary>

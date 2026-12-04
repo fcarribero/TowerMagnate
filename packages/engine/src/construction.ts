@@ -38,10 +38,14 @@ const CHANGE_STEPS = BUILDER_CHANGE_MINUTES * STEPS_PER_MINUTE;
 const OUTSIDE_CREW = 0;
 
 /**
- * Construction points a unit needs. An internal number: players never see it. Each builder adds one
- * point a game minute, so a crew of five finishes a site in the points divided by five minutes.
+ * Construction points a unit needs. An internal number: players never see it. Each builder adds
+ * BUILDER_BASE_POINTS a game minute, so a crew of five finishes a site in the points divided by ten
+ * minutes.
  */
 const POINTS_PER_CELL = 60;
+
+/** The points one builder adds in a game minute before the tools bonus. */
+const BUILDER_BASE_POINTS = 2;
 
 export function constructionPointsFor(type: UnitType): number {
   const definition = UNIT_CATALOG[type];
@@ -381,7 +385,7 @@ function advanceBuilder(builder: Builder): void {
 }
 
 /**
- * The points a builder adds in a minute: 1, and a share more for each level of the tools of the
+ * The points a builder adds in a minute: BUILDER_BASE_POINTS times 1, and a share more for each level of the tools of the
  * crew's obrador. The share is rounded up or down by a dither on the builder and the minute, so
  * the crew's average is exact and every run gives the same points.
  */
@@ -389,11 +393,11 @@ function pointsThisMinute(builder: Builder): number {
   const { state } = builder.context;
   const pool = state.people;
   const tools = upgradeLevel(obradorOf(state, crewOf(pool, builder.slot)), 'tools');
-  if (tools === 0) return 1;
+  if (tools === 0) return BUILDER_BASE_POINTS;
   const extra = tools * BUILDER_TOOLS_BONUS;
   const whole = Math.floor(extra);
   const minute = Math.floor(state.step / STEPS_PER_MINUTE);
-  return 1 + whole + (dither(pool.id[builder.slot] as number, minute) < extra - whole ? 1 : 0);
+  return BUILDER_BASE_POINTS * (1 + whole + (dither(pool.id[builder.slot] as number, minute) < extra - whole ? 1 : 0));
 }
 
 /** Handles the phases at the obrador; true when the builder was in one of them. */

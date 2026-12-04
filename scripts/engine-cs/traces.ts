@@ -923,10 +923,7 @@ const TOUR_STOPS: readonly TourStop[] = [
   },
   {
     step: at(0, 14),
-    commands: () => [
-      { type: 'buildUnit', unitType: 'security', x: 120, level: 8 },
-      { type: 'buildUnit', unitType: 'garden', x: 0, level: 8 },
-    ],
+    commands: () => [{ type: 'buildUnit', unitType: 'garden', x: 0, level: 8 }],
   },
   {
     step: at(0, 14, 10),
@@ -956,6 +953,11 @@ const TOUR_STOPS: readonly TourStop[] = [
       if (!condo) throw new Error('command-tour: the condo is gone');
       return [{ type: 'buyBackCondo', unitId: tourUnits.condo, price: condo.appraisal }];
     },
+  },
+  {
+    // After the bomb went off at 13:00: with guards in the tower the search would find it first.
+    step: at(1, 14),
+    commands: () => [{ type: 'buildUnit', unitType: 'security', x: 120, level: 8 }],
   },
   {
     step: at(1, 15),
