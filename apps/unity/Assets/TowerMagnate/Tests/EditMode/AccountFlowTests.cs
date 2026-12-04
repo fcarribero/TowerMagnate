@@ -75,9 +75,13 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Note("speed " + speed.ToString(CultureInfo.InvariantCulture));
             }
 
+            /// <summary>When true, the retire wait throws as it does when the game quits.</summary>
+            public bool RetireCancelled;
+
             public Task RetireSavesAsync()
             {
                 Note("retireSaves");
+                if (RetireCancelled) return Task.FromCanceled(new CancellationToken(true));
                 return Task.CompletedTask;
             }
 
@@ -487,6 +491,49 @@ namespace TowerMagnate.Client.Tests.EditMode
             rig.Host.PlayEpoch = 2;
             Run(rig.Flow.LoginAsync("ana", "secreto123"));
             Assert.AreEqual(2, rig.Host.Speed);
+        }
+
+        [Test]
+        public void PlayAfterAFailedSignInResumesTheSpeedOnceOnly()
+        {
+            using var rig = new Rig();
+            rig.LoggedIn();
+            rig.Host.Speed = 3;
+            rig.Host.PlayEpoch = -1;
+            rig.Handler.Status(HttpStatusCode.NoContent).Json(HttpStatusCode.OK, SignedIn(42, "ana")).Json(HttpStatusCode.OK, SignedIn(42, "ana"));
+
+            Run(rig.Flow.LogoutAsync());
+            Run(rig.Flow.LoginAsync("ana", "secreto123"));
+            Assert.AreEqual(0, rig.Host.Speed, "the start failed: no tower");
+
+            // Reintentar on the blocker.
+            rig.Host.PlayEpoch = 1;
+            Assert.IsTrue(Run(rig.Flow.PlayAsync()).Ok);
+            Assert.AreEqual(3, rig.Host.Speed, "the retried start resumes the speed from before the logout");
+
+            // The player picks another speed; a later sign-in does not override it.
+            rig.Host.SetSpeed(2);
+            var before = rig.Host.Calls.Length;
+            Run(rig.Flow.LoginAsync("ana", "secreto123"));
+            CollectionAssert.AreEqual(new[] { "play" }, rig.Host.Calls.Skip(before).ToArray());
+            Assert.AreEqual(2, rig.Host.Speed);
+        }
+
+        [Test]
+        public void NewTowerDeletesTheLocalCopyEvenWhenTheGameQuitsDuringTheRetire()
+        {
+            using var rig = new Rig();
+            rig.LoggedIn(7);
+            rig.WriteLocalCopy(7);
+            rig.Host.RetireCancelled = true;
+            rig.Handler.Json(HttpStatusCode.OK, "{\"seed\":9}");
+
+            var task = rig.Flow.NewTowerAsync();
+            Assert.IsTrue(SpinWait.SpinUntil(() => task.IsCompleted, TimeSpan.FromSeconds(5)), "the call finished");
+
+            Assert.IsFalse(task.IsFaulted || task.IsCanceled, "no cancellation escapes: " + task.Exception);
+            Assert.IsFalse(rig.LocalFor(7).HasSave, "the local copy was deleted anyway");
+            Assert.IsFalse(rig.Flow.Running);
         }
 
         [Test]

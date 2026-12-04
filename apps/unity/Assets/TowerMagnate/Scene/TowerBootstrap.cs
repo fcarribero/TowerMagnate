@@ -438,7 +438,9 @@ namespace TowerMagnate.Client.Scene
 
         int IAccountHost.Speed => host?.Speed ?? InitialSpeed;
 
-        Task IAccountHost.RetireSavesAsync() => Host.RetireSavesAsync(PauseWait, quitting.Token);
+        /// <summary>Before any tower was launched there is no session to retire.</summary>
+        Task IAccountHost.RetireSavesAsync() =>
+            hostStarted ? Host.RetireSavesAsync(PauseWait, quitting.Token) : Task.CompletedTask;
 
         int Apply(StartOutcome outcome)
         {

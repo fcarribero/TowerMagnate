@@ -387,6 +387,29 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.IsFalse(local.HasSave, "the quit save wrote the old tower back over the deleted local copy");
         }
 
+        /// <summary>
+        /// A retire asked for before any tower was launched ends at once and is not queued for the
+        /// next tower's coordinator, which saves as usual.
+        /// </summary>
+        [Test]
+        public void RetireBeforeStartEndsAtOnceAndLeavesTheNextSessionSaving()
+        {
+            using var rig = new Rig();
+            var saves = rig.Saves("play-1");
+            using var host = rig.Host(null);
+            using var reader = new HostReader(host);
+
+            var retire = host.RetireSavesAsync(TimeSpan.FromSeconds(3), CancellationToken.None);
+            Assert.IsTrue(SpinWait.SpinUntil(() => retire.IsCompleted, TimeSpan.FromSeconds(1)), "no tower: nothing to wait for");
+
+            host.Start(TowerSource.New(1), saves);
+            reader.WaitFor(frame => frame.Phase == HostPhase.Running);
+            var ended = new ConcurrentQueue<SaveStatus>();
+            host.SaveNow(ended.Enqueue);
+            HostReader.Until(() => !ended.IsEmpty, "the save");
+            Assert.AreEqual(SaveStatus.Saved, ended.Single(), "the new session was not retired");
+        }
+
         [Test]
         public void N3CannotPlayAfterPlaySendsTheSameUsersSessionOffline()
         {

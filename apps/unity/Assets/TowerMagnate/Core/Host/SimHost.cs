@@ -424,10 +424,16 @@ namespace TowerMagnate.Client.Core
         /// <summary>
         /// Main thread, after a new tower's reset: the current coordinator is retired, so it saves
         /// nothing more, not even the local copy on quit, then waits at most wait until no upload
-        /// or local write of it runs. True when it was idle in time.
+        /// or local write of it runs. True when it was idle in time. Before Start there is no
+        /// coordinator to retire: it returns true at once and queues nothing, so the next tower's
+        /// coordinator is not retired.
         /// </summary>
         public async Task<bool> RetireSavesAsync(TimeSpan wait, CancellationToken ct)
         {
+            lock (lifecycle)
+            {
+                if (thread == null) return true;
+            }
             Send(new Inbound(InboundKind.RetireSaves));
             // Requests run in order: the idle callback comes after the retire, once nothing of it runs.
             var idle = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);

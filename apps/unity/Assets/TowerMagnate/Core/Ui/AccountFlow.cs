@@ -140,6 +140,7 @@ namespace TowerMagnate.Client.Core.Ui
             try
             {
                 var (outcome, epoch) = await host.PlayAsync();
+                ResumeAfterLogout(epoch);
                 return new AccountResult(true, null, null, outcome: outcome, epoch: epoch);
             }
             finally
@@ -225,7 +226,15 @@ namespace TowerMagnate.Client.Core.Ui
                 // The ended session would still write the old tower as the local copy on quit; if the
                 // start below fails, that copy (never uploaded, based on no server save, like the reset
                 // server) would come back as the new tower. Retired, it writes nothing more.
-                await host.RetireSavesAsync();
+                try
+                {
+                    await host.RetireSavesAsync();
+                }
+                catch (OperationCanceledException)
+                {
+                    // The game quits: the copy must still go, or an unuploaded old tower could come back as the new one.
+                    log.Warning("New tower: the game quit while the old session was being retired; deleting the local copy anyway");
+                }
                 DeleteLocalCopy(host.UserId != 0 ? host.UserId : stored.UserId);
                 await host.PlayAsync();
                 return true;
@@ -254,18 +263,27 @@ namespace TowerMagnate.Client.Core.Ui
                     return new AccountResult(false, StringKeys.AuthNetworkError, null, sessionNotStored: true);
                 }
                 var (outcome, epoch) = await host.PlayAsync();
-                if (epoch >= 0 && pausedByLogout)
-                {
-                    // The web resumes a tower at the speed picked last; the pause of the logout is not kept.
-                    pausedByLogout = false;
-                    host.SetSpeed(resumeSpeed);
-                }
+                ResumeAfterLogout(epoch);
                 return new AccountResult(true, null, null, outcome: outcome, epoch: epoch);
             }
             finally
             {
                 Exit();
             }
+        }
+
+        /// <summary>
+        /// After a start that launched a tower (epoch >= 0): when a logout paused the tower before it,
+        /// sets the speed from before the logout, once. The web resumes a tower at the speed picked
+        /// last; the pause of the logout is not kept. A later sign-in leaves the player's speed alone.
+        /// </summary>
+        void ResumeAfterLogout(int epoch)
+        {
+            if (epoch < 0 || !pausedByLogout) return;
+            pausedByLogout = false;
+            var speed = resumeSpeed;
+            resumeSpeed = 1;
+            host.SetSpeed(speed);
         }
 
         /// <summary>The web's errorForFailure: each server answer to its auth.* key.</summary>
