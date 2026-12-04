@@ -61,6 +61,7 @@ namespace TowerMagnate.Client.Core
                 case "light": return Light(args);
                 case "dof": return Dof(args);
                 case "post": return Post(args);
+                case "marks": return Marks(args);
                 case "shot": return Shot(args);
                 case "floor": return Floor(args);
                 case "unit": return Unit(args);
@@ -192,6 +193,15 @@ namespace TowerMagnate.Client.Core
             if (value == "on") return new ConsoleAction.Post(true);
             if (value == "off") return new ConsoleAction.Post(false);
             return Usage("post on|off");
+        }
+
+        /// <summary>marks on|off: draws the person marks (PersonMarkRenderer) or not, to measure their cost.</summary>
+        static ConsoleAction Marks(string[] args)
+        {
+            var value = args.Length == 1 ? args[0].ToLowerInvariant() : "";
+            if (value == "on") return new ConsoleAction.Marks(true);
+            if (value == "off") return new ConsoleAction.Marks(false);
+            return Usage("marks on|off");
         }
 
         /// <summary>effect helicopter|santa [ms] or effect blast &lt;level&gt; &lt;x0&gt; &lt;x1&gt; [ms]: a one-off effect that began ms ago.</summary>

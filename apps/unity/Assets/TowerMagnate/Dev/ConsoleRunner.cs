@@ -230,6 +230,10 @@ namespace TowerMagnate.Client.Dev
                     bootstrap.Post.PostProcessing = post.On;
                     Done("post " + (post.On ? "on" : "off"));
                     return;
+                case ConsoleAction.Marks marks:
+                    bootstrap.PersonMarks.enabled = marks.On;
+                    Done("marks " + (marks.On ? "on" : "off"));
+                    return;
                 case ConsoleAction.Goto go:
                 {
                     // The middle of the level at the middle of the view; without a column the view keeps its x.

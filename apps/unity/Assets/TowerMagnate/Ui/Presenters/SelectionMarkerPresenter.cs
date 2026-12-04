@@ -19,7 +19,7 @@ namespace TowerMagnate.Client.Ui
     public sealed class SelectionMarkerPresenter
     {
         /// <summary>The view used while the person's slot is not built yet: no path.</summary>
-        static readonly PersonInspection NoPath = new PersonInspection();
+        internal static readonly PersonInspection NoPath = new PersonInspection();
 
         readonly MarkerRenderer markers;
         readonly Func<RenderFrame?> frame;
@@ -41,6 +41,9 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>The quads handed to the renderer this frame (0 while nothing is selected or drawn).</summary>
         public int QuadCount { get; private set; }
+
+        /// <summary>Test hook: the quad at index (below QuadCount) made this frame.</summary>
+        internal MarkerQuad Quad(int index) => quads[index];
 
         /// <summary>UiRoot calls it once a frame.</summary>
         public void Refresh()
@@ -65,7 +68,7 @@ namespace TowerMagnate.Client.Ui
         }
 
         /// <summary>The person's live inspection, or NoPath while their slot is empty or gone.</summary>
-        static PersonInspection ViewOf(RenderFrame current, string id)
+        internal static PersonInspection ViewOf(RenderFrame current, string id)
         {
             foreach (var slot in current.Ui.Inspections.People)
             {

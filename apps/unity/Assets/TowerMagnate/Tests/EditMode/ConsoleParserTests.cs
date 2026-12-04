@@ -283,6 +283,15 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void MarksTakesOnOrOff()
+        {
+            Assert.IsTrue(Parse<ConsoleAction.Marks>("marks on").On);
+            Assert.IsFalse(Parse<ConsoleAction.Marks>("marks OFF").On);
+            AssertError("marks");
+            AssertError("marks maybe");
+        }
+
+        [Test]
         public void UnknownOverlayIsAnError()
         {
             AssertError("overlay smoke");

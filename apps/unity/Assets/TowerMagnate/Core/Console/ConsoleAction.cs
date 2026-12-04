@@ -153,5 +153,12 @@ namespace TowerMagnate.Client.Core
             public bool On { get; }
             public Post(bool on) { On = on; }
         }
+
+        /// <summary>marks on|off: the person marks' draw on or off.</summary>
+        public sealed class Marks : ConsoleAction
+        {
+            public bool On { get; }
+            public Marks(bool on) { On = on; }
+        }
     }
 }
