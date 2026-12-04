@@ -59,6 +59,7 @@ namespace TowerMagnate.Client.Core.Ui
             view.HasDetails = UnitDetailsBuilder.Fill(state, unit, view.Details);
             FillUpgrades(unit, view.Upgrades);
             PeopleInside(state, unit, view.Inside);
+            PersonKinds(state, view);
             view.HasFinances = EarningTypes.Contains(unit.Type);
             if (view.HasFinances) FillFinances(state, unit, view.Finances);
             return true;
@@ -79,6 +80,7 @@ namespace TowerMagnate.Client.Core.Ui
             UnitDetailsBuilder.FillSite(state, site, view.Details);
             view.Upgrades.Clear();
             view.Inside.Clear();
+            view.PersonKinds.Clear();
             view.HasFinances = false;
             return true;
         }
@@ -99,6 +101,36 @@ namespace TowerMagnate.Client.Core.Ui
                     NextPrice = level < definition.MaxLevel ? Balance.UpgradePrice(unit.Type, level) : (double?)null,
                 });
             }
+        }
+
+        /// <summary>The kind of everyone the unit's people blocks list, looked up by id (a binary search each).</summary>
+        static void PersonKinds(TowerState state, UnitInspection view)
+        {
+            var kinds = view.PersonKinds;
+            kinds.Clear();
+            if (!view.HasDetails) return;
+            var details = view.Details;
+            AddKinds(state, details.Residents, kinds);
+            AddKinds(state, details.Tenants, kinds);
+            AddKinds(state, details.Workers, kinds);
+            AddKinds(state, details.Customers, kinds);
+            AddKinds(state, details.Officers, kinds);
+            if (details.Holder != null) AddKind(state, details.Holder, kinds);
+        }
+
+        static void AddKinds(TowerState state, List<string> ids, Dictionary<string, string> kinds)
+        {
+            for (var index = 0; index < ids.Count; index++) AddKind(state, ids[index], kinds);
+        }
+
+        static void AddKind(TowerState state, string id, Dictionary<string, string> kinds)
+        {
+            var pool = state.People;
+            var number = EnginePeople.ParsePersonId(id);
+            var slot = number == null ? -1 : EnginePeople.SlotOfPerson(pool, number.Value);
+            if (slot < 0) return;
+            var kind = (int)pool.Kind[slot];
+            if (kind >= 0 && kind < TowerMagnate.Engine.Shared.People.PersonKinds.Length) kinds[id] = TowerMagnate.Engine.Shared.People.PersonKinds[kind];
         }
 
         /// <summary>peopleInside: the people standing still inside the unit now, whoever they are. One pass over the pool.</summary>

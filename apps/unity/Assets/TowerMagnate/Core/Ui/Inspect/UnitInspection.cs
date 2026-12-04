@@ -312,6 +312,8 @@ namespace TowerMagnate.Client.Core.Ui
         public readonly List<UpgradeView> Upgrades = new List<UpgradeView>();
         /// <summary>The people standing inside now; empty for a site.</summary>
         public readonly List<string> Inside = new List<string>();
+        /// <summary>The kind of each person in the unit's people blocks ("p12" to "child"), so the people row draws each one as they are.</summary>
+        public readonly Dictionary<string, string> PersonKinds = new Dictionary<string, string>();
         /// <summary>Only for the venues the tower runs itself.</summary>
         public bool HasFinances;
         public readonly UnitFinances Finances = new UnitFinances();
@@ -329,6 +331,7 @@ namespace TowerMagnate.Client.Core.Ui
             if (source.HasDetails) Details.CopyFrom(source.Details);
             InspectCopy.List(source.Upgrades, Upgrades);
             InspectCopy.List(source.Inside, Inside);
+            InspectCopy.Dictionary(source.PersonKinds, PersonKinds);
             HasFinances = source.HasFinances;
             if (source.HasFinances) Finances.CopyFrom(source.Finances);
         }

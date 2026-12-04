@@ -1855,7 +1855,7 @@
       "tower": "every-unit",
       "hour": 12,
       "weather": "sunny",
-      "center": [40, 10],
+      "center": [60, 10],
       "zoom": 3,
       "width": 1920,
       "height": 1080,
@@ -1863,7 +1863,7 @@
       "waitSteps": 0,
       "commands": [],
       "sequence": null,
-      "ui": { "open": ["unit:u1"] }
+      "ui": { "open": ["unit:u5"] }
     },
     {
       "name": "u5-person-2160",
@@ -1905,7 +1905,7 @@
       "tower": "every-unit",
       "hour": 12,
       "weather": "sunny",
-      "center": [40, 10],
+      "center": [60, 10],
       "zoom": 3,
       "width": 3840,
       "height": 2160,
@@ -1913,7 +1913,7 @@
       "waitSteps": 0,
       "commands": [],
       "sequence": null,
-      "ui": { "open": ["unit:u1"] }
+      "ui": { "open": ["unit:u5"] }
     }
   ]
 }

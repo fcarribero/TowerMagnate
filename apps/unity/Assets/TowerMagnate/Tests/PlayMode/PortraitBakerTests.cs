@@ -11,6 +11,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace TowerMagnate.Client.Tests.PlayMode
@@ -160,8 +161,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.AreEqual(PortraitBaker.Capacity + 3, baker.Bakes, "another look");
         }
 
-        [UnityTest]
-        public IEnumerator ScaleChangeClearsTheCache()
+        IEnumerator LoadEveryUnit()
         {
             var dev = previousHook;
             TowerBootstrap.StartupHook = loaded =>
@@ -176,13 +176,18 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsNotNull(bootstrap, "Tower.unity has a TowerBootstrap");
             var deadline = Time.realtimeSinceStartup + 60f;
             while (bootstrap!.Frame?.Phase != HostPhase.Running && Time.realtimeSinceStartup < deadline) yield return null;
-            var ui = UiRoot.Current;
-            Assert.IsNotNull(ui, "the UI attached");
-            ui!.ScreenSizeOverride = new Vector2Int(1920, 1080);
+            Assert.IsNotNull(UiRoot.Current, "the UI attached");
+            UiRoot.Current!.ScreenSizeOverride = new Vector2Int(1920, 1080);
             yield return null;
-            Assert.AreEqual(1.5f, ui.Scale);
+            Assert.AreEqual(1.5f, UiRoot.Current.Scale);
+        }
 
-            var baker = bootstrap.Portraits;
+        [UnityTest]
+        public IEnumerator ScaleChangeClearsTheCache()
+        {
+            yield return LoadEveryUnit();
+            var ui = UiRoot.Current!;
+            var baker = bootstrap!.Portraits;
             var look = PersonWindowModel.PortraitLook("p3", "resident", bootstrap.Atlases.Catalog);
             var texture = baker.Bake("p3", look, UiScale.RowFactor(ui.Scale));
             Assert.IsTrue(baker.Holds(texture));
@@ -201,6 +206,55 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.AreEqual(0, baker.Count, "a new scale empties the cache");
             Assert.IsFalse(baker.Holds(texture));
             Assert.Greater(baker.Generation, generation, "and tells the portraits to bake again");
+        }
+
+        /// <summary>
+        /// A people row of more than the cache's 64 portraits, as a full cinema has: every portrait on
+        /// screen stays in the cache, no two people share a texture, and the slot refreshes that follow
+        /// bake nothing. A person the slot knows as a child is drawn as one.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RowOfMoreThanSixtyFourKeepsEveryPortrait()
+        {
+            yield return LoadEveryUnit();
+            var ui = UiRoot.Current!;
+            var baker = bootstrap!.Portraits;
+            var slot = new VisualElement();
+            slot.style.width = 280f;
+            ui.Layer(UiLayer.Windows).Add(slot);
+            var row = new PeopleRow(slot, ui.Portraits, ui.Strings, (_, _) => { });
+            var ids = new List<string>();
+            for (var index = 0; index < 100; index++) ids.Add("p" + (900000 + index).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            var groups = new List<PeopleGroup> { new PeopleGroup("audience", "Público", ids, "audience") };
+            var inside = new List<string>(ids);
+            // The slot knows one person as a child: drawn at a child's size, not the group's kind.
+            var kinds = new Dictionary<string, string> { [ids[1]] = "child" };
+            row.Show(groups, inside, kinds);
+            for (var frame = 0; frame < 3; frame++)
+            {
+                row.Refresh();
+                yield return null;
+            }
+            Assert.AreEqual(ids.Count, row.PersonCount);
+            var bakes = baker.Bakes;
+            // The unit slot moves once a second: the row gets the same people again.
+            for (var refresh = 0; refresh < 3; refresh++)
+            {
+                row.Show(groups, inside, kinds);
+                row.Refresh();
+                yield return null;
+            }
+            var seen = new HashSet<Texture>();
+            foreach (var id in ids)
+            {
+                var texture = row.PortraitOf(id)!.Texture;
+                Assert.IsTrue(texture != null, id + " shows a portrait");
+                Assert.IsTrue(baker.Holds(texture!), id + "'s portrait is still in the cache");
+                Assert.IsTrue(seen.Add(texture!), id + " has a texture of its own");
+            }
+            Assert.AreEqual(bakes, baker.Bakes, "the slot refreshes bake nothing");
+            Assert.Less(row.PortraitOf(ids[1])!.Texture!.height, row.PortraitOf(ids[0])!.Texture!.height, "the child is shorter than the adults");
+            slot.RemoveFromHierarchy();
         }
 
         Texture2D ReadBack(RenderTexture texture)

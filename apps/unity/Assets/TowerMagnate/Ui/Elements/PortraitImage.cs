@@ -30,8 +30,9 @@ namespace TowerMagnate.Client.Ui
     /// in screen pixels, so each art pixel covers a whole number of screen pixels. It remembers what
     /// it shows and asks the baker again only when the person, their kind, the pixel factor, the UI
     /// scale or the baker's generation changed, so a steady frame does nothing and a refresh with
-    /// the same person bakes nothing. While it is in a panel it pins its texture in the baker, so
-    /// the cache keeps every portrait on screen.
+    /// the same person bakes nothing. It pins its texture in the baker from the bake until it leaves
+    /// the panel, and again when it comes back while the baker still has the texture, so the cache
+    /// keeps every portrait on screen, also one baked just before its row put it in the panel.
     /// </summary>
     public sealed class PortraitImage : VisualElement
     {
@@ -51,6 +52,8 @@ namespace TowerMagnate.Client.Ui
         int generation = int.MinValue;
         bool away;
         Texture? texture;
+        /// <summary>The baker that made the texture.</summary>
+        PortraitBaker? bakedBy;
         /// <summary>The baker the texture is pinned in, or null when nothing is pinned.</summary>
         PortraitBaker? pinnedIn;
 
@@ -58,9 +61,10 @@ namespace TowerMagnate.Client.Ui
         {
             AddToClassList(UssClassName);
             pickingMode = PickingMode.Ignore;
-            // Out of the panel (a closed window) the texture is let go; back in, the next refresh pins it again.
+            // Out of the panel (a closed window, a row laid out again) the texture is let go; back in,
+            // it is pinned again while the baker has it, else the next refresh bakes it again.
             RegisterCallback<DetachFromPanelEvent>(_ => Unpin());
-            RegisterCallback<AttachToPanelEvent>(_ => generation = int.MinValue);
+            RegisterCallback<AttachToPanelEvent>(_ => Repin());
         }
 
         /// <summary>The texture shown, or null before the first bake.</summary>
@@ -136,8 +140,23 @@ namespace TowerMagnate.Client.Ui
             sprite = SpriteRef.None;
             Unpin();
             texture = null;
+            bakedBy = null;
             generation = int.MinValue;
             style.backgroundImage = StyleKeyword.Null;
+        }
+
+        void Repin()
+        {
+            if (texture == null || bakedBy == null) return;
+            if (pinnedIn == null && bakedBy.Holds(texture))
+            {
+                bakedBy.Pin(texture);
+                pinnedIn = bakedBy;
+            }
+            else if (pinnedIn == null)
+            {
+                generation = int.MinValue;
+            }
         }
 
         void Unpin()
@@ -151,14 +170,12 @@ namespace TowerMagnate.Client.Ui
             factor = pixelsPerArtPixel;
             scale = uiScale;
             generation = baker.Generation;
+            bakedBy = baker;
             if (baked != texture || pinnedIn != baker)
             {
                 Unpin();
-                if (panel != null)
-                {
-                    baker.Pin(baked);
-                    pinnedIn = baker;
-                }
+                baker.Pin(baked);
+                pinnedIn = baker;
             }
             if (baked != texture)
             {

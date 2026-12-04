@@ -281,7 +281,7 @@ namespace TowerMagnate.Client.Ui
         void Fill(UnitInspection view, double money, UnitRows built)
         {
             Show(PeopleRowSlot, true);
-            people?.Show(built.People, view.Inside);
+            people?.Show(built.People, view.Inside, view.PersonKinds);
             Show(gone, false);
             foreach (var control in controls) control.SetEnabled(true);
             buyback.SetEnabled(!loadingBuyBack);

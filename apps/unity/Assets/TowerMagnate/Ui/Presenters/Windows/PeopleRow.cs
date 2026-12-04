@@ -12,7 +12,9 @@ namespace TowerMagnate.Client.Ui
     /// count when the unit has more than one group, and the group's portraits standing in a row like
     /// a queue at the row factor (UiScale.RowFactor). A crowd that does not fit the width stands
     /// closer, overlapping, and takes another row only when the people would be too covered to tell
-    /// apart (queueLayout.ts); a group with columns stands in rows of that many. Someone of the unit
+    /// apart (queueLayout.ts); a group with columns stands in rows of that many. Each person is
+    /// drawn as their own kind (a child at child size), or as the group's kind when the slot does not
+    /// know theirs. Someone of the unit
     /// who is not inside it now shows as a silhouette. A click opens that person's window. Show
     /// keeps every element of a person still listed, so the refresh of the slot once a second
     /// bakes nothing and moves nothing under the pointer when nobody came or left.
@@ -41,6 +43,7 @@ namespace TowerMagnate.Client.Ui
         int shownFactor;
         float shownScale;
         int shownGeneration = int.MinValue;
+        IReadOnlyDictionary<string, string>? kinds;
 
         sealed class Group
         {
@@ -95,9 +98,13 @@ namespace TowerMagnate.Client.Ui
             return null;
         }
 
-        /// <summary>The groups of a new build of the unit's slot and the people inside it now. Allocates only when someone came or left.</summary>
-        public void Show(IReadOnlyList<PeopleGroup> shown, IReadOnlyList<string> inside)
+        /// <summary>
+        /// The groups of a new build of the unit's slot, the people inside it now and each person's
+        /// kind. Allocates only when someone came or left.
+        /// </summary>
+        public void Show(IReadOnlyList<PeopleGroup> shown, IReadOnlyList<string> inside, IReadOnlyDictionary<string, string>? kinds = null)
         {
+            this.kinds = kinds;
             insideScratch.Clear();
             foreach (var id in inside) insideScratch.Add(id);
             var factor = UiScale.RowFactor(portraits.Scale());
@@ -130,17 +137,24 @@ namespace TowerMagnate.Client.Ui
             shownGeneration = portraits.Baker.Generation;
         }
 
-        /// <summary>Once a frame: bakes again only after a change of the UI scale or a cleared cache; two compares otherwise.</summary>
+        /// <summary>
+        /// Once a frame: bakes again only a portrait whose texture the cache no longer has, and every
+        /// portrait after a change of the UI scale or a cleared cache; a few compares per person
+        /// otherwise, with no allocation.
+        /// </summary>
         public void Refresh()
         {
             var scale = portraits.Scale();
-            if (scale == shownScale && portraits.Baker.Generation == shownGeneration) return;
             var factor = UiScale.RowFactor(scale);
-            foreach (var group in groups)
+            var moved = scale != shownScale || portraits.Baker.Generation != shownGeneration;
+            for (var groupIndex = 0; groupIndex < groups.Count; groupIndex++)
             {
-                foreach (var person in group.People) person.Image.ShowPerson(portraits, person.Id, person.Kind, factor);
-                Layout(group, factor);
+                var group = groups[groupIndex];
+                var people = group.People;
+                for (var index = 0; index < people.Count; index++) people[index].Image.Refresh(portraits, factor);
+                if (moved) Layout(group, factor);
             }
+            if (!moved) return;
             shownFactor = factor;
             shownScale = scale;
             shownGeneration = portraits.Baker.Generation;
@@ -203,8 +217,7 @@ namespace TowerMagnate.Client.Ui
             for (var index = 0; index < group.People.Count; index++)
             {
                 var person = group.People[index];
-                // The tower view's kind is not on the main thread: the group's kind draws everyone in it.
-                person.Kind = model.Kind;
+                person.Kind = kinds != null && kinds.TryGetValue(person.Id, out var kind) ? kind : model.Kind;
                 person.Image.ShowPerson(portraits, person.Id, person.Kind, factor);
                 person.Image.Away = !insideScratch.Contains(person.Id);
             }
