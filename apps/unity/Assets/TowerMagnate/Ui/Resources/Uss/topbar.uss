@@ -350,3 +350,49 @@
 .tm-menu__row--hidden {
     display: none;
 }
+
+/* A section row (Pausa automática, Debug): its text, then the arrow at the right. */
+.tm-menu__section {
+    flex-direction: row;
+    align-items: center;
+}
+
+.tm-menu__section-text {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 9px;
+    -unity-text-align: middle-left;
+    color: var(--obra-ink);
+}
+
+.tm-menu__arrow {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    color: var(--obra-ink);
+}
+
+/* The entries under an open section: shaded paper below a rule, as the web's game-menu-children. */
+.tm-menu__children {
+    flex-direction: column;
+    border-top-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper-shade);
+}
+
+.tm-menu__note {
+    margin: 0;
+    padding: var(--space-2);
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    white-space: normal;
+    color: var(--obra-ink);
+}
+
+.tm-menu__check {
+    height: 16px;
+    padding: 0 var(--space-2);
+    align-items: center;
+}

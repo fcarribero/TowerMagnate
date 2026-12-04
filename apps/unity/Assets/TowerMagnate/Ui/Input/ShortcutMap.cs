@@ -11,7 +11,8 @@ namespace TowerMagnate.Client.Ui
     /// and H on the build bar (through PickTool), M and F on the Mapa and Finanzas windows (through
     /// ToggleWindow), Shift with 1 to 6 on the overlay selector (through PickOverlay). Every other
     /// action but Esc goes to the Action
-    /// event, for the task that owns it. Esc runs the Esc chain instead: EscChain.Next picks the
+    /// event, for the task that owns it. Esc first closes an open Menú, which is drawn over
+    /// everything; otherwise it runs the Esc chain: EscChain.Next picks the
     /// one step whose state holds (each part of the UI registers a step with SetEscapeStep), and
     /// only that step runs, so one press does one thing. No key does anything while a start screen
     /// covers the game (Enabled), while a UI text field has focus (the key, the backquote too, goes
@@ -182,9 +183,16 @@ namespace TowerMagnate.Client.Ui
             Action?.Invoke(action);
         }
 
-        /// <summary>Runs the step EscChain.Next picks; false when there is none.</summary>
+        /// <summary>The Menú, which Esc closes before anything else, being drawn over the windows and the dialogs.</summary>
+        public MenuPresenter? Menu { get; set; }
+
+        /// <summary>
+        /// Closes an open Menú (MenuPresenter.CloseIfOpen); else runs the step EscChain.Next picks
+        /// from every step's state now. False when there is nothing to do.
+        /// </summary>
         public bool RunEscape()
         {
+            if (Menu != null && Menu.CloseIfOpen()) return true;
             var step = NextEscape();
             if (step == EscStep.None) return false;
             escapeSteps[step].Run();

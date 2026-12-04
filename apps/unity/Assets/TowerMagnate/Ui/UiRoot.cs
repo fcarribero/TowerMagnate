@@ -194,6 +194,95 @@ namespace TowerMagnate.Client.Ui
         public ClientSettings Settings { get; private set; } = new ClientSettings();
 
         /// <summary>
+        /// Test only: when set, settings.json is read from and written to this folder, even in a
+        /// -runTests run, and never the player's own. Display settings are still not applied.
+        /// Read when a UI attaches; a test clears it in its teardown.
+        /// </summary>
+        public static string? SettingsDirectoryOverride { get; set; }
+
+        /// <summary>
+        /// True for a developer account's session (Session.Developer in session.json, read again on
+        /// each client state change), or as DeveloperOverride forces it: the Menú shows the Debug row.
+        /// </summary>
+        public bool Developer => DeveloperOverride ?? sessionDeveloper;
+
+        /// <summary>Forces the developer flag (the shot driver's open developer); null follows the session.</summary>
+        internal bool? DeveloperOverride
+        {
+            get => developerOverride;
+            set
+            {
+                developerOverride = value;
+                if (Menu != null) Menu.SetRowShown(MenuPresenter.DebugRowId, Developer);
+            }
+        }
+
+        bool? developerOverride;
+        bool sessionDeveloper;
+        bool developerStale = true;
+        SimHost? moneyHost;
+        bool moneySent;
+
+        /// <summary>True when this run applies the display settings: a player run, not a shot, measured or test run, nor the editor.</summary>
+        bool displayApplies;
+        FullScreenMode pendingMode;
+        int pendingFrames;
+
+        /// <summary>Frames Screen.fullScreenMode may take to reach a mode Apply asked for, before a difference counts as the player's switch.</summary>
+        const int ModeSettleFrames = 60;
+
+        /// <summary>
+        /// Applies what Configuración's Aceptar gives: Pantalla, Resolución, Sincronización vertical
+        /// (on screen in a player run only), Tamaño de la interfaz and Animar las noticias; then
+        /// saves settings.json when this run uses it. The speed, auto pause and Dinero infinito are
+        /// kept as they are now.
+        /// </summary>
+        public void ApplySettings(ClientSettings next)
+        {
+            if (next == null) throw new ArgumentNullException(nameof(next));
+            Settings.DisplayMode = next.DisplayMode;
+            Settings.Width = next.Width;
+            Settings.Height = next.Height;
+            Settings.VSync = next.VSync;
+            Settings.UiSize = next.UiSize;
+            Settings.AnimateNews = next.AnimateNews;
+            SizeSetting = Settings.UiSize;
+            ApplyDisplay();
+            SaveSettings();
+        }
+
+        void ApplyDisplay()
+        {
+            if (!displayApplies) return;
+            DisplaySettings.Apply(Settings);
+            pendingMode = DisplaySettings.ModeOf(Settings.DisplayMode);
+            pendingFrames = ModeSettleFrames;
+        }
+
+        /// <summary>
+        /// Alt+Enter (Unity's own full screen switch) goes into the Pantalla setting: a mode that
+        /// differs from the setting, once a mode Apply asked for had its frames to arrive, is saved.
+        /// </summary>
+        void FollowFullScreen()
+        {
+            if (!displayApplies) return;
+            var mode = Screen.fullScreenMode;
+            if (pendingFrames > 0)
+            {
+                if (mode == pendingMode) pendingFrames = 0;
+                else
+                {
+                    pendingFrames--;
+                    return;
+                }
+            }
+            var setting = DisplaySettings.SettingOf(mode);
+            if (setting == Settings.DisplayMode) return;
+            Settings.DisplayMode = setting;
+            SaveSettings();
+        }
+
+        /// <summary>
         /// The console's focus: the CameraInput.KeysBlocked delegate found at attach, which DevAttach
         /// sets to the console's focus; null in a release build. The shortcuts are off while it is true.
         /// </summary>
@@ -335,16 +424,30 @@ namespace TowerMagnate.Client.Ui
         }
 
         /// <summary>
-        /// Reads settings.json unless the run is a shot, measured or test run, and restores the
-        /// saved speed unless -tmSpeed set the start speed. The hook runs before the host is made,
-        /// so InitialSpeed still counts.
+        /// Reads settings.json unless the run is a shot, measured or test run, restores the saved
+        /// speed unless -tmSpeed set the start speed, and applies the display settings in a player
+        /// run. The hook runs before the host is made, so InitialSpeed still counts. With
+        /// SettingsDirectoryOverride set (tests), the file of that folder is read and written
+        /// instead, in any run, and the speed and the display are left alone.
         /// </summary>
         void LoadSettings(TowerBootstrap bootstrap, string[] args)
         {
-            if (!SettingsStore.UsedBy(args)) return;
-            settingsStore = new SettingsStore(Application.persistentDataPath);
-            Settings = settingsStore.Load();
-            if (!SettingsStore.SpeedGiven(args)) bootstrap.InitialSpeed = Settings.Speed;
+            var used = SettingsStore.UsedBy(args);
+            displayApplies = used && !Application.isEditor;
+            var directory = SettingsDirectoryOverride;
+            if (directory != null)
+            {
+                settingsStore = new SettingsStore(directory);
+                Settings = settingsStore.Load();
+            }
+            else if (used)
+            {
+                settingsStore = new SettingsStore(Application.persistentDataPath);
+                Settings = settingsStore.Load();
+                if (!SettingsStore.SpeedGiven(args)) bootstrap.InitialSpeed = Settings.Speed;
+            }
+            sizeSetting = Settings.UiSize;
+            ApplyDisplay();
         }
 
         /// <summary>Keeps the speed the player picked in settings.json, when this run uses the file.</summary>
@@ -352,6 +455,13 @@ namespace TowerMagnate.Client.Ui
         {
             if (settingsStore == null || Settings.Speed == speed) return;
             Settings.Speed = speed;
+            SaveSettings();
+        }
+
+        /// <summary>Writes settings.json, when this run uses it; a disk that refuses only logs a warning.</summary>
+        void SaveSettings()
+        {
+            if (settingsStore == null) return;
             try
             {
                 settingsStore.Save(Settings);
@@ -444,10 +554,11 @@ namespace TowerMagnate.Client.Ui
             Shortcuts.SetEscapeStep(EscStep.CloseFixedPanel, () => FixedPanel.IsOpen, FixedPanel.Close);
             Shortcuts.SetEscapeStep(EscStep.SelectLupa, () => BuildBar.CurrentTool != ToolIds.Inspect, () => BuildBar.BackToInspect());
             Shortcuts.PickTool = BuildBar.Select;
+            // The Menú is drawn over everything, so Esc closes it before the chain's first step.
+            Shortcuts.Menu = Menu;
             BuildTowerWindows();
             BuildNotices();
-            Driver.OnOpen("menu", (_, _) => Menu.Open());
-            Driver.OnReset("menu", Menu.Close);
+            BuildMenuRows();
             BuildEventDialogs();
             BuildStartScreens();
             ScaleChanged += Windows.ClampAll;
@@ -565,6 +676,114 @@ namespace TowerMagnate.Client.Ui
             Driver.OnNotices(keys => shotNotices = new List<string>(keys));
             // The shot waits for its notices and for the line to finish sliding in.
             Driver.OnSettle(() => shotNotices == null && !NewsLine.Sliding);
+        }
+
+        /// <summary>
+        /// The Menú's rows after the window buttons that moved out of the bar (same group, so no
+        /// rule between them): Configuración, Pausa automática with its note and three checkboxes,
+        /// and Debug with Dinero infinito for developer sessions only. The account rows that
+        /// follow the rule come from the start screens. Also Configuración's factory and the shot
+        /// driver's settings, developer and menu (menu:autoPause and menu:debug open that section).
+        /// </summary>
+        void BuildMenuRows()
+        {
+            var group = TopBarPresenter.WindowRowGroup;
+            Menu.AddRow(MenuPresenter.SettingsRowId, Strings.Get(StringKeys.WindowSettings), () => Windows.Open(WindowKind.Settings), group);
+
+            var autoPause = new VisualElement { name = "tm-menu-autopause" };
+            var note = new Label(Strings.Get(StringKeys.AutoPauseNote)) { name = MenuPresenter.AutoPauseNoteName, enableRichText = false };
+            note.AddToClassList(MenuPresenter.NoteUssClassName);
+            autoPause.Add(note);
+            autoPause.Add(MenuPresenter.Checkbox(MenuPresenter.AutoPauseBombName, Strings.Get(StringKeys.AutoPauseBomb), Settings.AutoPauseBomb, on =>
+            {
+                Settings.AutoPauseBomb = on;
+                SpeedRow.AutoPause.Bomb = on;
+                SaveSettings();
+            }));
+            autoPause.Add(MenuPresenter.Checkbox(MenuPresenter.AutoPauseFireName, Strings.Get(StringKeys.AutoPauseFire), Settings.AutoPauseFire, on =>
+            {
+                Settings.AutoPauseFire = on;
+                SpeedRow.AutoPause.Fire = on;
+                SaveSettings();
+            }));
+            autoPause.Add(MenuPresenter.Checkbox(MenuPresenter.AutoPauseVipName, Strings.Get(StringKeys.AutoPauseVip), Settings.AutoPauseVip, on =>
+            {
+                Settings.AutoPauseVip = on;
+                SpeedRow.AutoPause.Vip = on;
+                SaveSettings();
+            }));
+            Menu.AddSection(MenuPresenter.AutoPauseRowId, Strings.Get(StringKeys.AutoPauseTitle), autoPause, group);
+
+            // Dinero infinito goes to the host from LateUpdate (SyncInfiniteMoney), so a new host gets it too.
+            var debug = new VisualElement { name = "tm-menu-debug" };
+            debug.Add(MenuPresenter.Checkbox(MenuPresenter.InfiniteMoneyName, Strings.Get(StringKeys.DevInfiniteMoney), Settings.InfiniteMoney, on =>
+            {
+                Settings.InfiniteMoney = on;
+                SaveSettings();
+            }));
+            Menu.AddSection(MenuPresenter.DebugRowId, Strings.Get(StringKeys.DevDebug), debug, group);
+            Menu.SetRowShown(MenuPresenter.DebugRowId, Developer);
+            Bootstrap.StateChanged += OnClientStateChanged;
+
+            Windows.Register(WindowKind.Settings, entry => new SettingsWindowPresenter(entry, Strings, () => Settings, ApplySettings, DisplaySettings.Resolutions));
+            Driver.OnOpen("settings", (_, _) => Windows.Open(WindowKind.Settings));
+            Driver.OnReset("settings", () =>
+            {
+                Windows.Close(WindowKind.Settings);
+                Windows.Stack.ForgetPlace(WindowKind.Settings);
+            });
+            Driver.OnOpen("developer", (_, _) => DeveloperOverride = true);
+            Driver.OnReset("developer", () => DeveloperOverride = null);
+            Driver.OnOpen("menu", (section, _) =>
+            {
+                Menu.Open();
+                if (section != null) Menu.Expand(section);
+            });
+            Driver.OnReset("menu", () =>
+            {
+                Menu.Close();
+                Menu.Expand(null);
+            });
+        }
+
+        /// <summary>A login, a logout or a start may change the session: its developer flag is read again on the next frame.</summary>
+        void OnClientStateChanged(ClientState state) => developerStale = true;
+
+        /// <summary>The session's developer flag, read from session.json once after each client state change; the Debug row follows.</summary>
+        void RefreshDeveloper()
+        {
+            if (developerStale)
+            {
+                try
+                {
+                    sessionDeveloper = Bootstrap.Sessions.Load()?.Developer ?? false;
+                    developerStale = false;
+                }
+                catch (InvalidOperationException)
+                {
+                    // The session store is made in TowerBootstrap.Start; try again next frame.
+                }
+            }
+            Menu.SetRowShown(MenuPresenter.DebugRowId, Developer);
+        }
+
+        /// <summary>
+        /// Dinero infinito reaches the host when a developer turns it on or off, and again for each
+        /// new host (a new host starts without it), as the web sends it whenever the connection goes
+        /// live. Nothing is sent for other accounts unless it was turned on before, as after a logout.
+        /// </summary>
+        void SyncInfiniteMoney(SimHost? host)
+        {
+            if (host == null) return;
+            if (host != moneyHost)
+            {
+                moneyHost = host;
+                moneySent = false;
+            }
+            var wanted = Developer && Settings.InfiniteMoney;
+            if (wanted == moneySent) return;
+            host.SetInfiniteMoney(wanted);
+            moneySent = wanted;
         }
 
         /// <summary>
@@ -811,6 +1030,7 @@ namespace TowerMagnate.Client.Ui
         {
             KeepTreeInDocument();
             Refresh(false);
+            FollowFullScreen();
             Ruler.Refresh();
             var latest = Bootstrap.Frame;
             // A new tower resets the UI (UiEpoch); ToolInput makes its own state machines again.
@@ -819,11 +1039,6 @@ namespace TowerMagnate.Client.Ui
                 Epoch.Observe(latest.TowerEpoch);
                 PushShotNotices(latest);
             }
-            Tools.Update();
-            Ghost.Refresh();
-            Selection.Refresh();
-            Floats.Refresh();
-            Toasts.Update();
             var host = StartedHost();
             if (host != null && host != eventsHost)
             {
@@ -836,7 +1051,11 @@ namespace TowerMagnate.Client.Ui
                 host.EventRaised += SpeedRow.OnEvent;
                 host.EventRaised += OnEngineEvent;
             }
+            RefreshDeveloper();
+            SyncInfiniteMoney(host);
             // Speed, tools and shortcuts work only while the tower plays: not behind a start screen, not frozen.
+            // The start screens refresh before the tools read the pointer, so on the frame a screen
+            // starts covering, the tools are already blocked and the Lupa is back.
             StartScreen.Refresh();
             var covering = StartScreen.Covering;
             // A start screen that starts covering puts the Lupa back, so no build tool waits behind it.
@@ -847,6 +1066,11 @@ namespace TowerMagnate.Client.Ui
             SpeedRow.Enabled = playable;
             BuildBar.Enabled = playable;
             Shortcuts.Enabled = !covering;
+            Tools.Update();
+            Ghost.Refresh();
+            Selection.Refresh();
+            Floats.Refresh();
+            Toasts.Update();
             Shortcuts.Update();
             Menu.Update();
             var frame = Bootstrap.Frame;
@@ -907,6 +1131,7 @@ namespace TowerMagnate.Client.Ui
             if (eventsHost != null && SpeedRow != null) eventsHost.EventRaised -= SpeedRow.OnEvent;
             if (eventsHost != null) eventsHost.EventRaised -= OnEngineEvent;
             eventsHost = null;
+            if (Bootstrap != null) Bootstrap.StateChanged -= OnClientStateChanged;
             if (keysBlocked != null && CameraInput.KeysBlocked == keysBlocked) CameraInput.KeysBlocked = ConsoleFocused;
             Pointer?.Uninstall();
             if (Panel != null)

@@ -442,6 +442,28 @@ namespace TowerMagnate.Client.Core.Ui
         public const string StartConflictNotKept = "start.conflictNotKept";
         public const string StartFailed = "start.failed";
 
+        // Named by the Menú's rows, Configuración and the Debug row (Task 29).
+        public const string WindowSettings = "ui.windowSettings";
+        public const string AutoPauseTitle = "ui.autoPause.title";
+        public const string AutoPauseNote = "ui.autoPause.note";
+        public const string AutoPauseBomb = "ui.autoPause.bomb";
+        public const string AutoPauseFire = "ui.autoPause.fire";
+        public const string AutoPauseVip = "ui.autoPause.vip";
+        public const string DevDebug = "ui.dev.debug";
+        public const string DevInfiniteMoney = "ui.dev.infiniteMoney";
+        public const string SettingsDisplay = "settings.display";
+        public const string SettingsWindow = "settings.window";
+        public const string SettingsFullscreen = "settings.fullscreen";
+        public const string SettingsBorderless = "settings.borderless";
+        public const string SettingsResolution = "settings.resolution";
+        public const string SettingsResolutionValue = "settings.resolutionValue";
+        public const string SettingsVsync = "settings.vsync";
+        public const string SettingsUiSize = "settings.uiSize";
+        public const string SettingsUiSizeValue = "settings.uiSizeValue";
+        public const string SettingsNewsMotion = "settings.newsMotion";
+        public const string SettingsYes = "settings.yes";
+        public const string SettingsNo = "settings.no";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {
@@ -539,6 +561,8 @@ namespace TowerMagnate.Client.Core.Ui
             [StartCode] = new[] { "code" },
             [StartConflictKept] = new[] { "path" },
             [StartServerWon] = new[] { "path" },
+            [SettingsResolutionValue] = new[] { "w", "h" },
+            [SettingsUiSizeValue] = new[] { "n" },
         };
     }
 }

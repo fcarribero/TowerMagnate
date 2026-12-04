@@ -239,13 +239,13 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var spec = new DialogSpec("speed-test", DialogKind.Decision, "TITLE", "Body", buttons, 1, "Deadline");
             ui.Dialogs.Show(spec);
             ui.Menu.Open();
-            Assert.IsTrue(ui.Shortcuts.RunEscape(), "the decision takes the Esc");
-            Assert.IsTrue(ui.Menu.IsOpen, "the Menú behind the decision stays open");
+            // The Menú is drawn over the dialogs, so the first Esc closes it.
+            Assert.IsTrue(ui.Shortcuts.RunEscape(), "the Menú takes the first Esc");
+            Assert.IsFalse(ui.Menu.IsOpen);
+            Assert.IsTrue(ui.Dialogs.IsOpen("speed-test"), "the decision stays");
+            Assert.IsTrue(ui.Shortcuts.RunEscape(), "the decision takes the next Esc");
             Assert.IsTrue(ui.Dialogs.IsOpen("speed-test"), "a decision stays open");
             ui.Dialogs.Close(spec);
-
-            Assert.IsTrue(ui.Shortcuts.RunEscape(), "the Menú takes the next Esc");
-            Assert.IsFalse(ui.Menu.IsOpen);
             Assert.IsFalse(ui.Shortcuts.RunEscape(), "nothing left to close");
         }
     }

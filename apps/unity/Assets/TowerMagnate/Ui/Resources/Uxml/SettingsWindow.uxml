@@ -1,0 +1,34 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The body of Configuración (SettingsWindowPresenter): one row per setting, its name on the
+        left and a dropdown on the right (Pantalla, Resolución, Sincronización vertical, Tamaño de
+        la interfaz, Animar las noticias), then Cancelar and Aceptar. Every text is set from the
+        string table.
+    -->
+    <ui:VisualElement name="tm-settings" class="tm-settings">
+        <ui:VisualElement class="tm-settings__row">
+            <ui:Label name="tm-settings-display-label" class="tm-settings__label" />
+            <ui:DropdownField name="tm-settings-display" class="tm-dropdown tm-settings__field" />
+        </ui:VisualElement>
+        <ui:VisualElement class="tm-settings__row">
+            <ui:Label name="tm-settings-resolution-label" class="tm-settings__label" />
+            <ui:DropdownField name="tm-settings-resolution" class="tm-dropdown tm-settings__field" />
+        </ui:VisualElement>
+        <ui:VisualElement class="tm-settings__row">
+            <ui:Label name="tm-settings-vsync-label" class="tm-settings__label" />
+            <ui:DropdownField name="tm-settings-vsync" class="tm-dropdown tm-settings__field" />
+        </ui:VisualElement>
+        <ui:VisualElement class="tm-settings__row">
+            <ui:Label name="tm-settings-size-label" class="tm-settings__label" />
+            <ui:DropdownField name="tm-settings-size" class="tm-dropdown tm-settings__field" />
+        </ui:VisualElement>
+        <ui:VisualElement class="tm-settings__row">
+            <ui:Label name="tm-settings-news-label" class="tm-settings__label" />
+            <ui:DropdownField name="tm-settings-news" class="tm-dropdown tm-settings__field" />
+        </ui:VisualElement>
+        <ui:VisualElement class="tm-settings__buttons">
+            <ui:Button name="tm-settings-cancel" class="tm-button" />
+            <ui:Button name="tm-settings-accept" class="tm-button tm-button--primary" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

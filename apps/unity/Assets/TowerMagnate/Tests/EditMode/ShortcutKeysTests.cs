@@ -78,6 +78,62 @@ namespace TowerMagnate.Client.Tests.EditMode
             }
         }
 
+        /// <summary>
+        /// The rows of the spec's input table that ShortcutMap owns, each key with its action: Esc,
+        /// L, T and H, 1 to 5 (row and keypad), Space, Shift with 1 to 6 (row and keypad), M and F.
+        /// </summary>
+        static readonly (UiKey Key, bool Shift, UiAction Action)[] SpecTable =
+        {
+            (UiKey.Escape, false, UiAction.Escape),
+            (UiKey.L, false, UiAction.ToolInspect),
+            (UiKey.T, false, UiAction.ToolBulldozer),
+            (UiKey.H, false, UiAction.ToolHand),
+            (UiKey.Digit1, false, UiAction.Speed1),
+            (UiKey.Digit2, false, UiAction.Speed2),
+            (UiKey.Digit3, false, UiAction.Speed3),
+            (UiKey.Digit4, false, UiAction.Speed4),
+            (UiKey.Digit5, false, UiAction.Speed5),
+            (UiKey.Numpad1, false, UiAction.Speed1),
+            (UiKey.Numpad2, false, UiAction.Speed2),
+            (UiKey.Numpad3, false, UiAction.Speed3),
+            (UiKey.Numpad4, false, UiAction.Speed4),
+            (UiKey.Numpad5, false, UiAction.Speed5),
+            (UiKey.Space, false, UiAction.Pause),
+            (UiKey.Digit1, true, UiAction.Overlay1),
+            (UiKey.Digit2, true, UiAction.Overlay2),
+            (UiKey.Digit3, true, UiAction.Overlay3),
+            (UiKey.Digit4, true, UiAction.Overlay4),
+            (UiKey.Digit5, true, UiAction.Overlay5),
+            (UiKey.Digit6, true, UiAction.Overlay6),
+            (UiKey.Numpad1, true, UiAction.Overlay1),
+            (UiKey.Numpad2, true, UiAction.Overlay2),
+            (UiKey.Numpad3, true, UiAction.Overlay3),
+            (UiKey.Numpad4, true, UiAction.Overlay4),
+            (UiKey.Numpad5, true, UiAction.Overlay5),
+            (UiKey.Numpad6, true, UiAction.Overlay6),
+            (UiKey.M, false, UiAction.Map),
+            (UiKey.F, false, UiAction.Finance),
+        };
+
+        [Test]
+        public void EveryKeyOfTheSpecTableMaps()
+        {
+            foreach (var row in SpecTable)
+            {
+                Assert.AreEqual(row.Action, ShortcutKeys.Map(row.Key, row.Shift, false, false, false, false, false), (row.Shift ? "Shift+" : "") + row.Key);
+            }
+            // Every action of the table has a key, and every key ShortcutMap reads is in the table.
+            foreach (UiAction action in System.Enum.GetValues(typeof(UiAction)))
+            {
+                if (action == UiAction.None) continue;
+                Assert.IsTrue(System.Array.Exists(SpecTable, row => row.Action == action), action + " has a key in the spec's table");
+            }
+            foreach (UiKey key in System.Enum.GetValues(typeof(UiKey)))
+            {
+                Assert.IsTrue(System.Array.Exists(SpecTable, row => row.Key == key), key + " is a key of the spec's table");
+            }
+        }
+
         [Test]
         public void EscChainOrder()
         {
