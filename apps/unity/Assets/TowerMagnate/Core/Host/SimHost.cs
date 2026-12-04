@@ -1154,7 +1154,7 @@ namespace TowerMagnate.Client.Core
                 frame.Weather = UiStateRefresher.WeatherCode(Weather.ConditionAt(step));
                 frame.StarsPending = held;
                 frame.Money = current.Money;
-                // The UI blocks first, so the people fill reads the newest ones (Task 18).
+                // The UI blocks first, so the people fill marks the newest followed people and requesters.
                 uiRefresher.Refresh(current, RealTimeMs(), uiChanged, dev.InfiniteMoney, frame.Ui);
                 uiChanged = false;
                 // The population is a count for display, worked out again every PopulationSteps steps (and at once
@@ -1189,12 +1189,12 @@ namespace TowerMagnate.Client.Core
                     if (peopleRefill.Due(options.Ticks.Now, last != null, last != null && !ReferenceEquals(last.Layout, published)))
                     {
                         eventViews.Read(current);
-                        PeopleFrameBuilder.Fill(current, frame, last, looks, published, eventViews);
+                        PeopleFrameBuilder.Fill(current, frame, last, looks, published, eventViews, frame.Ui.Followed, frame.Ui.Requesters);
                         EffectFrameBuilder.Fill(frame, eventViews, published, options.Catalog!);
                     }
                     else
                     {
-                        PeopleFrameBuilder.Reuse(frame, last!);
+                        PeopleFrameBuilder.Reuse(frame, last!, frame.Ui.Followed, frame.Ui.Requesters);
                         EffectFrameBuilder.Reuse(frame, last!);
                     }
                 }

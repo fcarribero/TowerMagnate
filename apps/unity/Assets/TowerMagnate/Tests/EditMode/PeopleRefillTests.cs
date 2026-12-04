@@ -56,6 +56,60 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void FollowedAndRequesterBitsAreSet()
+        {
+            var state = MorningStates.Of("vertical-slice");
+            var layout = LayoutBuilder.Build(state, 1, null);
+            var plain = new RenderFrame { Step = 100, FromStep = 100 };
+            PeopleFrameBuilder.Fill(state, plain, null, new LookTable(TestCatalog.Instance), layout);
+            Assert.Greater(plain.PeopleCount, 10, "the morning tower has people");
+            var both = plain.People[2].id;
+            var asking = plain.People[7].id;
+
+            var followed = new FollowedBlock { Version = 4 };
+            followed.People.Add(new FollowedEntry { Id = "p" + both, Name = "Ana", Kind = "resident" });
+            // A followed person who is not drawn changes nothing.
+            followed.People.Add(new FollowedEntry { Id = "p999999", Name = "Nadie", Kind = "resident" });
+            var requesters = new RequestersBlock { Version = 9 };
+            requesters.PersonIds.Add("p" + asking);
+            requesters.PersonIds.Add("p" + both);
+
+            var frame = new RenderFrame { Step = 100, FromStep = 100 };
+            PeopleFrameBuilder.Fill(state, frame, null, new LookTable(TestCatalog.Instance), layout, null, followed, requesters);
+            Assert.AreEqual(plain.PeopleCount, frame.PeopleCount);
+            const uint marks = PersonRecord.FollowedBit | PersonRecord.RequesterBit;
+            for (var index = 0; index < frame.PeopleCount; index++)
+            {
+                var record = frame.People[index];
+                var expected = record.id == both ? marks : record.id == asking ? (uint)PersonRecord.RequesterBit : 0u;
+                Assert.AreEqual(expected, record.bits & marks, "the marks of p" + record.id);
+                Assert.AreEqual(plain.People[index].bits, record.bits & ~marks, "the other bits of p" + record.id);
+            }
+
+            // Next fill without the people: the marks go.
+            followed.People.Clear();
+            followed.Version++;
+            requesters.PersonIds.Clear();
+            requesters.Version++;
+            var next = new RenderFrame { Step = 101, FromStep = 100 };
+            PeopleFrameBuilder.Fill(state, next, frame, new LookTable(TestCatalog.Instance), layout, null, followed, requesters);
+            for (var index = 0; index < next.PeopleCount; index++) Assert.AreEqual(0u, next.People[index].bits & marks, "p" + next.People[index].id);
+
+            // A copy of the last fill (a publish between fills, or one while paused) takes new marks at once.
+            followed.People.Add(new FollowedEntry { Id = "p" + asking, Name = "Eva", Kind = "resident" });
+            followed.Version++;
+            var copy = new RenderFrame { Step = 101, FromStep = 101 };
+            PeopleFrameBuilder.Reuse(copy, next, followed, requesters);
+            Assert.AreNotEqual(next.PeopleFill, copy.PeopleFill, "the renderer sees new records and uploads them");
+            for (var index = 0; index < copy.PeopleCount; index++)
+            {
+                var record = copy.People[index];
+                Assert.AreEqual(record.id == asking ? (uint)PersonRecord.FollowedBit : 0u, record.bits & marks, "the copy's marks of p" + record.id);
+                Assert.AreEqual(next.People[index].bits & ~marks, record.bits & ~marks, "the copy's other bits of p" + record.id);
+            }
+        }
+
+        [Test]
         public void EachFillGetsANewFillNumber()
         {
             var first = Filled(null, 100);

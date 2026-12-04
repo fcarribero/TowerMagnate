@@ -153,6 +153,9 @@ namespace TowerMagnate.Client.Ui
             }
         }
 
+        /// <summary>The green arrow over the selected person and the yellow line of their trip.</summary>
+        public SelectionMarkerPresenter Selection { get; private set; } = null!;
+
         /// <summary>The key shortcuts and the Esc chain.</summary>
         public ShortcutMap Shortcuts { get; private set; } = null!;
 
@@ -453,6 +456,8 @@ namespace TowerMagnate.Client.Ui
             Windows.Register(WindowKind.Rename, entry => new RenameWindowPresenter(entry, Strings, Commands));
             RenameWindowPresenter.Host = Windows;
             FixedPanel = new FixedUnitPanel(Layer(UiLayer.Windows), rootElement!, Windows, services, Bootstrap.TowerCamera, () => Scale);
+            Selection = new SelectionMarkerPresenter(Bootstrap.Markers, () => Bootstrap.Frame, () => SelectedPersonId,
+                () => Bootstrap.RenderClock.T, () => Bootstrap.Animation.WrappedMs, () => Time.realtimeSinceStartupAsDouble * 1000.0);
             Tools.HoverTooltip = Tooltip;
             Tools.WorldToPanel = WorldPointToPanel;
             Tools.Inspected += OnInspected;
@@ -573,6 +578,7 @@ namespace TowerMagnate.Client.Ui
             if (latest != null) NewTower(latest);
             Tools.Update();
             Ghost.Refresh();
+            Selection.Refresh();
             Floats.Refresh();
             Toasts.Update();
             var host = StartedHost();

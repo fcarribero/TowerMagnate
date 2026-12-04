@@ -167,5 +167,92 @@ namespace TowerMagnate.Client.Tests.EditMode
             AssertRect(quads[1], 104f, 4f, 113f, 12f);
             Assert.AreEqual(MarkerBuilder.White, quads[1].Color);
         }
+
+        [TestCase(0.0, 0)]
+        [TestCase(225.0, 1)]
+        [TestCase(450.0, 2)]
+        [TestCase(675.0, 1)]
+        [TestCase(900.0, 0)]
+        [TestCase(1350.0, 2)]
+        public void SelectionArrowBobsTwoPixelsOver900Ms(double timeMs, int bob)
+        {
+            const float pixel = WorldMap.ArtPixel;
+            var head = new Vec3(20.5f, 30f, 0f);
+            var quads = new MarkerQuad[16];
+            var count = MarkerBuilder.Selection(new PersonInspection(), head, timeMs, quads, 0, out var truncated);
+
+            Assert.AreEqual(MarkerBuilder.ArrowQuads, count, "no path, only the arrow");
+            Assert.IsFalse(truncated);
+            Assert.AreEqual(bob, MarkerBuilder.BobOffset(timeMs));
+            // The tip is 2 art pixels over the head plus the bob; the arrow's lowest row is the pixel over the tip.
+            var tip = head.Y + (MarkerBuilder.ArrowGapPixels + bob) * pixel;
+            var bottom = float.MaxValue;
+            var top = float.MinValue;
+            for (var index = 0; index < count; index++)
+            {
+                bottom = System.Math.Min(bottom, quads[index].Min.Y);
+                top = System.Math.Max(top, quads[index].Max.Y);
+                Assert.AreEqual(0f, quads[index].Outline, "the arrow is filled pixels");
+                Assert.AreEqual(MarkerBuilder.Z, quads[index].Min.Z);
+            }
+            Assert.AreEqual(tip + pixel, bottom, 1e-4f);
+            Assert.AreEqual(tip + 9 * pixel, top, 1e-4f, "9 pixels tall");
+            // The lowest row, two pixels wide, centred on the head.
+            AssertRect(quads[4], 20.5f - pixel, tip + pixel, 20.5f + pixel, tip + 2 * pixel);
+            Assert.AreEqual(MarkerBuilder.ArrowEdge, quads[0].Color, "the dark edge first");
+            Assert.AreEqual(MarkerBuilder.ArrowGreen, quads[count - 1].Color, "the green body over it");
+            // The widest edge row, 8 pixels, 5 pixels over the tip.
+            AssertRect(quads[1], 20.5f - 4 * pixel, tip + 4 * pixel, 20.5f + 4 * pixel, tip + 5 * pixel);
+        }
+
+        [Test]
+        public void SelectionArrowSnapsToArtPixels()
+        {
+            var quads = new MarkerQuad[16];
+            MarkerBuilder.Selection(new PersonInspection(), new Vec3(20.54f, 30.01f, 0f), 0, quads, 0, out _);
+            // x 20.54 is 164.32 art pixels: the tip goes to 164 (20.5); y 30.01 to 240 (30).
+            AssertRect(quads[4], 20.375f, 30.375f, 20.625f, 30.5f);
+        }
+
+        [Test]
+        public void PathFollowsTheInspectionPath()
+        {
+            const float half = WorldMap.ArtPixel / 2;
+            var view = new PersonInspection();
+            view.Path.Add((10, 1));
+            view.Path.Add((14, 1));
+            view.Path.Add((14, 5));
+            view.Path.Add((18, 6));
+            var head = new Vec3(20.5f, 3.5f, 0f);
+            var quads = new MarkerQuad[32];
+            var count = MarkerBuilder.Selection(view, head, 0, quads, 3, out var truncated);
+
+            Assert.AreEqual(3 + MarkerBuilder.ArrowQuads, count, "three legs and the arrow");
+            Assert.IsFalse(truncated);
+            // The first point is where the person stood when the trip was planned: the line starts at
+            // the head's x instead, on the path row of that level, a quarter floor over the feet (y 1.5 on level 1).
+            AssertRect(quads[3], 14.5f - half, 1.5f - half, 20.5f + half, 1.5f + half);
+            // Up the shaft at column 14 to level 5 (y 17.5).
+            AssertRect(quads[4], 14.5f - half, 1.5f - half, 14.5f + half, 17.5f + half);
+            // A flight: a line one pixel wide from the foot to the exit on level 6.
+            var flight = quads[5];
+            Assert.AreEqual(-MarkerBuilder.PathLinePixels, flight.Outline, "a line, not a fill");
+            AssertRect(flight, 14.5f, 17.5f, 18.5f, 21.5f);
+            for (var index = 3; index < 6; index++) Assert.AreEqual(MarkerBuilder.PathYellow, quads[index].Color);
+            Assert.AreEqual(230u, MarkerBuilder.PathYellow >> 24, "alpha 0.9");
+            // The arrow after the path, so it is drawn over it.
+            Assert.AreEqual(MarkerBuilder.ArrowEdge, quads[6].Color);
+        }
+
+        [Test]
+        public void SelectionStopsAtTheEnd()
+        {
+            var view = new PersonInspection();
+            for (var index = 0; index < PersonInspection.MaxPathCells; index++) view.Path.Add((index % 2 == 0 ? 10 : 30, 1 + index));
+            var quads = new MarkerQuad[40];
+            var count = MarkerBuilder.Selection(view, new Vec3(10.5f, 8f, 0f), 0, quads, 0, out var truncated);
+            Assert.AreEqual(40, count);
+            Assert.IsTrue(truncated);
+        }
     }
 }

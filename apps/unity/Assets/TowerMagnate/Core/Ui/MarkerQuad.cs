@@ -10,12 +10,16 @@ namespace TowerMagnate.Client.Core.Ui
     [StructLayout(LayoutKind.Sequential)]
     public struct MarkerQuad
     {
-        /// <summary>The bottom-left corner in world units.</summary>
+        /// <summary>The bottom-left corner in world units (a line's first end).</summary>
         public Vec3 Min;
-        /// <summary>The top-right corner in world units.</summary>
+        /// <summary>The top-right corner in world units (a line's second end).</summary>
         public Vec3 Max;
         public uint Color;
-        /// <summary>0 for a fill, else the width of the line drawn inside the edge, in art pixels.</summary>
+        /// <summary>
+        /// 0 for a fill; above 0 the width of the line drawn inside the edge, in art pixels; below 0 a
+        /// line that wide from Min to Max (then the two ends of the line, in any order: a slanted
+        /// leg of the selection's path).
+        /// </summary>
         public float Outline;
 
         public MarkerQuad(Vec3 min, Vec3 max, uint color, float outline)

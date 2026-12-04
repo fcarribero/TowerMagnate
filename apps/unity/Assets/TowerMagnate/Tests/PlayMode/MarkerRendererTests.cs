@@ -113,6 +113,45 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SelectionSharesTheDrawAndUnusedToolSlotsCollapse()
+        {
+            var renderer = markers!;
+            // A red quad left of the middle in slot 1, then only slot 0 in use: slot 1 keeps its stale quad on the GPU.
+            var tool = Green();
+            tool[1] = new MarkerQuad(new Vec3(-5f, -2f, MarkerBuilder.Z), new Vec3(5.5f, 6f, MarkerBuilder.Z), MarkerBuilder.ClothRed, 0f);
+            renderer.SetQuads(tool, 2);
+            renderer.SetQuads(tool, 1);
+            var selection = new MarkerQuad[MarkerRenderer.SelectionCapacity];
+            selection[0] = new MarkerQuad(new Vec3(14.5f, -2f, MarkerBuilder.Z), new Vec3(30f, 6f, MarkerBuilder.Z), MarkerBuilder.ArrowGreen, 0f);
+            renderer.SetSelection(selection, 1);
+            Assert.AreEqual(1, renderer.SelectionUploadCount);
+            renderer.SetSelection(selection, 1);
+            Assert.AreEqual(1, renderer.SelectionUploadCount, "the same selection again goes nowhere");
+            yield return null;
+
+            var shot = ShotRunner.Render(camera!, 320, 180);
+            try
+            {
+                Assert.AreEqual(1, renderer.LastDrawCalls, "the tool's quads and the selection in one draw");
+                Assert.AreEqual(MarkerRenderer.Capacity + 1, renderer.LastDrawnInstances);
+                var stale = shot.GetPixel(40, 90);
+                Assert.Less(stale.r, 0.1f, "the unused tool slot draws nothing: " + stale);
+                var arrow = shot.GetPixel(300, 90);
+                Assert.Greater(arrow.g, 0.3f, "the selection draws: " + arrow);
+            }
+            finally
+            {
+                Object.Destroy(shot);
+            }
+
+            renderer.SetQuads(tool, 0);
+            renderer.SetSelection(selection, 0);
+            var empty = ShotRunner.Render(camera!, 320, 180);
+            Object.Destroy(empty);
+            Assert.AreEqual(0, renderer.LastDrawCalls, "nothing to draw, no draw");
+        }
+
+        [UnityTest]
         public IEnumerator GhostUploadsOnlyWhenThePointerCellChanges()
         {
             previousHook = TowerBootstrap.StartupHook;

@@ -1914,6 +1914,40 @@
       "commands": [],
       "sequence": null,
       "ui": { "open": ["unit:u5"] }
+    },
+    {
+      "name": "u5-selection",
+      "tower": "vertical-slice",
+      "hour": 8.5,
+      "weather": "sunny",
+      "center": [194, 4],
+      "zoom": 4,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["person:auto"] }
+    },
+    {
+      "name": "u5-marks",
+      "tower": "vertical-slice",
+      "hour": 8.5,
+      "weather": "sunny",
+      "center": [160, 4],
+      "zoom": 4,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [
+        "cmd {\"type\":\"renamePerson\",\"personId\":\"p326\",\"name\":\"Bruno\"}",
+        "cmd {\"type\":\"renamePerson\",\"personId\":\"p115\",\"name\":\"Carla\"}",
+        "cmd {\"type\":\"followPerson\",\"personId\":\"p326\"}",
+        "cmd {\"type\":\"followPerson\",\"personId\":\"p115\"}"
+      ],
+      "sequence": null
     }
   ]
 }

@@ -46,6 +46,18 @@ namespace TowerMagnate.Client.Scene
         /// <summary>Test hook: the people on the GPU, from the last frame applied.</summary>
         public int UploadedPeople { get; private set; }
 
+        /// <summary>
+        /// The PersonRecord buffer the people are drawn from, or null before Init. It is replaced
+        /// when it grows, so a second draw over it (PersonMarkRenderer) reads it at each draw.
+        /// </summary>
+        public GraphicsBuffer? PeopleBuffer => people;
+
+        /// <summary>The PersonLookGpu buffer the records index, or null before Init. Replaced when it grows.</summary>
+        public GraphicsBuffer? LooksBuffer => looks;
+
+        /// <summary>The people uploaded in the last applied frame: the instances of the people draw.</summary>
+        public int InstanceCount => UploadedPeople;
+
         /// <summary>Test hook: the looks on the GPU.</summary>
         public int UploadedLooks { get; private set; }
 

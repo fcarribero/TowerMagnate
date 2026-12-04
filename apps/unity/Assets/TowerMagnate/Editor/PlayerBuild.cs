@@ -39,6 +39,7 @@ namespace TowerMagnate.Client.Editor
             "Hidden/TowerMagnate/UiComposite",
             "Hidden/TowerMagnate/Marker",
             "Hidden/TowerMagnate/PortraitBlit",
+            "Hidden/TowerMagnate/PersonMark",
             "Universal Render Pipeline/Unlit",
         };
 

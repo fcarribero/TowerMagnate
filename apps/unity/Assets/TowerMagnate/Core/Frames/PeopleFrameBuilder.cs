@@ -30,13 +30,17 @@ namespace TowerMagnate.Client.Core
         /// `back.Step`, and the frame's people span says so. The cars are filled first, in this same
         /// fill (CarFrameBuilder), so the riders can take their car's lerp. `events`, read from the same
         /// state, marks the guests of a pending wedding with PersonRecord.GuestBit (the warm tint of
-        /// WeddingOf in eventPlan.ts); without it nobody is marked.
+        /// WeddingOf in eventPlan.ts); without it nobody is marked. `followed` and `requesters`, the
+        /// frame's newest UI blocks, set PersonRecord.FollowedBit and RequesterBit (the person marks);
+        /// without them nobody carries a mark.
         /// </summary>
-        public static void Fill(TowerState state, RenderFrame back, RenderFrame? lastPublished, LookTable looks, LayoutSnapshot layout, EventViews? events = null)
+        public static void Fill(TowerState state, RenderFrame back, RenderFrame? lastPublished, LookTable looks, LayoutSnapshot layout, EventViews? events = null,
+            FollowedBlock? followed = null, RequestersBlock? requesters = null)
         {
             if (looks.ShouldReset(state.People.Id.Count)) looks.Reset();
             var work = scratch ??= new Scratch();
             work.Prepare(layout, looks, state.People.Id.Count);
+            work.Marks.Read(followed, requesters);
             CarViews.Collect(work.Buffers.ShaftsOf(state), work.Cars);
             CarFrameBuilder.Fill(work.Cars, back, lastPublished);
             PeopleViews.Collect(state, work.Buffers, work.Drawn);
@@ -50,12 +54,22 @@ namespace TowerMagnate.Client.Core
             }
             var people = back.People;
             var kinds = state.People.Kind;
+            var marks = work.Marks;
+            marks.Rewind();
+            // The next marked id: one compare per person until it is reached.
+            var nextMarked = marks.NextId;
             for (var index = 0; index < count; index++)
             {
                 var person = work.Drawn[index];
                 people[index] = RecordOf(person, work.LookOf(person, looks, kinds[person.Slot]), work);
                 if (events != null && events.GuestCount > 0 && events.IsGuest((int)person.Id)) people[index].bits |= PersonRecord.GuestBit;
+                if (people[index].id >= nextMarked)
+                {
+                    people[index].bits |= marks.Next(people[index].id);
+                    nextMarked = marks.NextId;
+                }
             }
+            marks.Applied();
             back.PeopleFromStep = lastPublished?.PeopleStep ?? back.Step;
             back.PeopleStep = back.Step;
             Merge(people, count, lastPublished, back.PeopleStep - back.PeopleFromStep, back.Cars, back.CarCount);
@@ -70,9 +84,12 @@ namespace TowerMagnate.Client.Core
         /// <summary>
         /// Copies the people of `last` (records, looks and span) and its cars into `back` instead of
         /// filling them, for a publish between two fills. The records keep lerping over the last
-        /// fill's span. Grows `back.People` by doubling only.
+        /// fill's span. Grows `back.People` by doubling only. When `followed` and `requesters` (the
+        /// frame's newest UI blocks) mark other people than the copied records carry, the copies take
+        /// the new marks and a new fill number (the renderers upload only a new fill), so a follow
+        /// while paused shows at once; otherwise the marks are not touched.
         /// </summary>
-        public static void Reuse(RenderFrame back, RenderFrame last)
+        public static void Reuse(RenderFrame back, RenderFrame last, FollowedBlock? followed = null, RequestersBlock? requesters = null)
         {
             CarFrameBuilder.Reuse(back, last);
             var count = last.PeopleCount;
@@ -87,6 +104,17 @@ namespace TowerMagnate.Client.Core
             back.PeopleFromStep = last.PeopleFromStep;
             back.PeopleStep = last.PeopleStep;
             back.PeopleFill = last.PeopleFill;
+            if (followed != null || requesters != null)
+            {
+                var marks = (scratch ??= new Scratch()).Marks;
+                marks.Read(followed, requesters);
+                if (!marks.SameAsApplied())
+                {
+                    marks.Restamp(back.People, count);
+                    // New records for the renderers, which upload only a new fill.
+                    back.PeopleFill = System.Threading.Interlocked.Increment(ref fills);
+                }
+            }
             back.Looks = last.Looks;
             back.LookCount = last.LookCount;
             back.LookGeneration = last.LookGeneration;
@@ -300,9 +328,129 @@ namespace TowerMagnate.Client.Core
             return (feetX - FeetRightOfColumn, feetY - FeetAboveFloor);
         }
 
+        /// <summary>
+        /// The marked people of a fill: the ids of the followed people and the requesters, sorted,
+        /// with their mark bits. The records come in id order, so Next walks the list once per fill:
+        /// one compare for most people. Read again only when a block's Version or the block itself
+        /// changes (a few dozen ids at most), into arrays that grow by doubling. It also keeps the
+        /// marks the newest records carry, so a copy of the last fill takes changed marks at once.
+        /// </summary>
+        internal sealed class PersonMarks
+        {
+            uint[] ids = new uint[32];
+            uint[] bits = new uint[32];
+            uint[] appliedIds = new uint[32];
+            uint[] appliedBits = new uint[32];
+            int appliedCount;
+            int cursor;
+            FollowedBlock? followedSeen;
+            RequestersBlock? requestersSeen;
+            int followedVersion;
+            int requestersVersion;
+
+            /// <summary>The marked people.</summary>
+            public int Count { get; private set; }
+
+            public void Read(FollowedBlock? followed, RequestersBlock? requesters)
+            {
+                if (ReferenceEquals(followed, followedSeen) && ReferenceEquals(requesters, requestersSeen)
+                    && (followed == null || followed.Version == followedVersion)
+                    && (requesters == null || requesters.Version == requestersVersion))
+                {
+                    return;
+                }
+                followedSeen = followed;
+                requestersSeen = requesters;
+                followedVersion = followed?.Version ?? 0;
+                requestersVersion = requesters?.Version ?? 0;
+                Count = 0;
+                if (followed != null)
+                {
+                    foreach (var entry in followed.People) Add(entry.Id, PersonRecord.FollowedBit);
+                }
+                if (requesters != null)
+                {
+                    foreach (var id in requesters.PersonIds) Add(id, PersonRecord.RequesterBit);
+                }
+            }
+
+            /// <summary>True when the marks are the ones last put on records (Applied or Restamp).</summary>
+            public bool SameAsApplied()
+            {
+                if (Count != appliedCount) return false;
+                for (var index = 0; index < Count; index++)
+                {
+                    if (ids[index] != appliedIds[index] || bits[index] != appliedBits[index]) return false;
+                }
+                return true;
+            }
+
+            /// <summary>Notes the marks as the ones the newest records carry.</summary>
+            public void Applied()
+            {
+                if (appliedIds.Length < Count)
+                {
+                    appliedIds = new uint[ids.Length];
+                    appliedBits = new uint[ids.Length];
+                }
+                Array.Copy(ids, appliedIds, Count);
+                Array.Copy(bits, appliedBits, Count);
+                appliedCount = Count;
+            }
+
+            /// <summary>Puts the marks on records copied from an earlier fill (in id order), replacing theirs.</summary>
+            public void Restamp(PersonRecord[] people, int count)
+            {
+                const uint all = PersonRecord.FollowedBit | PersonRecord.RequesterBit;
+                Rewind();
+                for (var index = 0; index < count; index++)
+                {
+                    people[index].bits = (people[index].bits & ~all) | (people[index].id >= NextId ? Next(people[index].id) : 0u);
+                }
+                Applied();
+            }
+
+            /// <summary>Back to the first marked person, before a fill's records.</summary>
+            public void Rewind() => cursor = 0;
+
+            /// <summary>The smallest marked id not passed yet, or uint.MaxValue past the last one; people below it carry no mark.</summary>
+            public uint NextId => cursor < Count ? ids[cursor] : uint.MaxValue;
+
+            /// <summary>The mark bits of person `id`; ids must come in increasing order after Rewind.</summary>
+            public uint Next(uint id)
+            {
+                while (cursor < Count && ids[cursor] < id) cursor++;
+                return cursor < Count && ids[cursor] == id ? bits[cursor] : 0u;
+            }
+
+            /// <summary>Puts the id in its sorted place, or adds the bit to an id already there.</summary>
+            void Add(string? personId, int bit)
+            {
+                if (!Ui.PersonPlace.TryNumber(personId, out var id)) return;
+                var at = Count;
+                while (at > 0 && ids[at - 1] > id) at--;
+                if (at > 0 && ids[at - 1] == id)
+                {
+                    bits[at - 1] |= (uint)bit;
+                    return;
+                }
+                if (Count == ids.Length)
+                {
+                    Array.Resize(ref ids, Count * 2);
+                    Array.Resize(ref bits, Count * 2);
+                }
+                Array.Copy(ids, at, ids, at + 1, Count - at);
+                Array.Copy(bits, at, bits, at + 1, Count - at);
+                ids[at] = id;
+                bits[at] = (uint)bit;
+                Count++;
+            }
+        }
+
         /// <summary>Lookups built from the layout, rebuilt only when the layout's arrays change.</summary>
         sealed class Scratch
         {
+            public readonly PersonMarks Marks = new PersonMarks();
             public readonly PeopleViewBuffers Buffers = new PeopleViewBuffers();
             public readonly List<DrawnPerson> Drawn = new List<DrawnPerson>();
             public readonly List<CarView> Cars = new List<CarView>();
