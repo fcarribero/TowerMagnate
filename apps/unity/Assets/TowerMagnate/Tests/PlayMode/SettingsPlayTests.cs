@@ -312,6 +312,73 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SettingsHasNoDisplayOrResolutionRows()
+        {
+            yield return Boot();
+            SettingsWindowPresenter window = null!;
+            yield return OpenSettings(found => window = found);
+            Assert.IsNull(window.Root.Q("tm-settings-display"), "no Pantalla row: the game always runs in a window");
+            Assert.IsNull(window.Root.Q("tm-settings-resolution"), "no Resolución row: the window's size is the resolution");
+            Assert.AreEqual(3, window.Root.Query(className: "tm-settings__row").ToList().Count, "Sincronización vertical, Tamaño de la interfaz and Animar las noticias");
+            Assert.IsNotNull(window.VSyncField);
+            Assert.IsNotNull(window.UiSizeField);
+            Assert.IsNotNull(window.NewsField);
+        }
+
+        [UnityTest]
+        public IEnumerator WindowResizeRescalesAndKeepsWindowsInside()
+        {
+            yield return Boot();
+            var changes = 0;
+            Action counted = () => changes++;
+            Ui.ScaleChanged += counted;
+            try
+            {
+                // The player drags the window bigger: the scale and the panel follow the new size.
+                Ui.ScreenSizeOverride = new Vector2Int(2560, 1440);
+                yield return Frames(2);
+                Assert.GreaterOrEqual(changes, 1, "a resize raises ScaleChanged");
+                Assert.AreEqual(UiScale.Compute(1440, 1.0f), Ui.Scale, 1e-4f);
+                Assert.AreEqual(2560f / Ui.Scale, Ui.SizeUi.x, 0.01f);
+                Assert.AreEqual(1440f / Ui.Scale, Ui.SizeUi.y, 0.01f);
+                Assert.AreEqual(UiScale.BottomChromeUi * Ui.Scale, Ui.Bootstrap.TowerCamera.BottomInsetPixels, 1e-3f, "the camera's inset follows the scale");
+                Assert.IsFalse(Ui.TooSmall);
+
+                var map = Ui.Windows.Open(WindowKind.Map)!;
+                yield return Frames(2);
+                var area = Ui.Windows.Area;
+                Ui.Windows.DragTo(map, map.Entry.Rect.At(area.Right - WindowStack.KeepWidth, area.Bottom - WindowStack.KeepHeight));
+                Assert.AreEqual(area.Right - WindowStack.KeepWidth, map.Entry.Rect.X, 0.5f, "the map sits at the bottom right corner");
+
+                // Then smaller again: the windows are clamped into the new area.
+                changes = 0;
+                Ui.ScreenSizeOverride = new Vector2Int(1366, 768);
+                yield return Frames(2);
+                Assert.GreaterOrEqual(changes, 1, "a resize raises ScaleChanged");
+                Assert.AreEqual(UiScale.Compute(768, 1.0f), Ui.Scale, 1e-4f);
+                Assert.AreEqual(1366f / Ui.Scale, Ui.SizeUi.x, 0.01f);
+                var smaller = Ui.Windows.Area;
+                Assert.Less(smaller.Right, area.Right, "the area shrank");
+                // The clamp rounds to whole UI pixels, so allow half a pixel.
+                Assert.LessOrEqual(map.Entry.Rect.X, smaller.Right - WindowStack.KeepWidth + 0.5f, "the map is clamped inside the width");
+                Assert.LessOrEqual(map.Entry.Rect.Y, smaller.Bottom - WindowStack.KeepHeight + 0.5f, "and inside the height");
+                Assert.GreaterOrEqual(map.Entry.Rect.Y, smaller.Y - 0.01f);
+
+                // Below 1280 x 720 the too-small cover still shows.
+                Ui.ScreenSizeOverride = new Vector2Int(1200, 700);
+                yield return Frames(2);
+                Assert.IsTrue(Ui.TooSmall, "a window under 1280 x 720 shows the too-small message");
+                Ui.ScreenSizeOverride = new Vector2Int(1280, 720);
+                yield return Frames(2);
+                Assert.IsFalse(Ui.TooSmall);
+            }
+            finally
+            {
+                Ui.ScaleChanged -= counted;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator EscClosesTheMenuFirst()
         {
             yield return Boot();
@@ -323,28 +390,6 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsTrue(Ui.Windows.IsOpen(WindowKind.Map), "the window stays");
             Assert.IsTrue(Ui.Shortcuts.RunEscape());
             Assert.IsFalse(Ui.Windows.IsOpen(WindowKind.Map), "then the window");
-        }
-
-        [Test]
-        public void ResolutionsStartAtSevenTwentyWithoutRepeats()
-        {
-            var list = DisplaySettings.Filter(new[] { (800, 600), (1280, 720), (1920, 1080), (1280, 720), (1024, 768), (1280, 1024), (2560, 1440), (1600, 700) });
-            CollectionAssert.AreEqual(new[] { (1280, 720), (1280, 1024), (1920, 1080), (2560, 1440) }, list);
-        }
-
-        [Test]
-        public void DisplayModesMapBothWays()
-        {
-            Assert.AreEqual(FullScreenMode.Windowed, DisplaySettings.ModeOf(ClientSettings.Window));
-            Assert.AreEqual(FullScreenMode.ExclusiveFullScreen, DisplaySettings.ModeOf(ClientSettings.Fullscreen));
-            Assert.AreEqual(FullScreenMode.FullScreenWindow, DisplaySettings.ModeOf(ClientSettings.Borderless));
-            Assert.AreEqual(ClientSettings.Window, DisplaySettings.SettingOf(FullScreenMode.Windowed));
-            Assert.AreEqual(ClientSettings.Window, DisplaySettings.SettingOf(FullScreenMode.MaximizedWindow));
-            Assert.AreEqual(ClientSettings.Fullscreen, DisplaySettings.SettingOf(FullScreenMode.ExclusiveFullScreen));
-            Assert.AreEqual(ClientSettings.Borderless, DisplaySettings.SettingOf(FullScreenMode.FullScreenWindow));
-            Assert.IsTrue(DisplaySettings.HasResolution(ClientSettings.Window));
-            Assert.IsTrue(DisplaySettings.HasResolution(ClientSettings.Fullscreen));
-            Assert.IsFalse(DisplaySettings.HasResolution(ClientSettings.Borderless));
         }
     }
 }

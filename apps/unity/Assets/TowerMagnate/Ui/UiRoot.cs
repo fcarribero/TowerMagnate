@@ -228,20 +228,16 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>True when this run applies the display settings: a player run, not a shot, measured or test run, nor the editor.</summary>
         bool displayApplies;
-        readonly FullScreenFollower fullScreen = new FullScreenFollower();
 
         /// <summary>
-        /// Applies what Configuración's Aceptar gives: Pantalla, Resolución, Sincronización vertical
-        /// (on screen in a player run only), Tamaño de la interfaz and Animar las noticias; then
+        /// Applies what Configuración's Aceptar gives: Sincronización vertical (in a player run
+        /// only), Tamaño de la interfaz and Animar las noticias; then
         /// saves settings.json when this run uses it. The speed, auto pause and Dinero infinito are
         /// kept as they are now.
         /// </summary>
         public void ApplySettings(ClientSettings next)
         {
             if (next == null) throw new ArgumentNullException(nameof(next));
-            Settings.DisplayMode = next.DisplayMode;
-            Settings.Width = next.Width;
-            Settings.Height = next.Height;
             Settings.VSync = next.VSync;
             Settings.UiSize = next.UiSize;
             Settings.AnimateNews = next.AnimateNews;
@@ -254,20 +250,6 @@ namespace TowerMagnate.Client.Ui
         {
             if (!displayApplies) return;
             DisplaySettings.Apply(Settings);
-            fullScreen.Applied(Settings.DisplayMode);
-        }
-
-        /// <summary>
-        /// Alt+Enter (Unity's own full screen switch) goes into the Pantalla setting, as
-        /// FullScreenFollower decides: a mode Apply asked for gets its frames to arrive first.
-        /// </summary>
-        void FollowFullScreen()
-        {
-            if (!displayApplies) return;
-            var follow = fullScreen.Step(Settings.DisplayMode, DisplaySettings.SettingOf(Screen.fullScreenMode));
-            if (follow == null) return;
-            Settings.DisplayMode = follow;
-            SaveSettings();
         }
 
         /// <summary>
@@ -715,7 +697,7 @@ namespace TowerMagnate.Client.Ui
             SessionDeveloper = () => Bootstrap.CurrentSession?.Developer ?? false;
             Menu.SetRowShown(MenuPresenter.DebugRowId, Developer);
 
-            Windows.Register(WindowKind.Settings, entry => new SettingsWindowPresenter(entry, Strings, () => Settings, ApplySettings, DisplaySettings.Resolutions));
+            Windows.Register(WindowKind.Settings, entry => new SettingsWindowPresenter(entry, Strings, () => Settings, ApplySettings));
             Driver.OnOpen("settings", (_, _) => Windows.Open(WindowKind.Settings));
             Driver.OnReset("settings", () =>
             {
@@ -1017,7 +999,6 @@ namespace TowerMagnate.Client.Ui
         {
             KeepTreeInDocument();
             Refresh(false);
-            FollowFullScreen();
             Ruler.Refresh();
             var latest = Bootstrap.Frame;
             // A new tower resets the UI (UiEpoch); ToolInput makes its own state machines again.
@@ -1075,7 +1056,7 @@ namespace TowerMagnate.Client.Ui
             TopBar.SetUnread(Notices.Unread);
         }
 
-        /// <summary>Recomputes the scale when the screen size changed or force is set; two integer compares otherwise.</summary>
+        /// <summary>Recomputes the scale when the screen size changed (the player resized the window) or force is set; two integer compares otherwise.</summary>
         void Refresh(bool force)
         {
             if (rootElement == null) return;

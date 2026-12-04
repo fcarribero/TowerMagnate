@@ -451,12 +451,6 @@ namespace TowerMagnate.Client.Core.Ui
         public const string AutoPauseVip = "ui.autoPause.vip";
         public const string DevDebug = "ui.dev.debug";
         public const string DevInfiniteMoney = "ui.dev.infiniteMoney";
-        public const string SettingsDisplay = "settings.display";
-        public const string SettingsWindow = "settings.window";
-        public const string SettingsFullscreen = "settings.fullscreen";
-        public const string SettingsBorderless = "settings.borderless";
-        public const string SettingsResolution = "settings.resolution";
-        public const string SettingsResolutionValue = "settings.resolutionValue";
         public const string SettingsVsync = "settings.vsync";
         public const string SettingsUiSize = "settings.uiSize";
         public const string SettingsUiSizeValue = "settings.uiSizeValue";
@@ -561,7 +555,6 @@ namespace TowerMagnate.Client.Core.Ui
             [StartCode] = new[] { "code" },
             [StartConflictKept] = new[] { "path" },
             [StartServerWon] = new[] { "path" },
-            [SettingsResolutionValue] = new[] { "w", "h" },
             [SettingsUiSizeValue] = new[] { "n" },
         };
     }

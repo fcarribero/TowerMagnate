@@ -447,8 +447,6 @@ The project 3 carryover (`.superpowers/sdd/project4-carryover-login.md`) is clos
 
 | Setting | Values | Default | Where |
 | --- | --- | --- | --- |
-| Pantalla | Ventana, Pantalla completa, Ventana sin bordes | Ventana sin bordes | Configuración |
-| Resolución | the monitor's resolutions from `Screen.resolutions`, 1280 x 720 and up | the monitor's own | Configuración (windowed and exclusive full screen) |
 | Sincronización vertical | sí, no | sí | Configuración |
 | Tamaño de la interfaz | 85, 100, 115, 130 percent | 100 | Configuración |
 | Animar las noticias | sí, no | sí | Configuración |
@@ -457,9 +455,9 @@ The project 3 carryover (`.superpowers/sdd/project4-carryover-login.md`) is clos
 | Dinero infinito | sí, no | no | Menú, Debug, developer accounts only |
 | Sonido, Efectos, Música | on, 0 to 100, 0 to 100 | on, 70, 70 | project 5 |
 
-Alt+Enter switches full screen, Unity's default, and the setting follows the switch.
+The game always runs in a normal window with borders that the player can resize, and the window's size is the resolution. There is no full screen, no borderless mode and no resolution setting. The Player settings start the window at 1920 x 1080 (Unity makes it smaller on a smaller monitor), make it resizable and turn off Unity's Alt+Enter full screen switch, and the code never calls `Screen.SetResolution` or sets `Screen.fullScreenMode`. When the player resizes the window, the camera, the UI scale and the window clamp follow the new size on the next frame; below 1280 x 720 the too-small message covers the game. A `settings.json` written before this change may still have `displayMode`, `width` and `height`; they are ignored and dropped at the next save.
 
-The display settings apply through `Screen.SetResolution(width, height, FullScreenMode)` (Windowed, ExclusiveFullScreen, FullScreenWindow) and `QualitySettings.vSyncCount` (1 or 0), at start and when Aceptar is pressed in Configuración. A run with `-tmShots`, `-tmPerf` or `-runTests` neither reads nor writes `settings.json`, so screenshots and measurements always use the defaults (VSync on, size 100 percent, speed from the launch arguments).
+Sincronización vertical applies through `QualitySettings.vSyncCount` (1 or 0), at start and when Aceptar is pressed in Configuración. A run with `-tmShots`, `-tmPerf` or `-runTests` neither reads nor writes `settings.json`, so screenshots and measurements always use the defaults (VSync on, size 100 percent, speed from the launch arguments).
 
 ### Input and shortcuts
 
@@ -477,7 +475,6 @@ The display settings apply through `Screen.SetResolution(width, height, FullScre
 | Enter | submit the focused form; activate the focused dialog button | UI Toolkit |
 | Tab | move focus between controls | UI Toolkit |
 | Wheel, Shift+wheel, Ctrl+wheel, middle drag, arrows, WASD, + and - | camera, unchanged | `CameraInput` |
-| Alt+Enter | full screen | Unity |
 | F1 to F9, backquote | dev towers, debug overlay, console | `DevKeys`, editor and development builds only |
 
 Keys are read by key code, so any keyboard layout works (the web's `speedForKeyCode`). Shortcuts are ignored while a text field has focus, while the dev console has focus, and with Ctrl, Alt or Win held (except Ctrl+wheel for the camera).
@@ -512,7 +509,7 @@ The web client's UI text is Spanish (Rioplatense, with voseo), through a keyed s
 | `start.code` | Código: {code} |
 | `auth.noServer` | No hay un servidor configurado. |
 | `dialog.newTowerFailed.title`, `.body` | Torre nueva / No se pudo empezar una torre nueva. Seguís con la que tenías. |
-| `settings.display`, `settings.window`, `settings.fullscreen`, `settings.borderless`, `settings.resolution`, `settings.vsync`, `settings.uiSize`, `settings.newsMotion`, `settings.yes`, `settings.no` | Pantalla, Ventana, Pantalla completa, Ventana sin bordes, Resolución, Sincronización vertical, Tamaño de la interfaz, Animar las noticias, Sí, No |
+| `settings.vsync`, `settings.uiSize`, `settings.newsMotion`, `settings.yes`, `settings.no` | Sincronización vertical, Tamaño de la interfaz, Animar las noticias, Sí, No |
 
 Keys of the web that only make sense in a browser are dropped: `ui.viewportTooSmall`, `game.outdated`, `game.reload`, `ui.stage.*`.
 
@@ -658,7 +655,7 @@ These were settled by the author, not the user, and can be changed.
 - New tower deletes the local copy after the server reset and before the new start: an unuploaded local copy based on no server save would otherwise come back as the new tower.
 - N3 handled by sending the running session offline instead of resuming it with a dead token: it reuses the reconnect path project 3 already tests.
 - Settings in `settings.json` rather than `PlayerPrefs`: testable in plain C#, readable by agents, not in the registry.
-- Default display mode borderless window at the monitor's resolution: the usual default for a PC management game, and Alt+Tab stays instant.
+- Always a normal window with borders that the player can resize, whose size is the resolution (the user's answer of 2026-12-04 to question 2).
 - Speed keys move from `DevKeys` to the UI; the dev keys keep F1 to F9 and the backquote: speed is a player control now.
 - Shots composite the UI from a panel `RenderTexture`: the existing shots render the camera through `SubmitRenderRequest`, which does not include screen-space UI.
 - Música window and sound settings left to project 5: they have nothing to control until audio exists.
@@ -667,7 +664,7 @@ These were settled by the author, not the user, and can be changed.
 ## Questions only the user can answer
 
 1. Language. The web client is Spanish only, and the brief expected English. Default chosen: ship Spanish with the web's texts; the string table can take an English file later. Should the shipped game be English instead, or offer both?
-2. Display default. Default chosen: borderless window at the monitor's resolution. Would you rather start in a normal window?
+2. Display default. Default chosen: borderless window at the monitor's resolution. Would you rather start in a normal window? Answered 2026-12-04: always windowed, resolution follows the window size.
 3. UI size at 4K. Default chosen: 3.0 (the same proportion of the screen as 1080 at 1.5). Some players prefer more tower and smaller UI on large monitors; the size setting goes down to 85 percent. Is that range enough?
 4. Developer accounts. The web shows a "Debug" menu with infinite money to users the server flags as developers, in production. Default chosen: the same in the Unity client, in every build. Should it be limited to development builds?
 5. New Spanish texts. The start-state texts in the strings table above are new. Default chosen: use them as written. Do you want to change any wording?

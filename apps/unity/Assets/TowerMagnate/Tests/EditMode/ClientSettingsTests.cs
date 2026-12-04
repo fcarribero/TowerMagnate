@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using TowerMagnate.Client.Core.Ui;
 
@@ -24,9 +26,6 @@ namespace TowerMagnate.Client.Tests.EditMode
 
         static void AssertDefaults(ClientSettings settings)
         {
-            Assert.AreEqual("borderless", settings.DisplayMode);
-            Assert.IsNull(settings.Width);
-            Assert.IsNull(settings.Height);
             Assert.IsTrue(settings.VSync);
             Assert.AreEqual(1.0f, settings.UiSize);
             Assert.IsTrue(settings.AnimateNews);
@@ -73,14 +72,31 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void OldDisplayFieldsAreIgnored()
+        {
+            // A settings.json from before the game always ran in a window still has these three fields.
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(Path.Combine(directory, SettingsStore.FileName),
+                "{\"displayMode\": \"fullscreen\", \"width\": 1600, \"height\": 900, \"vSync\": false, \"uiSize\": 1.15, \"speed\": 3}");
+            var store = new SettingsStore(directory);
+            var settings = store.Load();
+            Assert.IsFalse(settings.VSync);
+            Assert.AreEqual(1.15f, settings.UiSize);
+            Assert.AreEqual(3, settings.Speed);
+            store.Save(settings);
+            var names = new List<string>();
+            foreach (var property in JObject.Parse(File.ReadAllText(Path.Combine(directory, SettingsStore.FileName))).Properties()) names.Add(property.Name);
+            CollectionAssert.AreEquivalent(
+                new[] { "vSync", "uiSize", "animateNews", "speed", "autoPauseBomb", "autoPauseFire", "autoPauseVip", "infiniteMoney" }, names,
+                "a save drops the old display fields");
+        }
+
+        [Test]
         public void SaveThenLoadRoundTrips()
         {
             var store = new SettingsStore(directory);
             var saved = new ClientSettings
             {
-                DisplayMode = "window",
-                Width = 1600,
-                Height = 900,
                 VSync = false,
                 UiSize = 1.15f,
                 AnimateNews = false,
@@ -92,9 +108,6 @@ namespace TowerMagnate.Client.Tests.EditMode
             };
             store.Save(saved);
             var loaded = store.Load();
-            Assert.AreEqual("window", loaded.DisplayMode);
-            Assert.AreEqual(1600, loaded.Width);
-            Assert.AreEqual(900, loaded.Height);
             Assert.IsFalse(loaded.VSync);
             Assert.AreEqual(1.15f, loaded.UiSize);
             Assert.IsFalse(loaded.AnimateNews);

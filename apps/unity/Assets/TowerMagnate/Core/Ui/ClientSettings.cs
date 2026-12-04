@@ -6,26 +6,12 @@ namespace TowerMagnate.Client.Core.Ui
 {
     /// <summary>
     /// The player's settings, kept in settings.json (SettingsStore). Each field read from the file
-    /// that is missing, unknown or not a value the setting takes keeps its default.
+    /// that is missing, unknown or not a value the setting takes keeps its default. The game always
+    /// runs in a window the player can resize, so there is no display mode or resolution; the
+    /// displayMode, width and height of an older file are ignored and dropped at the next save.
     /// </summary>
     public sealed class ClientSettings
     {
-        public const string Window = "window";
-        public const string Fullscreen = "fullscreen";
-        public const string Borderless = "borderless";
-
-        /// <summary>The smallest resolution offered (1280 x 720).</summary>
-        public const int MinWidth = 1280;
-        public const int MinHeight = 720;
-
-        /// <summary><c>window</c>, <c>fullscreen</c> or <c>borderless</c>.</summary>
-        public string DisplayMode { get; set; } = Borderless;
-
-        /// <summary>The resolution; null for the monitor's own. Both are set or neither.</summary>
-        public int? Width { get; set; }
-
-        public int? Height { get; set; }
-
         public bool VSync { get; set; } = true;
 
         /// <summary>"Tamaño de la interfaz", one of UiScale.SizeSettings.</summary>
@@ -59,15 +45,6 @@ namespace TowerMagnate.Client.Core.Ui
                 return settings;
             }
 
-            var mode = String(root, "displayMode");
-            if (mode == Window || mode == Fullscreen || mode == Borderless) settings.DisplayMode = mode;
-            var width = Int(root, "width");
-            var height = Int(root, "height");
-            if (width.HasValue && height.HasValue && width.Value >= MinWidth && height.Value >= MinHeight)
-            {
-                settings.Width = width;
-                settings.Height = height;
-            }
             settings.VSync = Bool(root, "vSync") ?? settings.VSync;
             var size = Number(root, "uiSize");
             if (size.HasValue)
@@ -92,9 +69,6 @@ namespace TowerMagnate.Client.Core.Ui
         {
             var root = new JObject
             {
-                ["displayMode"] = DisplayMode,
-                ["width"] = Width.HasValue ? new JValue(Width.Value) : JValue.CreateNull(),
-                ["height"] = Height.HasValue ? new JValue(Height.Value) : JValue.CreateNull(),
                 ["vSync"] = VSync,
                 ["uiSize"] = Math.Round((double)UiSize, 4),
                 ["animateNews"] = AnimateNews,
@@ -109,9 +83,6 @@ namespace TowerMagnate.Client.Core.Ui
 
         /// <summary>A copy, so a change is saved only when it is made on purpose.</summary>
         public ClientSettings Copy() => (ClientSettings)MemberwiseClone();
-
-        static string? String(JObject root, string name) =>
-            root.TryGetValue(name, out var token) && token.Type == JTokenType.String ? (string?)token : null;
 
         static bool? Bool(JObject root, string name) =>
             root.TryGetValue(name, out var token) && token.Type == JTokenType.Boolean ? (bool)token : (bool?)null;

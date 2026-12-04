@@ -120,6 +120,12 @@ namespace TowerMagnate.Client.Editor
             PlayerSettings.enableFrameTimingStats = true;
             PlayerSettings.insecureHttpOption = InsecureHttpOption.DevelopmentOnly;
             PlayerSettings.runInBackground = true;
+            // Always a normal window with borders that the player can resize; its size is the resolution.
+            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.resizableWindow = true;
+            PlayerSettings.allowFullscreenSwitch = false;
+            PlayerSettings.defaultScreenWidth = 1920;
+            PlayerSettings.defaultScreenHeight = 1080;
 
             // No public API: 0 is the old Input Manager, 1 the Input System, 2 both.
             var player = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
