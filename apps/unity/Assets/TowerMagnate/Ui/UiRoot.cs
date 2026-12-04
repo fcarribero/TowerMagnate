@@ -5,6 +5,7 @@ using TowerMagnate.Client.Core;
 using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Client.Scene;
 using TowerMagnate.Engine.Shared;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Notice = TowerMagnate.Client.Core.Ui.Notice;
@@ -521,6 +522,8 @@ namespace TowerMagnate.Client.Ui
             Driver.OnReset("confirmDialogs", CloseConfirmDialogs);
             Menu = new MenuPresenter(Layer(UiLayer.Toasts));
             TopBar = new TopBarPresenter(Layer(UiLayer.Hud), Strings, Windows, Menu, () => SizeUi);
+            Driver.OnOpen("saveFailing", (_, _) => TopBar.ForcedSave = SaveStatus.Failing);
+            Driver.OnReset("saveFailing", () => TopBar.ForcedSave = null);
             var startSpeed = Bootstrap.InitialSpeed >= GameSpeeds.Slowest ? Bootstrap.InitialSpeed : Settings.Speed;
             SpeedRow = new SpeedRowPresenter(Strings, StartedHost, () => Bootstrap.Frame, startSpeed, SaveSpeed);
             SpeedRow.AutoPause.Bomb = Settings.AutoPauseBomb;
@@ -791,6 +794,7 @@ namespace TowerMagnate.Client.Ui
                 Driver.OnDialog(dialogId, () => StartScreen.ShowDialogForShot(dialogId));
             }
             Driver.OnOpen("registerErrors", (_, _) => StartScreen.FillRegisterErrorsForShot());
+            Driver.OnOpen("sessionClosed", (_, _) => StartScreen.ShowSessionClosedForShot());
             Driver.OnReset("startScreen", StartScreen.ResetForShot);
         }
 
@@ -995,7 +999,21 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The height in pixels of what the panel draws on: the target texture, else the screen.</summary>
         int DrawnHeight() => targetTexture != null ? targetTexture.height : Screen.height;
 
+        /// <summary>
+        /// The profiler marker around the presenters' work of a frame (LateUpdate). The perf recorder
+        /// reads it with UI Toolkit's own PlayerLoop markers for the UI's main-thread time; dev code
+        /// that drives the UI from outside (a measured window open) wraps its call in it too.
+        /// </summary>
+        public static readonly ProfilerMarker WorkMarker = new ProfilerMarker(WorkMarkerName);
+
+        public const string WorkMarkerName = "TowerMagnate.Ui";
+
         void LateUpdate()
+        {
+            using (WorkMarker.Auto()) Work();
+        }
+
+        void Work()
         {
             KeepTreeInDocument();
             Refresh(false);

@@ -320,7 +320,7 @@ namespace TowerMagnate.Client.Ui
                 running = isRunning;
                 SetValuesShown(isRunning);
             }
-            ShowSave(frame.Save);
+            ShowSave(ForcedSave ?? frame.Save);
             ShowOpenWindows();
             // The UI blocks of a frame that is not Running may still hold the last tower's values.
             if (!isRunning) return;
@@ -453,6 +453,9 @@ namespace TowerMagnate.Client.Ui
             negative = below;
             moneyFace.EnableInClassList(NegativeUssClassName, below);
         }
+
+        /// <summary>A save state a shot shows in place of the frame's (<c>open: ["saveFailing"]</c>); null in play.</summary>
+        internal SaveStatus? ForcedSave { get; set; }
 
         void ShowSave(SaveStatus status)
         {

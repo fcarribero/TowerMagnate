@@ -215,6 +215,16 @@ namespace TowerMagnate.Client.Ui
             Auth.FillAndSubmit("yo", "corta", "otra");
         }
 
+        /// <summary>
+        /// The shot's <c>open: ["sessionClosed"]</c> after <c>screen: "login"</c>: the login form with the
+        /// notice a closed session puts above it (auth.sessionClosed), as the SessionLost state shows it.
+        /// </summary>
+        internal void ShowSessionClosedForShot()
+        {
+            if (Auth.Mode != AuthMode.Login) throw new ArgumentException("ui.open sessionClosed needs ui.screen login");
+            Auth.SetNotice(StringKeys.AuthSessionClosed);
+        }
+
         /// <summary>A shot's dialog: the two new-tower confirms, or a notice with a sample path.</summary>
         internal void ShowDialogForShot(string id)
         {
