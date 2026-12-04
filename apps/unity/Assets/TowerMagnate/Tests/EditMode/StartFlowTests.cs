@@ -394,5 +394,29 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.IsFalse(online.FromLocalCopy);
             Assert.AreEqual(EngineApi.HashState(EngineApi.FromGzip(server)), HashOf(online.Source));
         }
+
+        [Test]
+        public void OutcomesAfterAPlaySayATokenWasIssued()
+        {
+            using var rig = new Rig();
+            rig.LoggedIn(7);
+            rig.Handler.Status(HttpStatusCode.Unauthorized);
+            var refused = Run(rig.Flow().StartAsync(None));
+            Assert.IsFalse(refused.TokenIssued, "no token when play was refused");
+            Assert.AreEqual(0, refused.UserId);
+
+            rig.Handler.Json(HttpStatusCode.OK, Play("play-11", 3, SavedAt))
+                .Json(HttpStatusCode.BadRequest, "{\"error\":\"x\",\"code\":\"unsupportedSchema\"}");
+            var cannot = Run(rig.Flow().StartAsync(None));
+            Assert.IsInstanceOf<StartOutcome.CannotPlay>(cannot);
+            Assert.IsTrue(cannot.TokenIssued, "the download failed after play issued a token");
+            Assert.AreEqual(7, cannot.UserId);
+
+            rig.Handler.Json(HttpStatusCode.OK, Play("play-12", 3, null));
+            var online = Run(rig.Flow().StartAsync(None));
+            Assert.IsInstanceOf<StartOutcome.Online>(online);
+            Assert.IsTrue(online.TokenIssued);
+            Assert.AreEqual(7, online.UserId);
+        }
     }
 }

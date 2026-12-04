@@ -323,5 +323,157 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(SaveStatus.LocalOnly, ended.Single());
             Assert.AreEqual(0, rig.Server.Tokens.Length);
         }
+
+        static HttpResponseMessage StaleToken() => new HttpResponseMessage(HttpStatusCode.Conflict)
+        {
+            Content = new StringContent("{\"error\":\"x\",\"code\":\"staleToken\"}", System.Text.Encoding.UTF8, "application/json"),
+        };
+
+        [Test]
+        public void N2StaleHandlerCannotFreezeTheTowerOfANewerReplace()
+        {
+            using var rig = new Rig();
+            rig.Server.Answer = token => Task.FromResult(token == "play-a" ? StaleToken() : SaveServer.Saved());
+            var a = rig.Session("bearer", "user", "play-a");
+            var b = rig.Session("bearer", "user", "play-b");
+            using var host = rig.Host(a, initialSpeed: 1);
+            a.Stale += () =>
+            {
+                // The window of N2: a start goes live after the handler decided to act and before it acts.
+                host.Replace(TowerSource.New(2), b);
+                host.FreezeFor(a);
+            };
+            using var reader = new HostReader(host);
+            host.Start(TowerSource.New(1));
+            reader.WaitFor(frame => frame.Phase == HostPhase.Running);
+
+            host.SaveNow();
+            reader.WaitFor(frame => frame.TowerEpoch == 1 && frame.Phase == HostPhase.Running);
+            // Requests run in order: once a later answer is in, anything the handler queued has run.
+            var answered = new ConcurrentQueue<string>();
+            host.Ask(new HashQuery(), answered.Enqueue);
+            HostReader.Until(() => !answered.IsEmpty, "the hash");
+
+            Assert.IsFalse(host.Frozen, "the new tower is not frozen by the old session's Stale");
+            Assert.AreEqual(1, host.Speed, "the new tower keeps its speed");
+        }
+
+        [Test]
+        public void N3CannotPlayAfterPlaySendsTheSameUsersSessionOffline()
+        {
+            using var rig = new Rig();
+            // After the new play the server refuses the old play token.
+            rig.Server.Answer = token => Task.FromResult(token == "play-1" ? StaleToken() : SaveServer.Saved());
+            var savedAt = DateTimeOffset.Parse("2026-12-03T10:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+            var saves = rig.Session("session-7", "7", "play-1");
+            saves.ServerSavedAt = savedAt;
+            var reconnects = new ConcurrentQueue<LocalSaveMeta>();
+            saves.Reconnect = (meta, ct) =>
+            {
+                reconnects.Enqueue(meta.Copy());
+                return Task.FromResult<ReconnectOutcome>(new ReconnectOutcome.UploadLocal("play-3"));
+            };
+            using var host = rig.Host(saves);
+            using var reader = new HostReader(host);
+            host.Start(TowerSource.New(1));
+            reader.WaitFor(frame => frame.Phase == HostPhase.Running);
+
+            // A new start of the same user: play gives a new token, then the download is refused.
+            var handler = new FakeHttpHandler();
+            handler.Json(HttpStatusCode.OK, "{\"token\":\"play-2\",\"seed\":1,\"save\":{\"schemaVersion\":1,\"savedAt\":\"2026-12-03T10:00:00.000Z\",\"bytes\":10}}")
+                .Json(HttpStatusCode.BadRequest, "{\"error\":\"x\",\"code\":\"unsupportedSchema\"}");
+            var sessions = new SessionStore(rig.Root, _ => null);
+            Assert.IsTrue(sessions.Save(new Session("session-7", 7, "ann")));
+            var flow = new StartFlow(new TowerApi(new HttpClient(handler), new Uri("http://localhost:4101")), sessions,
+                user => new LocalSaveStore(Path.Combine(rig.Root, user.ToString(System.Globalization.CultureInfo.InvariantCulture))), rig.Clock, rig.Log);
+            host.PauseSaves(() => { });
+            var start = flow.StartAsync(CancellationToken.None);
+            Assert.IsTrue(start.Wait(TimeSpan.FromSeconds(5)), "the start ended");
+            var outcome = start.Result;
+            Assert.IsInstanceOf<StartOutcome.CannotPlay>(outcome);
+
+            // As TowerBootstrap.PlayAsync decides for a start that gave no tower.
+            if (outcome.TokenIssued && outcome.UserId == 7) host.SendSavesOffline();
+            else host.ResumeSaves();
+            var ended = new ConcurrentQueue<SaveStatus>();
+            host.SaveNow(ended.Enqueue);
+            HostReader.Until(() => !ended.IsEmpty, "the old session's next save");
+
+            Assert.AreEqual(SaveStatus.Offline, ended.Single(), "the old session's next save is local only, not refused as stale");
+            rig.Clock.NowMs = 5000;
+            reader.WaitFor(frame => frame.Save == SaveStatus.Saved);
+            CollectionAssert.AreEqual(new[] { "play-3" }, rig.Server.Tokens, "the session uploads again with the token of its reconnect");
+            Assert.AreEqual(savedAt, reconnects.First().BasedOnServerSavedAt, "the reconnect compares the save the session follows");
+        }
+
+        [Test]
+        public void N4UploadInFlightKeepsPauseSavesWaiting()
+        {
+            using var rig = new Rig();
+            var release = new TaskCompletionSource<HttpResponseMessage>();
+            rig.Server.Answer = token => release.Task;
+            var saves = rig.Session("bearer", "user", "play-1");
+            using var host = rig.Host(saves);
+            using var reader = new HostReader(host);
+            host.Start(TowerSource.New(1));
+            reader.WaitFor(frame => frame.Phase == HostPhase.Running);
+            host.SaveNow();
+            HostReader.Until(() => rig.Server.Tokens.Length == 1, "the upload in flight");
+
+            // What a start of the same user reads once the pause answered.
+            var local = new LocalSaveStore(Path.Combine(rig.Root, "user"));
+            var idle = new ConcurrentQueue<bool>();
+            host.PauseSaves(() => idle.Enqueue(local.TryRead(out _, out var meta) && meta.Uploaded));
+            Thread.Sleep(200);
+            Assert.IsTrue(idle.IsEmpty, "the pause waits while the upload is in flight");
+
+            release.SetResult(SaveServer.Saved());
+            HostReader.Until(() => !idle.IsEmpty, "the pause answered");
+            Assert.IsTrue(idle.Single(), "the local copy is marked uploaded before the start reads the folder");
+        }
+
+        [Test]
+        public void N6PauseWaitsForTheCancelledReconnect()
+        {
+            using var rig = new Rig();
+            var saves = rig.Session("bearer", "user", null);
+            var started = new ManualResetEventSlim(false);
+            var cancelled = new ManualResetEventSlim(false);
+            var finish = new ManualResetEventSlim(false);
+            var ended = 0;
+            saves.Reconnect = async (meta, ct) =>
+            {
+                started.Set();
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, ct).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    cancelled.Set();
+                }
+                // Cancelled, it still has work in the folder before it ends (a rename after a download).
+                finish.Wait(TimeSpan.FromSeconds(10));
+                Interlocked.Exchange(ref ended, 1);
+                return new ReconnectOutcome.Failed(ApiStatus.Unreachable);
+            };
+            saves.GoOffline(new LocalSaveMeta { Step = 0 });
+            using var host = rig.Host(saves);
+            using var reader = new HostReader(host);
+            host.Start(TowerSource.New(1));
+            reader.WaitFor(frame => frame.Phase == HostPhase.Running);
+            rig.Clock.NowMs = 5000;
+            Assert.IsTrue(started.Wait(TimeSpan.FromSeconds(5)), "the reconnect started");
+
+            var pause = host.PauseSavesAsync(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(5), CancellationToken.None);
+            Assert.IsTrue(cancelled.Wait(TimeSpan.FromSeconds(5)), "the reconnect was cancelled once the wait passed");
+            Thread.Sleep(100);
+            Assert.IsFalse(pause.IsCompleted, "the pause waits for the cancelled reconnect to end");
+
+            finish.Set();
+            Assert.IsTrue(pause.Wait(TimeSpan.FromSeconds(5)), "the pause ended");
+            Assert.IsTrue(pause.Result, "the session was idle when the pause ended");
+            Assert.AreEqual(1, Volatile.Read(ref ended));
+        }
     }
 }

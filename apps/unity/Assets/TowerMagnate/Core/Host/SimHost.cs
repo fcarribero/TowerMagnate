@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
+using System.Threading.Tasks;
 using Newtonsoft.Json;
 using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Engine;
@@ -45,6 +46,7 @@ namespace TowerMagnate.Client.Core
             StopSaving,
             PauseSaves,
             ResumeSaves,
+            SendSavesOffline,
             CancelReconnect,
             Watch,
             Unwatch,
@@ -142,6 +144,8 @@ namespace TowerMagnate.Client.Core
         int publishWanted;
         int requestedSpeed;
         int replaceCount;
+        /// <summary>Replaces with a new coordinator that are queued and not yet handled. Under lifecycle.</summary>
+        int pendingSwaps;
         volatile bool frozen;
         bool shutDown;
         bool disposed;
@@ -310,15 +314,24 @@ namespace TowerMagnate.Client.Core
         public int Replace(TowerSource source, SaveCoordinator? saves)
         {
             if (source == null) throw new ArgumentNullException(nameof(source));
-            return SendReplace(new Inbound(InboundKind.Replace, source: source, swapSaves: true, saves: saves));
+            lock (lifecycle)
+            {
+                // Counted until the simulation thread handles it: FreezeFor and ReplaceFor of the
+                // coordinator it retires do nothing meanwhile.
+                pendingSwaps++;
+                return SendReplace(new Inbound(InboundKind.Replace, source: source, swapSaves: true, saves: saves));
+            }
         }
 
+        /// <summary>Counts and queues a Replace under one lock, so the epochs follow the queue's order.</summary>
         int SendReplace(Inbound item)
         {
-            int epoch;
-            lock (lifecycle) epoch = ++replaceCount;
-            Send(item);
-            return epoch;
+            lock (lifecycle)
+            {
+                var epoch = ++replaceCount;
+                Send(item);
+                return epoch;
+            }
         }
 
         /// <summary>
@@ -345,7 +358,7 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>
         /// Before a new start: the current coordinator starts no new save or reconnect, and onIdle
-        /// runs in DrainResults once no reconnect or conflict write of it is running (at once when
+        /// runs in DrainResults once no reconnect, upload or conflict write of it is running (at once when
         /// there is none, or when the host has stopped). ResumeSaves undoes it when the start fails.
         /// </summary>
         public void PauseSaves(Action onIdle)
@@ -359,6 +372,89 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>Cancels the current coordinator's running reconnect, when a start stops waiting for it.</summary>
         public void CancelReconnect() => Send(new Inbound(InboundKind.CancelReconnect));
+
+        /// <summary>
+        /// Simulation thread only, from a handler of owner's Stale: freezes the tower at once when
+        /// owner is the installed coordinator and no Replace that swaps it out is queued. Otherwise
+        /// it does nothing, so a session that a newer start replaced cannot freeze the new tower.
+        /// Debug builds throw on another thread.
+        /// </summary>
+        public void FreezeFor(SaveCoordinator owner)
+        {
+            if (owner == null) throw new ArgumentNullException(nameof(owner));
+            CheckSimulationThread();
+            if (!Installed(owner))
+            {
+                log.Info("Ignored the freeze of a save session that was replaced");
+                return;
+            }
+            FreezeNow();
+        }
+
+        /// <summary>
+        /// Simulation thread only, from a handler of owner's ServerWon: queues Replace(source), which
+        /// keeps the coordinator, when owner is the installed coordinator and no Replace that swaps
+        /// it out is queued. Otherwise it does nothing. Debug builds throw on another thread.
+        /// </summary>
+        public void ReplaceFor(SaveCoordinator owner, TowerSource source)
+        {
+            if (owner == null) throw new ArgumentNullException(nameof(owner));
+            if (source == null) throw new ArgumentNullException(nameof(source));
+            CheckSimulationThread();
+            lock (lifecycle)
+            {
+                if (!Installed(owner))
+                {
+                    log.Info("Ignored the server's tower of a save session that was replaced");
+                    return;
+                }
+                // Under the lock: a swap queued from now on runs after this Replace.
+                SendReplace(new Inbound(InboundKind.Replace, source: source));
+            }
+        }
+
+        /// <summary>
+        /// After a start that gave no tower but got a new play token for the same user: the
+        /// installed coordinator goes offline from its current local meta (its play token is stale
+        /// now) and reconnects for a token of its own, then resumes. Undoes PauseSaves like ResumeSaves.
+        /// </summary>
+        public void SendSavesOffline() => Send(new Inbound(InboundKind.SendSavesOffline));
+
+        /// <summary>
+        /// Main thread, before a new start: PauseSaves, then waits at most wait for the coordinator
+        /// to have no reconnect, upload or conflict write running. When it still has one, cancels
+        /// its reconnect and waits at most cancelWait more. True when it was idle in time; the
+        /// start goes on either way. Throws OperationCanceledException when ct is cancelled.
+        /// </summary>
+        public async Task<bool> PauseSavesAsync(TimeSpan wait, TimeSpan cancelWait, CancellationToken ct)
+        {
+            var idle = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            PauseSaves(() => idle.TrySetResult(true));
+            if (await Task.WhenAny(idle.Task, Task.Delay(wait, ct)).ConfigureAwait(false) == idle.Task) return true;
+            ct.ThrowIfCancellationRequested();
+            log.Warning("The running session's network work did not end within " + wait.TotalSeconds + " s; its reconnect is cancelled");
+            CancelReconnect();
+            if (await Task.WhenAny(idle.Task, Task.Delay(cancelWait, ct)).ConfigureAwait(false) == idle.Task) return true;
+            ct.ThrowIfCancellationRequested();
+            log.Warning("The running session was still busy " + cancelWait.TotalSeconds + " s after its reconnect was cancelled; the start goes on");
+            return false;
+        }
+
+        /// <summary>Simulation thread: owner is the coordinator now and no queued Replace swaps it out.</summary>
+        bool Installed(SaveCoordinator owner)
+        {
+            lock (lifecycle) return ReferenceEquals(saves, owner) && pendingSwaps == 0;
+        }
+
+        [Conditional("DEBUG")]
+        void CheckSimulationThread()
+        {
+            var running = thread;
+            if (running != null && running.ManagedThreadId != Environment.CurrentManagedThreadId)
+            {
+                throw new InvalidOperationException("SimHost.FreezeFor and ReplaceFor belong to the simulation thread");
+            }
+        }
 
         public void SetSpeed(int speed)
         {
@@ -628,7 +724,7 @@ namespace TowerMagnate.Client.Core
             if (saves.Status != publishedSave) dirty = true;
         }
 
-        /// <summary>Answers the PauseSaves callers once the coordinator has no reconnect or conflict write running.</summary>
+        /// <summary>Answers the PauseSaves callers once the coordinator has no reconnect, upload or conflict write running.</summary>
         void AnswerIdle()
         {
             if (idleWaiters.Count == 0 || (saves != null && saves.NetworkBusy)) return;
@@ -740,6 +836,7 @@ namespace TowerMagnate.Client.Core
                 case InboundKind.Replace:
                     if (item.SwapSaves)
                     {
+                        lock (lifecycle) pendingSwaps--;
                         if (saves != null && !ReferenceEquals(saves, item.Saves)) saves.Retire();
                         saves = item.Saves;
                     }
@@ -748,10 +845,7 @@ namespace TowerMagnate.Client.Core
                     if (!item.SwapSaves && state != null && !localOnly) saves?.TowerReplaced();
                     return;
                 case InboundKind.Freeze:
-                    frozen = true;
-                    Volatile.Write(ref requestedSpeed, 0);
-                    if (state != null) clock.SetSpeed(0, state.Step);
-                    dirty = true;
+                    FreezeNow();
                     return;
                 case InboundKind.StopSaving:
                     saves?.EndSession();
@@ -762,6 +856,15 @@ namespace TowerMagnate.Client.Core
                     idleWaiters.Add(item.OnIdle!);
                     return;
                 case InboundKind.ResumeSaves:
+                    saves?.Resume();
+                    dirty = true;
+                    return;
+                case InboundKind.SendSavesOffline:
+                    if (saves != null && state != null && !localOnly)
+                    {
+                        var meta = saves.CurrentLocalMeta;
+                        if (meta != null) saves.GoOffline(meta);
+                    }
                     saves?.Resume();
                     dirty = true;
                     return;
@@ -844,6 +947,14 @@ namespace TowerMagnate.Client.Core
                     dirty = true;
                     return;
             }
+        }
+
+        void FreezeNow()
+        {
+            frozen = true;
+            Volatile.Write(ref requestedSpeed, 0);
+            if (state != null) clock.SetSpeed(0, state.Step);
+            dirty = true;
         }
 
         Command? ParseCommand(string json)

@@ -145,11 +145,31 @@ namespace TowerMagnate.Client.Core
         internal bool InFlight => scheduler.InFlight;
 
         /// <summary>
-        /// True while a reconnect or a conflict file write runs. Those may rename or write files in
-        /// this session's folder, so a new start waits for them before it reads that folder.
+        /// True while a reconnect, an upload or a conflict file write runs. Those may rename or write
+        /// files in this session's folder, so a new start waits for them before it reads that folder.
+        /// An upload counts until it marked the local copy uploaded or ended without it.
         /// </summary>
         internal bool NetworkBusy =>
-            (reconnecting != null && !reconnecting.IsCompleted) || (conflictWriting != null && !conflictWriting.IsCompleted);
+            (reconnecting != null && !reconnecting.IsCompleted)
+            || (current != null && !current.IsCompleted)
+            || (conflictWriting != null && !conflictWriting.IsCompleted);
+
+        /// <summary>
+        /// Simulation thread: the meta GoOffline takes when this session has to get a new play token
+        /// (SimHost.SendSavesOffline). Offline, the meta it plays from; online, one based on the latest
+        /// server save this session knows of. Null once the session ended, was retired or waits for
+        /// the server's tower.
+        /// </summary>
+        internal LocalSaveMeta? CurrentLocalMeta
+        {
+            get
+            {
+                Own();
+                if (retired || ended || held) return null;
+                if (offline) return offlineMeta?.Copy();
+                return new LocalSaveMeta { Step = -1, SavedLocalAt = WallClock(), BasedOnServerSavedAt = ServerSavedAt, Uploaded = false };
+            }
+        }
 
         /// <summary>Simulation thread: no new save or reconnect starts until Resume. Finished ones are still taken in.</summary>
         internal void Pause()
@@ -513,11 +533,27 @@ namespace TowerMagnate.Client.Core
             });
         }
 
-        /// <summary>Raises ServerWon once the conflict file is written, unless paused.</summary>
+        /// <summary>
+        /// Raises ServerWon once the conflict file is written, unless paused. After a logout
+        /// (EndSession) it drops the server's tower instead: the tower on screen stays, the conflict
+        /// file is kept, and the quit save writes the local copy as for any ended session.
+        /// </summary>
         void FinishServerWon()
         {
-            if (wonSource == null || paused) return;
+            if (wonSource == null) return;
             if (conflictWriting != null && !conflictWriting.IsCompleted) return;
+            if (ended)
+            {
+                log.Warning("The session ended (logout) before the server's newer save was loaded; the tower stays and was kept as " + wonPath);
+                conflictWriting = null;
+                wonSource = null;
+                wonPath = null;
+                held = false;
+                heldToken = null;
+                heldSavedAt = null;
+                return;
+            }
+            if (paused) return;
             conflictWriting = null;
             var source = wonSource;
             var path = wonPath!;

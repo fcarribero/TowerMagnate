@@ -72,7 +72,16 @@ namespace TowerMagnate.Client.Core
             if (CannotReach(play.Status)) return PlayLocalCopy(saves, play.Status);
             if (!play.IsOk) return new StartOutcome.CannotPlay("The server refused to start the tower (" + play.Status + ").");
 
-            var info = play.Value!;
+            // From here the server holds a new play token for this user, whatever the start gives.
+            var outcome = await PlayedAsync(saves, sessionApi, play.Value!, started, ct).ConfigureAwait(false);
+            outcome.TokenIssued = true;
+            outcome.UserId = saves.UserId;
+            return outcome;
+        }
+
+        /// <summary>The rest of a start once play gave a token: the tower to play, or why there is none.</summary>
+        async Task<StartOutcome> PlayedAsync(SaveSession saves, TowerApi sessionApi, PlayInfo info, double started, CancellationToken ct)
+        {
             var serverSavedAt = info.Save?.SavedAt;
             var local = UnuploadedCopyOn(saves.Local, serverSavedAt);
             if (local != null)

@@ -7,6 +7,15 @@ namespace TowerMagnate.Client.Core
     {
         StartOutcome() { }
 
+        /// <summary>
+        /// True when the start got a new play token from the server (play succeeded) before it ended.
+        /// The server then refuses the uploads of an older session of the same user: its token is stale.
+        /// </summary>
+        public bool TokenIssued { get; internal set; }
+
+        /// <summary>The user the play token was issued for, when TokenIssued; 0 otherwise.</summary>
+        public long UserId { get; internal set; }
+
         /// <summary>The server answered: play this tower and save it with this play token.</summary>
         public sealed class Online : StartOutcome
         {

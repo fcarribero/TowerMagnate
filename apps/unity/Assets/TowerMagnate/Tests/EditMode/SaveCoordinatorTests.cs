@@ -896,6 +896,35 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void N5HeldServerWonIsDroppedAfterLogout()
+        {
+            using var rig = new Rig(serializeOnWorker: true);
+            rig.Saves.PlayToken = null;
+            var path = ConflictPath(rig);
+            var answer = new TaskCompletionSource<ReconnectOutcome>();
+            rig.Saves.Reconnect = (meta, ct) => answer.Task;
+            var won = 0;
+            rig.Saves.ServerWon += (source, conflict) => won++;
+            rig.Clock.NowMs = 0;
+            rig.Saves.GoOffline(new LocalSaveMeta { Step = 0, BasedOnServerSavedAt = Time(ServerSavedAt) });
+            rig.At(5000);
+            Assert.IsTrue(rig.Saves.NetworkBusy, "the reconnect runs");
+            // A start pauses the session, and the reconnect's ServerWins is taken in and held meanwhile.
+            rig.Saves.Pause();
+            answer.SetResult(new ReconnectOutcome.ServerWins(TowerSource.New(9), "play-won", path, Time("2026-12-03T11:00:00.000Z")));
+            rig.TickUntil(() => File.Exists(path) && !rig.Saves.NetworkBusy, "the conflict file");
+
+            // The player logs out, and the start ends without a tower, so the session resumes.
+            rig.Saves.EndSession();
+            rig.Saves.Resume();
+            rig.TickFor(50);
+
+            Assert.AreEqual(0, won, "the server's tower does not replace the one on screen after the logout");
+            Assert.IsTrue(File.Exists(path), "the conflict file is kept");
+            Assert.That(rig.Log.Lines, Has.Some.Matches<string>(line => line.Contains("logout") && line.Contains(path)), "the drop is logged with the conflict file");
+        }
+
+        [Test]
         public void NoPlayTokenWritesOnlyTheLocalCopy([Values(true, false)] bool serializeOnWorker)
         {
             using var rig = new Rig(serializeOnWorker);

@@ -20,8 +20,10 @@ namespace TowerMagnate.Client.Scene
     public sealed class TowerBootstrap : MonoBehaviour
     {
         static readonly TimeSpan QuitSaveLimit = TimeSpan.FromSeconds(5);
-        /// <summary>The longest a new start waits for the running session's reconnect or conflict write.</summary>
+        /// <summary>The longest a new start waits for the running session's reconnect, upload or conflict write.</summary>
         static readonly TimeSpan PauseWait = TimeSpan.FromSeconds(15);
+        /// <summary>How much longer it waits once it cancelled that reconnect.</summary>
+        static readonly TimeSpan CancelledReconnectWait = TimeSpan.FromSeconds(2);
         const float NoticeSeconds = 10f;
 
         public const string LoadingMessage = "Loading tower...";
@@ -92,8 +94,11 @@ namespace TowerMagnate.Client.Scene
         StartFlow? startFlow;
         /// <summary>The save session of the tower that runs, or null (none, or after logout).</summary>
         SaveSession? session;
-        /// <summary>The coordinator of the tower that runs. Events of any other coordinator are ignored. Read on the simulation thread.</summary>
-        volatile SaveCoordinator? liveSaves;
+        /// <summary>
+        /// The coordinator of the tower that runs, for main-thread decisions only: messages of any
+        /// other coordinator are not shown. The simulation thread checks the host's own coordinator.
+        /// </summary>
+        SaveCoordinator? liveSaves;
         string dataPath = "";
         string? message;
         /// <summary>How long the message shows once it is on screen; 0 keeps it until the next start.</summary>
@@ -319,25 +324,26 @@ namespace TowerMagnate.Client.Scene
             {
                 Starting = false;
             }
-            // The start commits: from here no event of the old session acts, even before Replace retires it.
+            // The start commits: from here no message of the old session shows, and once the Replace is queued the host ignores its acts.
             if (outcome is StartOutcome.Online || outcome is StartOutcome.Offline) liveSaves = null;
+            var runningUser = session?.UserId ?? 0;
             var epoch = Apply(outcome);
-            if (epoch < 0 && hostStarted) Host.ResumeSaves();
+            if (epoch < 0 && hostStarted)
+            {
+                // A play for the same user made the running session's token stale: it goes offline
+                // and reconnects for a token of its own. The simulation thread does that.
+                if (outcome.TokenIssued && outcome.UserId != 0 && outcome.UserId == runningUser) Host.SendSavesOffline();
+                else Host.ResumeSaves();
+            }
             return (outcome, epoch);
         }
 
-        /// <summary>Pauses the running session's saves and waits (at most PauseWait) until no reconnect or conflict write of it runs.</summary>
-        async Task PauseSavesAsync()
-        {
-            var idle = new TaskCompletionSource<bool>();
-            Host.PauseSaves(() => idle.TrySetResult(true));
-            if (await Task.WhenAny(idle.Task, Task.Delay(PauseWait, quitting.Token)) != idle.Task)
-            {
-                quitting.Token.ThrowIfCancellationRequested();
-                Debug.LogWarning("TowerBootstrap: the running session's reconnect did not end within " + PauseWait.TotalSeconds + " s; it is cancelled and the start goes on");
-                Host.CancelReconnect();
-            }
-        }
+        /// <summary>
+        /// Pauses the running session's saves and waits (at most PauseWait) until no reconnect,
+        /// upload or conflict write of it runs. Then it cancels the reconnect and waits up to
+        /// CancelledReconnectWait more; the host logs a warning when even that was not enough.
+        /// </summary>
+        Task PauseSavesAsync() => Host.PauseSavesAsync(PauseWait, CancelledReconnectWait, quitting.Token);
 
         /// <summary>
         /// Main thread: ends the server session after a logout. Nothing more uploads and the tower
@@ -398,7 +404,7 @@ namespace TowerMagnate.Client.Scene
         /// <summary>
         /// A coordinator for one save session: its API, local copy and reconnect, seeded with the play
         /// token and the savedAt the tower comes from. It becomes the live coordinator here; its
-        /// events run on the simulation thread and do nothing once another one is live.
+        /// events run on the simulation thread and act only while the host has it installed.
         /// </summary>
         SaveCoordinator MakeSaves(SaveSession owner, string? playToken, DateTimeOffset? serverSavedAt)
         {
@@ -409,23 +415,31 @@ namespace TowerMagnate.Client.Scene
                 ServerSavedAt = serverSavedAt,
                 Reconnect = owner.ReconnectAsync,
             };
+            // The handlers run on the simulation thread. The host acts only while this coordinator is
+            // the installed one; the messages show only while it is still the live one here.
             saves.ServerWon += (source, path) =>
             {
-                if (!ReferenceEquals(liveSaves, saves)) return;
                 // The coordinator takes the new play token once this tower is loaded.
-                simulation.Replace(source);
-                fromSimulation.Enqueue(() => Show("The server had a newer save. This tower was kept as " + path + ".", NoticeSeconds));
+                simulation.ReplaceFor(saves, source);
+                fromSimulation.Enqueue(() =>
+                {
+                    if (ReferenceEquals(liveSaves, saves)) Show("The server had a newer save. This tower was kept as " + path + ".", NoticeSeconds);
+                });
             };
             saves.Stale += () =>
             {
-                if (!ReferenceEquals(liveSaves, saves)) return;
-                simulation.Freeze();
-                fromSimulation.Enqueue(() => Show(StaleMessage, 0));
+                simulation.FreezeFor(saves);
+                fromSimulation.Enqueue(() =>
+                {
+                    if (ReferenceEquals(liveSaves, saves)) Show(StaleMessage, 0);
+                });
             };
             saves.Unauthenticated += () =>
             {
-                if (!ReferenceEquals(liveSaves, saves)) return;
-                fromSimulation.Enqueue(() => LoginNeeded?.Invoke(SessionEndedMessage));
+                fromSimulation.Enqueue(() =>
+                {
+                    if (ReferenceEquals(liveSaves, saves)) LoginNeeded?.Invoke(SessionEndedMessage);
+                });
             };
             session = owner;
             liveSaves = saves;
