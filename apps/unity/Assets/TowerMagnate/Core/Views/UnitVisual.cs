@@ -1,5 +1,18 @@
 namespace TowerMagnate.Client.Core
 {
+    /// <summary>The evaluation grade the Evaluación overlay shows; None for a unit that is not evaluated or has no grade yet.</summary>
+    public enum UnitGrade { None, Good, Fair, Poor }
+
+    /// <summary>
+    /// The band of a priced unit's price against its appraisal, as the Precios overlay shows it;
+    /// None for a type with no price. The engine gives High, Normal or Low; Minimum is in the
+    /// spec's legend only.
+    /// </summary>
+    public enum PriceLevel { None, High, Normal, Low, Minimum }
+
+    /// <summary>A hotel room's state for the Hotel overlay; None for anything but a hotel room.</summary>
+    public enum RoomState { None, Clean, Occupied, Dirty, Infested }
+
     /// <summary>
     /// What the client draws for one built unit. Occupied and Inside mirror the fields of the same
     /// name in the web snapshot and can differ from Variant: a dirty hotel room can be occupied.
@@ -38,6 +51,10 @@ namespace TowerMagnate.Client.Core
         public bool Crewless;
         /// <summary>A venue with opening hours that is outside them and serves nobody: drawn closed.</summary>
         public bool Closed;
+        /// <summary>The overlays' values (the snapshot's overlays block): grade, price band and hotel room state.</summary>
+        public UnitGrade Grade;
+        public PriceLevel PriceLevel;
+        public RoomState RoomState;
 
         public bool Sleeping => Variant == UnitVariant.Sleeping;
         public bool Disconnected => Variant == UnitVariant.Disconnected;

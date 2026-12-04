@@ -1,0 +1,95 @@
+/*
+ * The overlay selector on the top bar (OverlaySelectorPresenter) and the overlay legend
+ * (OverlayLegendPresenter), after the web's overlay.css and ui.md section 7.
+ * The selector is one block whose six buttons are divided by control borders; each shows its
+ * name in Space Grotesk 700 at 7, uppercase, and the one on is ink with yellow text.
+ * The legend is a paper box 96 wide with the window border and shadow, at the bottom left of the
+ * tower view, 8 above the build bar; rows are 12 tall with a 6 x 6 color square on the left.
+ */
+.tm-overlay-selector {
+    padding: 0;
+    align-items: stretch;
+    overflow: hidden;
+}
+
+.tm-overlay-selector__button {
+    margin: 0;
+    padding: 0 var(--space-3);
+    border-left-width: var(--border-control);
+    border-color: var(--obra-ink);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 7px;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    color: var(--obra-ink);
+    background-color: var(--obra-paper);
+}
+
+.tm-overlay-selector__button--first {
+    border-left-width: 0;
+}
+
+.tm-overlay-selector__button--on {
+    color: var(--obra-yellow);
+    background-color: var(--obra-ink);
+}
+
+.tm-overlay-selector__button:active {
+    translate: var(--size-press-offset) var(--size-press-offset);
+}
+
+.tm-overlay-legend {
+    position: absolute;
+    left: var(--chrome-gap);
+    bottom: var(--chrome-bottom-edge);
+    width: 96px;
+}
+
+.tm-overlay-legend--hidden {
+    display: none;
+}
+
+.tm-overlay-legend__face {
+    padding: var(--space-2);
+    border-width: var(--border-window);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+    color: var(--obra-ink);
+}
+
+.tm-overlay-legend__title {
+    height: 10px;
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-window-subtitle);
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.tm-overlay-legend__row {
+    flex-direction: row;
+    align-items: center;
+    height: 12px;
+}
+
+.tm-overlay-legend__swatch {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    margin-right: var(--space-2);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+}
+
+.tm-overlay-legend__label {
+    height: 12px;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    overflow: hidden;
+}

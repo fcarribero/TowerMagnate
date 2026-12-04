@@ -988,6 +988,30 @@ function venueViewsSection(): void {
   write('venue-views.json', views);
 }
 
+/**
+ * The values the web's overlays read for every unit and site of every-unit and vertical-slice:
+ * buildSnapshot's overlays block, by unit id. grade is the evaluation grade (null when the unit is
+ * not evaluated or has no grade yet), price the band of the price against the appraisal (null for a
+ * type with no price), room the hotel room state (null for anything but a hotel room). occupied is
+ * the unit view's flag the hotel overlay falls back on. Sites come with site: true.
+ */
+function overlaySection(): void {
+  for (const name of ['every-unit', 'vertical-slice']) {
+    const snapshot = buildSnapshot(loadState(name), null);
+    const { evaluation, price, hotel } = snapshot.overlays;
+    const units = snapshot.units.map((unit) => ({
+      id: unit.id,
+      type: unit.type,
+      site: unit.construction !== undefined,
+      occupied: unit.occupied,
+      grade: evaluation[unit.id] ?? null,
+      price: price[unit.id] ?? null,
+      room: hotel[unit.id] ?? null,
+    }));
+    write(`overlay-${name}.json`, { step: snapshot.step, units });
+  }
+}
+
 /** buildHeatData of the host for every state fixture with heat, noise and dirt. */
 function heatViewSection(): void {
   const views: Record<string, unknown> = {};
@@ -1234,6 +1258,7 @@ const SECTIONS: Record<string, () => void> = {
   construction: constructionSection,
   'site-views': siteViewsSection,
   'heat-view': heatViewSection,
+  overlay: overlaySection,
   'venue-views': venueViewsSection,
   'event-plan': eventPlanSection,
   sky: skySection,

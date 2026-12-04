@@ -9,7 +9,8 @@ namespace TowerMagnate.Client.Ui
     /// The game's key shortcuts: reads the Input System keyboard by key code once a frame, maps
     /// each key pressed through ShortcutKeys and handles the speed keys on the speed row and L, T
     /// and H on the build bar (through PickTool), M and F on the Mapa and Finanzas windows (through
-    /// ToggleWindow). Every other action but Esc goes to the Action
+    /// ToggleWindow), Shift with 1 to 6 on the overlay selector (through PickOverlay). Every other
+    /// action but Esc goes to the Action
     /// event, for the task that owns it. Esc runs the Esc chain instead: EscChain.Next picks the
     /// one step whose state holds (each part of the UI registers a step with SetEscapeStep), and
     /// only that step runs, so one press does one thing.
@@ -47,6 +48,9 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>Opens or closes a window without target; M calls it with Mapa de la torre and F with Finanzas.</summary>
         public Action<WindowKind>? ToggleWindow { get; set; }
+
+        /// <summary>Turns an overlay on; Shift with 1 to 6 calls it with the overlays in the selector's order.</summary>
+        public Action<OverlayKind>? PickOverlay { get; set; }
 
         /// <summary>
         /// The key that picks a fixed tool, as the letter drawn on its button (<c>L</c>), from the
@@ -156,6 +160,14 @@ namespace TowerMagnate.Client.Ui
                     break;
                 case UiAction.Finance:
                     ToggleWindow?.Invoke(WindowKind.Finance);
+                    break;
+                case UiAction.Overlay1:
+                case UiAction.Overlay2:
+                case UiAction.Overlay3:
+                case UiAction.Overlay4:
+                case UiAction.Overlay5:
+                case UiAction.Overlay6:
+                    PickOverlay?.Invoke(OverlayModel.ForAction(action)!.Value);
                     break;
                 default:
                     var picked = ShortcutKeys.SpeedOf(action);

@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
+using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Engine;
 
 namespace TowerMagnate.Client.Core
@@ -45,8 +46,14 @@ namespace TowerMagnate.Client.Core
             return new HeatOverlayRequest(kind);
         }
 
-        /// <summary>Turns the overlay checker over every unit and site on or off (a new layout version).</summary>
-        public static DevRequest UnitChecker(bool on) => new UnitCheckerRequest(on);
+        /// <summary>
+        /// The console's checker: on is the Hotel overlay, off is Normal, written to the same overlay
+        /// kind SimHost.SetOverlay writes (a new layout version when it changes).
+        /// </summary>
+        public static DevRequest UnitChecker(bool on) => new OverlayRequest(on ? OverlayKind.Hotel : OverlayKind.Normal);
+
+        /// <summary>Sets the host's overlay kind (SimHost.SetOverlay).</summary>
+        internal static DevRequest Overlay(OverlayKind kind) => new OverlayRequest(kind);
 
         /// <summary>
         /// The gzip save of the tower, made on the simulation thread through SavePipeline (with the
@@ -162,16 +169,16 @@ namespace TowerMagnate.Client.Core
             internal override void Apply(DevContext context) => context.HeatKind = kind;
         }
 
-        sealed class UnitCheckerRequest : DevRequest
+        sealed class OverlayRequest : DevRequest
         {
-            readonly bool on;
+            readonly OverlayKind kind;
 
-            public UnitCheckerRequest(bool on)
+            public OverlayRequest(OverlayKind kind)
             {
-                this.on = on;
+                this.kind = kind;
             }
 
-            internal override void Apply(DevContext context) => context.Checker = on;
+            internal override void Apply(DevContext context) => context.Overlay = kind;
         }
 
         sealed class InfiniteMoneyRequest : DevRequest

@@ -7,6 +7,7 @@ using System.Threading;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using TowerMagnate.Client.Core;
+using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Engine;
 using TowerMagnate.Engine.Shared;
 
@@ -285,6 +286,58 @@ namespace TowerMagnate.Client.Tests.EditMode
                 }
             }
         }
+
+        static readonly string[] OverlayStates = { "every-unit", "vertical-slice" };
+
+        [TestCaseSource(nameof(OverlayStates))]
+        public void GradePriceAndRoomStateMatchTheWebUnitView(string name)
+        {
+            var expected = JObject.Parse(File.ReadAllText(Path.Combine(FixturePaths.Client, "overlay-" + name + ".json")));
+            var state = LoadState(name);
+            Assert.AreEqual((double)expected["step"]!, state.Step);
+            // Precios: the one overlay a site's price band is worked out for.
+            var layout = LayoutBuilder.Build(state, 1, null, OverlayKind.Price);
+            Assert.AreEqual(OverlayKind.Price, layout.Overlay);
+            var units = layout.Units.ToDictionary(unit => unit.Id);
+            var sites = layout.Sites.ToDictionary(site => site.Id);
+            var entries = (JArray)expected["units"]!;
+            Assert.AreEqual(units.Count + sites.Count, entries.Count, "units and sites");
+            var graded = 0;
+            var priced = 0;
+            foreach (var want in entries)
+            {
+                var id = (string)want["id"]!;
+                var context = id + " (" + (string)want["type"]! + ")";
+                var price = PriceOf((string?)want["price"]);
+                if ((bool)want["site"]!)
+                {
+                    Assert.IsTrue(sites.TryGetValue(id, out var site), context + " is a site");
+                    Assert.AreEqual(price, site.PriceLevel, context + " price");
+                    continue;
+                }
+                Assert.IsTrue(units.TryGetValue(id, out var unit), context + " is a unit");
+                Assert.AreEqual(GradeOf((string?)want["grade"]), unit.Grade, context + " grade");
+                Assert.AreEqual(price, unit.PriceLevel, context + " price");
+                Assert.AreEqual(RoomOf((string?)want["room"]), unit.RoomState, context + " room");
+                Assert.AreEqual((bool)want["occupied"]!, unit.Occupied, context + " occupied");
+                if (unit.Grade != UnitGrade.None) graded++;
+                if (unit.PriceLevel != PriceLevel.None) priced++;
+            }
+            Assert.Greater(graded, 0, "some units have a grade");
+            Assert.Greater(priced, 0, "some units have a price band");
+
+            // Without Precios a site's band is not worked out.
+            Assert.IsTrue(LayoutBuilder.Build(state, 2, null).Sites.All(site => site.PriceLevel == PriceLevel.None));
+        }
+
+        static UnitGrade GradeOf(string? grade) =>
+            grade == null ? UnitGrade.None : (UnitGrade)Enum.Parse(typeof(UnitGrade), grade, true);
+
+        static PriceLevel PriceOf(string? price) =>
+            price == null ? PriceLevel.None : (PriceLevel)Enum.Parse(typeof(PriceLevel), price, true);
+
+        static RoomState RoomOf(string? room) =>
+            room == null ? RoomState.None : (RoomState)Enum.Parse(typeof(RoomState), room, true);
 
         [Test]
         public void SitesMatchTheSiteViewsOfTheHost()

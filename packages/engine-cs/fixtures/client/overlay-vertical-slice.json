@@ -1,0 +1,815 @@
+{
+ "step": 25920,
+ "units": [
+  {
+   "id": "u1",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u2",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u3",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u4",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u5",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u6",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u7",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u8",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u9",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u10",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u11",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u12",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u13",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u14",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u15",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u16",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u17",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u18",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u19",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u20",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u21",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u22",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u23",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u24",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u25",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u26",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u27",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u28",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u29",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u30",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "normal",
+   "room": null
+  },
+  {
+   "id": "u31",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u32",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u33",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u34",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u35",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u36",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u37",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u38",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u39",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "normal",
+   "room": null
+  },
+  {
+   "id": "u40",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "normal",
+   "room": null
+  },
+  {
+   "id": "u41",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u42",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u43",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u44",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u45",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u46",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u47",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u48",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u49",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u50",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u51",
+   "type": "office",
+   "site": false,
+   "occupied": false,
+   "grade": null,
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u52",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u53",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u54",
+   "type": "office",
+   "site": false,
+   "occupied": false,
+   "grade": null,
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u55",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u56",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u57",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u58",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u59",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u60",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u61",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u62",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u63",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u64",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u65",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u66",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u67",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u68",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u69",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u70",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u71",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u72",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u73",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "normal",
+   "room": null
+  },
+  {
+   "id": "u74",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u75",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u76",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u77",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u78",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u79",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u80",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u81",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "normal",
+   "room": null
+  },
+  {
+   "id": "u82",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "normal",
+   "room": null
+  },
+  {
+   "id": "u83",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u84",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u85",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u86",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "normal",
+   "room": null
+  },
+  {
+   "id": "u87",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u88",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "low",
+   "room": null
+  },
+  {
+   "id": "u89",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "normal",
+   "room": null
+  },
+  {
+   "id": "u90",
+   "type": "office",
+   "site": false,
+   "occupied": true,
+   "grade": "good",
+   "price": "normal",
+   "room": null
+  }
+ ]
+}

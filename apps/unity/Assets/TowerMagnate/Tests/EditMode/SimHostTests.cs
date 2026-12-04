@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using NUnit.Framework;
 using TowerMagnate.Client.Core;
+using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Engine;
 using TowerMagnate.Engine.Shared;
 
@@ -371,6 +372,56 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.Throws<ObjectDisposedException>(() => host.Submit(Floor(2, 10, 40), _ => { }));
             host.TryTakeFrame(out _);
             host.DrainResults();
+            CollectionAssert.IsEmpty(log.Errors);
+        }
+
+        [Test]
+        public void DevUnitCheckerIsTheHotelOverlay()
+        {
+            var log = new TestLog();
+            using var host = NewHost(new FakeTicks(), log, 0);
+            using var reader = new HostReader(host);
+            host.Start(TowerWithLobby());
+            var first = reader.WaitFor(frame => frame.Phase == HostPhase.Running && frame.LayoutVersion > 0);
+            Assert.AreEqual(OverlayKind.Normal, first.Overlay);
+
+            host.Dev(DevRequest.UnitChecker(true));
+            var hotel = reader.WaitFor(frame => frame.Overlay == OverlayKind.Hotel);
+            Assert.AreEqual(first.LayoutVersion + 1, hotel.LayoutVersion, "one new layout version");
+
+            host.Dev(DevRequest.UnitChecker(false));
+            var normal = reader.WaitFor(frame => frame.Overlay == OverlayKind.Normal);
+            Assert.AreEqual(hotel.LayoutVersion + 1, normal.LayoutVersion);
+            CollectionAssert.IsEmpty(log.Errors);
+        }
+
+        [Test]
+        public void SetOverlayBuildsOneLayoutPerChangeAndDrivesTheHeatMap()
+        {
+            var log = new TestLog();
+            using var host = NewHost(new FakeTicks(), log, 0);
+            using var reader = new HostReader(host);
+            host.Start(TowerWithLobby());
+            var first = reader.WaitFor(frame => frame.Phase == HostPhase.Running && frame.LayoutVersion > 0);
+
+            host.SetOverlay(OverlayKind.Evaluation);
+            var evaluation = reader.WaitFor(frame => frame.Overlay == OverlayKind.Evaluation);
+            Assert.AreEqual(first.LayoutVersion + 1, evaluation.LayoutVersion);
+            Assert.AreEqual(HeatOverlay.Off, evaluation.HeatKind);
+
+            // The same kind again changes nothing: the next change is one version on.
+            host.SetOverlay(OverlayKind.Evaluation);
+            host.SetOverlay(OverlayKind.Noise);
+            var noise = reader.WaitFor(frame => frame.Overlay == OverlayKind.Noise);
+            Assert.AreEqual(evaluation.LayoutVersion + 1, noise.LayoutVersion, "selecting the selected overlay built nothing");
+            Assert.AreEqual(HeatOverlay.Noise, reader.WaitFor(frame => frame.HeatKind == HeatOverlay.Noise).HeatKind);
+
+            host.SetOverlay(OverlayKind.Dirt);
+            reader.WaitFor(frame => frame.Overlay == OverlayKind.Dirt && frame.HeatKind == HeatOverlay.Dirt);
+            host.SetOverlay(OverlayKind.Price);
+            var price = reader.WaitFor(frame => frame.Overlay == OverlayKind.Price && frame.HeatKind == HeatOverlay.Off);
+            Assert.AreEqual(noise.LayoutVersion + 2, price.LayoutVersion);
+            Assert.Throws<ArgumentOutOfRangeException>(() => host.SetOverlay((OverlayKind)9));
             CollectionAssert.IsEmpty(log.Errors);
         }
 

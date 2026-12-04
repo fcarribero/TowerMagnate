@@ -1,4 +1,5 @@
 using System;
+using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Engine.Shared;
 
 namespace TowerMagnate.Client.Core
@@ -33,19 +34,27 @@ namespace TowerMagnate.Client.Core
         /// <summary>The heat map drawn over the tower: HeatOverlay.Off, Noise or Dirt. Kept across towers.</summary>
         internal byte HeatKind { get; set; }
 
-        /// <summary>The dev overlay checker over every unit and site. Kept across towers.</summary>
-        internal bool Checker
+        /// <summary>
+        /// The overlay the layout is built for (SimHost.SetOverlay, and the console's checker through
+        /// DevRequest.UnitChecker). A change asks for one new layout version. Ruido and Suciedad turn
+        /// their heat map on; leaving them turns it off. Kept across towers.
+        /// </summary>
+        internal OverlayKind Overlay
         {
-            get => checker;
+            get => overlay;
             set
             {
-                if (value == checker) return;
-                checker = value;
+                if (value == overlay) return;
+                var wasHeat = OverlayModel.IsHeat(overlay);
+                overlay = value;
                 LayoutWanted = true;
+                if (value == OverlayKind.Noise) HeatKind = HeatOverlay.Noise;
+                else if (value == OverlayKind.Dirt) HeatKind = HeatOverlay.Dirt;
+                else if (wasHeat) HeatKind = HeatOverlay.Off;
             }
         }
 
-        bool checker;
+        OverlayKind overlay;
 
         /// <summary>Set when a request changed what the layout draws; the host builds a new layout version and clears it.</summary>
         internal bool LayoutWanted { get; set; }

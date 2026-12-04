@@ -425,6 +425,17 @@ namespace TowerMagnate.Client.Core
             Send(new Inbound(InboundKind.Unwatch, target.Id, value: (int)target.Kind));
         }
 
+        /// <summary>
+        /// Shows an overlay: view state of this client, not a game command. The simulation thread
+        /// builds one new layout version with the overlay (the chunks draw its checker), and Ruido
+        /// and Suciedad turn on the heat map. The same kind again changes nothing. Kept across towers.
+        /// </summary>
+        public void SetOverlay(OverlayKind kind)
+        {
+            if (kind < OverlayKind.Normal || kind > OverlayKind.Dirt) throw new ArgumentOutOfRangeException(nameof(kind));
+            Dev(DevRequest.Overlay(kind));
+        }
+
         /// <summary>Turns infinite money on or off (DevRequest.InfiniteMoney); the UI state's status block shows the flag.</summary>
         public void SetInfiniteMoney(bool on) => Dev(DevRequest.InfiniteMoney(on));
 
@@ -1004,7 +1015,7 @@ namespace TowerMagnate.Client.Core
 
         void BuildLayout(TowerState current)
         {
-            layout = LayoutBuilder.Build(current, ++layoutVersion, options.Catalog, dev.Checker);
+            layout = LayoutBuilder.Build(current, ++layoutVersion, options.Catalog, dev.Overlay);
             layoutDirty = false;
             dev.LayoutWanted = false;
         }

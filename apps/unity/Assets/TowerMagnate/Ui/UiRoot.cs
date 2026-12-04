@@ -87,6 +87,12 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The dialogs on the dialogs layer.</summary>
         public DialogHost Dialogs { get; private set; } = null!;
 
+        /// <summary>The overlay selector in the top bar's overlay slot.</summary>
+        public OverlaySelectorPresenter OverlaySelector { get; private set; } = null!;
+
+        /// <summary>The overlay legend at the bottom left of the tower view, on the HUD layer.</summary>
+        public OverlayLegendPresenter OverlayLegend { get; private set; } = null!;
+
         /// <summary>The top bar on the HUD layer.</summary>
         public TopBarPresenter TopBar { get; private set; } = null!;
 
@@ -425,6 +431,7 @@ namespace TowerMagnate.Client.Ui
             FrameUpdate += TopBar.Refresh;
             FrameUpdate += BuildBar.Refresh;
             ScaleChanged += TopBar.UpdateFit;
+            BuildOverlays();
             Hidden = hidden;
             Refresh(true);
         }
@@ -486,6 +493,23 @@ namespace TowerMagnate.Client.Ui
             });
             Driver.OnReset("followed", () => Windows.Close(WindowKind.Followed));
             Driver.OnSettle(UnitWindowsBuilt);
+        }
+
+        /// <summary>
+        /// The overlay selector on the top bar and its legend on the HUD layer: Shift with 1 to 6,
+        /// the names or digits as the bar's width allows, and the shot driver's overlay.
+        /// </summary>
+        void BuildOverlays()
+        {
+            OverlayLegend = new OverlayLegendPresenter(Layer(UiLayer.Hud), Strings);
+            OverlaySelector = new OverlaySelectorPresenter(TopBar.OverlaySlot, Strings, StartedHost, () => Bootstrap.Frame, Tooltip);
+            OverlaySelector.Changed += OverlayLegend.Show;
+            OverlaySelector.ShowNames(TopBar.OverlayNamesShown);
+            TopBar.FitChanged += () => OverlaySelector.ShowNames(TopBar.OverlayNamesShown);
+            Shortcuts.PickOverlay = OverlaySelector.Select;
+            Driver.OnOverlay(OverlaySelector.ApplyShot);
+            Driver.OnSettle(() => OverlaySelector.Settled);
+            FrameUpdate += OverlaySelector.Refresh;
         }
 
         static readonly WindowKind[] TowerWindowKinds = { WindowKind.Finance, WindowKind.Map, WindowKind.Stars, WindowKind.Forecast, WindowKind.Goals };

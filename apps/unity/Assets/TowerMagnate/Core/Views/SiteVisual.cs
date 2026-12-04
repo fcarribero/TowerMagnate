@@ -15,5 +15,7 @@ namespace TowerMagnate.Client.Core
         public int Percent;
         /// <summary>A venue type outside its opening hours: the site shows the closed unit, as planUnit draws it.</summary>
         public bool Closed;
+        /// <summary>The band of the site's price against the appraisal of its type, for the Precios overlay; None for a type with no price or while another overlay is on.</summary>
+        public PriceLevel PriceLevel;
     }
 }

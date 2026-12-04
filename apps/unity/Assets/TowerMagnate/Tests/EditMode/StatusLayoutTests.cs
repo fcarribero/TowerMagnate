@@ -61,5 +61,53 @@ namespace TowerMagnate.Client.Tests.EditMode
                 if (StatusLayout.WindowButtonsFit(width, StatusLayout.BaseBlockCount)) Assert.IsTrue(StatusLayout.OverlayNamesFit(width), "width " + width);
             }
         }
+
+        // Measured in Task 22 (OverlayPlayTests): the six base blocks of every-unit, the selector with its names.
+        const float MeasuredBlocks = 573.3f;
+        const float MeasuredNames = 259.3f;
+
+        [Test]
+        public void SelectorWidthsCoverTheMeasuredOnes()
+        {
+            Assert.GreaterOrEqual(StatusLayout.OverlayNamesWidth, MeasuredNames);
+            Assert.Less(StatusLayout.OverlayNamesWidth - MeasuredNames, 1f, "no more than a pixel over");
+            Assert.GreaterOrEqual(StatusLayout.OverlayDigitsWidth, 112.7f);
+            Assert.GreaterOrEqual(StatusLayout.NominalBlocks(StatusLayout.BaseBlockCount), MeasuredBlocks);
+        }
+
+        [Test]
+        public void OverlayNamesShowOnlyWhenTheyTrulyFit()
+        {
+            // Insets 8 + blocks + gap 6 + names 260 + inset 8: the boundary is at 855.3 UI pixels.
+            var boundary = 2f * StatusLayout.Inset + MeasuredBlocks + StatusLayout.Gap + StatusLayout.OverlayNamesWidth;
+            Assert.AreEqual(855.3f, boundary, 0.001f);
+            Assert.IsTrue(StatusLayout.OverlayNamesFitBlocks(boundary, MeasuredBlocks));
+            Assert.IsFalse(StatusLayout.OverlayNamesFitBlocks(boundary - 0.1f, MeasuredBlocks));
+            // 1280 x 720 is 853.3 UI pixels: the real names need 838.6 + 16, so the digits show.
+            Assert.IsFalse(StatusLayout.OverlayNamesFitBlocks(Width1280, MeasuredBlocks));
+            // A wider money block (about 50 more) needs a wider screen before the names come back.
+            Assert.IsFalse(StatusLayout.OverlayNamesFitBlocks(boundary + 49f, MeasuredBlocks + 50f));
+            Assert.IsTrue(StatusLayout.OverlayNamesFitBlocks(boundary + 50f, MeasuredBlocks + 50f));
+        }
+
+        [Test]
+        public void WindowButtonsFollowTheMeasuredBlocksAt1600To1660()
+        {
+            // Window widths 1600 to 1660 at scale 1.5: 1066.7 to 1106.7 UI pixels.
+            for (var pixels = 1600; pixels <= 1660; pixels += 10)
+            {
+                var width = pixels / 1.5f;
+                Assert.IsTrue(StatusLayout.WindowButtonsFitBlocks(width, MeasuredBlocks), pixels + " with the measured blocks");
+                Assert.IsTrue(StatusLayout.OverlayNamesFitBlocks(width, MeasuredBlocks), pixels + " names");
+            }
+            // Blocks 50 wider than measured push the buttons into the Menú at 1600 but not at 1660.
+            Assert.IsFalse(StatusLayout.WindowButtonsFitBlocks(Width1600, MeasuredBlocks + 50f));
+            Assert.IsTrue(StatusLayout.WindowButtonsFitBlocks(1660f / 1.5f, MeasuredBlocks + 50f));
+            // The boundary of the buttons: blocks + 6 + 260 + 190 + 16.
+            var boundary = MeasuredBlocks + StatusLayout.Gap + StatusLayout.OverlayNamesWidth + StatusLayout.WindowsWidth + 2f * StatusLayout.Inset;
+            Assert.IsTrue(StatusLayout.WindowButtonsFitBlocks(boundary, MeasuredBlocks));
+            Assert.IsFalse(StatusLayout.WindowButtonsFitBlocks(boundary - 0.1f, MeasuredBlocks));
+            Assert.IsTrue(StatusLayout.WindowButtonsFitBlocks(Width1920, MeasuredBlocks));
+        }
     }
 }

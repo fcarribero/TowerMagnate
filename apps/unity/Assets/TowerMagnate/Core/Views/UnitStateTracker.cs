@@ -67,7 +67,7 @@ namespace TowerMagnate.Client.Core
 
             lastRefreshStep = state.Step;
             RefreshCount++;
-            LayoutBuilder.ComputeUnits(state, current.DisconnectedIds, spareUnits, spareSites, out var units, out var sites);
+            LayoutBuilder.ComputeUnits(state, current.DisconnectedIds, current.Overlay, spareUnits, spareSites, out var units, out var sites);
             var changed = Diff(current.Units, units, unit => unit.Id, SameUnit, changedIds)
                 | Diff(current.Sites, sites, site => site.Id, SameSite, changedIds);
             if (!changed)
@@ -86,9 +86,11 @@ namespace TowerMagnate.Client.Core
 
         static bool SameUnit(UnitVisual a, UnitVisual b) =>
             a.Variant == b.Variant && a.Occupied == b.Occupied && a.Inside == b.Inside && a.Closed == b.Closed && a.Crewless == b.Crewless
-            && a.Garbage == b.Garbage && a.Listed == b.Listed && a.Leased == b.Leased && a.ForRent == b.ForRent && a.ForSale == b.ForSale;
+            && a.Garbage == b.Garbage && a.Listed == b.Listed && a.Leased == b.Leased && a.ForRent == b.ForRent && a.ForSale == b.ForSale
+            && a.Grade == b.Grade && a.PriceLevel == b.PriceLevel && a.RoomState == b.RoomState;
 
-        static bool SameSite(SiteVisual a, SiteVisual b) => a.Variant == b.Variant && a.Percent == b.Percent && a.Closed == b.Closed;
+        static bool SameSite(SiteVisual a, SiteVisual b) =>
+            a.Variant == b.Variant && a.Percent == b.Percent && a.Closed == b.Closed && a.PriceLevel == b.PriceLevel;
 
         /// <summary>Whether a site that is in both lists stands at another build stage after than before.</summary>
         static bool StageCrossed(SiteVisual[] before, SiteVisual[] after)

@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using TowerMagnate.Client.Core;
+using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Client.Scene;
 using TowerMagnate.Client.Ui;
 using TowerMagnate.Engine.Shared;
@@ -193,10 +194,15 @@ namespace TowerMagnate.Client.Dev
                     host.Ask(new HashQuery(), hash => done("hash " + hash), failed);
                     return;
                 case ConsoleAction.Overlay overlay:
-                    // One overlay at a time, as the web's overlay picker: heat and dirt are heat maps, checker the hotel checker over the units.
-                    var heat = overlay.Kind == "heat" ? HeatOverlay.Noise : overlay.Kind == "dirt" ? HeatOverlay.Dirt : HeatOverlay.Off;
-                    host.Dev(DevRequest.HeatOverlay(heat), failed);
-                    host.Dev(DevRequest.UnitChecker(overlay.Kind == "checker"), failed);
+                    // One overlay at a time, through the host's overlay kind as the selector sets it: heat and
+                    // dirt are the Ruido and Suciedad heat maps, checker the Hotel checker over the units.
+                    if (overlay.Kind == "heat") host.SetOverlay(OverlayKind.Noise);
+                    else if (overlay.Kind == "dirt") host.SetOverlay(OverlayKind.Dirt);
+                    else
+                    {
+                        host.Dev(DevRequest.UnitChecker(overlay.Kind == "checker"), failed);
+                        host.Dev(DevRequest.HeatOverlay(HeatOverlay.Off), failed);
+                    }
                     // Requests run in order, so the answer comes after both switches.
                     host.Ask(new PopulationAndMoneyQuery(), _ => done("overlay " + overlay.Kind), failed);
                     return;

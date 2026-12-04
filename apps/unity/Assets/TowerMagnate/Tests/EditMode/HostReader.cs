@@ -27,6 +27,9 @@ namespace TowerMagnate.Client.Tests.EditMode
             public readonly int Population;
             public readonly int LayoutVersion;
             public readonly int UnitStateVersion;
+            /// <summary>The overlay of the frame's layout; Normal while there is none.</summary>
+            public readonly OverlayKind Overlay;
+            public readonly byte HeatKind;
             public readonly SaveStatus Save;
             public readonly int PeopleCount;
             public readonly int CarCount;
@@ -62,6 +65,8 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Population = frame.Population;
                 LayoutVersion = frame.LayoutVersion;
                 UnitStateVersion = frame.UnitStateVersion;
+                Overlay = frame.Layout?.Overlay ?? OverlayKind.Normal;
+                HeatKind = frame.HeatKind;
                 Save = frame.Save;
                 PeopleCount = frame.PeopleCount;
                 CarCount = frame.CarCount;

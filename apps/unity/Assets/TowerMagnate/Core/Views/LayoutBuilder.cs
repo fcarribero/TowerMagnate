@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Engine;
 using TowerMagnate.Engine.Shared;
 using EnginePeople = TowerMagnate.Engine.People;
 using SharedPeople = TowerMagnate.Engine.Shared.People;
+using SharedPricing = TowerMagnate.Engine.Shared.Pricing;
 
 namespace TowerMagnate.Client.Core
 {
@@ -25,13 +27,13 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>
         /// The catalog is not read yet: it is here for the sprite lookups the unit and prop renderers
-        /// add, and may be null. checker turns on the dev overlay checker over every unit and site.
+        /// add, and may be null. overlay is the host's overlay, which the chunks draw the checker for.
         /// </summary>
-        public static LayoutSnapshot Build(TowerState state, int version, AtlasCatalog? catalog, bool checker = false)
+        public static LayoutSnapshot Build(TowerState state, int version, AtlasCatalog? catalog, OverlayKind overlay = OverlayKind.Normal)
         {
             if (state == null) throw new ArgumentNullException(nameof(state));
             var disconnected = new HashSet<string>(UnitConnections.DisconnectedUnits(state), StringComparer.Ordinal);
-            ComputeUnits(state, disconnected, out var units, out var sites);
+            ComputeUnits(state, disconnected, overlay, null, null, out var units, out var sites);
             return new LayoutSnapshot(
                 version,
                 BuildRows(state.Grid),
@@ -42,7 +44,7 @@ namespace TowerMagnate.Client.Core
                 BuildTransports(state),
                 BuildShafts(state),
                 disconnected,
-                checker);
+                overlay);
         }
 
         static StructureRow?[] BuildRows(GridState grid)
@@ -125,7 +127,7 @@ namespace TowerMagnate.Client.Core
         /// layout.
         /// </summary>
         internal static void ComputeUnits(TowerState state, HashSet<string> disconnected, out UnitVisual[] units, out SiteVisual[] sites) =>
-            ComputeUnits(state, disconnected, null, null, out units, out sites);
+            ComputeUnits(state, disconnected, OverlayKind.Normal, null, null, out units, out sites);
 
         // Working sets of ComputeUnits, cleared on each call. It runs on the simulation thread; ThreadStatic
         // keeps a test thread that calls it from sharing them.
@@ -144,8 +146,10 @@ namespace TowerMagnate.Client.Core
         /// <summary>
         /// ComputeUnits that writes into spareUnits and spareSites when they have the right length, so a
         /// caller that keeps the arrays of a refresh that changed nothing does not allocate new ones.
+        /// A site's price band needs the appraisal of its type worked out, so it is filled only while
+        /// the overlay is Precios, the one overlay that reads it.
         /// </summary>
-        internal static void ComputeUnits(TowerState state, HashSet<string> disconnected, UnitVisual[]? spareUnits, SiteVisual[]? spareSites,
+        internal static void ComputeUnits(TowerState state, HashSet<string> disconnected, OverlayKind overlay, UnitVisual[]? spareUnits, SiteVisual[]? spareSites,
             out UnitVisual[] units, out SiteVisual[] sites)
         {
             var pool = state.People;
@@ -206,13 +210,24 @@ namespace TowerMagnate.Client.Core
                     Garbage = (byte)Math.Min(255, Math.Max(0, unit.Venue?.Garbage ?? 0)),
                     Crewless = PeopleSchedules.VenueStaff.ContainsKey(unit.Type) && !VenueStaff.IsVenueStaffed(state, unit),
                     Closed = UnitPlan.IsVenueClosed(unit.Type, serving, hours == null ? -1 : (int)hours.Open, hours == null ? -1 : (int)hours.Close, state.Step),
+                    Grade = GradeOf(unit),
+                    PriceLevel = SharedPricing.IsPricedType(unit.Type) ? LevelOf(SharedPricing.PriceBand(unit.Price, unit.Appraisal)) : PriceLevel.None,
+                    RoomState = RoomStateOf(unit.Hotel?.State),
                 });
             }
 
             sites = spareSites != null && spareSites.Length == state.Sites.Count ? spareSites : new SiteVisual[state.Sites.Count];
             next = 0;
+            AppraisalFactors? factors = null;
             foreach (var site in state.Sites.Values)
             {
+                var sitePrice = PriceLevel.None;
+                if (overlay == OverlayKind.Price && SharedPricing.IsPricedType(site.Type))
+                {
+                    factors ??= Appraisal.AppraisalFactorsOf(state);
+                    // siteView of snapshot.ts: the site's price, 0 when it has none, against siteAppraisal.
+                    sitePrice = LevelOf(SharedPricing.PriceBand(site.Price ?? 0, Appraisal.ComputeAppraisal(state, site.Type, factors)));
+                }
                 var definition = DefinitionOf(site.Type);
                 sites[next++] = new SiteVisual
                 {
@@ -225,6 +240,7 @@ namespace TowerMagnate.Client.Core
                     Variant = disconnected.Contains(site.Id) ? UnitVariant.Disconnected : UnitVariant.Empty,
                     Percent = (int)Math.Floor(Construction.SiteProgress(site) * 100),
                     Closed = UnitPlan.IsVenueClosed(site.Type, false, -1, -1, state.Step),
+                    PriceLevel = sitePrice,
                 };
             }
         }
@@ -242,6 +258,53 @@ namespace TowerMagnate.Client.Core
                 case "double-room": return 3180791949;
                 case "suite": return 3180792047;
                 default: return 0;
+            }
+        }
+
+        /// <summary>evaluationOverlay of snapshot.ts: the stored grade of an evaluated unit (EVALUATED_TYPES).</summary>
+        static UnitGrade GradeOf(Unit unit)
+        {
+            switch (unit.Type)
+            {
+                case "office":
+                case "retail-shop":
+                case "condo":
+                case "single-room":
+                case "double-room":
+                case "suite":
+                    break;
+                default:
+                    return UnitGrade.None;
+            }
+            switch (unit.Evaluation)
+            {
+                case "good": return UnitGrade.Good;
+                case "fair": return UnitGrade.Fair;
+                case "poor": return UnitGrade.Poor;
+                default: return UnitGrade.None;
+            }
+        }
+
+        static PriceLevel LevelOf(string band)
+        {
+            switch (band)
+            {
+                case SharedPricing.BandHigh: return PriceLevel.High;
+                case SharedPricing.BandLow: return PriceLevel.Low;
+                default: return PriceLevel.Normal;
+            }
+        }
+
+        /// <summary>hotelOverlay of snapshot.ts: the state of a hotel room.</summary>
+        static RoomState RoomStateOf(string? state)
+        {
+            switch (state)
+            {
+                case "clean": return RoomState.Clean;
+                case "occupied": return RoomState.Occupied;
+                case "dirty": return RoomState.Dirty;
+                case "infested": return RoomState.Infested;
+                default: return RoomState.None;
             }
         }
 

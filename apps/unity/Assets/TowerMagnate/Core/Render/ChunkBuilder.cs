@@ -1,4 +1,5 @@
 using System;
+using TowerMagnate.Client.Core.Ui;
 using System.Collections.Generic;
 using TowerMagnate.Engine.Shared;
 
@@ -389,7 +390,7 @@ namespace TowerMagnate.Client.Core
                 var room = PropGeometry.RoomOf(unit, sprites, catalog);
                 UnitGeometry.Add(unit, sprites, into, room?.Shade ?? 0u);
                 PropGeometry.Add(unit, room, into);
-                FrontMarks.Add(unit, into, layout.Checker);
+                FrontMarks.Add(unit, into, layout.Overlay);
             }
             foreach (var site in layout.Sites)
             {
@@ -400,7 +401,7 @@ namespace TowerMagnate.Client.Core
                 var reveal = RevealOf(site, layout, revealNowMs, rebuilding);
                 if (!rebuilding) continue;
                 SiteGeometry.Add(site, UnitPlan.SpritesOfSite(site, catalog), into, reveal);
-                FrontMarks.AddSite(site, into, layout.Checker);
+                FrontMarks.AddSite(site, into, layout.Overlay);
             }
             foreach (var shaft in layout.Shafts)
             {
@@ -421,6 +422,7 @@ namespace TowerMagnate.Client.Core
                 var bottom = WorldMap.LevelIndex(transport.Level);
                 if (bottom < 0 || bottom >= LayoutSnapshot.LevelCount || !rebuild[ChunkSet.ChunkOfLevelIndex(bottom)]) continue;
                 TransportGeometry.Add(transport, into);
+                FrontMarks.AddTransport(transport, into, layout.Overlay);
             }
 
             var chunks = new ChunkData[ChunkSet.ChunkCount];
@@ -457,9 +459,9 @@ namespace TowerMagnate.Client.Core
             }
             else
             {
-                if (before.Checker != after.Checker)
+                if (before.Overlay != after.Overlay && (OverlayModel.DrawsChecker(before.Overlay) || OverlayModel.DrawsChecker(after.Overlay)))
                 {
-                    // The overlay checker went on or off over every unit.
+                    // The overlay checker went on, off or changed colors over every unit.
                     for (var chunk = 0; chunk < dirty.Length; chunk++) dirty[chunk] = true;
                     return;
                 }

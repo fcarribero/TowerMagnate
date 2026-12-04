@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using TowerMagnate.Client.Core;
+using TowerMagnate.Client.Core.Ui;
 
 namespace TowerMagnate.Client.Tests.EditMode
 {
@@ -22,14 +23,31 @@ namespace TowerMagnate.Client.Tests.EditMode
             }
         }
 
-        static List<Mark> MarksOf(UnitVisual unit, bool checker = false)
+        static List<Mark> MarksOf(UnitVisual unit, OverlayKind overlay = OverlayKind.Normal)
         {
             var catalog = TestCatalog.Instance;
             var into = new ChunkAccumulator { Catalog = catalog };
             for (var chunk = 0; chunk < ChunkSet.ChunkCount; chunk++) into.Clear(chunk);
-            FrontMarks.Add(UnitPlan.WithMarks(unit), into, checker);
+            FrontMarks.Add(UnitPlan.WithMarks(unit), into, overlay);
             return MarksIn(into, catalog);
         }
+
+        static List<Mark> TransportMarksOf(TransportVisual transport, OverlayKind overlay)
+        {
+            var catalog = TestCatalog.Instance;
+            var into = new ChunkAccumulator { Catalog = catalog };
+            for (var chunk = 0; chunk < ChunkSet.ChunkCount; chunk++) into.Clear(chunk);
+            FrontMarks.AddTransport(transport, into, overlay);
+            return MarksIn(into, catalog);
+        }
+
+        static readonly uint SkyDeep = BoxInstance.Rgba(0x3d, 0x6f, 0xb6);
+        static readonly uint Lamp = BoxInstance.Rgba(0xf2, 0xd3, 0x6b);
+        static readonly uint ClothRed = BoxInstance.Rgba(0xb0, 0x35, 0x3a);
+        static readonly uint Gray = BoxInstance.Rgba(0x7b, 0x7a, 0x86);
+        static readonly uint Leaf = BoxInstance.Rgba(0x4f, 0x8a, 0x3e);
+        static readonly uint Dusk = BoxInstance.Rgba(0xe0, 0x87, 0x5a);
+        static readonly uint Charcoal = BoxInstance.Rgba(0x2e, 0x2c, 0x36);
 
         internal static List<Mark> MarksIn(ChunkAccumulator into, AtlasCatalog catalog)
         {
@@ -137,7 +155,8 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void CheckerCoversTheFootprintInFrontOfTheTower()
         {
             var room = Unit("single-room", 4, UnitVariant.Dirty, occupied: false);
-            var checker = MarksOf(room, checker: true).Single();
+            room.RoomState = RoomState.Dirty;
+            var checker = MarksOf(room, OverlayKind.Hotel).Single();
             Assert.AreEqual(FrontMarks.CheckerZ, checker.Quad.Origin.Z);
             Assert.AreEqual(room.X, checker.Quad.Origin.X, Tolerance);
             Assert.AreEqual(WorldMap.FloorY(room.Level), checker.Quad.Origin.Y, Tolerance);
@@ -145,9 +164,104 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(WorldMap.FloorHeight, checker.Quad.Size.Y, Tolerance);
             Assert.AreNotEqual(0u, checker.Quad.Flags & QuadInstance.Checker);
             Assert.AreEqual(BoxInstance.Rgba(0xe0, 0x87, 0x5a), checker.Quad.Tint, "a dirty room is dusk under the hotel overlay");
-            Assert.AreEqual(BoxInstance.Rgba(0x2e, 0x2c, 0x36), FrontMarks.CheckerColor("office", UnitVariant.Empty, false), "other units are charcoal");
-            Assert.AreEqual(BoxInstance.Rgba(0x3d, 0x6f, 0xb6), FrontMarks.CheckerColor("suite", UnitVariant.Occupied, true));
-            Assert.AreEqual(BoxInstance.Rgba(0x4f, 0x8a, 0x3e), FrontMarks.CheckerColor("suite", UnitVariant.Empty, false));
+        }
+
+        [Test]
+        public void NoCheckerInNormalNoiseOrDirt()
+        {
+            var room = Unit("single-room", 4);
+            foreach (var overlay in new[] { OverlayKind.Normal, OverlayKind.Noise, OverlayKind.Dirt })
+            {
+                Assert.IsFalse(MarksOf(room, overlay).Any(mark => (mark.Quad.Flags & QuadInstance.Checker) != 0), overlay.ToString());
+                CollectionAssert.IsEmpty(TransportMarksOf(new TransportVisual { Id = "t1", Type = 0, X = 20, Level = 3 }, overlay), overlay.ToString());
+            }
+        }
+
+        [Test]
+        public void EvaluationColorsByGrade()
+        {
+            var office = Unit("office", 9, UnitVariant.Occupied, occupied: true);
+            office.Grade = UnitGrade.Good;
+            Assert.AreEqual(SkyDeep, FrontMarks.CheckerColor(OverlayKind.Evaluation, office));
+            office.Grade = UnitGrade.Fair;
+            Assert.AreEqual(Lamp, FrontMarks.CheckerColor(OverlayKind.Evaluation, office));
+            office.Grade = UnitGrade.Poor;
+            Assert.AreEqual(ClothRed, FrontMarks.CheckerColor(OverlayKind.Evaluation, office));
+            office.Grade = UnitGrade.None;
+            Assert.AreEqual(Gray, FrontMarks.CheckerColor(OverlayKind.Evaluation, office), "Sin evaluar");
+            var suite = Unit("suite", 12);
+            suite.Grade = UnitGrade.Good;
+            Assert.AreEqual(SkyDeep, FrontMarks.CheckerColor(OverlayKind.Evaluation, suite), "hotel rooms are evaluated");
+            var site = new SiteVisual { Id = "s1", Type = "condo", X = 0, Level = 2, Width = 16, Height = 1 };
+            Assert.AreEqual(Gray, FrontMarks.CheckerColor(OverlayKind.Evaluation, site), "a site has no grade yet");
+        }
+
+        [Test]
+        public void PriceColorsByLevel()
+        {
+            var condo = Unit("condo", 16);
+            condo.PriceLevel = PriceLevel.High;
+            Assert.AreEqual(ClothRed, FrontMarks.CheckerColor(OverlayKind.Price, condo));
+            condo.PriceLevel = PriceLevel.Normal;
+            Assert.AreEqual(Leaf, FrontMarks.CheckerColor(OverlayKind.Price, condo));
+            condo.PriceLevel = PriceLevel.Low;
+            Assert.AreEqual(SkyDeep, FrontMarks.CheckerColor(OverlayKind.Price, condo));
+            condo.PriceLevel = PriceLevel.Minimum;
+            Assert.AreEqual(Lamp, FrontMarks.CheckerColor(OverlayKind.Price, condo));
+            condo.PriceLevel = PriceLevel.None;
+            Assert.AreEqual(Leaf, FrontMarks.CheckerColor(OverlayKind.Price, condo), "no band reads as normal");
+            var site = new SiteVisual { Id = "s1", Type = "office", X = 0, Level = 2, Width = 9, Height = 1, PriceLevel = PriceLevel.High };
+            Assert.AreEqual(ClothRed, FrontMarks.CheckerColor(OverlayKind.Price, site), "a site by its price band");
+        }
+
+        [Test]
+        public void HotelColorsByRoomState()
+        {
+            var room = Unit("double-room", 6);
+            room.RoomState = RoomState.Clean;
+            Assert.AreEqual(Leaf, FrontMarks.CheckerColor(OverlayKind.Hotel, room));
+            room.RoomState = RoomState.Occupied;
+            Assert.AreEqual(SkyDeep, FrontMarks.CheckerColor(OverlayKind.Hotel, room));
+            room.RoomState = RoomState.Dirty;
+            Assert.AreEqual(Dusk, FrontMarks.CheckerColor(OverlayKind.Hotel, room));
+            room.RoomState = RoomState.Infested;
+            Assert.AreEqual(ClothRed, FrontMarks.CheckerColor(OverlayKind.Hotel, room));
+            room.RoomState = RoomState.None;
+            room.Occupied = true;
+            Assert.AreEqual(SkyDeep, FrontMarks.CheckerColor(OverlayKind.Hotel, room), "no state: occupied by the flag");
+            room.Occupied = false;
+            Assert.AreEqual(Leaf, FrontMarks.CheckerColor(OverlayKind.Hotel, room), "no state: clean by the flag");
+        }
+
+        [Test]
+        public void UncoveredUnitsGetCharcoal()
+        {
+            var cinema = Unit("fast-food", 16);
+            var office = Unit("office", 9);
+            office.Grade = UnitGrade.Good;
+            office.PriceLevel = PriceLevel.Low;
+            foreach (var overlay in new[] { OverlayKind.Evaluation, OverlayKind.Price, OverlayKind.Hotel })
+            {
+                Assert.AreEqual(Charcoal, FrontMarks.CheckerColor(overlay, cinema), "a fast food under " + overlay);
+                var checker = MarksOf(cinema, overlay).Single(mark => (mark.Quad.Flags & QuadInstance.Checker) != 0);
+                Assert.AreEqual(Charcoal, checker.Quad.Tint);
+            }
+            Assert.AreEqual(Charcoal, FrontMarks.CheckerColor(OverlayKind.Hotel, office), "Hotel covers hotel rooms only");
+            Assert.AreEqual(Charcoal, FrontMarks.CheckerColor(OverlayKind.Hotel, new SiteVisual { Id = "s1", Type = "office", Width = 9, Height = 1 }));
+
+            // Stairs and escalators get the charcoal checker over their footprint; stairs are lifted by the slab.
+            var stairs = TransportMarksOf(new TransportVisual { Id = "t1", Type = 0, X = 20, Level = 3 }, OverlayKind.Price).Single();
+            Assert.AreEqual(Charcoal, stairs.Quad.Tint);
+            Assert.AreNotEqual(0u, stairs.Quad.Flags & QuadInstance.Checker);
+            Assert.AreEqual(FrontMarks.CheckerZ, stairs.Quad.Origin.Z);
+            Assert.AreEqual(20f, stairs.Quad.Origin.X, Tolerance);
+            Assert.AreEqual(WorldMap.FloorY(3) + 3 * WorldMap.ArtPixel, stairs.Quad.Origin.Y, Tolerance);
+            Assert.AreEqual(WorldMap.FloorHeight, stairs.Quad.Size.Y, Tolerance);
+            var escalator = TransportMarksOf(new TransportVisual { Id = "t2", Type = 1, X = 30, Level = 3 }, OverlayKind.Evaluation).Single();
+            Assert.AreEqual(Charcoal, escalator.Quad.Tint);
+            Assert.AreEqual(WorldMap.FloorY(3), escalator.Quad.Origin.Y, Tolerance);
+            Assert.AreEqual(8f, escalator.Quad.Size.X, Tolerance);
+            Assert.AreEqual(2 * WorldMap.FloorHeight, escalator.Quad.Size.Y, Tolerance);
         }
     }
 }

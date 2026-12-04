@@ -110,6 +110,9 @@ namespace TowerMagnate.Client.Ui
         bool? forecastOpen;
         SaveStatus? save;
         int blockCount = StatusLayout.BaseBlockCount;
+        // The items left of the spacer and their laid-out width (gaps included); negative until laid out.
+        VisualElement[] baseItems = Array.Empty<VisualElement>();
+        float measuredBlocks = -1f;
         int unread = -1;
         bool fitKnown;
 
@@ -209,6 +212,12 @@ namespace TowerMagnate.Client.Ui
             }
             BuildWindowButtons();
 
+            var spacer = Find<VisualElement>(Root, "tm-topbar-spacer");
+            var items = new List<VisualElement>();
+            for (var index = 0; index < Root.childCount && Root[index] != spacer; index++) items.Add(Root[index]);
+            baseItems = items.ToArray();
+            foreach (var item in baseItems) item.RegisterCallback<GeometryChangedEvent>(OnBaseGeometry);
+
             SetValuesShown(false);
             UpdateFit();
         }
@@ -219,8 +228,17 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The logo block's face, which opens the Menú.</summary>
         public VisualElement Logo { get; }
 
-        /// <summary>Where Task 22 puts the overlay selector, between the spacer and the window buttons.</summary>
+        /// <summary>Where the overlay selector goes, between the spacer and the window buttons.</summary>
         public VisualElement OverlaySlot { get; }
+
+        /// <summary>
+        /// True while the overlay selector has room for its names; false shows the digits 1 to 6.
+        /// The window buttons give way first, so the names show wherever the buttons fit.
+        /// </summary>
+        public bool OverlayNamesShown { get; private set; } = true;
+
+        /// <summary>Raised when the window buttons or the overlay names come or go.</summary>
+        public event Action? FitChanged;
 
         /// <summary>The five window buttons, hidden when they moved into the Menú.</summary>
         public VisualElement WindowGroup { get; }
@@ -250,12 +268,44 @@ namespace TowerMagnate.Client.Ui
         /// <summary>Moves the window buttons between the bar and the Menú; UiRoot calls it when the scale changes.</summary>
         public void UpdateFit()
         {
-            var fits = StatusLayout.WindowButtonsFit(sizeUi().x, blockCount);
-            if (fitKnown && fits == WindowButtonsShown) return;
+            var width = sizeUi().x;
+            // The blocks' real width once they are laid out (statusFits measures them too), else the nominal one.
+            var blocks = measuredBlocks >= 0f ? measuredBlocks : StatusLayout.NominalBlocks(blockCount);
+            var fits = StatusLayout.WindowButtonsFitBlocks(width, blocks);
+            var names = fits || StatusLayout.OverlayNamesFitBlocks(width, blocks);
+            if (fitKnown && fits == WindowButtonsShown && names == OverlayNamesShown) return;
             fitKnown = true;
             WindowButtonsShown = fits;
+            OverlayNamesShown = names;
             WindowGroup.style.display = fits ? DisplayStyle.Flex : DisplayStyle.None;
             foreach (var id in WindowRowIds) menu.SetRowShown(id, !fits);
+            FitChanged?.Invoke();
+        }
+
+        /// <summary>The width of the blocks left of the spacer as laid out, or a negative number before the first layout.</summary>
+        public float MeasuredBlocks => measuredBlocks;
+
+        /// <summary>
+        /// A block left of the spacer changed size (a longer amount, a tag that came or went): measures
+        /// them again, from the left edge of the first to the right edge of the last one shown.
+        /// </summary>
+        void OnBaseGeometry(GeometryChangedEvent _)
+        {
+            var left = float.MaxValue;
+            var right = float.MinValue;
+            foreach (var item in baseItems)
+            {
+                if (item.resolvedStyle.display == DisplayStyle.None) continue;
+                var box = item.layout;
+                if (float.IsNaN(box.width) || box.width <= 0f) continue;
+                if (box.xMin < left) left = box.xMin;
+                if (box.xMax > right) right = box.xMax;
+            }
+            if (right < left) return;
+            var width = right - left;
+            if (Math.Abs(width - measuredBlocks) < 0.01f) return;
+            measuredBlocks = width;
+            UpdateFit();
         }
 
         /// <summary>Writes what changed since the last frame. UiRoot calls it once a frame.</summary>

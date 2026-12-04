@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TowerMagnate.Client.Core.Ui;
 
 namespace TowerMagnate.Client.Core
 {
@@ -23,8 +24,11 @@ namespace TowerMagnate.Client.Core
         public readonly TransportVisual[] Transports;
         public readonly ShaftVisual[] Shafts;
 
-        /// <summary>The dev overlay checker is drawn over every unit and site (console `overlay checker`).</summary>
-        public readonly bool Checker;
+        /// <summary>
+        /// The overlay the layout was built for (SimHost.SetOverlay). Evaluación, Precios and Hotel
+        /// draw the checker over every unit, site, stair and escalator; the others draw none.
+        /// </summary>
+        public readonly OverlayKind Overlay;
 
         /// <summary>
         /// By dense level index: the main lobby's height on level 1, a sky lobby's height on its level,
@@ -48,7 +52,7 @@ namespace TowerMagnate.Client.Core
             TransportVisual[] transports,
             ShaftVisual[] shafts,
             HashSet<string> disconnectedIds,
-            bool checker = false,
+            OverlayKind overlay = OverlayKind.Normal,
             int[]? lobbyHeights = null)
         {
             Version = version;
@@ -60,13 +64,13 @@ namespace TowerMagnate.Client.Core
             Transports = transports;
             Shafts = shafts;
             DisconnectedIds = disconnectedIds;
-            Checker = checker;
+            Overlay = overlay;
             this.lobbyHeights = lobbyHeights ?? BuildLobbyHeights();
         }
 
         /// <summary>The same structure with new unit and site state.</summary>
         internal LayoutSnapshot WithUnits(UnitVisual[] units, SiteVisual[] sites) =>
-            new LayoutSnapshot(Version, Rows, MainLobbyHeight, SkyLobbyHeights, units, sites, Transports, Shafts, DisconnectedIds, Checker, lobbyHeights);
+            new LayoutSnapshot(Version, Rows, MainLobbyHeight, SkyLobbyHeights, units, sites, Transports, Shafts, DisconnectedIds, Overlay, lobbyHeights);
 
         int[] BuildLobbyHeights()
         {
