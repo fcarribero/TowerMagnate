@@ -57,7 +57,11 @@ namespace TowerMagnate.Client.Core
         public LookTable(AtlasCatalog catalog)
         {
             this.catalog = catalog;
+            standFrame = StandFrame;
         }
+
+        /// <summary>StandFrame as a delegate made once, so a new look allocates no delegate.</summary>
+        readonly Func<string, uint> standFrame;
 
         /// <summary>The entry of a person, appended on first use. The look hashes the id string "p" + personId, as the web does.</summary>
         public int IndexOf(double personId, string kind, bool carrying, bool uniform)
@@ -75,25 +79,31 @@ namespace TowerMagnate.Client.Core
                 Array.Copy(Entries, grown, Count);
                 Entries = grown;
             }
-            Entries[Count] = new PersonLookGpu
-            {
-                skin = look.Skin,
-                hair = look.Hair,
-                shirt = look.Shirt,
-                pants = look.Pants,
-                scaleX = look.ScaleX,
-                scaleY = look.ScaleY,
-                pantsFrame = StandFrame(look.PantsSubject),
-                shirtFrame = StandFrame(look.ShirtSubject),
-                skinFrame = StandFrame(look.SkinSubject),
-                hairFrame = StandFrame(look.HairSubject),
-                fixedFrame = StandFrame(look.FixedSubject),
-            };
+            Entries[Count] = EntryOf(look, standFrame);
             index = Count++;
             indexOfKey.Add(key, index);
             Version++;
             return index;
         }
+
+        /// <summary>
+        /// The look as the people shaders read it, with each layer's stand frame from standFrame. The
+        /// portraits (PersonWindowModel.PortraitLook) build theirs the same way.
+        /// </summary>
+        public static PersonLookGpu EntryOf(in LookData look, Func<string, uint> standFrame) => new PersonLookGpu
+        {
+            skin = look.Skin,
+            hair = look.Hair,
+            shirt = look.Shirt,
+            pants = look.Pants,
+            scaleX = look.ScaleX,
+            scaleY = look.ScaleY,
+            pantsFrame = standFrame(look.PantsSubject),
+            shirtFrame = standFrame(look.ShirtSubject),
+            skinFrame = standFrame(look.SkinSubject),
+            hairFrame = standFrame(look.HairSubject),
+            fixedFrame = standFrame(look.FixedSubject),
+        };
 
         uint StandFrame(string subject)
         {

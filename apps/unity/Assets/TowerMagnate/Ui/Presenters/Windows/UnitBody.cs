@@ -38,6 +38,12 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>Opens the rename window for a target with a placeholder and the current name.</summary>
         public Action<InspectTarget, string, string?> Rename { get; }
+
+        /// <summary>The portrait bakes of the people row; without them a unit window shows no people row.</summary>
+        public PortraitServices? Portraits { get; set; }
+
+        /// <summary>Opens a person's window beside a panel point (a click in the people row).</summary>
+        public Action<string, Vector2?>? OpenPerson { get; set; }
     }
 
     /// <summary>
@@ -93,6 +99,7 @@ namespace TowerMagnate.Client.Ui
         readonly Button buyback;
         readonly List<VisualElement> controls = new List<VisualElement>();
         readonly Dictionary<string, string?> upgradeTips = new Dictionary<string, string?>();
+        readonly PeopleRow? people;
 
         string unitId = "";
         UnitRows? rows;
@@ -123,6 +130,7 @@ namespace TowerMagnate.Client.Ui
             parent.Add(Root);
 
             PeopleRowSlot = Find<VisualElement>("tm-unit-people");
+            if (services.Portraits != null && services.OpenPerson != null) people = new PeopleRow(PeopleRowSlot, services.Portraits, strings, services.OpenPerson);
             gone = Find<Label>("tm-unit-gone");
             ((Label)gone).text = strings.Get(StringKeys.GoneFromTower);
             venueTable = Find<VisualElement>("tm-unit-venue-table");
@@ -211,8 +219,14 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The body's element, inside the window body or the panel.</summary>
         public VisualElement Root { get; }
 
-        /// <summary>Where the people row goes (Task 17); empty until then.</summary>
+        /// <summary>Where the people row goes.</summary>
         public VisualElement PeopleRowSlot { get; }
+
+        /// <summary>The portraits of the unit's people, or null without portrait services.</summary>
+        public PeopleRow? People => people;
+
+        /// <summary>Once a frame: the people row bakes again after a change of the UI scale; nothing otherwise.</summary>
+        public void RefreshPortraits() => people?.Refresh();
 
         /// <summary>The model of the last build shown, or null before the first.</summary>
         public UnitRows? Rows => rows;
@@ -267,6 +281,7 @@ namespace TowerMagnate.Client.Ui
         void Fill(UnitInspection view, double money, UnitRows built)
         {
             Show(PeopleRowSlot, true);
+            people?.Show(built.People, view.Inside);
             Show(gone, false);
             foreach (var control in controls) control.SetEnabled(true);
             buyback.SetEnabled(!loadingBuyBack);

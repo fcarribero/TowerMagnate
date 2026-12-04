@@ -229,6 +229,30 @@ namespace TowerMagnate.Client.Core.Ui
         public const string ReasonFarCondo = "window.unit.reason.far.condo";
         public const string ReasonFarRoom = "window.unit.reason.far.room";
 
+        // Named by the person window, Personas seguidas and the people rows (Task 17).
+        public const string PersonStress = "window.person.stress";
+        public const string PersonUnhappyTitle = "window.person.unhappyTitle";
+        public const string PersonHappyTitle = "window.person.happyTitle";
+        public const string PersonBio = "window.person.bio";
+        public const string PersonFollow = "window.person.follow";
+        public const string PersonUnfollow = "window.person.unfollow";
+        public const string PersonVehicle = "window.person.vehicle";
+        public const string PersonStateInUnit = "value.personState.inUnit";
+        public const string Center = "ui.center";
+        public const string UnitOpenPerson = "window.unit.openPerson";
+        public const string FollowedTitle = "window.followed.title";
+        public const string FollowedEmpty = "window.followed.empty";
+        public const string BioOrigin = "window.person.bio.origin";
+        public const string BioLikes = "window.person.bio.likes";
+        public const string BioJob = "window.person.bio.job";
+        public const string BioSinceToday = "window.person.bio.sinceToday";
+        public const string BioSinceDay = "window.person.bio.sinceDay";
+        public const string BioSinceDays = "window.person.bio.sinceDays";
+        public const string BioSinceYear = "window.person.bio.sinceYear";
+        public const string BioSinceYears = "window.person.bio.sinceYears";
+        public const string BioTripToday = "window.person.bio.tripToday";
+        public const string BioTripsToday = "window.person.bio.tripsToday";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {
@@ -274,6 +298,14 @@ namespace TowerMagnate.Client.Core.Ui
             [ServiceVisitors] = new[] { "percent" },
             [ServiceUpkeep] = new[] { "amount" },
             [ReasonNear] = new[] { "name" },
+            [PersonStateInUnit] = new[] { "unit" },
+            [FollowedTitle] = new[] { "n" },
+            [BioOrigin] = new[] { "age", "town" },
+            [BioLikes] = new[] { "hobby" },
+            [BioJob] = new[] { "job" },
+            [BioSinceDays] = new[] { "n" },
+            [BioSinceYears] = new[] { "n" },
+            [BioTripsToday] = new[] { "n" },
         };
     }
 }

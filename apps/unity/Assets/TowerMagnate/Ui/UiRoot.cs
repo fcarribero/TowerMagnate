@@ -132,6 +132,27 @@ namespace TowerMagnate.Client.Ui
         /// <summary>What the unit window, the fixed panel and the rename window need.</summary>
         public UnitServices UnitServices { get; private set; } = null!;
 
+        /// <summary>The portrait bakes of the person window and the people rows.</summary>
+        public PortraitServices Portraits { get; private set; } = null!;
+
+        /// <summary>What the person window and Personas seguidas need.</summary>
+        public PersonServices PersonServices { get; private set; } = null!;
+
+        /// <summary>The person of the front-most person window, or null when none is open.</summary>
+        public string? SelectedPersonId
+        {
+            get
+            {
+                if (Windows == null) return null;
+                var order = Windows.Stack.Order;
+                for (var index = order.Count - 1; index >= 0; index--)
+                {
+                    if (order[index].Kind == WindowKind.Person && Windows.PresenterOf(WindowKind.Person, order[index].Target) != null) return order[index].Target;
+                }
+                return null;
+            }
+        }
+
         /// <summary>The key shortcuts and the Esc chain.</summary>
         public ShortcutMap Shortcuts { get; private set; } = null!;
 
@@ -160,6 +181,9 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>Screen pixels per UI pixel.</summary>
         public float Scale { get; private set; }
+
+        /// <summary>The scale the portraits were baked at; ScaleChanged clears the baker only when it moves.</summary>
+        float portraitScale;
 
         /// <summary>The panel size in UI pixels (W and H).</summary>
         public Vector2 SizeUi { get; private set; }
@@ -409,7 +433,23 @@ namespace TowerMagnate.Client.Ui
         {
             UnitServices = new UnitServices(Strings, Commands, Dialogs, Tooltip, () => Bootstrap.Frame, RenameWindowPresenter.OpenFor);
             var services = UnitServices;
+            Portraits = new PortraitServices(Bootstrap.Portraits, Bootstrap.Atlases.Catalog, () => Scale);
+            services.Portraits = Portraits;
+            services.OpenPerson = (id, point) => Windows.Open(WindowKind.Person, id, point);
+            PersonServices = new PersonServices(Strings, Commands, Tooltip, () => Bootstrap.Frame, RenameWindowPresenter.OpenFor, Portraits, Windows,
+                (x, y) => Bootstrap.TowerCamera.CenterOn(x, y));
+            var people = PersonServices;
             Windows.Register(WindowKind.Unit, entry => new UnitWindowPresenter(entry, services));
+            Windows.Register(WindowKind.Person, entry => new PersonWindowPresenter(entry, people));
+            Windows.Register(WindowKind.Followed, entry => new FollowedWindowPresenter(entry, people));
+            // A new UI scale bakes every portrait again at its new size; a resize at the same scale keeps them.
+            portraitScale = Scale;
+            ScaleChanged += () =>
+            {
+                if (Scale == portraitScale) return;
+                portraitScale = Scale;
+                Bootstrap.Portraits.Clear();
+            };
             Windows.Register(WindowKind.Rename, entry => new RenameWindowPresenter(entry, Strings, Commands));
             RenameWindowPresenter.Host = Windows;
             FixedPanel = new FixedUnitPanel(Layer(UiLayer.Windows), rootElement!, Windows, services, Bootstrap.TowerCamera, () => Scale);
@@ -421,20 +461,31 @@ namespace TowerMagnate.Client.Ui
                 if (tool != ToolIds.Inspect) FixedPanel.Close();
             };
             Driver.OnOpen("unit", (target, _) => Windows.Open(WindowKind.Unit, target));
+            Driver.OnOpen("person", (target, _) => Windows.Open(WindowKind.Person, target));
+            Driver.OnOpen("followed", (_, _) => Windows.Open(WindowKind.Followed));
             Driver.OnOpen("rename", OpenRenameShot);
             Driver.OnReset("unitWindows", () =>
             {
                 FixedPanel.Close();
                 Windows.CloseTowerBound();
             });
+            Driver.OnReset("followed", () => Windows.Close(WindowKind.Followed));
             Driver.OnSettle(UnitWindowsBuilt);
         }
 
-        /// <summary>A Lupa click on a unit or a site shows the fixed panel on it; anywhere else closes the panel.</summary>
+        /// <summary>
+        /// A Lupa click on a unit or a site shows the fixed panel on it; on a person it opens their
+        /// window beside the click; anywhere else closes the panel.
+        /// </summary>
         void OnInspected(PickResult pick, Vector2 panel)
         {
-            if (pick.Kind == PickKind.Unit) FixedPanel.Open(pick.Id);
-            else FixedPanel.Close();
+            if (pick.Kind == PickKind.Unit)
+            {
+                FixedPanel.Open(pick.Id);
+                return;
+            }
+            FixedPanel.Close();
+            if (pick.Kind == PickKind.Person) Windows.Open(WindowKind.Person, pick.Id, panel);
         }
 
         /// <summary><c>rename:unit:u3</c>: the rename window of the unit, with its type's name as placeholder.</summary>
@@ -460,6 +511,7 @@ namespace TowerMagnate.Client.Ui
             foreach (var presenter in Windows.Presenters())
             {
                 if (presenter is UnitWindowPresenter unit && unit.Status == SlotStatus.Empty) return false;
+                if (presenter is PersonWindowPresenter person && (person.Status == SlotStatus.Empty || (person.Status == SlotStatus.Live && person.Portrait.Texture == null))) return false;
             }
             return true;
         }

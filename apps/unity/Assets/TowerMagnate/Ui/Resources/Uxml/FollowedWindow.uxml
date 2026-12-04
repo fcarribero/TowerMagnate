@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The body of Personas seguidas (FollowedWindowPresenter), as the web's FollowedWindow.tsx: the
+        empty-list text, or one row per followed person (added in code) with the stress square, the
+        name, the kind and the x that stops following. The list scrolls past 160 UI pixels.
+    -->
+    <ui:VisualElement name="tm-followed" class="tm-followed">
+        <ui:Label name="tm-followed-empty" class="tm-followed__empty" />
+        <ui:ScrollView name="tm-followed-scroll" class="tm-followed__scroll" mode="Vertical" horizontal-scroller-visibility="Hidden">
+            <ui:VisualElement name="tm-followed-list" class="tm-followed__list" />
+        </ui:ScrollView>
+    </ui:VisualElement>
+</ui:UXML>

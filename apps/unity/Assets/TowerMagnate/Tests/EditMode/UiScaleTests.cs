@@ -86,5 +86,23 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(2.5f, UiScale.Auto(1620));
             Assert.AreEqual(2.5f, UiScale.Compute(1620, 1.0f));
         }
+
+        // The person window's portrait: floor(3 x uiScale + 0.5) screen pixels per art pixel.
+        [TestCase(1.5f, 5)]
+        [TestCase(2.0f, 6)]
+        [TestCase(3.0f, 9)]
+        public void PortraitFactorAtEachScale(float scale, int factor)
+        {
+            Assert.AreEqual(factor, UiScale.PortraitFactor(scale));
+        }
+
+        // The people rows: max(2, floor(4/3 x uiScale + 0.5)), the web's 2 CSS pixels scaled with the UI.
+        [TestCase(1.5f, 2)]
+        [TestCase(2.0f, 3)]
+        [TestCase(3.0f, 4)]
+        public void RowFactorAtEachScale(float scale, int factor)
+        {
+            Assert.AreEqual(factor, UiScale.RowFactor(scale));
+        }
     }
 }

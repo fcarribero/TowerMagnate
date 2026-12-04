@@ -1,0 +1,45 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The body of the person window (PersonWindowPresenter), top to bottom as the web's
+        PersonWindow.tsx: the gone note, the portrait and the parked vehicle, the stress bar with its
+        score, the "Disconforme por" and "Contento con" lists, the home unit row, the biography, and
+        the Seguir and Centrar buttons. The portraits and the list lines are added in code; every
+        text is set from the string table.
+    -->
+    <ui:VisualElement name="tm-person" class="tm-person">
+        <ui:Label name="tm-person-gone" class="tm-person__gone" />
+        <ui:VisualElement name="tm-person-header" class="tm-person__header" />
+        <ui:VisualElement name="tm-person-stress" class="tm-person__stress">
+            <ui:VisualElement class="tm-person__stress-head">
+                <ui:Label name="tm-person-stress-label" class="tm-person__stress-label" />
+                <ui:Label name="tm-person-stress-value" class="tm-person__stress-value" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tm-person-stress-bar" class="tm-person__stress-bar">
+                <ui:VisualElement name="tm-person-stress-fill" class="tm-person__stress-fill" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="tm-person-reasons" class="tm-person__reasons">
+            <ui:VisualElement name="tm-person-unhappy" class="tm-person__reason-group tm-person__reason-group--unhappy">
+                <ui:Label name="tm-person-unhappy-title" class="tm-person__reason-title" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tm-person-happy" class="tm-person__reason-group tm-person__reason-group--happy">
+                <ui:Label name="tm-person-happy-title" class="tm-person__reason-title" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="tm-person-home" class="tm-person__row tm-person__row--link">
+            <ui:Label name="tm-person-home-label" class="tm-person__row-label" />
+            <ui:Label name="tm-person-home-value" class="tm-person__row-value" />
+        </ui:VisualElement>
+        <ui:VisualElement name="tm-person-bio" class="tm-person__bio">
+            <ui:Label name="tm-person-bio-title" class="tm-person__bio-title" />
+        </ui:VisualElement>
+        <ui:VisualElement class="tm-person__buttons">
+            <ui:VisualElement name="tm-person-follow-holder" class="tm-person__button-holder">
+                <ui:Button name="tm-person-follow" class="tm-button" />
+            </ui:VisualElement>
+            <ui:VisualElement class="tm-person__button-holder">
+                <ui:Button name="tm-person-center" class="tm-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

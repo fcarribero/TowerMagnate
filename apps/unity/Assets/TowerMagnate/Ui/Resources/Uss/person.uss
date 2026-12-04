@@ -1,0 +1,300 @@
+/*
+ * The person window (Uxml/PersonWindow, PersonWindowPresenter), Personas seguidas
+ * (Uxml/FollowedWindow, FollowedWindowPresenter) and the people rows of the unit windows
+ * (PeopleRow), after the web's person.css and peopleRow.css: the red gone note, the portrait and
+ * the vehicle at the bottom of a 32 tall header, the stress bar, the red and green reason lists,
+ * the home row, the biography, the two buttons; the followed rows with their stress square and
+ * their x; the queue of portraits on the paper shade.
+ */
+.tm-person {
+    flex-direction: column;
+    color: var(--obra-ink);
+}
+
+.tm-person--hidden {
+    display: none;
+}
+
+.tm-person .tm-person--hidden {
+    display: none;
+}
+
+.tm-person Label,
+.tm-followed Label,
+.tm-unit__people Label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    color: var(--obra-ink);
+}
+
+.tm-person .tm-person__gone {
+    margin: 0 0 var(--space-3) 0;
+    padding: var(--space-1) var(--space-2);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-red);
+    -unity-font-definition: var(--font-body-bold);
+    color: var(--obra-paper);
+    white-space: normal;
+}
+
+/* ---- Portrait and vehicle ---- */
+
+.tm-person__header {
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-end;
+    min-height: 32px;
+    margin: 0 0 var(--space-3) 0;
+}
+
+.tm-person__vehicle {
+    margin-left: var(--space-2);
+}
+
+.tm-portrait {
+    flex-shrink: 0;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* ---- Stress ---- */
+
+.tm-person__stress {
+    margin: 0 0 var(--space-2) 0;
+}
+
+.tm-person__stress-head {
+    flex-direction: row;
+    justify-content: space-between;
+    margin: 0 0 var(--space-1) 0;
+}
+
+.tm-person .tm-person__stress-value {
+    -unity-font-definition: var(--font-body-bold);
+}
+
+.tm-person__stress-bar {
+    height: 8px;
+    overflow: hidden;
+    background-color: var(--obra-paper-shade);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+}
+
+.tm-person__stress-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+}
+
+/* ---- Reasons ---- */
+
+.tm-person__reasons {
+    margin: 0 0 var(--space-2) 0;
+}
+
+.tm-person .tm-person__reason-title {
+    margin: var(--space-1) 0;
+    font-size: var(--text-tile-label);
+}
+
+.tm-person .tm-person__reason-group--unhappy .tm-person__reason-title {
+    color: var(--obra-red);
+}
+
+.tm-person .tm-person__reason-group--happy .tm-person__reason-title {
+    color: var(--obra-green);
+}
+
+.tm-person .tm-person__reason {
+    padding-left: var(--space-3);
+    white-space: normal;
+}
+
+/* ---- Home row ---- */
+
+.tm-person__row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin: 0 0 var(--space-3) 0;
+    padding: var(--space-1) 0;
+    border-bottom-width: var(--size-press-offset);
+    border-color: var(--obra-rule);
+}
+
+.tm-person__row--link:hover {
+    background-color: var(--obra-yellow);
+}
+
+.tm-person .tm-person__row-label {
+    flex-shrink: 0;
+    margin-right: var(--space-3);
+}
+
+.tm-person .tm-person__row-value {
+    flex-shrink: 1;
+    -unity-font-definition: var(--font-body-bold);
+    -unity-text-align: upper-right;
+    white-space: normal;
+}
+
+/* ---- Biography ---- */
+
+.tm-person__bio {
+    margin: 0 0 var(--space-3) 0;
+}
+
+.tm-person .tm-person__bio-title {
+    margin: 0 0 var(--space-1) 0;
+    -unity-font-definition: var(--font-body-bold);
+}
+
+.tm-person .tm-person__bio-line {
+    margin: 0 0 var(--space-1) 0;
+    white-space: normal;
+}
+
+/* ---- Buttons ---- */
+
+.tm-person__buttons {
+    flex-direction: row;
+}
+
+.tm-person__button-holder {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: var(--space-2);
+}
+
+.tm-person__button-holder:last-child {
+    margin-right: 0;
+}
+
+.tm-person__button-holder .tm-button {
+    min-width: 0;
+}
+
+/* ---- Personas seguidas ---- */
+
+.tm-followed {
+    flex-direction: column;
+}
+
+.tm-followed .tm-followed__empty {
+    white-space: normal;
+}
+
+.tm-followed__scroll {
+    max-height: 160px;
+}
+
+.tm-followed__row {
+    flex-direction: row;
+    align-items: center;
+    height: 16px;
+}
+
+.tm-followed__row:hover {
+    background-color: var(--obra-yellow);
+}
+
+.tm-followed__open {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: center;
+    min-width: 0;
+    height: 100%;
+    padding: 0 var(--space-1);
+}
+
+.tm-followed__stress {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    margin-right: var(--space-2);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+}
+
+.tm-followed .tm-followed__name {
+    flex-shrink: 1;
+    margin-right: var(--space-2);
+    -unity-font-definition: var(--font-body-bold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tm-followed .tm-followed__kind {
+    flex-shrink: 0;
+    color: var(--obra-muted);
+}
+
+.tm-followed__stop,
+.tm-followed__stop:hover,
+.tm-followed__stop:hover:enabled,
+.tm-followed__stop:focus {
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    padding: 0;
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    border-radius: 0;
+    background-color: var(--obra-paper);
+}
+
+.tm-followed__stop:hover,
+.tm-followed__stop:hover:enabled {
+    background-color: var(--obra-red);
+}
+
+/* The window close button's cross, in the 8 x 8 inside of the smaller button. */
+.tm-followed__stop > .tm-cross {
+    left: 0;
+    top: 3px;
+}
+
+.tm-followed__stop:hover > .tm-cross {
+    background-color: var(--obra-paper);
+}
+
+/* ---- People rows of the unit windows ---- */
+
+.tm-unit__people {
+    margin: 0 0 var(--space-3) 0;
+}
+
+.tm-unit__people-title {
+    flex-direction: row;
+    justify-content: space-between;
+    margin: 0 0 var(--space-1) 0;
+}
+
+.tm-unit__queue {
+    min-height: 32px;
+    padding: var(--space-1) var(--space-2) 0 var(--space-2);
+    background-color: var(--obra-paper-shade);
+}
+
+.tm-unit__queue-row {
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.tm-unit__queue-row--unmeasured {
+    flex-wrap: wrap;
+}
+
+.tm-unit__person {
+    flex-shrink: 0;
+}
+
+.tm-unit__person:hover {
+    background-color: var(--obra-yellow);
+}

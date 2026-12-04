@@ -162,11 +162,11 @@ namespace TowerMagnate.Client.Tests.PlayMode
         public IEnumerator ScaleFollowsTheScreenAndSetsTheInset()
         {
             StartWithDevTower("vertical-slice");
+            // The host logs the load from the simulation thread, so the line is expected before the load starts.
+            LogAssert.Expect(LogType.Log, new Regex("^sim: Loaded dev tower vertical-slice at step "));
             yield return Load(2);
-            // The host logs the load from the simulation thread; wait for it so the log check below sees it expected.
             for (var index = 0; index < 600 && bootstrap!.Frame?.Phase != HostPhase.Running; index++) yield return null;
             Assert.AreEqual(HostPhase.Running, bootstrap!.Frame?.Phase, "the tower runs");
-            LogAssert.Expect(LogType.Log, new Regex("^sim: Loaded dev tower vertical-slice at step "));
             var ui = UiRoot.Current!;
             var camera = bootstrap!.TowerCamera;
             var changes = 0;

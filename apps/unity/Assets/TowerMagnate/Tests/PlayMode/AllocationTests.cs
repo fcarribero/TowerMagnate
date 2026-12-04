@@ -139,6 +139,11 @@ namespace TowerMagnate.Client.Tests.PlayMode
             {
                 ui.Windows.Open(WindowKind.Unit, "u17");
                 ui.FixedPanel.Open("u1");
+                // A person window and Personas seguidas too: their portraits bake once, then a steady frame allocates nothing.
+                var frame = ui.Bootstrap.Frame!;
+                Assert.Greater(frame.PeopleCount, 0, "every-unit has people");
+                ui.Windows.Open(WindowKind.Person, "p" + frame.People[0].id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                ui.Windows.Open(WindowKind.Followed);
             });
         }
 

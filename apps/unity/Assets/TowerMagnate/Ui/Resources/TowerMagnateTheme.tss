@@ -11,3 +11,4 @@
 @import url("Uss/buildbar.uss");
 @import url("Uss/feedback.uss");
 @import url("Uss/unit.uss");
+@import url("Uss/person.uss");

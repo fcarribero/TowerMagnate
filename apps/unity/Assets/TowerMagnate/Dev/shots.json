@@ -1814,6 +1814,106 @@
       "commands": [],
       "sequence": null,
       "ui": { "open": ["unit:u1", "rename:unit:u1"] }
+    },
+    {
+      "name": "u5-person",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [40, 10],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["person:auto"] }
+    },
+    {
+      "name": "u5-followed",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [40, 10],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [
+        "cmd {\"type\":\"renamePerson\",\"personId\":\"p80\",\"name\":\"Bruno\"}",
+        "cmd {\"type\":\"renamePerson\",\"personId\":\"p81\",\"name\":\"Carla\"}",
+        "cmd {\"type\":\"followPerson\",\"personId\":\"p80\"}",
+        "cmd {\"type\":\"followPerson\",\"personId\":\"p81\"}"
+      ],
+      "sequence": null,
+      "ui": { "open": ["followed"] }
+    },
+    {
+      "name": "u5-unit-people",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [40, 10],
+      "zoom": 3,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["unit:u1"] }
+    },
+    {
+      "name": "u5-person-2160",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [40, 10],
+      "zoom": 3,
+      "width": 3840,
+      "height": 2160,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["person:auto"] }
+    },
+    {
+      "name": "u5-followed-2160",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [40, 10],
+      "zoom": 3,
+      "width": 3840,
+      "height": 2160,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [
+        "cmd {\"type\":\"renamePerson\",\"personId\":\"p80\",\"name\":\"Bruno\"}",
+        "cmd {\"type\":\"renamePerson\",\"personId\":\"p81\",\"name\":\"Carla\"}",
+        "cmd {\"type\":\"followPerson\",\"personId\":\"p80\"}",
+        "cmd {\"type\":\"followPerson\",\"personId\":\"p81\"}"
+      ],
+      "sequence": null,
+      "ui": { "open": ["followed"] }
+    },
+    {
+      "name": "u5-unit-people-2160",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [40, 10],
+      "zoom": 3,
+      "width": 3840,
+      "height": 2160,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["unit:u1"] }
     }
   ]
 }

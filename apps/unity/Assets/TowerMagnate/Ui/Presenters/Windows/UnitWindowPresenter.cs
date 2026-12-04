@@ -67,6 +67,7 @@ namespace TowerMagnate.Client.Ui
         public override void Refresh(RenderFrame frame)
         {
             if (frame.Phase != HostPhase.Running) return;
+            body.RefreshPortraits();
             var inspections = frame.Ui.Inspections;
             if (inspections.TryFind(target, out InspectionSlot<UnitInspection> slot))
             {

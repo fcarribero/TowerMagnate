@@ -50,6 +50,12 @@ namespace TowerMagnate.Client.Core.Ui
         /// <summary>A screen length in whole UI pixels: 1280 at 1.5 is 853, 1366 at 1.5 is 911.</summary>
         public static int UiPixels(int screenPixels, float scale) => (int)Round(screenPixels / (double)scale);
 
+        /// <summary>Screen pixels per art pixel of the person window's portrait and vehicle: floor(3 × uiScale + 0.5).</summary>
+        public static int PortraitFactor(float scale) => (int)Math.Floor(3.0 * scale + 0.5);
+
+        /// <summary>Screen pixels per art pixel of the people rows in unit windows: max(2, floor(4/3 × uiScale + 0.5)).</summary>
+        public static int RowFactor(float scale) => Math.Max(2, (int)Math.Floor(4.0 / 3.0 * scale + 0.5));
+
         static double Round(double value) => Math.Round(value, MidpointRounding.AwayFromZero);
     }
 }

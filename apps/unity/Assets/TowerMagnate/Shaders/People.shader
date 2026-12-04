@@ -3,7 +3,8 @@
 // _AnimMs, picks the depth from the mode and the frame from the mode, the column and the clock
 // (PeopleFrames.hlsl), and stretches the 8 by 16 frame by the look's scale with the feet as the anchor. The fragment shader stacks the five
 // layers of the frame (pants, shirt, skin, hair, fixed), tints the first four with the look's
-// colors, applies the wedding guest or the stress tint, and alpha-clips.
+// colors, alpha-clips and applies the wedding guest or the stress tint. The placement and the tint
+// code live in PeopleCommon.hlsl, which the portrait bake shares.
 Shader "TowerMagnate/People"
 {
     SubShader
@@ -24,38 +25,7 @@ Shader "TowerMagnate/People"
             #pragma fragment Frag
 
             #include "TowerCommon.hlsl"
-            #include "InsideMotion.hlsl"
-            #include "PeopleFrames.hlsl"
-
-            // Matches PersonRecord in Core/Frames/PersonRecord.cs: 32 bytes.
-            struct PersonRecord
-            {
-                float fromX;
-                float fromY;
-                float toX;
-                float toY;
-                uint id;
-                uint look;
-                uint bits;
-                uint span;
-            };
-
-            // Matches PersonLookGpu in Core/Looks/PersonLookGpu.cs: 48 bytes.
-            struct PersonLook
-            {
-                uint skin;
-                uint hair;
-                uint shirt;
-                uint pants;
-                float scaleX;
-                float scaleY;
-                uint pantsFrame;
-                uint shirtFrame;
-                uint skinFrame;
-                uint hairFrame;
-                uint fixedFrame;
-                uint pad;
-            };
+            #include "PeopleCommon.hlsl"
 
             StructuredBuffer<PersonRecord> _People;
             StructuredBuffer<PersonLook> _Looks;
@@ -63,35 +33,6 @@ Shader "TowerMagnate/People"
             float _LerpT;
             // AnimationClock.WrappedMs.
             float _AnimMs;
-
-            #define MODE_WALK 0u
-            #define MODE_WAIT 1u
-            #define MODE_STAIRS 2u
-            #define MODE_RIDE 3u
-            #define MODE_INSIDE 4u
-
-            #define BIT_FACING_LEFT 8u
-            #define BIT_GUEST 256u
-            #define BIT_ESCALATOR 2048u
-            #define BIT_LANDING 4096u
-            #define BIT_CAR_HOLD 8192u
-
-            // Depth by mode: walking, waiting and on stairs in front of the tower; inside rooms; in cars.
-            #define Z_CORRIDOR -0.4
-            #define Z_INSIDE 1.0
-            #define Z_RIDE 1.5
-
-            #define FRAME_WIDTH_PX 8.0
-            #define FRAME_HEIGHT_PX 16.0
-            // Columns a person takes inside a unit (INSIDE_PERSON_COLUMNS in peopleLayer.ts).
-            #define INSIDE_PERSON_COLUMNS 2.0
-
-            // GUEST_TINT #ffe9a8 (peopleLayer.ts), STRESS_PINK #f07aa8 and STRESS_RED #d81e2a (stressPalette.ts), sRGB.
-            static const float3 GuestTint = float3(255.0, 233.0, 168.0) / 255.0;
-            static const float3 StressPink = float3(240.0, 122.0, 168.0) / 255.0;
-            static const float3 StressRed = float3(216.0, 30.0, 42.0) / 255.0;
-            // How far a stressed person's color moves toward the stress color.
-            #define STRESS_MIX 0.35
 
             struct Attributes
             {
@@ -114,126 +55,28 @@ Shader "TowerMagnate/People"
                 Varyings output;
                 PersonRecord person = _People[input.instanceID];
                 PersonLook look = _Looks[person.look];
-                InsideName name = InsideNameOf(person.id);
-                uint mode = person.bits & 7u;
-                bool escalator = (person.bits & BIT_ESCALATOR) != 0u;
-                bool facingLeft = (person.bits & BIT_FACING_LEFT) != 0u;
-                float2 from = float2(person.fromX, person.fromY);
-                float2 to = float2(person.toX, person.toY);
-                float2 feet = lerp(from, to, _LerpT);
-                bool walking = mode == MODE_WALK || (mode == MODE_STAIRS && !escalator);
-                bool idle = mode == MODE_WAIT || (mode == MODE_STAIRS && escalator);
-                float z = Z_CORRIDOR;
-
-                if ((person.bits & BIT_LANDING) != 0u)
+                float3 positionWS;
+                float2 artPixels;
+                uint frame;
+                if (!PlacePerson(person, look, input.positionOS, input.uv, _LerpT, _AnimMs, positionWS, artPixels, frame))
                 {
-                    // Off a flight: from the last pose to the flight's exit, then on along the floor.
-                    // The flight takes its share of the publish (bits 24-31, the steps left on it over
-                    // the gap, as landing() in interpolation.ts) and the walk the rest.
-                    float2 exitPoint = float2(asfloat(person.span), person.toY);
-                    float share = (float)(person.bits >> 24) / 255.0;
-                    if (_LerpT < share)
-                    {
-                        feet = from + (exitPoint - from) * (_LerpT / share);
-                        if (abs(exitPoint.x - from.x) > 1e-4) facingLeft = exitPoint.x < from.x;
-                        // An escalator carries its riders until they step off (walked <= 0 in peopleLayer.ts).
-                        if (escalator)
-                        {
-                            walking = false;
-                            idle = true;
-                        }
-                    }
-                    else
-                    {
-                        feet = exitPoint + (to - exitPoint) * saturate((_LerpT - share) / max(1.0 - share, 1e-6));
-                        if (abs(to.x - exitPoint.x) > 1e-4) facingLeft = to.x < exitPoint.x;
-                    }
+                    output.positionCS = float4(2.0, 2.0, 2.0, 1.0);
+                    output.artPixels = 0.0;
+                    output.data = 0u;
+                    return output;
                 }
-                else if (mode == MODE_INSIDE)
-                {
-                    uint width = (person.span >> 16) & 0xFFu;
-                    if (width == 0u)
-                    {
-                        // No unit holds the person: drawn nowhere, as the web skips them.
-                        output.positionCS = float4(2.0, 2.0, 2.0, 1.0);
-                        output.artPixels = 0.0;
-                        output.data = 0u;
-                        return output;
-                    }
-                    float3 inside = InsideLook(name, person.span & 0xFFFFu, width, _AnimMs, INSIDE_PERSON_COLUMNS);
-                    // InsideLook gives the left edge; the feet are half a column right of it.
-                    feet.x = inside.x + 0.5;
-                    facingLeft = inside.y > 0.5;
-                    walking = inside.z > 0.5;
-                    idle = !walking;
-                    z = Z_INSIDE;
-                }
-                else if (mode == MODE_RIDE)
-                {
-                    // On the car's lerp, waiting with it while its doors close.
-                    feet = lerp(from, to, CarBoxT((person.bits & BIT_CAR_HOLD) != 0u, _LerpT));
-                    z = Z_RIDE;
-                }
-
-                // The drawn column is the left edge, half a column left of the feet.
-                uint frame = PersonFrame(walking, idle, feet.x - 0.5, _AnimMs, name);
-
-                // The stretched frame covers whole art pixels: its left edge is rounded to one, as PersonRig.place does.
-                float widthPx = FRAME_WIDTH_PX * look.scaleX;
-                float heightPx = FRAME_HEIGHT_PX * look.scaleY;
-                float leftPx = floor(feet.x / TOWER_ART_PIXEL - widthPx * 0.5 + 0.5);
-                float3 positionWS = float3(
-                    (leftPx + input.positionOS.x * widthPx) * TOWER_ART_PIXEL,
-                    feet.y + input.positionOS.y * heightPx * TOWER_ART_PIXEL,
-                    z);
-                float u = facingLeft ? 1.0 - input.uv.x : input.uv.x;
-
                 output.positionCS = TransformWorldToHClip(positionWS);
-                output.artPixels = float2(u * FRAME_WIDTH_PX, input.uv.y * FRAME_HEIGHT_PX);
+                output.artPixels = artPixels;
                 output.data = uint3(person.look, frame, person.bits);
                 return output;
-            }
-
-            float3 UnpackRgb(uint packed)
-            {
-                return SRGBToLinear(float3((packed >> 16) & 0xFFu, (packed >> 8) & 0xFFu, packed & 0xFFu) / 255.0);
-            }
-
-            // Puts one layer over what is stacked so far. The point stays inside the frame: SpriteUv
-            // repeats a sprite, and at the frame's top or right edge it would read the opposite edge.
-            void Stack(inout float4 color, uint sprite, float3 tint, float2 artPixels)
-            {
-                float2 inside = clamp(artPixels, 0.001, float2(FRAME_WIDTH_PX, FRAME_HEIGHT_PX) - 0.001);
-                float4 layer = SAMPLE_TEXTURE2D(_Atlas, sampler_Atlas, SpriteUv(sprite, inside));
-                layer.rgb *= tint;
-                color.rgb = lerp(color.rgb, layer.rgb, layer.a);
-                color.a = layer.a + color.a * (1.0 - layer.a);
             }
 
             float4 Frag(Varyings input) : SV_Target
             {
                 PersonLook look = _Looks[input.data.x];
-                uint frame = input.data.y;
-                uint bits = input.data.z;
-                float4 color = 0.0;
-                Stack(color, look.pantsFrame + frame, UnpackRgb(look.pants), input.artPixels);
-                Stack(color, look.shirtFrame + frame, UnpackRgb(look.shirt), input.artPixels);
-                Stack(color, look.skinFrame + frame, UnpackRgb(look.skin), input.artPixels);
-                Stack(color, look.hairFrame + frame, UnpackRgb(look.hair), input.artPixels);
-                Stack(color, look.fixedFrame + frame, 1.0, input.artPixels);
+                float4 color = StackLayers(look, input.data.y, input.artPixels);
                 clip(color.a - 0.5);
-
-                uint stress = (bits >> 4) & 3u;
-                if ((bits & BIT_GUEST) != 0u)
-                {
-                    color.rgb *= SRGBToLinear(GuestTint);
-                }
-                else if (stress > 0u)
-                {
-                    // Mixed in sRGB: a linear mix would lift dark hair, trousers and outlines toward the stress color.
-                    float3 stressColor = stress == 1u ? StressPink : StressRed;
-                    color.rgb = SRGBToLinear(lerp(LinearToSRGB(color.rgb), stressColor, STRESS_MIX));
-                }
+                color.rgb = PersonTint(color.rgb, input.data.z);
                 return float4(TowerLit(color.rgb, float3(0.0, 0.0, -1.0), 0.0), 1.0);
             }
             ENDHLSL
