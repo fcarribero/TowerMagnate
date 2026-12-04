@@ -2,7 +2,9 @@ using System;
 using System.Globalization;
 using System.IO;
 using TowerMagnate.Client.Core;
+using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Client.Scene;
+using TowerMagnate.Client.Ui;
 using Unity.Profiling;
 using Unity.Profiling.LowLevel.Unsafe;
 using UnityEngine;
@@ -24,11 +26,39 @@ namespace TowerMagnate.Client.Dev
     /// request in allocates on purpose and is left out of the allocation statistics. Before the
     /// skip, GpuWindowSeconds run with VSync off at the -tmHour hour for gpuMs (see GpuWindowSeconds),
     /// then BaselineSeconds with the client's components off (see BaselineSeconds).
+    ///
+    /// The UI's main-thread time of a frame (uiMs) is the sum of the markers in UiMarkerNames: the
+    /// presenters' LateUpdate (UiRoot.WorkMarker) and UI Toolkit's PlayerLoop steps for input,
+    /// panel update (styles, layout, events, schedulers) and repaint. With UiActions, the recorder
+    /// changes the tool or opens a window every ActionEverySeconds and undoes it ActionUndoFrames
+    /// later; the frames of each change and the two after it are action frames (uiActionMs), and
+    /// everything from a change to two frames after its undo is left out of the steady statistics
+    /// and of the allocation gate. After the measured frames it samples UI Toolkit's draw counters
+    /// (UiDrawStats) for DrawSampleFrames frames.
     /// </remarks>
     [RequireComponent(typeof(TowerBootstrap))]
     public sealed class PerfRecorder : MonoBehaviour
     {
         public const float SkipSeconds = 10f;
+        /// <summary>
+        /// The profiler markers summed into uiMs. The first four are siblings in the frame; UIR.DrawChain
+        /// runs in the camera's rendering (PostLateUpdate.FinishFrameRendering), outside them. UI Toolkit
+        /// creates them once a panel has updated, so the recorders start with the GPU window.
+        /// </summary>
+        public static readonly string[] UiMarkerNames =
+        {
+            UiRoot.WorkMarkerName,
+            "PreUpdate.InputForUIUpdate",
+            "PreLateUpdate.UIElementsUpdatePanels",
+            "PostLateUpdate.UIElementsRepaintPanels",
+            // The panel's draw submission, under the camera's rendering at the end of the frame.
+            "UIR.DrawChain",
+        };
+        public const float ActionEverySeconds = 10f;
+        const float FirstActionSeconds = 5f;
+        const int ActionUndoFrames = 10;
+        const int ActionTrailFrames = 2;
+        const int DrawSampleFrames = 10;
         public const float SaveAtSeconds = 60f;
         /// <summary>Frames of room per recorded second; a run that fills them ends early.</summary>
         const int FramesPerSecondRoom = 400;
@@ -64,7 +94,14 @@ namespace TowerMagnate.Client.Dev
         ProfilerRecorder mainAllocs;
         ProfilerRecorder drawCalls;
         ProfilerRecorder gcCollect;
+        ProfilerRecorder[] uiRecorders = Array.Empty<ProfilerRecorder>();
+        readonly System.Collections.Generic.List<string> uiMarkersFound = new System.Collections.Generic.List<string>();
         readonly FrameTiming[] timing = new FrameTiming[1];
+        bool uiActions;
+        const int ColdActions = 4;
+        int warmStep;
+        int warmFrame;
+        readonly float[] coldMs = new float[ColdActions];
 
         // One entry per LateUpdate while recording (raw index k is the frame it ran in).
         float[] frameMs = null!;
@@ -84,6 +121,26 @@ namespace TowerMagnate.Client.Dev
         int[] frameCountRaw = null!;
         bool[] eventRaw = null!;
         bool[] newEventTypeRaw = null!;
+        float[] uiRaw = null!;
+        bool[] actionRaw = null!;
+        bool[] actionSpanRaw = null!;
+        int[] markerDrawsRaw = null!;
+        // The profiled tail (-tmUiAlloc): seconds left, -1 before it starts.
+        bool uiAllocTail;
+        float profileLeft = -1;
+        string? profileLog;
+        // The UI actions: when the next one is due (recorded seconds), the frame its undo is due, which kind is next.
+        float nextActionAt = FirstActionSeconds;
+        int undoAtFrame = -1;
+        bool nextIsWindow;
+        bool undoIsWindow;
+        int actionFramesLeft;
+        int actionSpanLeft;
+        bool actionSpanOpen;
+        int actions;
+        int drawSamplesLeft = -1;
+        UiDrawStats.Numbers? uiDraws;
+        string? uiDrawsError;
         int eventsSeen;
         int newEventTypes;
         int newEventTypesAtLastRecord;
@@ -101,6 +158,10 @@ namespace TowerMagnate.Client.Dev
         // One entry per taken render frame.
         float[] stepMs = null!;
         float[] publishMs = null!;
+        float[] uiRefreshMs = null!;
+        float[] uiMinuteMs = null!;
+        int uiMinutes;
+        float lastUiMinute = float.NaN;
         double lagMax;
         int publishes;
         long lastSequence = -1;
@@ -125,8 +186,10 @@ namespace TowerMagnate.Client.Dev
         bool baselineDone;
 
         /// <summary>Sets the run up. Call once, right after AddComponent.</summary>
-        public void Configure(double runSeconds, string reportPath, string towerName)
+        public void Configure(double runSeconds, string reportPath, string towerName, bool withUiActions = false, bool withUiAllocTail = false)
         {
+            uiActions = withUiActions;
+            uiAllocTail = withUiAllocTail;
             seconds = runSeconds;
             outPath = reportPath;
             tower = towerName;
@@ -148,6 +211,12 @@ namespace TowerMagnate.Client.Dev
             frameCountRaw = new int[room];
             eventRaw = new bool[room];
             newEventTypeRaw = new bool[room];
+            uiRaw = new float[room];
+            actionRaw = new bool[room];
+            actionSpanRaw = new bool[room];
+            markerDrawsRaw = new int[room];
+            uiRefreshMs = new float[room];
+            uiMinuteMs = new float[room];
             gpuWindow = new float[(int)(GpuWindowSeconds * FramesPerSecondRoom * 4)];
             baselineRaw = new long[(int)(BaselineSeconds * FramesPerSecondRoom * 4)];
             stepMs = new float[room];
@@ -171,12 +240,50 @@ namespace TowerMagnate.Client.Dev
             mainAllocs = StartMarker("GC.Alloc", ProfilerRecorderOptions.CollectOnlyOnCurrentThread | ProfilerRecorderOptions.SumAllSamplesInFrame);
         }
 
+        /// <summary>
+        /// Starts a recorder per UI marker. Called when the GPU window starts: UI Toolkit makes most of
+        /// its markers once a panel updates, so they are not there yet when the recorder is added.
+        /// </summary>
+        void StartUiRecorders()
+        {
+            uiMarkersFound.Clear();
+            var ui = new System.Collections.Generic.List<ProfilerRecorder>();
+            foreach (var name in UiMarkerNames)
+            {
+                var recorder = StartMarker(name, ProfilerRecorderOptions.CollectOnlyOnCurrentThread | ProfilerRecorderOptions.SumAllSamplesInFrame);
+                if (!recorder.Valid) continue;
+                ui.Add(recorder);
+                uiMarkersFound.Add(name);
+            }
+            uiRecorders = ui.ToArray();
+            LogUiMarkers();
+        }
+
+        /// <summary>Lists every profiler marker whose name says UI, once, so the report can name what exists.</summary>
+        static void LogUiMarkers()
+        {
+            var handles = new System.Collections.Generic.List<ProfilerRecorderHandle>();
+            ProfilerRecorderHandle.GetAvailable(handles);
+            var names = new System.Collections.Generic.List<string>();
+            foreach (var handle in handles)
+            {
+                var name = ProfilerRecorderHandle.GetDescription(handle).Name;
+                if (name.IndexOf("UIElements", StringComparison.Ordinal) >= 0 || name.IndexOf("UIR", StringComparison.Ordinal) >= 0 ||
+                    name.IndexOf("InputForUI", StringComparison.Ordinal) >= 0 || name.IndexOf("Panel", StringComparison.Ordinal) >= 0 ||
+                    name.StartsWith("TowerMagnate", StringComparison.Ordinal))
+                    names.Add(name);
+            }
+            names.Sort(StringComparer.Ordinal);
+            Debug.Log("PerfRecorder: UI markers available: " + string.Join(", ", names));
+        }
+
         void OnDisable()
         {
             allocated.Dispose();
             drawCalls.Dispose();
             gcCollect.Dispose();
             mainAllocs.Dispose();
+            foreach (var recorder in uiRecorders) recorder.Dispose();
         }
 
         static ProfilerRecorder StartMarker(string name, ProfilerRecorderOptions options)
@@ -219,6 +326,7 @@ namespace TowerMagnate.Client.Dev
                     gpuWindowLeft = GpuWindowSeconds;
                     gpuWindowStarted = true;
                     gpuPeople = frame!.PeopleCount;
+                    StartUiRecorders();
                 }
                 if (gpuWindowLeft > 0)
                 {
@@ -230,8 +338,9 @@ namespace TowerMagnate.Client.Dev
                     MeasureBaseline();
                     return;
                 }
+                if (uiActions && warmStep < ColdActions) WarmUp();
                 skipLeft -= Time.unscaledDeltaTime;
-                if (skipLeft > 0) return;
+                if (skipLeft > 0 || (uiActions && warmStep < ColdActions)) return;
                 recording = true;
                 startCollections = GC.CollectionCount(0);
                 lastSequence = frame!.Sequence;
@@ -244,7 +353,29 @@ namespace TowerMagnate.Client.Dev
                 return;
             }
             if (frame == null) return;
-            if (frames < frameMs.Length) Record(frame);
+            if (profileLeft >= 0)
+            {
+                profileLeft -= Time.unscaledDeltaTime;
+                if (profileLeft > 0) return;
+                StopProfile();
+                Finish(frame);
+                return;
+            }
+            if (drawSamplesLeft >= 0)
+            {
+                SampleDraws();
+                if (--drawSamplesLeft < 0)
+                {
+                    if (uiAllocTail && UiRoot.Current != null) StartProfile();
+                    else Finish(frame);
+                }
+                return;
+            }
+            if (frames < frameMs.Length)
+            {
+                Record(frame);
+                if (uiActions) Act();
+            }
             recorded += Time.unscaledDeltaTime;
             if (recorded >= SaveAtSeconds && !probeTried)
             {
@@ -257,7 +388,155 @@ namespace TowerMagnate.Client.Dev
                 probeWait += Time.unscaledDeltaTime;
                 return;
             }
-            Finish(frame);
+            if (undoAtFrame >= 0)
+            {
+                // Undo a pending action, so the draws are sampled on the plain HUD.
+                Undo();
+                return;
+            }
+            drawSamplesLeft = DrawSampleFrames;
+        }
+
+        /// <summary>
+        /// The UI's main-thread allocation, from a profiler capture after the recorded frames: Unity's
+        /// Boehm GC counts no bytes per thread, and GC Allocated In Frame counts every thread, the
+        /// simulation's steps included. For ProfileSeconds the player writes a binary profiler log
+        /// (with allocation call stacks) next to the report, at the same speed with the same windows
+        /// open; scripts/unity/perf.ps1 then reads it in the editor (ProfileAllocations) and sums the
+        /// main thread's GC.Alloc samples by the marker they run under.
+        /// </summary>
+        public const float ProfileSeconds = 20f;
+
+        void StartProfile()
+        {
+            profileLog = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(outPath)) ?? ".", Path.GetFileNameWithoutExtension(outPath) + "-profile");
+            UnityEngine.Profiling.Profiler.logFile = profileLog;
+            UnityEngine.Profiling.Profiler.enableBinaryLog = true;
+            UnityEngine.Profiling.Profiler.enableAllocationCallstacks = true;
+            UnityEngine.Profiling.Profiler.enabled = true;
+            profileLeft = ProfileSeconds;
+            Debug.Log("PerfRecorder: profiling " + ProfileSeconds + " s into " + profileLog + ".raw");
+        }
+
+        void StopProfile()
+        {
+            UnityEngine.Profiling.Profiler.enabled = false;
+            UnityEngine.Profiling.Profiler.enableBinaryLog = false;
+            UnityEngine.Profiling.Profiler.logFile = "";
+        }
+
+        /// <summary>Reads UI Toolkit's draw counters of the last repaint and keeps the frame with the most draw calls.</summary>
+        void SampleDraws()
+        {
+            var root = UiRoot.Current;
+            if (root == null)
+            {
+                uiDrawsError = "no UI attached";
+                return;
+            }
+            var numbers = UiDrawStats.Read(root.Document.rootVisualElement?.panel, out var error);
+            if (numbers == null)
+            {
+                uiDrawsError = error;
+                return;
+            }
+            Debug.Log("PerfRecorder: UI draws: ranges " + numbers.DrawRanges + ", range calls " + numbers.DrawRangeCalls + ", immediate " + numbers.ImmediateDraws +
+                      ", commands " + numbers.Commands + ", draw commands " + numbers.DrawCommands + ", material sets " + numbers.MaterialSets);
+            if (uiDraws == null || numbers.DrawCalls > uiDraws.DrawCalls) uiDraws = numbers;
+        }
+
+        /// <summary>
+        /// Every ActionEverySeconds of recording, changes the tool (to the floor tool) or opens Finanzas,
+        /// in turn, and undoes it ActionUndoFrames later. The calls run inside UiRoot.WorkMarker, so their
+        /// time is UI time.
+        /// </summary>
+        void Act()
+        {
+            var root = UiRoot.Current;
+            if (root == null) return;
+            if (undoAtFrame >= 0)
+            {
+                if (frames >= undoAtFrame) Undo();
+                return;
+            }
+            if (recorded < nextActionAt || recorded > seconds - ActionEverySeconds) return;
+            nextActionAt += ActionEverySeconds;
+            using (UiRoot.WorkMarker.Auto())
+            {
+                if (nextIsWindow) root.Windows.Open(WindowKind.Finance);
+                else root.BuildBar.Select(ToolIds.Floor);
+            }
+            undoIsWindow = nextIsWindow;
+            nextIsWindow = !nextIsWindow;
+            undoAtFrame = frames + ActionUndoFrames;
+            actions++;
+            MarkAction();
+        }
+
+        /// <summary>
+        /// Before the recording, each action once (tool to the floor tool, back to the Lupa, Finanzas
+        /// open, closed), so its first-time cost (JIT compiling, first style and text work) is not in
+        /// the measured frames. The largest UI time of the change's frame and the three after it is
+        /// kept per action (uiColdActionMs).
+        /// </summary>
+        void WarmUp()
+        {
+            var root = UiRoot.Current;
+            if (root == null)
+            {
+                warmStep = ColdActions;
+                return;
+            }
+            if (warmFrame == 0)
+            {
+                using (UiRoot.WorkMarker.Auto())
+                {
+                    switch (warmStep)
+                    {
+                        case 0: root.BuildBar.Select(ToolIds.Floor); break;
+                        case 1: root.BuildBar.Select(ToolIds.Inspect); break;
+                        case 2: root.Windows.Open(WindowKind.Finance); break;
+                        default: root.Windows.Close(WindowKind.Finance); break;
+                    }
+                }
+                warmFrame = 1;
+                return;
+            }
+            float ui = 0;
+            foreach (var recorder in uiRecorders) ui += recorder.LastValue * 1e-6f;
+            coldMs[warmStep] = Math.Max(coldMs[warmStep], ui);
+            if (++warmFrame <= 4) return;
+            warmStep++;
+            warmFrame = 0;
+        }
+
+        void Undo()
+        {
+            var root = UiRoot.Current;
+            undoAtFrame = -1;
+            if (root == null) return;
+            using (UiRoot.WorkMarker.Auto())
+            {
+                if (undoIsWindow) root.Windows.Close(WindowKind.Finance);
+                else root.BuildBar.Select(ToolIds.Inspect);
+            }
+            actions++;
+            MarkAction();
+            actionSpanOpen = false;
+        }
+
+        /// <summary>
+        /// The frame just recorded did a change: it and the next ActionTrailFrames are action frames,
+        /// and the span runs on until ActionTrailFrames after the undo.
+        /// </summary>
+        void MarkAction()
+        {
+            if (frames == 0) return;
+            actionRaw[frames - 1] = true;
+            actionSpanRaw[frames - 1] = true;
+            actionFramesLeft = ActionTrailFrames;
+            actionSpanLeft = ActionTrailFrames;
+            actionSpanOpen = true;
         }
 
         void MeasureGpu()
@@ -302,6 +581,21 @@ namespace TowerMagnate.Client.Dev
         {
             var k = frames++;
             frameMs[k] = Time.unscaledDeltaTime * 1000f;
+            float ui = 0;
+            foreach (var recorder in uiRecorders) ui += recorder.LastValue * 1e-6f;
+            uiRaw[k] = ui;
+            markerDrawsRaw[k] = bootstrap.Markers.LastDrawCalls + bootstrap.PersonMarks.LastDrawCalls;
+            if (actionFramesLeft > 0)
+            {
+                actionRaw[k] = true;
+                actionFramesLeft--;
+            }
+            if (actionSpanOpen) actionSpanRaw[k] = true;
+            else if (actionSpanLeft > 0)
+            {
+                actionSpanRaw[k] = true;
+                actionSpanLeft--;
+            }
             uploaded[k] = bootstrap.ChunkRenderer.UploadedThisFrame;
             allocatedRaw[k] = allocated.Valid ? allocated.LastValue : 0;
             mainAllocsRaw[k] = MainAllocations();
@@ -330,7 +624,14 @@ namespace TowerMagnate.Client.Dev
                 lastSequence = frame.Sequence;
                 stepMs[publishes] = frame.StepMsLast;
                 publishMs[publishes] = frame.PublishMs;
+                uiRefreshMs[publishes] = frame.UiRefreshMs;
                 publishes++;
+                var minute = frame.UiMinuteRefreshMs;
+                if (!float.IsNaN(minute) && minute != lastUiMinute)
+                {
+                    lastUiMinute = minute;
+                    uiMinuteMs[uiMinutes++] = minute;
+                }
                 if (frame.LagSteps > lagMax) lagMax = frame.LagSteps;
             }
         }
@@ -365,7 +666,10 @@ namespace TowerMagnate.Client.Dev
             var render = new float[count];
             var steady = new float[count];
             var rebuild = new float[count];
-            int steadyCount = 0, rebuildCount = 0;
+            var uiSteady = new float[count];
+            var uiAction = new float[count];
+            int steadyCount = 0, rebuildCount = 0, uiSteadyCount = 0, uiActionCount = 0;
+            var markerDrawMax = 0;
             var report = new PerfReport();
             long drawMax = 0;
             var rendererDrawMax = 0;
@@ -387,10 +691,13 @@ namespace TowerMagnate.Client.Dev
                 render[j] = renderRaw[j + delay];
                 work[j] = Math.Max(mainRaw[j + delay], renderRaw[j + delay]);
                 if (uploaded[j]) rebuild[rebuildCount++] = mainRaw[j + delay];
-                else steady[steadyCount++] = mainRaw[j + delay];
+                else if (!actionSpanRaw[j]) steady[steadyCount++] = mainRaw[j + delay];
+                if (actionRaw[j]) uiAction[uiActionCount++] = uiRaw[j + 1];
+                else if (!actionSpanRaw[j] && !uploaded[j]) uiSteady[uiSteadyCount++] = uiRaw[j + 1];
+                markerDrawMax = Math.Max(markerDrawMax, markerDrawsRaw[j]);
                 drawMax = Math.Max(drawMax, drawCallsRaw[j + 1]);
                 rendererDrawMax = Math.Max(rendererDrawMax, rendererDrawsRaw[j]);
-                if (!uploaded[j] && !excludedFromAllocations[j])
+                if (!uploaded[j] && !excludedFromAllocations[j] && !actionSpanRaw[j])
                 {
                     Note(report.GcAllocBytesPerFrame, allocatedRaw[j + 1]);
                     var main = mainAllocsRaw[j + 1];
@@ -457,7 +764,41 @@ namespace TowerMagnate.Client.Dev
             var stepSpread = PerfReport.SpreadOf(stepMs, publishes);
             report.StepMs = stepSpread;
             report.PublishMs = PerfReport.SpreadOf(publishMs, publishes);
+            report.UiRefreshMs = PerfReport.SpreadOf(uiRefreshMs, publishes);
+            report.UiMinuteRefreshMs = PerfReport.TailOf(uiMinuteMs, uiMinutes);
             report.Publishes = publishes;
+            report.UiMarkers = uiMarkersFound.ToArray();
+            report.UiMs = uiRecorders.Length > 0 ? PerfReport.SpreadOf(uiSteady, uiSteadyCount) : null;
+            report.UiActionMs = uiRecorders.Length > 0 && uiActionCount > 0 ? PerfReport.SpreadOf(uiAction, uiActionCount) : null;
+            report.UiActionFrames = uiActionCount;
+            report.UiActions = actions;
+            if (uiActions && warmStep >= ColdActions && UiRoot.Current != null)
+            {
+                report.UiColdActionMs = new PerfReport.ColdActions
+                {
+                    ToolChange = Math.Round(coldMs[0], 4),
+                    ToolBack = Math.Round(coldMs[1], 4),
+                    WindowOpen = Math.Round(coldMs[2], 4),
+                    WindowClose = Math.Round(coldMs[3], 4),
+                };
+            }
+            report.UiAttached = UiRoot.Current != null;
+            report.MarkerDrawCalls.Max = markerDrawMax;
+            if (uiDraws != null)
+            {
+                report.UiDrawCalls = new PerfReport.UiDraws
+                {
+                    DrawCalls = uiDraws.DrawCalls,
+                    DrawRanges = uiDraws.DrawRanges,
+                    DrawRangeCalls = uiDraws.DrawRangeCalls,
+                    ImmediateDraws = uiDraws.ImmediateDraws,
+                    Commands = uiDraws.Commands,
+                    DrawCommands = uiDraws.DrawCommands,
+                    MaterialSets = uiDraws.MaterialSets,
+                };
+            }
+            report.UiDrawCallsError = uiDraws == null ? uiDrawsError : null;
+            if (profileLog != null) report.ProfileLog = profileLog + ".raw";
             report.LagSteps.Max = lagMax;
             var allocSteps = frame.AllocSteps - allocStepsStart;
             if (allocSteps > 0)

@@ -61,8 +61,10 @@ namespace TowerMagnate.Client.Tests.EditMode
         [Test]
         public void ReadsNoUiGalleryAndOpen()
         {
-            var parsed = LaunchArguments.Parse(new[] { "Unity.exe", "-tmNoUi", "-tmUiGallery", "-tmUiOpen", "finance, unit:auto,,shaft:auto:cars" });
+            var parsed = LaunchArguments.Parse(new[] { "Unity.exe", "-tmNoUi", "-tmUiGallery", "-tmUiActions", "-tmUiAlloc", "-tmUiOpen", "finance, unit:auto,,shaft:auto:cars" });
             Assert.IsTrue(parsed.NoUi);
+            Assert.IsTrue(parsed.UiActions);
+            Assert.IsTrue(parsed.UiAlloc);
             Assert.IsTrue(parsed.UiGallery);
             CollectionAssert.AreEqual(new[] { "finance", "unit:auto", "shaft:auto:cars" }, parsed.UiOpen);
 
@@ -70,6 +72,8 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.IsFalse(plain.NoUi);
             Assert.IsFalse(plain.UiGallery);
             Assert.IsEmpty(plain.UiOpen);
+            Assert.IsFalse(plain.UiActions);
+            Assert.IsFalse(plain.UiAlloc);
         }
 
         [Test]

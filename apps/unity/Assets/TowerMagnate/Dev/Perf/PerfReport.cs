@@ -61,7 +61,37 @@ namespace TowerMagnate.Client.Dev
         [JsonProperty("gcFramesOver16_7MsPerMinute")] public double GcFramesOver16_7MsPerMinute;
         [JsonProperty("stepMs")] public Spread StepMs = new Spread();
         [JsonProperty("publishMs")] public Spread PublishMs = new Spread();
+        /// <summary>Of publishMs: the UI state refresh (UiStateRefresher.Refresh) of each publish, the minute blocks and the watched inspections.</summary>
+        [JsonProperty("uiRefreshMs")] public Spread UiRefreshMs = new Spread();
+        /// <summary>Each finished minute refresh of the UI blocks, summed over the publishes it was spread on.</summary>
+        [JsonProperty("uiMinuteRefreshMs")] public Tail UiMinuteRefreshMs = new Tail();
         [JsonProperty("publishes")] public int Publishes;
+        /// <summary>True when the game UI was attached (false with -tmNoUi).</summary>
+        [JsonProperty("uiAttached")] public bool UiAttached;
+        /// <summary>The profiler markers summed into uiMs that this player has (PerfRecorder.UiMarkerNames).</summary>
+        [JsonProperty("uiMarkers")] public string[] UiMarkers = Array.Empty<string>();
+        /// <summary>The UI's main-thread time of steady frames (no rebuild, no UI action). Null without UI markers.</summary>
+        [JsonProperty("uiMs")] public Spread? UiMs;
+        /// <summary>The UI's main-thread time of the frames where the recorder changed the tool or opened or closed a window, and the two after each. Null without actions.</summary>
+        [JsonProperty("uiActionMs")] public Spread? UiActionMs;
+        [JsonProperty("uiActionFrames")] public int UiActionFrames;
+        /// <summary>The first time of each action, done before the recording (the largest UI time of its frame and the three after). Null without actions.</summary>
+        [JsonProperty("uiColdActionMs")] public ColdActions? UiColdActionMs;
+        /// <summary>Tool changes and window opens and closes the recorder made (-tmUiActions).</summary>
+        [JsonProperty("uiActions")] public int UiActions;
+        /// <summary>With -tmUiAlloc: the binary profiler log written after the recorded frames (PerfRecorder.ProfileSeconds).</summary>
+        [JsonProperty("profileLog")] public string? ProfileLog;
+        /// <summary>
+        /// Written by perf.ps1 from the profiler log (ProfileAllocations): the main thread's GC.Alloc bytes
+        /// per second in all, under the UI's markers (PerfRecorder.UiMarkerNames), and elsewhere. Null in the player's report.
+        /// </summary>
+        [JsonProperty("mainAllocBytesPerSecond")] public double? MainAllocBytesPerSecond;
+        [JsonProperty("uiAllocBytesPerSecond")] public double? UiAllocBytesPerSecond;
+        /// <summary>UI Toolkit's draw counters of the panel's repaint after the recorded frames (UiDrawStats). Null when they could not be read; uiDrawCallsError says why.</summary>
+        [JsonProperty("uiDrawCalls")] public UiDraws? UiDrawCalls;
+        [JsonProperty("uiDrawCallsError")] public string? UiDrawCallsError;
+        /// <summary>The draws of the marker renderers (tool markers and person marks).</summary>
+        [JsonProperty("markerDrawCalls")] public Maximum MarkerDrawCalls = new Maximum();
         [JsonProperty("lagSteps")] public Maximum LagSteps = new Maximum();
         /// <summary>Steps the tower advanced per recorded second; the clock asks 120 at speed 5.</summary>
         [JsonProperty("simStepsPerSecond")] public double SimStepsPerSecond;
@@ -95,6 +125,26 @@ namespace TowerMagnate.Client.Dev
         public sealed class Maximum
         {
             [JsonProperty("max")] public double Max;
+        }
+
+        public sealed class ColdActions
+        {
+            [JsonProperty("toolChange")] public double ToolChange;
+            [JsonProperty("toolBack")] public double ToolBack;
+            [JsonProperty("windowOpen")] public double WindowOpen;
+            [JsonProperty("windowClose")] public double WindowClose;
+        }
+
+        public sealed class UiDraws
+        {
+            /// <summary>drawRanges plus immediateDraws: the panel's draw calls.</summary>
+            [JsonProperty("drawCalls")] public long DrawCalls;
+            [JsonProperty("drawRanges")] public long DrawRanges;
+            [JsonProperty("drawRangeCalls")] public long DrawRangeCalls;
+            [JsonProperty("immediateDraws")] public long ImmediateDraws;
+            [JsonProperty("commands")] public long Commands;
+            [JsonProperty("drawCommands")] public long DrawCommands;
+            [JsonProperty("materialSets")] public long MaterialSets;
         }
 
         public sealed class Allocation

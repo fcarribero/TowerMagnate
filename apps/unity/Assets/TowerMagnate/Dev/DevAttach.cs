@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using TowerMagnate.Client.Core;
+using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Client.Scene;
 using TowerMagnate.Client.Ui;
 using UnityEngine;
@@ -52,6 +54,7 @@ namespace TowerMagnate.Client.Dev
             if (args.Hour != null) startup.Add("hour " + args.Hour.Value.ToString(CultureInfo.InvariantCulture));
             startup.AddRange(args.ConsoleLines);
             if (startup.Count > 0) runner.EnqueueAfterStart(startup);
+            if (!args.NoUi && args.UiOpen.Count > 0) AttachUiOpen(bootstrap, runner, args.UiOpen);
 
             // In the editor -tmPerf alone is BatchPlay's run length, so the recorder also needs -tmPerfOut there.
             if (args.PerfSeconds != null && (!Application.isEditor || args.PerfOut != null))
@@ -59,8 +62,44 @@ namespace TowerMagnate.Client.Dev
                 var path = args.PerfOut ?? Path.Combine(Application.persistentDataPath, "perf.json");
                 if (args.PerfOut == null) Debug.LogWarning("DevAttach: -tmPerf without -tmPerfOut writes " + path);
                 bootstrap.MeasureAllocations = true;
-                target.AddComponent<PerfRecorder>().Configure(args.PerfSeconds.Value, path, args.Tower ?? "default");
+                target.AddComponent<PerfRecorder>().Configure(args.PerfSeconds.Value, path, args.Tower ?? "default", args.UiActions && !args.NoUi, args.UiAlloc && !args.NoUi);
             }
+        }
+
+        /// <summary>
+        /// -tmUiOpen: once this bootstrap's UI attached, waits for a running tower with a layout (and
+        /// people, for a person token) and for the startup console lines (-tmHour, -tmConsole) to
+        /// finish, then opens the windows through the driver's open handlers, as a shot's ui.open
+        /// does. A token nothing handles is logged as an error and the rest stay closed.
+        /// </summary>
+        static void AttachUiOpen(TowerBootstrap bootstrap, ConsoleRunner runner, IReadOnlyList<string> tokens)
+        {
+            var wantsPeople = false;
+            foreach (var token in tokens) wantsPeople |= token.StartsWith("person", StringComparison.Ordinal);
+            Action<UiRoot>? attached = null;
+            attached = root =>
+            {
+                if (root.Bootstrap != bootstrap) return;
+                UiRoot.Attached -= attached;
+                Action<RenderFrame>? waiting = null;
+                waiting = frame =>
+                {
+                    if (frame.Phase != HostPhase.Running || frame.Layout == null || (wantsPeople && frame.PeopleCount == 0)) return;
+                    if (runner != null && runner.Busy) return;
+                    root.FrameUpdate -= waiting;
+                    try
+                    {
+                        root.Driver.Apply(new UiShotSpec { Open = new List<string>(tokens) });
+                        Debug.Log("DevAttach: -tmUiOpen opened " + string.Join(", ", tokens));
+                    }
+                    catch (ArgumentException error)
+                    {
+                        Debug.LogError("DevAttach: -tmUiOpen " + error.Message);
+                    }
+                };
+                root.FrameUpdate += waiting;
+            };
+            UiRoot.Attached += attached;
         }
 
         /// <summary>

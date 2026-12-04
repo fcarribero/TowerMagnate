@@ -53,6 +53,12 @@ namespace TowerMagnate.Client.Dev
         /// <summary>-tmUiOpen "&lt;windows separated by ,&gt;": windows to open once the UI is attached, as a shot's ui.open.</summary>
         public IReadOnlyList<string> UiOpen { get; private set; } = Array.Empty<string>();
 
+        /// <summary>-tmUiActions: a measured run changes the tool and opens a window every few seconds (PerfRecorder.ActionEverySeconds).</summary>
+        public bool UiActions { get; private set; }
+
+        /// <summary>-tmUiAlloc: a measured run ends with a profiler capture for the UI's allocation (PerfRecorder.ProfileSeconds).</summary>
+        public bool UiAlloc { get; private set; }
+
         /// <summary>The console script split at ';', trimmed, without empty lines.</summary>
         public string[] ConsoleLines =>
             ConsoleScript == null
@@ -82,6 +88,12 @@ namespace TowerMagnate.Client.Dev
                         continue;
                     case "-tmUiGallery":
                         parsed.UiGallery = true;
+                        continue;
+                    case "-tmUiActions":
+                        parsed.UiActions = true;
+                        continue;
+                    case "-tmUiAlloc":
+                        parsed.UiAlloc = true;
                         continue;
                     case "-tmTower":
                     case "-tmSpeed":
