@@ -1,0 +1,444 @@
+/*
+ * The build bar (Uxml/BuildBar), after the web's toolbar.css: in the bottom chrome's slot, 100 tall,
+ * the fixed tools in an ink block, the category tabs over the yellow tool row, the detail box and
+ * the zoom buttons, 6 apart and sitting on the slot's bottom. The blocks use the web's 3 px block
+ * shadow; the tiles show the control shadow only while they lift. The tabs are 22 tall with the
+ * open one, so the row is 78. USS has no line-height, so one-line texts have a fixed height.
+ */
+.tm-buildbar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: row;
+    align-items: flex-end;
+    color: var(--obra-ink);
+}
+
+/* The bar's blocks take the 3 px block shadow. */
+.tm-buildbar__block {
+    --shadowed-control: var(--block-shadow);
+}
+
+.tm-buildbar__item {
+    margin-left: var(--space-3);
+}
+
+.tm-buildbar__item--first {
+    margin-left: 0;
+}
+
+/* Fixed tools: an ink block, 4 padding, three 35 x 35 buttons 4 apart. */
+.tm-buildbar__fixed {
+    flex-direction: row;
+    padding: var(--space-2);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-ink);
+}
+
+.tm-buildbar__fixed-tool {
+    width: 35px;
+    height: 35px;
+    margin-left: var(--space-2);
+    align-items: center;
+    justify-content: center;
+    background-color: var(--obra-paper);
+}
+
+.tm-buildbar__fixed-tool--first {
+    margin-left: 0;
+}
+
+.tm-buildbar__fixed-tool:active {
+    translate: var(--size-press-offset) var(--size-press-offset);
+}
+
+.tm-buildbar__fixed-tool--current {
+    background-color: var(--obra-yellow);
+}
+
+.tm-buildbar__fixed-tool > .tm-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.tm-buildbar__key {
+    position: absolute;
+    right: 4px;
+    bottom: 2px;
+    height: 6px;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 6px;
+    -unity-text-align: middle-right;
+    color: var(--obra-ink);
+}
+
+/* The tabs and the tool row: as wide as the bar leaves, as tall as the bar. */
+.tm-buildbar__catbox {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    align-self: stretch;
+    flex-direction: column-reverse;
+}
+
+.tm-buildbar__tabs {
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+    height: 22px;
+    padding-left: var(--space-5);
+}
+
+.tm-buildbar__tab {
+    flex-shrink: 0;
+    height: 18px;
+    margin: 0 var(--tab-overlap) 0 0;
+    padding: 0 var(--space-5);
+    border-width: var(--border-control);
+    border-bottom-width: 0;
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+    color: var(--obra-ink);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-tile-label);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+
+.tm-buildbar__tab:hover {
+    background-color: var(--obra-yellow);
+}
+
+/* The open tab: yellow, 4 taller, and 2 lower, over the row's top border. */
+.tm-buildbar__tab--open {
+    height: 22px;
+    margin-bottom: var(--tab-overlap);
+    background-color: var(--obra-yellow);
+}
+
+/* The tool row: yellow, control border, 6 padding, tiles 6 apart, scrolled sideways by the wheel. */
+.tm-buildbar__row-block {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.tm-buildbar__row {
+    flex-grow: 1;
+    min-width: 0;
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-yellow);
+}
+
+.tm-buildbar__group {
+    flex-direction: row;
+    flex-shrink: 0;
+    padding: var(--space-3);
+}
+
+.tm-buildbar__group--closed {
+    display: none;
+}
+
+/* A tile: 75 wide, paper, icon 14, the name in two lines at most and the price. */
+.tm-buildbar__tile-block {
+    margin-left: var(--space-3);
+}
+
+.tm-buildbar__tile-block--first {
+    margin-left: 0;
+}
+
+.tm-buildbar__tile {
+    width: 75px;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--space-3) var(--space-4);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+    color: var(--obra-ink);
+}
+
+.tm-lift:hover > .tm-buildbar__tile:active {
+    translate: var(--size-press-offset) var(--size-press-offset);
+}
+
+.tm-buildbar__tile-name {
+    align-self: stretch;
+    height: 20px;
+    margin: var(--space-1) 0 0 0;
+    padding: 0;
+    overflow: hidden;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-tile-label);
+    -unity-text-align: upper-left;
+    white-space: normal;
+    color: var(--obra-ink);
+}
+
+.tm-buildbar__tile-price {
+    height: 8px;
+    margin: var(--space-1) 0 0 0;
+    padding: 0;
+    -unity-font-definition: var(--font-display);
+    font-size: var(--text-price);
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    color: var(--obra-ink);
+}
+
+/* The current tool: ink with yellow text. */
+.tm-buildbar__tile--current {
+    background-color: var(--obra-ink);
+}
+
+.tm-buildbar__tile--current > .tm-buildbar__tile-name,
+.tm-buildbar__tile--current > .tm-buildbar__tile-price,
+.tm-buildbar__tile--current > .tm-icon {
+    color: var(--obra-yellow);
+}
+
+/* A tool locked by stars: the lock stripes, muted text, a star tag on the top right corner. */
+.tm-buildbar__tile-stripes {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: none;
+}
+
+.tm-buildbar__tile--locked > .tm-buildbar__tile-stripes {
+    display: flex;
+}
+
+.tm-buildbar__tile--locked > .tm-buildbar__tile-name,
+.tm-buildbar__tile--locked > .tm-buildbar__tile-price,
+.tm-buildbar__tile--locked > .tm-icon {
+    color: var(--obra-muted);
+}
+
+.tm-buildbar__star-tag {
+    position: absolute;
+    top: -6px;
+    right: -5px;
+    display: none;
+    flex-direction: row;
+    align-items: center;
+    height: 9px;
+    padding: 0 var(--space-1);
+    background-color: var(--obra-ink);
+}
+
+.tm-buildbar__tile--locked > .tm-buildbar__star-tag {
+    display: flex;
+}
+
+.tm-buildbar__star {
+    width: 6px;
+    height: 6px;
+    color: var(--obra-yellow);
+    border-left-color: var(--obra-yellow);
+}
+
+/* While no tool can be picked. */
+.tm-buildbar--disabled .tm-buildbar__tile,
+.tm-buildbar--disabled .tm-buildbar__fixed-tool {
+    opacity: 0.5;
+}
+
+/* Detail box: 147 wide, the name in the display face at 11, then the Tamaño and Precio rows. */
+.tm-buildbar__detail {
+    width: 147px;
+    flex-direction: column;
+    padding: var(--space-4) var(--space-5);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+}
+
+.tm-buildbar__detail-name {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-display);
+    font-size: 11px;
+    -unity-text-align: upper-left;
+    white-space: normal;
+    color: var(--obra-ink);
+}
+
+.tm-buildbar__detail-row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: var(--space-2);
+    padding: var(--space-2) 0;
+    border-top-width: var(--border-control);
+    border-color: var(--obra-ink);
+}
+
+.tm-buildbar__detail-key {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-tile-label);
+    -unity-text-align: upper-left;
+    color: var(--obra-ink);
+}
+
+.tm-buildbar__detail-value {
+    flex-shrink: 1;
+    margin: 0 0 0 var(--space-3);
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-tile-label);
+    -unity-text-align: upper-right;
+    white-space: normal;
+    color: var(--obra-ink);
+}
+
+.tm-buildbar__detail-row--alert > .tm-buildbar__detail-key {
+    flex-shrink: 1;
+    -unity-font-definition: var(--font-body-bold);
+    white-space: normal;
+    color: var(--obra-red);
+}
+
+/* The lobby height: "Alto:" and three 14 x 14 buttons; the chosen one yellow. */
+.tm-buildbar__lobby {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-2);
+}
+
+.tm-buildbar__lobby-label {
+    height: 14px;
+    margin: 0 var(--space-1) 0 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-tile-label);
+    -unity-text-align: middle-left;
+    color: var(--obra-ink);
+}
+
+.tm-buildbar__lobby-height {
+    width: 14px;
+    height: 14px;
+    margin: 0 0 0 var(--space-1);
+    padding: 0;
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--text-tile-label);
+    -unity-text-align: middle-center;
+    color: var(--obra-ink);
+}
+
+.tm-buildbar__lobby-height--chosen {
+    background-color: var(--obra-yellow);
+}
+
+.tm-buildbar__lobby--locked > .tm-buildbar__lobby-height {
+    color: var(--obra-muted);
+}
+
+/* Zoom: "+" over "-", 29 x 25, 6 apart, with the control shadow. */
+.tm-buildbar__zoom {
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.tm-buildbar__zoom-block {
+    margin-top: var(--space-3);
+}
+
+.tm-buildbar__zoom-block--first {
+    margin-top: 0;
+}
+
+.tm-buildbar__zoom-button {
+    width: 29px;
+    height: 25px;
+    align-items: center;
+    justify-content: center;
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+}
+
+.tm-buildbar__zoom-button:active {
+    translate: var(--size-press-offset) var(--size-press-offset);
+}
+
+/* The glyphs are drawn: a bar 9 wide, and for "+" a second one across it. */
+.tm-buildbar__zoom-bar {
+    position: absolute;
+    width: 9px;
+    height: 2px;
+    background-color: var(--obra-ink);
+}
+
+.tm-buildbar__zoom-bar--across {
+    width: 2px;
+    height: 9px;
+}
+
+/* The lobby note: 160 wide, 6 above the bar, over the fixed tools. */
+.tm-buildbar__note {
+    position: absolute;
+    left: 0;
+    bottom: 106px;
+    width: 160px;
+    margin: 0;
+    padding: var(--space-2);
+    border-width: var(--border-window);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    -unity-text-align: upper-left;
+    white-space: normal;
+    color: var(--obra-ink);
+}
+
+.tm-buildbar__note--hidden {
+    display: none;
+}
+
+/* The kit's tooltip: paper, window border, at most 160 wide; the mouse passes through. */
+.tm-tooltip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: 160px;
+    padding: var(--size-press-offset) var(--space-2);
+    border-width: var(--border-window);
+    border-color: var(--obra-ink);
+    background-color: var(--obra-paper);
+}
+
+.tm-tooltip--hidden {
+    display: none;
+}
+
+.tm-tooltip__line {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body);
+    font-size: var(--text-body);
+    -unity-text-align: upper-left;
+    white-space: normal;
+    color: var(--obra-ink);
+}
+
+.tm-tooltip__line--alert {
+    color: var(--obra-red);
+}

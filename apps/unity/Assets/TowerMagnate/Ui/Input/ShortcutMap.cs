@@ -7,9 +7,10 @@ namespace TowerMagnate.Client.Ui
 {
     /// <summary>
     /// The game's key shortcuts: reads the Input System keyboard by key code once a frame, maps
-    /// each key pressed through ShortcutKeys and handles the speed keys on the speed row. Every
-    /// other action but Esc goes to the Action event, for the task that owns it. Esc runs the Esc
-    /// chain instead: its steps run in order until one returns true, so one press closes one thing.
+    /// each key pressed through ShortcutKeys and handles the speed keys on the speed row and L, T
+    /// and H on the build bar (through PickTool). Every other action but Esc goes to the Action
+    /// event, for the task that owns it. Esc runs the Esc chain instead: its steps run in order
+    /// until one returns true, so one press closes one thing.
     /// </summary>
     public sealed class ShortcutMap
     {
@@ -42,7 +43,40 @@ namespace TowerMagnate.Client.Ui
             this.consoleFocused = consoleFocused ?? throw new ArgumentNullException(nameof(consoleFocused));
         }
 
-        /// <summary>Raised for each action a key asks for, except Esc (see AddEscapeStep). Speed actions are already handled.</summary>
+        /// <summary>Picks a tool by id; L, T and H call it with the Lupa, the Topadora and the Manito.</summary>
+        public Action<string>? PickTool { get; set; }
+
+        /// <summary>
+        /// The key that picks a fixed tool, as the letter drawn on its button (<c>L</c>), from the
+        /// same table the shortcuts use; empty for a tool with no key.
+        /// </summary>
+        public static string KeyLabel(string toolId)
+        {
+            var action = ToolAction(toolId);
+            if (action == UiAction.None) return "";
+            for (var index = 0; index < Keys.Length; index++)
+            {
+                if (ShortcutKeys.Map((UiKey)index, false, false, false, false, false, false) == action) return Keys[index].ToString();
+            }
+            return "";
+        }
+
+        static UiAction ToolAction(string toolId)
+        {
+            switch (toolId)
+            {
+                case ToolIds.Inspect:
+                    return UiAction.ToolInspect;
+                case ToolIds.Bulldozer:
+                    return UiAction.ToolBulldozer;
+                case ToolIds.Hand:
+                    return UiAction.ToolHand;
+                default:
+                    return UiAction.None;
+            }
+        }
+
+        /// <summary>Raised for each action a key asks for, except Esc (see AddEscapeStep). Speed and tool actions are already handled.</summary>
         public event Action<UiAction>? Action;
 
         /// <summary>
@@ -91,6 +125,15 @@ namespace TowerMagnate.Client.Ui
                     return;
                 case UiAction.Pause:
                     speed.TogglePause();
+                    break;
+                case UiAction.ToolInspect:
+                    PickTool?.Invoke(ToolIds.Inspect);
+                    break;
+                case UiAction.ToolBulldozer:
+                    PickTool?.Invoke(ToolIds.Bulldozer);
+                    break;
+                case UiAction.ToolHand:
+                    PickTool?.Invoke(ToolIds.Hand);
                     break;
                 default:
                     var picked = ShortcutKeys.SpeedOf(action);

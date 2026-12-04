@@ -250,6 +250,89 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsFalse(ui.Pointer.OverUi, "the ruler lets the pointer through");
         }
 
+        [UnityTest]
+        public IEnumerator BuildBarFitsAt1280()
+        {
+            yield return Load(1280, 720);
+            var ui = UiRoot.Current!;
+            var bar = ui.BuildBar;
+            bar.OpenCategory("services");
+            yield return null;
+            yield return null;
+
+            // Layout snaps edges to screen pixels: at 1.5, 147 UI pixels are 220.5 screen pixels.
+            var pixel = 1f / ui.Scale + Tolerance;
+            var slot = ui.BottomChrome.BuildBarSlot.worldBound;
+            var fixedTools = bar.FixedTools.worldBound;
+            var tabs = bar.Tabs.worldBound;
+            var row = bar.ToolRow.worldBound;
+            var detail = bar.DetailBox.worldBound;
+            var zoom = bar.Zoom.worldBound;
+            foreach (var (name, bound) in new[] { ("fixed tools", fixedTools), ("tabs", tabs), ("tool row", row), ("detail box", detail), ("zoom", zoom) })
+            {
+                Assert.Greater(bound.width, 0f, name + " is laid out");
+                Assert.GreaterOrEqual(bound.xMin, slot.xMin - pixel, name + " starts inside the bar");
+                Assert.LessOrEqual(bound.xMax, slot.xMax + pixel, name + " ends inside the bar");
+                Assert.LessOrEqual(bound.yMax, slot.yMax + pixel, name + " ends above the news line");
+            }
+            Assert.AreEqual(slot.yMax, row.yMax, 1f, "the tool row sits on the bar's bottom");
+            Assert.GreaterOrEqual(row.yMin, slot.yMin - pixel, "the tool row and its tabs fit in 100");
+            Assert.LessOrEqual(tabs.yMax, row.yMin + pixel, "the tabs sit on the tool row");
+            Assert.GreaterOrEqual(tabs.yMin, slot.yMin - pixel, "the tabs start inside the bar");
+            Assert.GreaterOrEqual(row.xMin - fixedTools.xMax, 6f - pixel, "the fixed tools and the tool row are 6 apart");
+            Assert.GreaterOrEqual(detail.xMin - row.xMax, 6f - pixel, "the tool row and the detail box are 6 apart");
+            Assert.GreaterOrEqual(zoom.xMin - detail.xMax, 6f - pixel, "the detail box and the zoom are 6 apart");
+            Assert.AreEqual(147f, detail.width, pixel, "detail box width");
+
+            var tabList = bar.TabElements;
+            Assert.AreEqual(6, tabList.Count, "six tabs");
+            Assert.AreEqual(row.xMin + 10f, tabList[0].worldBound.xMin, pixel, "the tabs start 10 in from the row");
+            for (var index = 0; index < tabList.Count; index++)
+            {
+                var tab = tabList[index].worldBound;
+                Assert.LessOrEqual(tab.xMax, row.xMax + pixel, "tab " + index + " ends over the row");
+                if (index > 0) Assert.AreEqual(tabList[index - 1].worldBound.xMax - 2f, tab.xMin, pixel, "tab " + index + " overlaps the one before by a border");
+            }
+
+            var tiles = bar.ShownTiles();
+            Assert.AreEqual(21, tiles.Count, "Servicios shows 21 tools");
+            Assert.AreEqual(75f, tiles[0].worldBound.width, pixel, "tile width");
+            foreach (var button in bar.ZoomButtons)
+            {
+                Assert.AreEqual(29f, button.worldBound.width, pixel, "zoom button width");
+                Assert.AreEqual(25f, button.worldBound.height, pixel, "zoom button height");
+            }
+            Assert.Greater(bar.ToolRow.contentContainer.worldBound.width, bar.ToolRow.contentViewport.worldBound.width, "Servicios is wider than the row");
+
+            // The wheel over the row scrolls it and leaves the camera alone. Pointer events need the
+            // screen: the batch screen is 640 x 480, so the scale follows 1280 x 720 instead.
+            ui.TargetTexture = null;
+            ui.ScreenSizeOverride = new Vector2Int(1280, 720);
+            var mouse = InputSystem.AddDevice<Mouse>();
+            var updateMode = UiTestPanel.EventSystemUpdateMode();
+            var previousMode = updateMode.GetValue(null);
+            updateMode.SetValue(null, Enum.Parse(updateMode.PropertyType, "Always"));
+            try
+            {
+                yield return null;
+                yield return null;
+                var before = bar.ToolRow.scrollOffset.x;
+                var zoomBefore = bootstrap!.TowerCamera.UnitsPerPixel;
+                yield return MoveTo(mouse, ui, bar.ToolRow.worldBound.center);
+                Assert.IsTrue(ui.Pointer.OverUi, "the pointer is over the bar");
+                input.Set(mouse.scroll, new Vector2(0f, -120f));
+                yield return null;
+                input.Set(mouse.scroll, Vector2.zero);
+                for (var index = 0; index < 30; index++) yield return null;
+                Assert.Greater(bar.ToolRow.scrollOffset.x, before, "the wheel scrolls the row");
+                Assert.AreEqual(zoomBefore, bootstrap.TowerCamera.UnitsPerPixel, 1e-6f, "the camera keeps its zoom");
+            }
+            finally
+            {
+                updateMode.SetValue(null, previousMode);
+            }
+        }
+
         IEnumerator MoveTo(Mouse mouse, UiRoot ui, Vector2 panelPoint)
         {
             input.Set(mouse.position, new Vector2(panelPoint.x * ui.Scale, Screen.height - panelPoint.y * ui.Scale));

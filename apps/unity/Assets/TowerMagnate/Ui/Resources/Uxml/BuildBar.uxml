@@ -1,0 +1,35 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!--
+        The build bar, left to right: the fixed tools, the category tabs over the tool row, the
+        detail box and the zoom buttons; the lobby note floats above the bar. BuildBarPresenter
+        wraps the blocks in Shadowed elements and adds the buttons, tabs and tiles. The tool row
+        comes before its tabs so the open tab draws over the row's top border; the column is
+        reversed to put the tabs on top. Texts come from the string table.
+    -->
+    <ui:VisualElement name="tm-buildbar" class="tm-buildbar" picking-mode="Ignore">
+        <ui:VisualElement name="tm-buildbar-fixed" class="tm-buildbar__fixed" />
+        <ui:VisualElement name="tm-buildbar-catbox" class="tm-buildbar__catbox" picking-mode="Ignore">
+            <ui:ScrollView name="tm-buildbar-row" class="tm-buildbar__row" mode="Horizontal" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Hidden" />
+            <ui:VisualElement name="tm-buildbar-tabs" class="tm-buildbar__tabs" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="tm-buildbar-detail" class="tm-buildbar__detail">
+            <ui:Label name="tm-buildbar-detail-name" class="tm-buildbar__detail-name" picking-mode="Ignore" />
+            <ui:VisualElement name="tm-buildbar-size-row" class="tm-buildbar__detail-row" picking-mode="Ignore">
+                <ui:Label name="tm-buildbar-size-key" class="tm-buildbar__detail-key" picking-mode="Ignore" />
+                <ui:Label name="tm-buildbar-size" class="tm-buildbar__detail-value" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tm-buildbar-price-row" class="tm-buildbar__detail-row" picking-mode="Ignore">
+                <ui:Label name="tm-buildbar-price-key" class="tm-buildbar__detail-key" picking-mode="Ignore" />
+                <ui:Label name="tm-buildbar-price" class="tm-buildbar__detail-value" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tm-buildbar-lock-row" class="tm-buildbar__detail-row tm-buildbar__detail-row--alert" picking-mode="Ignore">
+                <ui:Label name="tm-buildbar-lock" class="tm-buildbar__detail-key" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tm-buildbar-lobby" class="tm-buildbar__lobby" picking-mode="Ignore">
+                <ui:Label name="tm-buildbar-lobby-label" class="tm-buildbar__lobby-label" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="tm-buildbar-zoom" class="tm-buildbar__zoom" picking-mode="Ignore" />
+        <ui:Label name="tm-buildbar-note" class="tm-buildbar__note" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

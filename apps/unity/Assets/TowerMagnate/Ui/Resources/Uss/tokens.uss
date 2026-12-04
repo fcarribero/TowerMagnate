@@ -60,6 +60,8 @@
     /* The lowest free line above the build bar and the news line: news + build bar + 2 gaps. */
     --chrome-bottom-edge: 143px;
     --block-shadow: 3px;
+    /* Not in tokens.css: the negative margin by which a tab overlaps the row by one control border. */
+    --tab-overlap: -2px;
 
     --space-1: 2px;
     --space-2: 4px;

@@ -1484,6 +1484,66 @@
       "commands": [],
       "sequence": null,
       "ui": { "pointer": [187.5, 2] }
+    },
+    {
+      "name": "u4-buildbar-structure",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [187.5, 20],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "tool": "lobby" }
+    },
+    {
+      "name": "u4-buildbar-services",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [187.5, 20],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "category": "services" }
+    },
+    {
+      "name": "u4-buildbar-locked",
+      "tower": "new:1",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [187.5, 20],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "category": "hotel" }
+    },
+    {
+      "name": "u4-buildbar-720",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [187.5, 20],
+      "zoom": 2,
+      "width": 1280,
+      "height": 720,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "tool": "office" }
     }
   ]
 }

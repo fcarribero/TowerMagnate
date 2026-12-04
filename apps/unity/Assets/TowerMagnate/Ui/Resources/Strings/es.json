@@ -374,6 +374,7 @@
   "ui.shaftTypeService": "Ascensor de servicio",
   "ui.shaftTypeStandard": "Ascensor estándar",
   "ui.size": "{w} x {h} casilleros",
+  "ui.sizeOrList": "{list} o {last}",
   "ui.sizeShaft": "Hueco de {w}, hasta 30 pisos",
   "ui.sizeShaftExpress": "Hueco de 6",
   "ui.sizeTransport": "8 casilleros, une 2 pisos",

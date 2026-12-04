@@ -484,7 +484,7 @@ namespace TowerMagnate.Client.Ui
         /// A star of the stars block, drawn from the web's polygon on a 24 grid: filled with the
         /// resolved color (rule when empty, ink when filled) and outlined in the left border color.
         /// </summary>
-        sealed class StarMark : VisualElement
+        internal sealed class StarMark : VisualElement
         {
             const float Grid = 24f;
             const float StrokeWidth = 1.6f;

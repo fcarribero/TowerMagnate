@@ -86,6 +86,23 @@ namespace TowerMagnate.Client.Core.Ui
         public const string SkipMonday = "ui.skip.monday";
         public const string SkipEvent = "ui.skip.event";
 
+        // Named by the toolbar model and the build bar (Task 11).
+        public const string Size = "ui.size";
+        public const string SizeOrList = "ui.sizeOrList";
+        public const string SizeShaft = "ui.sizeShaft";
+        public const string SizeShaftExpress = "ui.sizeShaftExpress";
+        public const string SizeTransport = "ui.sizeTransport";
+        public const string PricePerCell = "ui.pricePerCell";
+        public const string PriceShaft = "ui.priceShaft";
+        public const string LockedStars = "ui.lockedStars";
+        public const string DetailSize = "ui.detailSize";
+        public const string DetailPrice = "ui.detailPrice";
+        public const string LobbyHeight = "ui.lobbyHeight";
+        public const string LobbyHeightLocked = "ui.lobbyHeightLocked";
+        public const string MainLobbyWarning = "ui.mainLobbyWarning";
+        public const string ZoomIn = "ui.zoomIn";
+        public const string ZoomOut = "ui.zoomOut";
+
         /// <summary>For each key code formats, the placeholder names it passes (or reads, for <see cref="Date"/>).</summary>
         public static readonly IReadOnlyDictionary<string, string[]> Params = new Dictionary<string, string[]>
         {
@@ -95,6 +112,12 @@ namespace TowerMagnate.Client.Core.Ui
             [LevelFloor] = new[] { "n" },
             [DeadlineToday] = new[] { "time" },
             [Population] = new[] { "n" },
+            [Size] = new[] { "w", "h" },
+            [SizeOrList] = new[] { "list", "last" },
+            [SizeShaft] = new[] { "w" },
+            [PricePerCell] = new[] { "price" },
+            [PriceShaft] = new[] { "total", "car" },
+            [LockedStars] = new[] { "n" },
         };
     }
 }

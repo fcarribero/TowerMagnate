@@ -104,6 +104,12 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The soil strip with the build bar's and the news line's slots.</summary>
         public BottomChromePresenter BottomChrome { get; private set; } = null!;
 
+        /// <summary>The tooltip of the build bar's tools, on the toasts layer.</summary>
+        public TooltipPresenter Tooltip { get; private set; } = null!;
+
+        /// <summary>The build bar in the bottom chrome's slot.</summary>
+        public BuildBarPresenter BuildBar { get; private set; } = null!;
+
         /// <summary>The key shortcuts and the Esc chain.</summary>
         public ShortcutMap Shortcuts { get; private set; } = null!;
 
@@ -318,6 +324,9 @@ namespace TowerMagnate.Client.Ui
             // Back to front on the HUD layer: the ruler, the soil strip and its slots, then the top bar.
             Ruler = new LevelRulerPresenter(Layer(UiLayer.Hud), Strings, Bootstrap.TowerCamera, () => SizeUi, () => Scale, Pointer);
             BottomChrome = new BottomChromePresenter(Layer(UiLayer.Hud));
+            Tooltip = new TooltipPresenter(Layer(UiLayer.Toasts));
+            BuildBar = new BuildBarPresenter(BottomChrome.BuildBarSlot, Strings, () => Bootstrap.Frame, () => Ruler.HoveredLevel, direction => Bootstrap.TowerCamera.StepZoom(direction, null), Tooltip);
+            Driver.OnTool(BuildBar.ApplyShot);
             Menu = new MenuPresenter(Layer(UiLayer.Toasts));
             TopBar = new TopBarPresenter(Layer(UiLayer.Hud), Strings, Windows, Menu, () => SizeUi);
             var startSpeed = Bootstrap.InitialSpeed >= GameSpeeds.Slowest ? Bootstrap.InitialSpeed : Settings.Speed;
@@ -334,11 +343,14 @@ namespace TowerMagnate.Client.Ui
             Shortcuts.AddEscapeStep(ShortcutMap.EscapeMenu, Menu.CloseIfOpen);
             Shortcuts.AddEscapeStep(ShortcutMap.EscapeWindowDrag, CancelWindowDrag);
             Shortcuts.AddEscapeStep(ShortcutMap.EscapeWindow, Windows.CloseFront);
+            Shortcuts.AddEscapeStep(ShortcutMap.EscapeTool, BuildBar.BackToInspect);
+            Shortcuts.PickTool = BuildBar.Select;
             Driver.OnOpen("menu", (_, _) => Menu.Open());
             Driver.OnReset("menu", Menu.Close);
             ScaleChanged += Windows.ClampAll;
             FrameUpdate += Windows.Refresh;
             FrameUpdate += TopBar.Refresh;
+            FrameUpdate += BuildBar.Refresh;
             ScaleChanged += TopBar.UpdateFit;
             Hidden = hidden;
             Refresh(true);
@@ -390,7 +402,9 @@ namespace TowerMagnate.Client.Ui
                 eventsHost = host;
                 host.EventRaised += SpeedRow.OnEvent;
             }
-            SpeedRow.Enabled = host != null && !host.Frozen && !Bootstrap.Starting;
+            var playable = host != null && !host.Frozen && !Bootstrap.Starting;
+            SpeedRow.Enabled = playable;
+            BuildBar.Enabled = playable;
             Shortcuts.Update();
             Menu.Update();
             var frame = Bootstrap.Frame;
