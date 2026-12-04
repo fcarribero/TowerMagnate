@@ -64,7 +64,7 @@ namespace TowerMagnate.Client.Core
                 session = new Session(session.Token, me.Value!.UserId, me.Value.Username, me.Value.Developer);
                 if (!sessions.Save(session)) log.Warning("Start: could not save the session; it lasts for this run only");
             }
-            var saves = new SaveSession(sessionApi, session.UserId, session.Username, localFor(session.UserId), log) { WallClock = () => WallClock() };
+            var saves = new SaveSession(sessionApi, session.UserId, session.Username, localFor(session.UserId), log, session.Developer) { WallClock = () => WallClock() };
             Volatile.Write(ref last, saves);
 
             var play = await sessionApi.PlayAsync(ct).ConfigureAwait(false);

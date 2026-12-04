@@ -433,6 +433,34 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void EnvTokenDeveloperReachesTheStartedSession()
+        {
+            using var rig = new Rig();
+            rig.Env[SessionStore.TokenVariable] = "env-token";
+            rig.Handler.Json(HttpStatusCode.OK, "{\"user\":{\"id\":9,\"username\":\"bea\",\"developer\":true}}")
+                .Json(HttpStatusCode.OK, Play("play-14", 8, null));
+
+            var outcome = Run(rig.Flow().StartAsync(None));
+
+            var online = (StartOutcome.Online)outcome;
+            Assert.IsTrue(online.Session!.Developer, "the session the start hands out knows the developer flag from me");
+            // The store still reads the env token without the flag; the UI must not read it from there.
+            Assert.IsFalse(rig.Sessions.Load()!.Developer);
+        }
+
+        [Test]
+        public void StoredDeveloperReachesTheStartedSession()
+        {
+            using var rig = new Rig();
+            rig.Sessions.Save(new Session("stored", 7, "dev", true));
+            rig.Handler.Json(HttpStatusCode.OK, Play("play-15", 8, null));
+
+            var outcome = Run(rig.Flow().StartAsync(None));
+
+            Assert.IsTrue(((StartOutcome.Online)outcome).Session!.Developer);
+        }
+
+        [Test]
         public void UploadedLocalCopyIsNotPreferredOverTheServerSave()
         {
             using var rig = new Rig();

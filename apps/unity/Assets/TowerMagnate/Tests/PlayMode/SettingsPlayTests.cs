@@ -40,7 +40,6 @@ namespace TowerMagnate.Client.Tests.PlayMode
             dataPath = Path.Combine(Path.GetTempPath(), "tm-settings-data-" + run);
             settingsPath = Path.Combine(Path.GetTempPath(), "tm-settings-" + run);
             Directory.CreateDirectory(dataPath);
-            UiRoot.SettingsDirectoryOverride = settingsPath;
             previousHook = TowerBootstrap.StartupHook;
             var dev = previousHook;
             TowerBootstrap.StartupHook = loaded =>
@@ -53,6 +52,8 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var updateMode = UiTestPanel.EventSystemUpdateMode();
             previousUpdateMode = updateMode.GetValue(null);
             updateMode.SetValue(null, Enum.Parse(updateMode.PropertyType, "Always"));
+            // Last, so a SetUp that throws earlier leaves no override behind (the teardown would not run).
+            UiRoot.SettingsDirectoryOverride = settingsPath;
         }
 
         [UnityTearDown]
@@ -96,11 +97,14 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return Boot();
         }
 
-        /// <summary>A session.json of a developer account, read by the next boot.</summary>
+        /// <summary>A session.json of a developer account. A local tower has no save session, so the UI must not read it.</summary>
         void WriteDeveloperSession()
         {
             File.WriteAllText(Path.Combine(dataPath, "session.json"), "{\"token\":\"t\",\"userId\":7,\"username\":\"dev\",\"developer\":true}");
         }
+
+        /// <summary>Makes the running session a developer's, as TowerBootstrap.CurrentSession would after a start.</summary>
+        static void BecomeDeveloper() => Ui.SessionDeveloper = () => true;
 
         static IEnumerator Until(Func<bool> condition, string what, int frames = 900)
         {
@@ -188,16 +192,17 @@ namespace TowerMagnate.Client.Tests.PlayMode
         [UnityTest]
         public IEnumerator DebugRowOnlyForDevelopers()
         {
+            WriteDeveloperSession();
             yield return Boot();
             Ui.Menu.Open();
-            yield return null;
-            Assert.IsFalse(Ui.Developer, "no session: no developer");
+            yield return Frames(2);
+            Assert.IsNull(bootstrap!.CurrentSession, "a local tower runs without a save session");
+            Assert.IsFalse(Ui.Developer, "no running session: no developer, whatever session.json says");
             Assert.IsFalse(Ui.Menu.IsRowShown(MenuPresenter.DebugRowId), "no Debug row");
             Assert.IsTrue(Ui.Menu.IsRowShown(MenuPresenter.SettingsRowId));
             Assert.IsTrue(Ui.Menu.IsRowShown(MenuPresenter.AutoPauseRowId));
 
-            WriteDeveloperSession();
-            yield return Restart();
+            BecomeDeveloper();
             yield return Until(() => Ui.Developer, "the developer session gives the developer flag");
             Ui.Menu.Open();
             yield return null;
@@ -224,8 +229,8 @@ namespace TowerMagnate.Client.Tests.PlayMode
         [UnityTest]
         public IEnumerator InfiniteMoneyToggleShowsInfinity()
         {
-            WriteDeveloperSession();
             yield return Boot();
+            BecomeDeveloper();
             yield return Until(() => Ui.Developer, "a developer session");
             var money = Ui.TopBar.Root.Q<DigitText>(className: "tm-topbar__money-value");
             Assert.IsNotNull(money);

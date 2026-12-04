@@ -201,10 +201,14 @@ namespace TowerMagnate.Client.Ui
         public static string? SettingsDirectoryOverride { get; set; }
 
         /// <summary>
-        /// True for a developer account's session (Session.Developer in session.json, read again on
-        /// each client state change), or as DeveloperOverride forces it: the Menú shows the Debug row.
+        /// True for a developer account's session (the developer flag of the save session the start
+        /// resolved, TowerBootstrap.CurrentSession, which an env token learns from the server), or as
+        /// DeveloperOverride forces it: the Menú shows the Debug row.
         /// </summary>
-        public bool Developer => DeveloperOverride ?? sessionDeveloper;
+        public bool Developer => DeveloperOverride ?? SessionDeveloper();
+
+        /// <summary>Where the session's developer flag comes from; tests replace it.</summary>
+        internal Func<bool> SessionDeveloper { get; set; } = () => false;
 
         /// <summary>Forces the developer flag (the shot driver's open developer); null follows the session.</summary>
         internal bool? DeveloperOverride
@@ -218,18 +222,12 @@ namespace TowerMagnate.Client.Ui
         }
 
         bool? developerOverride;
-        bool sessionDeveloper;
-        bool developerStale = true;
         SimHost? moneyHost;
         bool moneySent;
 
         /// <summary>True when this run applies the display settings: a player run, not a shot, measured or test run, nor the editor.</summary>
         bool displayApplies;
-        FullScreenMode pendingMode;
-        int pendingFrames;
-
-        /// <summary>Frames Screen.fullScreenMode may take to reach a mode Apply asked for, before a difference counts as the player's switch.</summary>
-        const int ModeSettleFrames = 60;
+        readonly FullScreenFollower fullScreen = new FullScreenFollower();
 
         /// <summary>
         /// Applies what Configuración's Aceptar gives: Pantalla, Resolución, Sincronización vertical
@@ -255,30 +253,19 @@ namespace TowerMagnate.Client.Ui
         {
             if (!displayApplies) return;
             DisplaySettings.Apply(Settings);
-            pendingMode = DisplaySettings.ModeOf(Settings.DisplayMode);
-            pendingFrames = ModeSettleFrames;
+            fullScreen.Applied(Settings.DisplayMode);
         }
 
         /// <summary>
-        /// Alt+Enter (Unity's own full screen switch) goes into the Pantalla setting: a mode that
-        /// differs from the setting, once a mode Apply asked for had its frames to arrive, is saved.
+        /// Alt+Enter (Unity's own full screen switch) goes into the Pantalla setting, as
+        /// FullScreenFollower decides: a mode Apply asked for gets its frames to arrive first.
         /// </summary>
         void FollowFullScreen()
         {
             if (!displayApplies) return;
-            var mode = Screen.fullScreenMode;
-            if (pendingFrames > 0)
-            {
-                if (mode == pendingMode) pendingFrames = 0;
-                else
-                {
-                    pendingFrames--;
-                    return;
-                }
-            }
-            var setting = DisplaySettings.SettingOf(mode);
-            if (setting == Settings.DisplayMode) return;
-            Settings.DisplayMode = setting;
+            var follow = fullScreen.Step(Settings.DisplayMode, DisplaySettings.SettingOf(Screen.fullScreenMode));
+            if (follow == null) return;
+            Settings.DisplayMode = follow;
             SaveSettings();
         }
 
@@ -722,8 +709,8 @@ namespace TowerMagnate.Client.Ui
                 SaveSettings();
             }));
             Menu.AddSection(MenuPresenter.DebugRowId, Strings.Get(StringKeys.DevDebug), debug, group);
+            SessionDeveloper = () => Bootstrap.CurrentSession?.Developer ?? false;
             Menu.SetRowShown(MenuPresenter.DebugRowId, Developer);
-            Bootstrap.StateChanged += OnClientStateChanged;
 
             Windows.Register(WindowKind.Settings, entry => new SettingsWindowPresenter(entry, Strings, () => Settings, ApplySettings, DisplaySettings.Resolutions));
             Driver.OnOpen("settings", (_, _) => Windows.Open(WindowKind.Settings));
@@ -746,26 +733,8 @@ namespace TowerMagnate.Client.Ui
             });
         }
 
-        /// <summary>A login, a logout or a start may change the session: its developer flag is read again on the next frame.</summary>
-        void OnClientStateChanged(ClientState state) => developerStale = true;
-
-        /// <summary>The session's developer flag, read from session.json once after each client state change; the Debug row follows.</summary>
-        void RefreshDeveloper()
-        {
-            if (developerStale)
-            {
-                try
-                {
-                    sessionDeveloper = Bootstrap.Sessions.Load()?.Developer ?? false;
-                    developerStale = false;
-                }
-                catch (InvalidOperationException)
-                {
-                    // The session store is made in TowerBootstrap.Start; try again next frame.
-                }
-            }
-            Menu.SetRowShown(MenuPresenter.DebugRowId, Developer);
-        }
+        /// <summary>The Debug row follows the running session's developer flag, once a frame (no allocation, no disk).</summary>
+        void RefreshDeveloper() => Menu.SetRowShown(MenuPresenter.DebugRowId, Developer);
 
         /// <summary>
         /// Dinero infinito reaches the host when a developer turns it on or off, and again for each
@@ -1131,7 +1100,6 @@ namespace TowerMagnate.Client.Ui
             if (eventsHost != null && SpeedRow != null) eventsHost.EventRaised -= SpeedRow.OnEvent;
             if (eventsHost != null) eventsHost.EventRaised -= OnEngineEvent;
             eventsHost = null;
-            if (Bootstrap != null) Bootstrap.StateChanged -= OnClientStateChanged;
             if (keysBlocked != null && CameraInput.KeysBlocked == keysBlocked) CameraInput.KeysBlocked = ConsoleFocused;
             Pointer?.Uninstall();
             if (Panel != null)

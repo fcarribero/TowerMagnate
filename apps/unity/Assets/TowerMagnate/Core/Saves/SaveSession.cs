@@ -17,8 +17,9 @@ namespace TowerMagnate.Client.Core
         /// <summary>Test hook: the wall clock for the conflict file name.</summary>
         internal Func<DateTimeOffset> WallClock = () => DateTimeOffset.UtcNow;
 
-        public SaveSession(TowerApi api, long userId, string? username, LocalSaveStore local, ILog log)
+        public SaveSession(TowerApi api, long userId, string? username, LocalSaveStore local, ILog log, bool developer = false)
         {
+            Developer = developer;
             Api = api ?? throw new ArgumentNullException(nameof(api));
             UserId = userId;
             Username = username;
@@ -30,6 +31,9 @@ namespace TowerMagnate.Client.Core
         public long UserId { get; }
         public string? Username { get; }
         public LocalSaveStore Local { get; }
+
+        /// <summary>The session's developer flag, as the start resolved it (from session.json, or the server's me answer for an env token).</summary>
+        public bool Developer { get; }
 
         /// <summary>
         /// Simulation thread's save worker: called by SaveCoordinator while offline. Gets a new play

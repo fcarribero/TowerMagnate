@@ -265,6 +265,12 @@ namespace TowerMagnate.Client.Scene
         /// <summary>The stored session. Exists from Start on.</summary>
         public SessionStore Sessions => sessions ?? throw new InvalidOperationException("The session store is made in TowerBootstrap.Start");
 
+        /// <summary>
+        /// The save session the last start resolved (user, developer flag), or null without one: no
+        /// login yet, a local tower, or after EndSession.
+        /// </summary>
+        public SaveSession? CurrentSession => session;
+
         /// <summary>The user of the running save session, or 0.</summary>
         public long UserId => session?.UserId ?? 0;
 
