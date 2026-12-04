@@ -529,6 +529,35 @@ Measured on the dev PC with the existing `perf.ps1` run (15k tower, speed 5, 192
 
 `perf.ps1` records the UI's main-thread time with a `ProfilerRecorder` on the `PlayerLoop` markers of UI Toolkit (the builder names the exact markers in the report) and adds the windows pass and the UI-off GPU pass to the JSON. Budgets are checked by the script, which exits non-zero on a miss, as today.
 
+#### Measured
+
+Measured on 2026-12-04 on the dev PC: AMD Ryzen 7 5800X, NVIDIA GeForce RTX 3060 Ti, Windows 10, a 3840 x 2160 display at 150% scaling. Development player, `full-15k` tower, speed 5, 1920 x 1080 windowed, zoom 2. Nothing else ran during the passes. The reports are `apps/unity/Perf/2026-12-04-1656-*.json` (the full run) and `2026-12-04-1723-noon.json` and `2026-12-04-1726-night-rain.json` (60 second re-runs of the two passes that missed).
+
+The UI's main-thread time is the sum of five markers read with `ProfilerRecorder` on the main thread: `TowerMagnate.Ui` (a marker around `UiRoot.LateUpdate`), `PreUpdate.InputForUIUpdate`, `PreLateUpdate.UIElementsUpdatePanels`, `PostLateUpdate.UIElementsRepaintPanels` and `UIR.DrawChain`. `Render Panels` and `DrawScreenSpaceUI` read 0 on the main thread, so they are left out. The UI's allocation comes from a 20 second binary profiler log at the end of the windows pass, read in the editor: the main thread's `GC.Alloc` bytes under those markers. Mono's GC does not count bytes per thread, and `GC Allocated In Frame` counts the simulation thread too.
+
+| Budget | Measured | Result |
+| --- | --- | --- |
+| UI main thread, steady frames, p99 under 1.0 ms | 0.58 ms noon, 0.58 ms night | met |
+| UI main thread, tool change or window open, p99 under 2.0 ms | 3.61 ms noon, 3.55 ms night (3.71 and 3.58 on re-run) | missed |
+| Main thread p99 under 4 ms | 1.82 ms noon, 1.79 ms night, 2.14 ms windows | met |
+| Main-thread allocation frames over the baseline: 0 | noon 33 (24 with an engine event), night 29 (21 with an event); re-runs noon 12, night 0; UI off 3 | missed |
+| Windows pass: main thread p99 under 4 ms | 2.14 ms | met |
+| Windows pass: no GC frame over 25 ms | 0 | met |
+| Windows pass: at most 1 GC frame over 16.7 ms a minute | 0 | met |
+| Windows pass: UI allocation under 16 KB a second | 12.1 KB a second (main thread in all 15.1 KB) | met |
+| UI GPU time at 1080 under 0.3 ms | 0.03 ms (p50 0.649 on, 0.618 off) | met |
+| UI GPU time at 2160 under 0.6 ms | 0.15 ms (p50 2.361 on, 2.216 off) | met |
+| UI draw calls at 1080, HUD only, at most 12 | 13 at the end of the 5 minute noon pass, 10 on re-run, 10 in the zoom and 2160 passes | missed once |
+| Marker draw calls at most 2 | 2 | met |
+| UI blocks in a publish, p95 under 0.3 ms | 0.014 ms noon, 0.020 ms windows | met |
+| Per-minute refresh under 1.5 ms | p99 1.31 ms noon, 1.09 ms windows | met |
+
+The window-open miss is Finanzas: the warm open's frame and the two after it reach 3.6 to 3.7 ms, while a tool change reaches 1.5 ms and a close 0.7 ms. The window is built from its UXML on every open (template clone, weeks table, first layout and text). The first open of a run costs about 20 ms and the first tool change about 17 ms; the recorder makes both before the measured frames and reports them as `uiColdActionMs`. Keeping a closed window's tree for the next open is the likely fix.
+
+The allocation frames over the baseline are nearly all frames with a new frame from the simulation and most carry an engine event; the night re-run had none, the noon re-run 12, the UI-off pass 3. The draw call miss depends on what the news line shows when the counters are read.
+
+The publish refresh meets its budget after two changes: the minute blocks are spread over the publishes that follow a new minute, one block per publish, and the next-star checklist and goals block refresh at most every two real seconds (a command or event still refreshes all of it at once).
+
 ### Testing
 
 EditMode (`TowerMagnate.Client.Tests.EditMode`, plain C# for everything in `Core/Ui`):
@@ -659,80 +688,80 @@ These were settled by the author, not the user, and can be changed.
 
 Every feature of the web client a player uses, with where it lives in Unity and the milestone that brings it. "Project 5" marks what waits for audio.
 
-| Web feature (source) | Unity screen or part | Milestone |
-| --- | --- | --- |
-| Login screen (`auth/AuthScreen.tsx`) | Login window over the night backdrop | U2 |
-| Register screen and validation (`authValidation.ts`) | Register window | U2 |
-| Connecting message (`SessionGate`, `ConnectionOverlay`) | Connecting state | U2 |
-| Tower loading and load failure with retry (`TowerLoader`) | Loading state; Cannot play and Failed blockers | U2 |
-| Session lost on 401 (`auth.sessionClosed`) | Session lost state | U2 |
-| Tower taken over in another tab, "Jugar acá" (`PlayBlocker` takenOver) | Stale blocker | U2 |
-| New game version, reload (`PlayBlocker` outdated) | Dropped: no version check on desktop | none |
-| Fatal error, reload (`PlayBlocker` error) | Failed blocker with Reintentar | U2 |
-| Save failing warning (`game.saveFailing`) | Red block in the top bar | U3 |
-| Logout after the last save (`App.logout`) | Menú "Cerrar sesión" through `AccountFlow.LogoutAsync` | U2 |
-| New tower with two confirms and failure dialog (`RestartTowerDialogs`) | Menú "Empezar una torre nueva" | U2 |
-| Viewport too small (`ui.viewportTooSmall`) | Window too small state (`ui.windowTooSmall`) | U3 |
-| Logo block and Menú (`menu/GameMenu.tsx`) | Top bar logo, Menú list | U3, U7 |
-| Date and time block with weekend tag (`StatusPanel`) | Date block with `DigitText` | U3 |
-| Money block, negative and infinite (`StatusPanel`) | Money block | U3 |
-| Population block | Population block | U3 |
-| Stars block with next-star bar and tooltip | Stars block | U3 |
-| Weather block | Weather block | U3 |
-| Overlay selector, 6 overlays, Shift+1 to 6 (`OverlaySelector`) | Overlay selector | U6 |
-| Overlay legend (`OverlayLegend`) | Legend | U6 |
-| Evaluation, price and hotel checkers (`overlayChecker.ts`, `overlayColors.ts`) | `SetOverlay` and chunk checker colors | U6 |
-| Noise and dirt heat maps (`heatLayer.ts`) | Existing heat overlay, now from `SetOverlay` | U6 |
-| Window buttons Mapa, Objetivos, Seguidos, Avisos with unread badge | Window buttons | U3 |
-| Música button and window (`music/MusicWindow.tsx`) | Slot kept; window in project 5 | Project 5 |
-| Window buttons moving into the Menú when narrow (`statusLayout.ts`) | Same rule | U3 |
-| Speed controls, keys 1 to 5 and Space, remembered (`speed/*`) | Speed row, `settings.json` | U3 |
-| Skip ahead (`SkipAheadButton`, `useSkipAhead`) | Skip-ahead button and list | U3 |
-| Auto pause settings (`AutoPausePanel`, `useAutoPause`) | Menú "Pausa automática" | U3, U7 |
-| Fixed tools Lupa, Topadora, Manito, keys L, T, H (`Toolbar`) | Build bar fixed tools | U4 |
-| Category tabs, tool tiles, locks, tooltips, detail box (`Toolbar`, `toolbarModel.ts`) | Build bar | U4 |
-| Lobby height choice and notes | Detail box and note | U4 |
-| Zoom buttons | Build bar zoom | U4 |
-| Ghost, cost label, green and red pre-check (`placementCheck.ts`, `placementPreview.ts`, `ghostLayer.ts`) | `PlacementCheck`, `MarkerRenderer`, cost label | U4 |
-| Floor and lobby drags, unit drag building, shaft drag, transports (`bindBuildInput.ts`) | `ToolInput` and build plans | U4 |
-| Manito shaft resize (`grabShaft`) | Manito tool | U4 |
-| Topadora outline, runs, confirms (`bindDemolishInput.ts`, `DemolishConfirm`) | Topadora tool and confirm dialogs | U4 |
-| Hover cell frame and inspect hover frame | `MarkerRenderer` | U4 |
-| Build feedback: floating cost and refund (`BuildFeedback`) | Floating amounts | U3, U4 |
-| Income floaters over units (`IncomeFloaters`) | Floating amounts | U3 |
-| Rejection toasts (`Toasts`) | Toasts | U3 |
-| Level ruler, both edges (`LevelRuler`) | Level ruler | U3 |
-| Lupa name tooltip after 0.5 s | Hover tooltip | U5 |
-| Unit window and fixed panel with every row and control (`unit/*`) | Unit window, fixed panel | U5 |
-| Rename window | Rename window | U5 |
-| Evaluation reasons tooltip | Unit window tooltip | U5 |
-| Price tiles with fair price | Unit window | U5 |
-| People row with portraits (`PeopleRow`) | Unit window with baked portraits | U5 |
-| Customers-per-hour chart (`VenueChartView`) | `Sparkline` element in the unit window | U5 |
-| Listed toggle, site priority, venue hours, upgrades, buyback, film change | Unit window | U5 |
-| Person window with stress, reasons, home, vehicle, Seguir, Centrar (`person/*`) | Person window | U5 |
-| Selection arrow and trip path (`selectionMarker.ts`) | `MarkerRenderer` | U5 |
-| Followed marker (`followedMarker.ts`) | `PersonMarkRenderer` bit 14 | U5 |
-| Request balloons (`requestBalloons.ts`) | `PersonMarkRenderer` bit 15 | U5 |
-| Personas seguidas window (`FollowedWindow`) | Personas seguidas window | U5 |
-| Elevator window: tabs, draft, apply, enable, delete (`elevator/*`) | Elevator window | U5 |
-| Lobby window with upgrades (`LobbyWindows`) | Lobby window | U5 |
-| Finance window with weeks table and loans (`finance/*`) | Finanzas window | U6 |
-| Tower map window (`TowerMapWindow`) | Mapa de la torre | U6 |
-| Stars window (`stars/*`) | Estrellas window | U6 |
-| Weather forecast window (`weather/*`) | Pronóstico window | U6 |
-| Goals window (`goals/*`) | Objetivos window | U6 |
-| News line with queue, alerts, slide (`NewsLine`, `noticeModel.ts`) | News line, `NoticeQueue` | U3 |
-| Avisos window with "Ver" (`AvisosWindow`) | Avisos window | U3 |
-| Decision dialogs bomb and fire (`DecisionDialogs`) | Decision dialogs | U3 |
-| Information dialogs: stars, tower rank, welcome, pending stars (`InfoDialogs`) | Information dialogs | U3 |
-| Window kit: drag, clamp, z-order, limits, remembered positions (`kit/Window`, `windowStack.ts`) | `WindowStack` and window frame | U3 |
-| Kit controls and focus (`kit/*`) | USS control classes, UI gallery | U1 |
-| Keyboard: Esc chain, M, F, shortcuts blocked in fields (`keys.ts`, `input/keyboard.ts`) | `ShortcutMap` | U3, U7 |
-| Camera keys and mouse (`cameraInput.ts`) | Existing `CameraInput`, plus `PointerBlocked` | U3 |
-| Developer menu with infinite money (`developer/*`) | Menú "Debug" for developer accounts | U7 |
-| Sound on and off, effects and music volume in the Menú (`soundSettings.ts`, `musicSettings.ts`) | Slots kept; project 5 | Project 5 |
-| UI click sound and event sounds (`useSfx`) | Project 5 | Project 5 |
-| Graphics loading message (`StageHost`) | Loading state | U2 |
-| Development stats line (`ui.stage.stats`) | Existing debug overlay, F9 | done in project 3 |
-| UI kit demo page (`kit.html`) | UI gallery dev screen | U1 |
+| Web feature (source) | Unity screen or part | Milestone | Unity check (shot or test) |
+| --- | --- | --- | --- |
+| Login screen (`auth/AuthScreen.tsx`) | Login window over the night backdrop | U2 | Shot `u2-login`; `StartScreensPlayTests`, `LoginRoundTripTests` |
+| Register screen and validation (`authValidation.ts`) | Register window | U2 | Shots `u2-register`, `u2-register-errors`; `AuthValidationTests` |
+| Connecting message (`SessionGate`, `ConnectionOverlay`) | Connecting state | U2 | Shot `u2-connecting`; `StartFlowTests` |
+| Tower loading and load failure with retry (`TowerLoader`) | Loading state; Cannot play and Failed blockers | U2 | Shots `u2-loading`, `u2-cannot-play`, `u2-failed`; `StartFlowTests` |
+| Session lost on 401 (`auth.sessionClosed`) | Session lost state | U2 | Shot `u8-parity-session-lost`; `StartFlowTests`, `AccountFlowTests` |
+| Tower taken over in another tab, "Jugar acá" (`PlayBlocker` takenOver) | Stale blocker | U2 | Shot `u2-stale`; `StartScreensPlayTests` |
+| New game version, reload (`PlayBlocker` outdated) | Dropped: no version check on desktop | none | None (dropped) |
+| Fatal error, reload (`PlayBlocker` error) | Failed blocker with Reintentar | U2 | Shot `u2-failed`; `StartFlowTests` |
+| Save failing warning (`game.saveFailing`) | Red block in the top bar | U3 | Shot `u8-parity-save-failing`; `SaveCoordinatorTests` |
+| Logout after the last save (`App.logout`) | Menú "Cerrar sesión" through `AccountFlow.LogoutAsync` | U2 | `AccountFlowTests`, `LoginRoundTripTests` |
+| New tower with two confirms and failure dialog (`RestartTowerDialogs`) | Menú "Empezar una torre nueva" | U2 | Shot `u2-new-tower`; `AccountFlowTests`, `StartFlowTests` |
+| Viewport too small (`ui.viewportTooSmall`) | Window too small state (`ui.windowTooSmall`) | U3 | Shot `u1-too-small`; `UiScaleTests` |
+| Logo block and Menú (`menu/GameMenu.tsx`) | Top bar logo, Menú list | U3, U7 | Shots `u3-topbar-menu`, `u7-menu` |
+| Date and time block with weekend tag (`StatusPanel`) | Date block with `DigitText` | U3 | Shots `u3-topbar-720` to `u3-topbar-2160`; `DigitTextTests` |
+| Money block, negative and infinite (`StatusPanel`) | Money block | U3 | Shots `u3-topbar-1080`, `u6-finance`; `UiFormatTests` |
+| Population block | Population block | U3 | Shot `u3-topbar-1080`; `UiStateTests` |
+| Stars block with next-star bar and tooltip | Stars block | U3 | Shots `u3-topbar-1080`, `u6-stars`; `StarsModelTests` |
+| Weather block | Weather block | U3 | Shot `u3-topbar-1080`; `WeatherModelTests` |
+| Overlay selector, 6 overlays, Shift+1 to 6 (`OverlaySelector`) | Overlay selector | U6 | Shots `u6-overlay-evaluation` to `u6-overlay-dirt`; `OverlaySelectorTests`, `ShortcutKeysTests` |
+| Overlay legend (`OverlayLegend`) | Legend | U6 | Shots `u6-overlay-*`; `OverlayModelTests` |
+| Evaluation, price and hotel checkers (`overlayChecker.ts`, `overlayColors.ts`) | `SetOverlay` and chunk checker colors | U6 | Shots `u6-overlay-evaluation`, `u6-overlay-price`, `u6-overlay-hotel`; `OverlayPlayTests` |
+| Noise and dirt heat maps (`heatLayer.ts`) | Existing heat overlay, now from `SetOverlay` | U6 | Shots `u6-overlay-noise`, `u6-overlay-dirt`; `HeatOverlayTests` |
+| Window buttons Mapa, Objetivos, Seguidos, Avisos with unread badge | Window buttons | U3 | Shots `u3-topbar-1080`, `u3-avisos`; `NoticeQueueTests` |
+| Música button and window (`music/MusicWindow.tsx`) | Slot kept; window in project 5 | Project 5 | Slot only (Project 5) |
+| Window buttons moving into the Menú when narrow (`statusLayout.ts`) | Same rule | U3 | Shot `u3-topbar-720`; `StatusLayoutTests` |
+| Speed controls, keys 1 to 5 and Space, remembered (`speed/*`) | Speed row, `settings.json` | U3 | Shot `u3-speed`; `SpeedRowTests`, `GameSpeedsTests`, `ClientSettingsTests` |
+| Skip ahead (`SkipAheadButton`, `useSkipAhead`) | Skip-ahead button and list | U3 | Shot `u3-speed-skip`; `SkipAheadTests` |
+| Auto pause settings (`AutoPausePanel`, `useAutoPause`) | Menú "Pausa automática" | U3, U7 | Shot `u7-menu`; `AutoPauseTests` |
+| Fixed tools Lupa, Topadora, Manito, keys L, T, H (`Toolbar`) | Build bar fixed tools | U4 | Shot `u4-buildbar-structure`; `ShortcutKeysTests`, `ToolbarModelTests` |
+| Category tabs, tool tiles, locks, tooltips, detail box (`Toolbar`, `toolbarModel.ts`) | Build bar | U4 | Shots `u4-buildbar-structure`, `u4-buildbar-services`, `u4-buildbar-locked`, `u4-buildbar-720`; `ToolbarModelTests` |
+| Lobby height choice and notes | Detail box and note | U4 | Shot `u4-buildbar-structure`; `ToolbarModelTests`, `BuildPlanTests` |
+| Zoom buttons | Build bar zoom | U4 | Shot `u4-buildbar-structure`; `TowerCameraTests` |
+| Ghost, cost label, green and red pre-check (`placementCheck.ts`, `placementPreview.ts`, `ghostLayer.ts`) | `PlacementCheck`, `MarkerRenderer`, cost label | U4 | Shots `u4-ghost-green`, `u4-ghost-red`, `u4-ghost-rain`, `u4-ghost-heat`; `PlacementCheckTests`, `PlacementParityTests` |
+| Floor and lobby drags, unit drag building, shaft drag, transports (`bindBuildInput.ts`) | `ToolInput` and build plans | U4 | Shots `u4-drag-floor`, `u4-drag-shaft`, `u4-drag-shaft-refused`; `BuildInputTests`, `BuildPlanTests`, `ToolInputPlayTests` |
+| Manito shaft resize (`grabShaft`) | Manito tool | U4 | `BuildPlanTests`, `ToolInputPlayTests` |
+| Topadora outline, runs, confirms (`bindDemolishInput.ts`, `DemolishConfirm`) | Topadora tool and confirm dialogs | U4 | Shots `u4-bulldozer`, `u4-confirm-shaft`; `DemolishInputTests`, `DemolishPlanTests` (dialogs buyBackCondo, buyBackCondos, demolishExpensive, demolishShaft, demolishUnits, demolishRented, demolishRentedUnits, demolishLastCar) |
+| Hover cell frame and inspect hover frame | `MarkerRenderer` | U4 | `MarkerBuilderTests`, `MarkerRendererTests` |
+| Build feedback: floating cost and refund (`BuildFeedback`) | Floating amounts | U3, U4 | `ToolInputPlayTests`, `UiEpochPlayTests` |
+| Income floaters over units (`IncomeFloaters`) | Floating amounts | U3 | `IncomeEventsTests`, `ToolInputPlayTests` |
+| Rejection toasts (`Toasts`) | Toasts | U3 | Shot `u4-toast`; `ToolInputPlayTests` |
+| Level ruler, both edges (`LevelRuler`) | Level ruler | U3 | Shot `u3-hud-1080`; `UiLayoutTests` |
+| Lupa name tooltip after 0.5 s | Hover tooltip | U5 | `UiLayoutTests`, `BuildInputTests` |
+| Unit window and fixed panel with every row and control (`unit/*`) | Unit window, fixed panel | U5 | Shots `u5-unit-office`, `u5-unit-condo`, `u5-unit-hotel`, `u5-unit-restaurant`, `u5-unit-cinema`, `u5-unit-site`, `u5-unit-fixed`; `UnitWindowModelTests`, `UnitWindowPlayTests` |
+| Rename window | Rename window | U5 | Shot `u5-rename`; `UnitWindowPlayTests` |
+| Evaluation reasons tooltip | Unit window tooltip | U5 | `UnitWindowModelTests`, `UnitWindowPlayTests` |
+| Price tiles with fair price | Unit window | U5 | Shots `u5-unit-condo`, `u5-unit-hotel`; `UnitWindowModelTests` |
+| People row with portraits (`PeopleRow`) | Unit window with baked portraits | U5 | Shots `u5-unit-people`, `u5-unit-people-2160`; `PortraitBakerTests` |
+| Customers-per-hour chart (`VenueChartView`) | `Sparkline` element in the unit window | U5 | Shot `u5-unit-restaurant`; `UnitWindowModelTests` |
+| Listed toggle, site priority, venue hours, upgrades, buyback, film change | Unit window | U5 | Shots `u5-unit-office`, `u5-unit-cinema`, `u5-unit-site`; `UnitWindowModelTests`, `UnitWindowPlayTests` |
+| Person window with stress, reasons, home, vehicle, Seguir, Centrar (`person/*`) | Person window | U5 | Shots `u5-person`, `u5-person-2160`; `PersonWindowModelTests`, `PersonWindowPlayTests` |
+| Selection arrow and trip path (`selectionMarker.ts`) | `MarkerRenderer` | U5 | Shot `u5-selection`; `SelectionMarkerPresenterTests` |
+| Followed marker (`followedMarker.ts`) | `PersonMarkRenderer` bit 14 | U5 | Shot `u5-marks`; `PersonMarkRendererTests` |
+| Request balloons (`requestBalloons.ts`) | `PersonMarkRenderer` bit 15 | U5 | Shot `u5-marks`; `PersonMarkRendererTests` |
+| Personas seguidas window (`FollowedWindow`) | Personas seguidas window | U5 | Shots `u5-followed`, `u5-followed-2160`; `InspectionWatchTests` |
+| Elevator window: tabs, draft, apply, enable, delete (`elevator/*`) | Elevator window | U5 | Shots `u5-elevator-route`, `u5-elevator-cars`, `u5-elevator-schedule`; `ElevatorDraftTests`, `ScheduleDraftTests`, `ElevatorWindowPlayTests` |
+| Lobby window with upgrades (`LobbyWindows`) | Lobby window | U5 | Shot `u5-lobby`; `TowerWindowsPlayTests` |
+| Finance window with weeks table and loans (`finance/*`) | Finanzas window | U6 | Shots `u6-finance`, `u6-finance-map`; `FinanceTableTests` |
+| Tower map window (`TowerMapWindow`) | Mapa de la torre | U6 | Shots `u6-map`, `u6-finance-map`; `TowerMapPixelsTests` |
+| Stars window (`stars/*`) | Estrellas window | U6 | Shots `u6-stars`, `u6-stars-top`; `StarsModelTests` |
+| Weather forecast window (`weather/*`) | Pronóstico window | U6 | Shot `u6-forecast`; `WeatherModelTests` |
+| Goals window (`goals/*`) | Objetivos window | U6 | Shot `u6-goals`; `GoalsModelTests` |
+| News line with queue, alerts, slide (`NewsLine`, `noticeModel.ts`) | News line, `NoticeQueue` | U3 | Shots `u3-news`, `u3-news-alert`; `NoticeQueueTests`, `NoticeTextTests` |
+| Avisos window with "Ver" (`AvisosWindow`) | Avisos window | U3 | Shot `u3-avisos`; `NoticeQueueTests` |
+| Decision dialogs bomb and fire (`DecisionDialogs`) | Decision dialogs | U3 | Shots `u3-dialog-bomb`, `u3-dialog-fire`; `DecisionModelTests`, `EventDialogsPlayTests` |
+| Information dialogs: stars, tower rank, welcome, pending stars (`InfoDialogs`) | Information dialogs | U3 | Shots `u3-dialog-stars`, `u3-dialog-rank`, `u3-dialog-welcome`; `InfoDialogModelTests` |
+| Window kit: drag, clamp, z-order, limits, remembered positions (`kit/Window`, `windowStack.ts`) | `WindowStack` and window frame | U3 | Shot `u1-windows`; `WindowStackTests`, `WindowHostTests` |
+| Kit controls and focus (`kit/*`) | USS control classes, UI gallery | U1 | Shots `u1-gallery-720` to `u1-gallery-2160`; `UiAssetsTests` |
+| Keyboard: Esc chain, M, F, shortcuts blocked in fields (`keys.ts`, `input/keyboard.ts`) | `ShortcutMap` | U3, U7 | `ShortcutKeysTests`, `WindowHostTests` |
+| Camera keys and mouse (`cameraInput.ts`) | Existing `CameraInput`, plus `PointerBlocked` | U3 | `CameraInputTests`, `CameraInputPlayTests` |
+| Developer menu with infinite money (`developer/*`) | Menú "Debug" for developer accounts | U7 | Shot `u7-menu-debug`; `SettingsPlayTests` |
+| Sound on and off, effects and music volume in the Menú (`soundSettings.ts`, `musicSettings.ts`) | Slots kept; project 5 | Project 5 | Slot only (Project 5) |
+| UI click sound and event sounds (`useSfx`) | Project 5 | Project 5 | None (Project 5) |
+| Graphics loading message (`StageHost`) | Loading state | U2 | Shot `u2-loading`; `StartFlowTests` |
+| Development stats line (`ui.stage.stats`) | Existing debug overlay, F9 | done in project 3 | `ConsoleParserTests` (project 3) |
+| UI kit demo page (`kit.html`) | UI gallery dev screen | U1 | Shots `u1-gallery-720` to `u1-gallery-2160` |
