@@ -97,13 +97,36 @@ namespace TowerMagnate.Client.Core.Ui
     /// What the Topadora must know of a unit that the layout does not carry: the weekly rent locked in
     /// its lease and the price a buyback of a condo pays (today's appraisal, else the asking price).
     /// DemolishInput calls it on the main thread, which must not read the engine: an implementation
-    /// answers from a cache that the simulation thread fills. Without one no unit counts as rented and
+    /// answers from what the simulation thread read (UnitDealsQuery, through IUnitDealsSource). Without one no unit counts as rented and
     /// a buyback offers 0, which the engine refuses.
     /// </summary>
     public interface IUnitDeals
     {
         bool TryLeaseRent(string unitId, out double weeklyRent);
         double BuyBackPrice(string unitId);
+    }
+
+    /// <summary>
+    /// Where DemolishInput gets the deals of the units a release is about to ask about. The answer may
+    /// come later (SimHost.Ask on the simulation thread), and the question waits for it. ready runs at
+    /// most once, on the main thread; a load that fails never calls it and the release does nothing.
+    /// </summary>
+    public interface IUnitDealsSource
+    {
+        void Load(IReadOnlyList<string> unitIds, Action<IUnitDeals?> ready);
+    }
+
+    /// <summary>A source that answers at once from deals already at hand (tests, or no host).</summary>
+    public sealed class ImmediateDeals : IUnitDealsSource
+    {
+        readonly IUnitDeals? deals;
+
+        public ImmediateDeals(IUnitDeals? deals)
+        {
+            this.deals = deals;
+        }
+
+        public void Load(IReadOnlyList<string> unitIds, Action<IUnitDeals?> ready) => ready(deals);
     }
 
     /// <summary>A unit or construction site of the layout, as the demolish rules read it.</summary>

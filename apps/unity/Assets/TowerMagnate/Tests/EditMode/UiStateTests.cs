@@ -308,68 +308,24 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
-        public void DealsBlockHasLeaseRentsAndCondoAppraisals()
+        public void UnitDealsQueryReadsTheLeasesAndCondoAppraisalsOfTheAskedUnits()
         {
             var state = LoadState("every-unit");
             var office = state.Units.Values.First(unit => unit.Type == "office");
             office.Lease = new Lease { Rent = 12345 };
             var condo = state.Units.Values.First(unit => unit.Type == "condo");
             condo.Appraisal = 777000;
-            var deals = Fill(state).Deals;
-            Assert.Greater(deals.Version, 0);
-            Assert.AreEqual(12345, deals.LeaseRents[office.Id]);
-            Assert.AreEqual(state.Units.Values.Count(unit => unit.Lease != null), deals.LeaseRents.Count, "every lease");
-            Assert.AreEqual(777000, deals.BuyBackPrices[condo.Id]);
-            Assert.AreEqual(state.Units.Values.Count(unit => unit.Type == "condo"), deals.BuyBackPrices.Count, "every condo");
-            Assert.IsFalse(deals.BuyBackPrices.ContainsKey(office.Id));
+            var other = state.Units.Values.First(unit => unit.Type == "office" && unit.Id != office.Id);
+            other.Lease = new Lease { Rent = 999 };
+
+            var deals = new UnitDealsQuery(new[] { office.Id, condo.Id, "gone" }).Run(state);
+            Assert.IsTrue(deals.TryLeaseRent(office.Id, out var rent));
+            Assert.AreEqual(12345, rent);
+            Assert.AreEqual(777000, deals.BuyBackPrice(condo.Id));
+            Assert.AreEqual(0, deals.BuyBackPrice(office.Id), "an office is not a condo");
+            Assert.IsFalse(deals.TryLeaseRent(other.Id, out _), "a unit not asked about");
+            Assert.IsFalse(deals.TryLeaseRent("gone", out _));
         }
 
-        [Test]
-        public void DealsBlockMovesOnlyWhenAnEntryChanged()
-        {
-            var state = LoadState("every-unit");
-            var refresher = new UiStateRefresher();
-            var ui = new UiState();
-            refresher.Refresh(state, 0, true, false, ui);
-            var version = ui.Deals.Version;
-            refresher.Refresh(state, 0, true, false, ui);
-            Assert.AreEqual(version, ui.Deals.Version, "nothing changed");
-
-            var office = state.Units.Values.First(unit => unit.Type == "office");
-            office.Lease = new Lease { Rent = 500 };
-            refresher.Refresh(state, 0, true, false, ui);
-            Assert.Greater(ui.Deals.Version, version, "a new lease");
-            Assert.AreEqual(500, ui.Deals.LeaseRents[office.Id]);
-            version = ui.Deals.Version;
-
-            office.Lease.Rent = 600;
-            refresher.Refresh(state, 0, true, false, ui);
-            Assert.Greater(ui.Deals.Version, version, "a new rent");
-            Assert.AreEqual(600, ui.Deals.LeaseRents[office.Id]);
-            version = ui.Deals.Version;
-
-            office.Lease = null;
-            refresher.Refresh(state, 0, true, false, ui);
-            Assert.Greater(ui.Deals.Version, version, "a lease that ended");
-            Assert.IsFalse(ui.Deals.LeaseRents.ContainsKey(office.Id));
-        }
-
-        [Test]
-        public void FrameDealsAnswerFromARunningFrame()
-        {
-            var frame = new RenderFrame { Phase = HostPhase.Running };
-            frame.Ui.Deals.LeaseRents["u1"] = 4000;
-            frame.Ui.Deals.BuyBackPrices["u2"] = 90000;
-            var deals = new TowerMagnate.Client.Core.Ui.FrameDeals(() => frame);
-            Assert.IsTrue(deals.TryLeaseRent("u1", out var rent));
-            Assert.AreEqual(4000, rent);
-            Assert.IsFalse(deals.TryLeaseRent("u2", out _));
-            Assert.AreEqual(90000, deals.BuyBackPrice("u2"));
-            Assert.AreEqual(0, deals.BuyBackPrice("u1"));
-
-            frame.Phase = HostPhase.Loading;
-            Assert.IsFalse(deals.TryLeaseRent("u1", out _), "a loading frame carries the old tower's blocks");
-            Assert.AreEqual(0, deals.BuyBackPrice("u2"));
-        }
     }
 }

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Collections;
 using NUnit.Framework;
 using TowerMagnate.Client.Core;
@@ -331,6 +333,31 @@ namespace TowerMagnate.Client.Tests.PlayMode
             for (var index = 0; index < 10; index++) yield return null;
             Assert.AreEqual(before, Frame.LayoutVersion, "and the shaft stays");
             Assert.AreEqual(ToolIds.Bulldozer, ui.BuildBar.CurrentTool, "the Topadora stays");
+        }
+
+        [UnityTest]
+        public IEnumerator TheHostAnswersTheDealsOfTheOffices()
+        {
+            yield return Load();
+            var ui = UiRoot.Current!;
+            var ids = new List<string>();
+            foreach (var unit in Frame.Layout!.Units)
+            {
+                if (unit.Type == "office" && unit.Occupied) ids.Add(unit.Id);
+            }
+            Assert.Greater(ids.Count, 0, "vertical-slice has rented offices");
+            IUnitDeals? answer = null;
+            var answered = false;
+            ui.Commands.Load(ids, deals =>
+            {
+                answer = deals;
+                answered = true;
+            });
+            Assert.IsFalse(answered, "the answer comes from the simulation thread, later");
+            yield return Until(() => answered, "the deals arrive");
+            Assert.IsNotNull(answer);
+            var rented = ids.Count(id => answer!.TryLeaseRent(id, out var rent) && rent > 0);
+            Assert.Greater(rented, 0, "an occupied office has a lease with its rent");
         }
 
         [UnityTest]

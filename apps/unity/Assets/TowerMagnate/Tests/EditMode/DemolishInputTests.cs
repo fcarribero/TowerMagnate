@@ -23,9 +23,14 @@ namespace TowerMagnate.Client.Tests.EditMode
             readonly Queue<Command> waiting = new Queue<Command>();
 
             public Harness(UiTestTower tower, IUnitDeals? deals = null)
+                : this(tower, new ImmediateDeals(deals))
+            {
+            }
+
+            public Harness(UiTestTower tower, IUnitDealsSource source)
             {
                 var frame = tower.Frame();
-                Input = new DemolishInput(() => frame, () => frame.PeopleStep, deals);
+                Input = new DemolishInput(() => frame, () => frame.PeopleStep, source);
                 Input.Send += (command, batch) =>
                 {
                     Sent.Add(command);
@@ -311,6 +316,89 @@ namespace TowerMagnate.Client.Tests.EditMode
             CollectionAssert.IsEmpty(t.Sent);
             t.Answers[0](false);
             CollectionAssert.AreEqual(new[] { "shaft" }, t.Targets.Select(Describe));
+        }
+
+        /// <summary>A deals source that answers only when the test says so, like SimHost.Ask a few frames later.</summary>
+        sealed class LateDeals : IUnitDealsSource
+        {
+            public readonly List<IReadOnlyList<string>> Asked = new List<IReadOnlyList<string>>();
+            readonly List<Action<IUnitDeals?>> pending = new List<Action<IUnitDeals?>>();
+
+            public void Load(IReadOnlyList<string> unitIds, Action<IUnitDeals?> ready)
+            {
+                Asked.Add(unitIds);
+                pending.Add(ready);
+            }
+
+            public void AnswerAll(IUnitDeals deals)
+            {
+                foreach (var ready in pending) ready(deals);
+                pending.Clear();
+            }
+        }
+
+        [Test]
+        public void ARentedOfficeAsksOnlyOnceItsDealsArrive()
+        {
+            var tower = World().Unit("u5", "office", 4, 2, occupied: true);
+            var deals = new DemolishPlanTests.Deals();
+            deals.Rents["u5"] = 9000;
+            var late = new LateDeals();
+            var t = new Harness(tower, late);
+            t.Press(5, 2);
+            t.Release(5, 2);
+            CollectionAssert.AreEqual(new[] { "u5" }, late.Asked.Single());
+            CollectionAssert.IsEmpty(t.Asked, "the question waits for the deals");
+            CollectionAssert.IsEmpty(t.Sent);
+            late.AnswerAll(deals);
+            Assert.AreEqual((ConfirmKind.Rented, 9000.0), (t.Asked.Single().Kind, t.Asked[0].Indemnity));
+            CollectionAssert.IsEmpty(t.Sent);
+        }
+
+        [Test]
+        public void ACondoBuybackOffersThePriceThatArrives()
+        {
+            var tower = World().Unit("b", "condo", 20, 2, occupied: true);
+            var deals = new DemolishPlanTests.Deals();
+            deals.Appraisals["b"] = 70_000;
+            var late = new LateDeals();
+            var t = new Harness(tower, late);
+            t.Press(21, 2);
+            t.Release(21, 2);
+            CollectionAssert.IsEmpty(t.Asked);
+            late.AnswerAll(deals);
+            Assert.AreEqual((ConfirmKind.BuyCondo, 70_000.0), (t.Asked.Single().Kind, t.Asked[0].Price));
+            t.Answers[0](false);
+            var buy = (BuyBackCondoCommand)t.Sent.Single();
+            Assert.AreEqual(("b", 70_000.0), (buy.UnitId, buy.Price));
+        }
+
+        [Test]
+        public void ADroppedInputIgnoresDealsThatArriveLate()
+        {
+            var tower = World().Unit("u5", "office", 4, 2, occupied: true);
+            var deals = new DemolishPlanTests.Deals();
+            deals.Rents["u5"] = 9000;
+            var late = new LateDeals();
+            var t = new Harness(tower, late);
+            t.Press(5, 2);
+            t.Release(5, 2);
+            t.Input.Drop();
+            late.AnswerAll(deals);
+            CollectionAssert.IsEmpty(t.Asked);
+            CollectionAssert.IsEmpty(t.Sent);
+        }
+
+        [Test]
+        public void AShaftEndAsksWithoutLoadingDeals()
+        {
+            var tower = World().Row(1, 0, new string('l', 40)).Shaft("s1", "standard", 30, 1, 5);
+            var late = new LateDeals();
+            var t = new Harness(tower, late);
+            t.Press(31, 5);
+            t.Release(31, 5);
+            CollectionAssert.IsEmpty(late.Asked);
+            Assert.AreEqual("demolishShaft", ConfirmDialogs.DialogId(t.Asked.Single()));
         }
 
         static (UiTestTower, DemolishPlanTests.Deals) RentedSpan()

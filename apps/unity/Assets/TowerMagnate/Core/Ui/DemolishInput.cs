@@ -54,7 +54,8 @@ namespace TowerMagnate.Client.Core.Ui
 
         readonly Func<RenderFrame?> frame;
         readonly Func<double> renderStep;
-        readonly IUnitDeals? deals;
+        readonly IUnitDealsSource deals;
+        bool dropped;
 
         bool hovering;
         int hoverX;
@@ -82,10 +83,21 @@ namespace TowerMagnate.Client.Core.Ui
         /// <param name="renderStep">RenderClock.RenderStep, so a car is picked where it is drawn.</param>
         /// <param name="deals">Leases and buyback prices; without it nothing counts as rented and a buyback offers 0.</param>
         public DemolishInput(Func<RenderFrame?> frame, Func<double> renderStep, IUnitDeals? deals = null)
+            : this(frame, renderStep, new ImmediateDeals(deals))
+        {
+        }
+
+        /// <param name="frame">The newest taken frame: its layout, cars and people steps. Only while the host is Running.</param>
+        /// <param name="renderStep">RenderClock.RenderStep, so a car is picked where it is drawn.</param>
+        /// <param name="deals">
+        /// Loads the leases and buyback prices of the units a release is about to ask about. A release
+        /// over units waits for the answer before it asks or sends; a release over no unit goes at once.
+        /// </param>
+        public DemolishInput(Func<RenderFrame?> frame, Func<double> renderStep, IUnitDealsSource deals)
         {
             this.frame = frame ?? throw new ArgumentNullException(nameof(frame));
             this.renderStep = renderStep ?? throw new ArgumentNullException(nameof(renderStep));
-            this.deals = deals;
+            this.deals = deals ?? throw new ArgumentNullException(nameof(deals));
         }
 
         public DemolishPreview Preview { get; } = new DemolishPreview();
@@ -190,6 +202,17 @@ namespace TowerMagnate.Client.Core.Ui
             Refresh();
         }
 
+        /// <summary>
+        /// The input is being thrown away (a new tool or a new tower): a release still waiting for its
+        /// deals neither asks nor sends when they arrive.
+        /// </summary>
+        public void Drop()
+        {
+            dropped = true;
+            pressed = Pressed.None;
+            sweepIds.Clear();
+        }
+
         public void Cancel()
         {
             pressed = Pressed.None;
@@ -255,30 +278,38 @@ namespace TowerMagnate.Client.Core.Ui
             }
             sweepIds.Clear();
             if (units.Count == 0) return;
-            // Condos with owners block the demolition: the sweep offers to buy them all instead.
-            var condos = units.FindAll(unit => unit.OwnedCondo);
-            if (condos.Count > 0)
+            WithDeals(units, deals =>
             {
-                var buyBacks = new List<Command>();
-                var question = DemolishPlan.BuyBackPlan(condos, deals, buyBacks)!;
-                Ask(question, buyBacks);
-                return;
-            }
-            var commands = units.ConvertAll(unit => DemolishPlan.UnitDemolitionOf(unit.Id));
-            var confirmation = units.Count == 1 ? DemolishPlan.SingleUnitConfirmation(units[0], deals) : DemolishPlan.UnitsConfirmation(units, deals);
-            if (confirmation != null) Ask(confirmation, commands);
-            else Enqueue(commands);
+                // Condos with owners block the demolition: the sweep offers to buy them all instead.
+                var condos = units.FindAll(unit => unit.OwnedCondo);
+                if (condos.Count > 0)
+                {
+                    var buyBacks = new List<Command>();
+                    var question = DemolishPlan.BuyBackPlan(condos, deals, buyBacks)!;
+                    Ask(question, buyBacks);
+                    return;
+                }
+                var commands = units.ConvertAll(unit => DemolishPlan.UnitDemolitionOf(unit.Id));
+                var confirmation = units.Count == 1 ? DemolishPlan.SingleUnitConfirmation(units[0], deals) : DemolishPlan.UnitsConfirmation(units, deals);
+                if (confirmation != null) Ask(confirmation, commands);
+                else Enqueue(commands);
+            });
         }
 
         void ReleasePending(LayoutSnapshot layout)
         {
             var pick = pendingPick;
             pendingPick = default(DemolishPick);
-            var command = DemolishPlan.CommandOf(pick, layout, deals);
-            var confirmation = DemolishPlan.ConfirmationOf(pick, layout, deals);
-            var commands = new List<Command> { command };
-            if (confirmation != null) Ask(confirmation, commands);
-            else Enqueue(commands);
+            var units = new List<UnitRef>();
+            if (pick.Kind == PickKind.Unit) units.Add(pick.Unit);
+            WithDeals(units, deals =>
+            {
+                var command = DemolishPlan.CommandOf(pick, layout, deals);
+                var confirmation = DemolishPlan.ConfirmationOf(pick, layout, deals);
+                var commands = new List<Command> { command };
+                if (confirmation != null) Ask(confirmation, commands);
+                else Enqueue(commands);
+            });
         }
 
         void ReleaseRun(int releaseX, RenderFrame current, LayoutSnapshot layout)
@@ -288,9 +319,35 @@ namespace TowerMagnate.Client.Core.Ui
             var commands = new List<Command>();
             DemolishPlan.RunCommands(runKind, pressLevel, structure, pressX, releaseX, commands);
             if (commands.Count == 0) return;
-            var confirmation = runKind == RunKind.Floor ? DemolishPlan.FloorRunConfirmation(layout, deals, pressLevel, pressX, releaseX) : null;
-            if (confirmation != null) Ask(confirmation, commands);
-            else Enqueue(commands);
+            var units = new List<UnitRef>();
+            var level = pressLevel;
+            var fromX = pressX;
+            if (runKind == RunKind.Floor) DemolishPlan.UnitsInSpan(layout, level, fromX, releaseX, units);
+            WithDeals(units, deals =>
+            {
+                var confirmation = units.Count > 0 ? DemolishPlan.FloorRunConfirmation(layout, deals, level, fromX, releaseX) : null;
+                if (confirmation != null) Ask(confirmation, commands);
+                else Enqueue(commands);
+            });
+        }
+
+        /// <summary>
+        /// Runs then with the deals of the units, at once when there are none, else when the source
+        /// answers. A dropped input does nothing with a late answer.
+        /// </summary>
+        void WithDeals(List<UnitRef> units, Action<IUnitDeals?> then)
+        {
+            if (units.Count == 0)
+            {
+                then(null);
+                return;
+            }
+            var ids = units.ConvertAll(unit => unit.Id);
+            deals.Load(ids, answer =>
+            {
+                if (dropped) return;
+                then(answer);
+            });
         }
 
         void Ask(Confirmation confirmation, List<Command> commands)

@@ -51,7 +51,6 @@ namespace TowerMagnate.Client.Ui
         readonly Func<int, int> lobbyHeightAt;
         readonly Func<RenderFrame?> runningFrame;
         readonly Func<double> renderStep;
-        readonly FrameDeals deals;
         readonly ShaftGrab grab;
         readonly BuildPreview handPreview = new BuildPreview();
         readonly ResizeShaftCommand resizeScratch = new ResizeShaftCommand();
@@ -96,7 +95,6 @@ namespace TowerMagnate.Client.Ui
             check = Check;
             cost = Cost;
             lobbyHeightAt = LobbyHeightAt;
-            deals = new FrameDeals(runningFrame);
             grab = new ShaftGrab(check);
             UseTool(buildBar.CurrentTool);
         }
@@ -131,6 +129,7 @@ namespace TowerMagnate.Client.Ui
             pressed = false;
             gate.DragStartedInWorld = false;
             tool = toolId;
+            demolish?.Drop();
             input = null;
             build = null;
             demolish = null;
@@ -150,7 +149,7 @@ namespace TowerMagnate.Client.Ui
                     input = made;
                     break;
                 case BuildMode.Demolish:
-                    var bulldozer = new DemolishInput(runningFrame, renderStep, deals);
+                    var bulldozer = new DemolishInput(runningFrame, renderStep, (IUnitDealsSource)commands);
                     bulldozer.Send += (command, batch) => SendDemolition(bulldozer, command, batch);
                     bulldozer.Confirm += Ask;
                     bulldozer.Finished += Finished;

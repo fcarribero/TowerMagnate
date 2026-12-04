@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TowerMagnate.Client.Core;
 using TowerMagnate.Client.Core.Ui;
 using TowerMagnate.Engine.Shared;
@@ -12,8 +13,13 @@ namespace TowerMagnate.Client.Ui
     /// back money <c>+$X</c>; without an anchor there is no floating amount. Then onResult runs. A
     /// result that comes back after the tower changed (a new TowerEpoch) shows nothing, since it
     /// belongs to a tower that is gone, but onResult still runs.
+    /// <para>
+    /// It is also the Topadora's IUnitDealsSource: the deals of the units a demolition asks about
+    /// come from a UnitDealsQuery asked of the host when the release needs them, so the publish path
+    /// pays nothing for them.
+    /// </para>
     /// </summary>
-    public sealed class UiCommands
+    public sealed class UiCommands : IUnitDealsSource
     {
         readonly Func<SimHost?> host;
         readonly Func<RenderFrame?> frame;
@@ -84,6 +90,28 @@ namespace TowerMagnate.Client.Ui
         {
             if (epoch == Epoch()) Report(result, anchor);
             onResult?.Invoke(result);
+        }
+
+        /// <summary>
+        /// Asks the host for the deals of the units. Without a host ready gets null (nothing rented, a
+        /// buyback at 0, which the engine refuses like any command sent without a host). An answer for
+        /// a tower that is gone, or a query that failed, calls nothing.
+        /// </summary>
+        public void Load(IReadOnlyList<string> unitIds, Action<IUnitDeals?> ready)
+        {
+            if (unitIds == null) throw new ArgumentNullException(nameof(unitIds));
+            if (ready == null) throw new ArgumentNullException(nameof(ready));
+            var target = host();
+            if (target == null)
+            {
+                ready(null);
+                return;
+            }
+            var epoch = Epoch();
+            target.Ask(new UnitDealsQuery(unitIds), answer =>
+            {
+                if (Epoch() == epoch) ready(answer);
+            }, error => UnityEngine.Debug.LogWarning("UiCommands: the deals query failed: " + error));
         }
 
         int Epoch() => frame()?.TowerEpoch ?? 0;
