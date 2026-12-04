@@ -9,6 +9,7 @@
     --obra-paper: #fffaf0;
     --obra-paper-shade: #e6e1d4;
     --obra-field: #ffffff;
+    --obra-ruler-number: #ffffff;
     --obra-yellow: #ffd400;
     --obra-red: #ff3b2f;
     --obra-blue: #2f6bff;

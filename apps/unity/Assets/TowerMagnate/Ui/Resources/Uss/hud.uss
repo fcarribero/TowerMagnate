@@ -29,7 +29,7 @@
     height: 12px;
     margin: 0;
     padding: 0 var(--space-1);
-    color: #ffffff;
+    color: var(--obra-ruler-number);
     -unity-text-outline-width: 1px;
     -unity-text-outline-color: var(--obra-ink);
     -unity-font-definition: var(--font-body-bold);
