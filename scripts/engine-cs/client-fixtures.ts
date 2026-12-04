@@ -9,7 +9,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  NEWS_IDS,
   UNIT_CATALOG,
+  type EngineEvent,
   type Level,
   type ShaftType,
   type Snapshot,
@@ -114,6 +116,11 @@ import {
   planStructureRow,
   type LobbyHeight,
 } from '../../apps/web/src/render/structurePlan';
+
+import { toClientEvents } from '../../packages/host/src/views/client-events';
+import { noticeFromView } from '../../apps/web/src/ui/notices/noticeModel';
+import { noticeBody, noticeStamp } from '../../apps/web/src/ui/notices/noticeText';
+import { SPANISH_STRINGS } from '../../apps/web/src/ui/spanishStrings';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const statesDir = resolve(here, '../../packages/engine-cs/fixtures/states');
@@ -1241,6 +1248,60 @@ function inspectViewsSection(): void {
   if (parked === 0) throw new Error('inspect: no sampled person with a parked car');
 }
 
+/**
+ * Every news key through client-events.ts, notice-params.ts and noticeText.ts: the engine event as
+ * the engine writes it, and the key, text, stamp, alert flag and unit the web shows for it. Each key
+ * is read with three samples of its parameters and steps (an above-ground level, a basement level
+ * with a big amount, and a weekend step), and one key without a text shows its own name.
+ */
+function noticesSection(): void {
+  const samples = [
+    { step: 1234, level: 7, amount: 50_000, n: 3, m: 15, option: 'pay', unitId: null },
+    { step: 6 * 60 * 24 * 5 + 6 * 17 + 3, level: -3, amount: 1_234_567, n: 12, m: 7, option: 'refuse', unitId: 'u12' },
+    { step: 6 * 60 * 24 * 9 + 6 * 60 * 23 + 59, level: 120, amount: 5, n: 1, m: 100, option: 'search', unitId: null },
+  ];
+  // news.decisionDefault is worded by the client from the decision's kind (useNotices.ts), so it has no fixed text.
+  const keys: string[] = [...NEWS_IDS.filter((id) => id !== 'news.decisionDefault'), 'news.notInTheTable'];
+  const cases: unknown[] = [];
+  for (const key of keys) {
+    const text = (SPANISH_STRINGS as Record<string, string>)[key] ?? '';
+    for (const sample of samples) {
+      const params: Record<string, string | number> = {};
+      for (const name of ['level', 'amount', 'n', 'm', 'option'] as const) {
+        if (text.includes(`{${name}}`)) params[name] = sample[name];
+      }
+      const event = {
+        type: 'news',
+        step: sample.step,
+        key,
+        unitId: sample.unitId,
+        params,
+      } as unknown as EngineEvent;
+      const client = toClientEvents([event])[0];
+      if (client === undefined || client.type !== 'news') throw new Error(`${key}: no client event`);
+      const notice = noticeFromView({
+        id: 'n1.0',
+        step: client.step,
+        key: client.key,
+        unitId: client.unitId,
+        params: client.params,
+      });
+      cases.push({
+        event,
+        step: sample.step,
+        expected: {
+          key: notice.key,
+          text: noticeBody(notice),
+          stamp: noticeStamp(notice.step),
+          alert: notice.alert,
+          unitId: notice.unitId,
+        },
+      });
+    }
+  }
+  write('notices.json', cases);
+}
+
 const SECTIONS: Record<string, () => void> = {
   layout: layoutSection,
   'structure-plan': structurePlanSection,
@@ -1263,6 +1324,7 @@ const SECTIONS: Record<string, () => void> = {
   'event-plan': eventPlanSection,
   sky: skySection,
   inspect: inspectSection,
+  notices: noticesSection,
 };
 
 function main(): void {

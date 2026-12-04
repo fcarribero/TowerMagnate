@@ -212,7 +212,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         {
             var state = LoadState("every-unit");
             // A notice with a basement level and a loss, to check the param texts of notice-params.ts.
-            state.Notices.Add(new Notice
+            state.Notices.Add(new TowerMagnate.Engine.Shared.Notice
             {
                 Id = "n99999.0",
                 Step = state.Step,

@@ -1,0 +1,3878 @@
+[
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.shopLeftNoCustomers",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.shopLeftNoCustomers",
+   "text": "Un local se fue por falta de clientes.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.shopLeftNoCustomers",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.shopLeftNoCustomers",
+   "text": "Un local se fue por falta de clientes.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.shopLeftNoCustomers",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.shopLeftNoCustomers",
+   "text": "Un local se fue por falta de clientes.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.officeLeft",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.officeLeft",
+   "text": "Una oficina quedó vacía. Los inquilinos no renovaron.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.officeLeft",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.officeLeft",
+   "text": "Una oficina quedó vacía. Los inquilinos no renovaron.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.officeLeft",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.officeLeft",
+   "text": "Una oficina quedó vacía. Los inquilinos no renovaron.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.shopLeftEvaluation",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.shopLeftEvaluation",
+   "text": "Un local quedó vacío. Los inquilinos no renovaron.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.shopLeftEvaluation",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.shopLeftEvaluation",
+   "text": "Un local quedó vacío. Los inquilinos no renovaron.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.shopLeftEvaluation",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.shopLeftEvaluation",
+   "text": "Un local quedó vacío. Los inquilinos no renovaron.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.condoBuyback",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.condoBuyback",
+   "text": "Los dueños de un departamento se fueron. Se les devolvió el dinero.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.condoBuyback",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.condoBuyback",
+   "text": "Los dueños de un departamento se fueron. Se les devolvió el dinero.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.condoBuyback",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.condoBuyback",
+   "text": "Los dueños de un departamento se fueron. Se les devolvió el dinero.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.cinemaChangeFilm",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.cinemaChangeFilm",
+   "text": "Pocas entradas vendidas. Cambiá la película.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.cinemaChangeFilm",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.cinemaChangeFilm",
+   "text": "Pocas entradas vendidas. Cambiá la película.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.cinemaChangeFilm",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.cinemaChangeFilm",
+   "text": "Pocas entradas vendidas. Cambiá la película.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.cinemaLowAudience",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.cinemaLowAudience",
+   "text": "El cine no cobró nada: menos de 40 espectadores por función.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.cinemaLowAudience",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.cinemaLowAudience",
+   "text": "El cine no cobró nada: menos de 40 espectadores por función.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.cinemaLowAudience",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.cinemaLowAudience",
+   "text": "El cine no cobró nada: menos de 40 espectadores por función.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.fastFoodLoss",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.fastFoodLoss",
+   "text": "Una comida rápida tuvo pérdidas: vinieron menos de 25 clientes.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.fastFoodLoss",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.fastFoodLoss",
+   "text": "Una comida rápida tuvo pérdidas: vinieron menos de 25 clientes.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.fastFoodLoss",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.fastFoodLoss",
+   "text": "Una comida rápida tuvo pérdidas: vinieron menos de 25 clientes.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.restaurantLoss",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.restaurantLoss",
+   "text": "Un restaurante tuvo pérdidas: vinieron menos de 25 clientes.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.restaurantLoss",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.restaurantLoss",
+   "text": "Un restaurante tuvo pérdidas: vinieron menos de 25 clientes.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.restaurantLoss",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.restaurantLoss",
+   "text": "Un restaurante tuvo pérdidas: vinieron menos de 25 clientes.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.partyHallEmpty",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.partyHallEmpty",
+   "text": "El salón de fiestas no cobró nada: vinieron menos de 25 invitados.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.partyHallEmpty",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.partyHallEmpty",
+   "text": "El salón de fiestas no cobró nada: vinieron menos de 25 invitados.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.partyHallEmpty",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.partyHallEmpty",
+   "text": "El salón de fiestas no cobró nada: vinieron menos de 25 invitados.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.upkeepNegative",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.upkeepNegative",
+   "text": "El mantenimiento dejó la caja en rojo. No se puede construir hasta recuperar.",
+   "stamp": "Lun 03:25",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.upkeepNegative",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.upkeepNegative",
+   "text": "El mantenimiento dejó la caja en rojo. No se puede construir hasta recuperar.",
+   "stamp": "Sáb 00:17",
+   "alert": true,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.upkeepNegative",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.upkeepNegative",
+   "text": "El mantenimiento dejó la caja en rojo. No se puede construir hasta recuperar.",
+   "stamp": "Mié 23:09",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.balanceNegative",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.balanceNegative",
+   "text": "La caja quedó en rojo. No se puede construir hasta recuperar.",
+   "stamp": "Lun 03:25",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.balanceNegative",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.balanceNegative",
+   "text": "La caja quedó en rojo. No se puede construir hasta recuperar.",
+   "stamp": "Sáb 00:17",
+   "alert": true,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.balanceNegative",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.balanceNegative",
+   "text": "La caja quedó en rojo. No se puede construir hasta recuperar.",
+   "stamp": "Mié 23:09",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.medicalDemanded",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.medicalDemanded",
+   "text": "Los oficinistas necesitan un centro médico.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.medicalDemanded",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.medicalDemanded",
+   "text": "Los oficinistas necesitan un centro médico.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.medicalDemanded",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.medicalDemanded",
+   "text": "Los oficinistas necesitan un centro médico.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.medicalFull",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.medicalFull",
+   "text": "Los centros médicos están llenos. Hace falta otro.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.medicalFull",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.medicalFull",
+   "text": "Los centros médicos están llenos. Hace falta otro.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.medicalFull",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.medicalFull",
+   "text": "Los centros médicos están llenos. Hace falta otro.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.parkingOffice",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.parkingOffice",
+   "text": "Los oficinistas no encuentran cochera.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.parkingOffice",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.parkingOffice",
+   "text": "Los oficinistas no encuentran cochera.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.parkingOffice",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.parkingOffice",
+   "text": "Los oficinistas no encuentran cochera.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.parkingCondo",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.parkingCondo",
+   "text": "Los residentes piden cochera.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.parkingCondo",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.parkingCondo",
+   "text": "Los residentes piden cochera.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.parkingCondo",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.parkingCondo",
+   "text": "Los residentes piden cochera.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.parkingSuite",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.parkingSuite",
+   "text": "Los huéspedes del hotel no encuentran cochera.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.parkingSuite",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.parkingSuite",
+   "text": "Los huéspedes del hotel no encuentran cochera.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.parkingSuite",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.parkingSuite",
+   "text": "Los huéspedes del hotel no encuentran cochera.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.parkingVisitors",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.parkingVisitors",
+   "text": "Los visitantes no encuentran cochera.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.parkingVisitors",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.parkingVisitors",
+   "text": "Los visitantes no encuentran cochera.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.parkingVisitors",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.parkingVisitors",
+   "text": "Los visitantes no encuentran cochera.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.parkingExpensive",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.parkingExpensive",
+   "text": "Los conductores dicen que la cochera es demasiado cara.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.parkingExpensive",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.parkingExpensive",
+   "text": "Los conductores dicen que la cochera es demasiado cara.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.parkingExpensive",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.parkingExpensive",
+   "text": "Los conductores dicen que la cochera es demasiado cara.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.garbageNoCleaning",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.garbageNoCleaning",
+   "text": "Hay basura en los locales y no hay cuarto de limpieza para sacarla.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.garbageNoCleaning",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.garbageNoCleaning",
+   "text": "Hay basura en los locales y no hay cuarto de limpieza para sacarla.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.garbageNoCleaning",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.garbageNoCleaning",
+   "text": "Hay basura en los locales y no hay cuarto de limpieza para sacarla.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.cockroaches",
+   "unitId": null,
+   "params": {
+    "level": 7
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.cockroaches",
+   "text": "Hay cucarachas en una habitación del piso 7. Solo se eliminan demoliendo.",
+   "stamp": "Lun 03:25",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.cockroaches",
+   "unitId": "u12",
+   "params": {
+    "level": -3
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.cockroaches",
+   "text": "Hay cucarachas en una habitación del piso S3. Solo se eliminan demoliendo.",
+   "stamp": "Sáb 00:17",
+   "alert": true,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.cockroaches",
+   "unitId": null,
+   "params": {
+    "level": 120
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.cockroaches",
+   "text": "Hay cucarachas en una habitación del piso 120. Solo se eliminan demoliendo.",
+   "stamp": "Mié 23:09",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.starsUp",
+   "unitId": null,
+   "params": {
+    "n": 3
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.starsUp",
+   "text": "La torre llegó a 3 estrellas.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.starsUp",
+   "unitId": "u12",
+   "params": {
+    "n": 12
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.starsUp",
+   "text": "La torre llegó a 12 estrellas.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.starsUp",
+   "unitId": null,
+   "params": {
+    "n": 1
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.starsUp",
+   "text": "La torre llegó a 1 estrellas.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.starBlockedSecurity",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.starBlockedSecurity",
+   "text": "La torre no subió de estrellas: falta una oficina de seguridad.",
+   "stamp": "Lun 03:25",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.starBlockedSecurity",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.starBlockedSecurity",
+   "text": "La torre no subió de estrellas: falta una oficina de seguridad.",
+   "stamp": "Sáb 00:17",
+   "alert": true,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.starBlockedSecurity",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.starBlockedSecurity",
+   "text": "La torre no subió de estrellas: falta una oficina de seguridad.",
+   "stamp": "Mié 23:09",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.starBlockedVip",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.starBlockedVip",
+   "text": "La torre no subió de estrellas: falta la aprobación del VIP.",
+   "stamp": "Lun 03:25",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.starBlockedVip",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.starBlockedVip",
+   "text": "La torre no subió de estrellas: falta la aprobación del VIP.",
+   "stamp": "Sáb 00:17",
+   "alert": true,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.starBlockedVip",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.starBlockedVip",
+   "text": "La torre no subió de estrellas: falta la aprobación del VIP.",
+   "stamp": "Mié 23:09",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.starBlockedSuites",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.starBlockedSuites",
+   "text": "La torre no subió de estrellas: hacen falta 2 suites.",
+   "stamp": "Lun 03:25",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.starBlockedSuites",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.starBlockedSuites",
+   "text": "La torre no subió de estrellas: hacen falta 2 suites.",
+   "stamp": "Sáb 00:17",
+   "alert": true,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.starBlockedSuites",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.starBlockedSuites",
+   "text": "La torre no subió de estrellas: hacen falta 2 suites.",
+   "stamp": "Mié 23:09",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.starBlockedRecycling",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.starBlockedRecycling",
+   "text": "La torre no subió de estrellas: hace falta un centro de reciclaje cada 2.500 personas.",
+   "stamp": "Lun 03:25",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.starBlockedRecycling",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.starBlockedRecycling",
+   "text": "La torre no subió de estrellas: hace falta un centro de reciclaje cada 2.500 personas.",
+   "stamp": "Sáb 00:17",
+   "alert": true,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.starBlockedRecycling",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.starBlockedRecycling",
+   "text": "La torre no subió de estrellas: hace falta un centro de reciclaje cada 2.500 personas.",
+   "stamp": "Mié 23:09",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.starBlockedMedical",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.starBlockedMedical",
+   "text": "La torre no subió de estrellas: alguien no pudo ir al centro médico desde la última revisión.",
+   "stamp": "Lun 03:25",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.starBlockedMedical",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.starBlockedMedical",
+   "text": "La torre no subió de estrellas: alguien no pudo ir al centro médico desde la última revisión.",
+   "stamp": "Sáb 00:17",
+   "alert": true,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.starBlockedMedical",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.starBlockedMedical",
+   "text": "La torre no subió de estrellas: alguien no pudo ir al centro médico desde la última revisión.",
+   "stamp": "Mié 23:09",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.starBlockedParking",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.starBlockedParking",
+   "text": "La torre no subió de estrellas: alguien no consiguió cochera desde la última revisión.",
+   "stamp": "Lun 03:25",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.starBlockedParking",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.starBlockedParking",
+   "text": "La torre no subió de estrellas: alguien no consiguió cochera desde la última revisión.",
+   "stamp": "Sáb 00:17",
+   "alert": true,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.starBlockedParking",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.starBlockedParking",
+   "text": "La torre no subió de estrellas: alguien no consiguió cochera desde la última revisión.",
+   "stamp": "Mié 23:09",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.starBlockedSubway",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.starBlockedSubway",
+   "text": "La torre no subió de estrellas: falta la estación de subte.",
+   "stamp": "Lun 03:25",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.starBlockedSubway",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.starBlockedSubway",
+   "text": "La torre no subió de estrellas: falta la estación de subte.",
+   "stamp": "Sáb 00:17",
+   "alert": true,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.starBlockedSubway",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.starBlockedSubway",
+   "text": "La torre no subió de estrellas: falta la estación de subte.",
+   "stamp": "Mié 23:09",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.towerRank",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.towerRank",
+   "text": "¡Hubo boda en la catedral! La torre alcanzó el rango Torre.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.towerRank",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.towerRank",
+   "text": "¡Hubo boda en la catedral! La torre alcanzó el rango Torre.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.towerRank",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.towerRank",
+   "text": "¡Hubo boda en la catedral! La torre alcanzó el rango Torre.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.weddingFailed",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.weddingFailed",
+   "text": "No llegaron todos los invitados a la boda antes de las 12:30.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.weddingFailed",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.weddingFailed",
+   "text": "No llegaron todos los invitados a la boda antes de las 12:30.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.weddingFailed",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.weddingFailed",
+   "text": "No llegaron todos los invitados a la boda antes de las 12:30.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.bombThreat",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.bombThreat",
+   "text": "Amenaza de bomba en la torre.",
+   "stamp": "Lun 03:25",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.bombThreat",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.bombThreat",
+   "text": "Amenaza de bomba en la torre.",
+   "stamp": "Sáb 00:17",
+   "alert": true,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.bombThreat",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.bombThreat",
+   "text": "Amenaza de bomba en la torre.",
+   "stamp": "Mié 23:09",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.bombPaid",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.bombPaid",
+   "text": "Se pagó el rescate. La amenaza terminó.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.bombPaid",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.bombPaid",
+   "text": "Se pagó el rescate. La amenaza terminó.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.bombPaid",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.bombPaid",
+   "text": "Se pagó el rescate. La amenaza terminó.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.bombSearch",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.bombSearch",
+   "text": "Seguridad empezó a buscar la bomba.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.bombSearch",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.bombSearch",
+   "text": "Seguridad empezó a buscar la bomba.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.bombSearch",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.bombSearch",
+   "text": "Seguridad empezó a buscar la bomba.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.bombFound",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.bombFound",
+   "text": "Seguridad encontró la bomba y la desactivó.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.bombFound",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.bombFound",
+   "text": "Seguridad encontró la bomba y la desactivó.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.bombFound",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.bombFound",
+   "text": "Seguridad encontró la bomba y la desactivó.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.bombExploded",
+   "unitId": null,
+   "params": {
+    "level": 7
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.bombExploded",
+   "text": "Explotó la bomba en el piso 7.",
+   "stamp": "Lun 03:25",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.bombExploded",
+   "unitId": "u12",
+   "params": {
+    "level": -3
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.bombExploded",
+   "text": "Explotó la bomba en el piso S3.",
+   "stamp": "Sáb 00:17",
+   "alert": true,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.bombExploded",
+   "unitId": null,
+   "params": {
+    "level": 120
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.bombExploded",
+   "text": "Explotó la bomba en el piso 120.",
+   "stamp": "Mié 23:09",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.fire",
+   "unitId": null,
+   "params": {
+    "level": 7
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.fire",
+   "text": "Incendio en el piso 7.",
+   "stamp": "Lun 03:25",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.fire",
+   "unitId": "u12",
+   "params": {
+    "level": -3
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.fire",
+   "text": "Incendio en el piso S3.",
+   "stamp": "Sáb 00:17",
+   "alert": true,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.fire",
+   "unitId": null,
+   "params": {
+    "level": 120
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.fire",
+   "text": "Incendio en el piso 120.",
+   "stamp": "Mié 23:09",
+   "alert": true,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.fireHelicopter",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.fireHelicopter",
+   "text": "El helicóptero apagó el incendio.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.fireHelicopter",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.fireHelicopter",
+   "text": "El helicóptero apagó el incendio.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.fireHelicopter",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.fireHelicopter",
+   "text": "El helicóptero apagó el incendio.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.fireOut",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.fireOut",
+   "text": "El incendio se apagó.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.fireOut",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.fireOut",
+   "text": "El incendio se apagó.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.fireOut",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.fireOut",
+   "text": "El incendio se apagó.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.vipArrives",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.vipArrives",
+   "text": "Un VIP viene a pasar la noche en una suite.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.vipArrives",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.vipArrives",
+   "text": "Un VIP viene a pasar la noche en una suite.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.vipArrives",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.vipArrives",
+   "text": "Un VIP viene a pasar la noche en una suite.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.vipNoSuite",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.vipNoSuite",
+   "text": "El VIP no encontró una suite libre y no vino.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.vipNoSuite",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.vipNoSuite",
+   "text": "El VIP no encontró una suite libre y no vino.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.vipNoSuite",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.vipNoSuite",
+   "text": "El VIP no encontró una suite libre y no vino.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.vipApproved",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.vipApproved",
+   "text": "El VIP quedó conforme con su estadía.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.vipApproved",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.vipApproved",
+   "text": "El VIP quedó conforme con su estadía.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.vipApproved",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.vipApproved",
+   "text": "El VIP quedó conforme con su estadía.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.vipRejected",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.vipRejected",
+   "text": "El VIP se fue disconforme.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.vipRejected",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.vipRejected",
+   "text": "El VIP se fue disconforme.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.vipRejected",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.vipRejected",
+   "text": "El VIP se fue disconforme.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.treasure",
+   "unitId": null,
+   "params": {
+    "level": 7,
+    "amount": 50000
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.treasure",
+   "text": "¡Apareció un tesoro en el 7! Ganaste $50.000.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.treasure",
+   "unitId": "u12",
+   "params": {
+    "level": -3,
+    "amount": 1234567
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.treasure",
+   "text": "¡Apareció un tesoro en el S3! Ganaste $1.234.567.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.treasure",
+   "unitId": null,
+   "params": {
+    "level": 120,
+    "amount": 5
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.treasure",
+   "text": "¡Apareció un tesoro en el 120! Ganaste $5.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.santa",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.santa",
+   "text": "¡Feliz Navidad! Papá Noel pasó por la torre.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.santa",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.santa",
+   "text": "¡Feliz Navidad! Papá Noel pasó por la torre.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.santa",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.santa",
+   "text": "¡Feliz Navidad! Papá Noel pasó por la torre.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.morningReport",
+   "unitId": null,
+   "params": {
+    "amount": 50000,
+    "n": 3
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.morningReport",
+   "text": "Informe de la mañana. Resultado de ayer: $50.000. Ocupación: 3%.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.morningReport",
+   "unitId": "u12",
+   "params": {
+    "amount": 1234567,
+    "n": 12
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.morningReport",
+   "text": "Informe de la mañana. Resultado de ayer: $1.234.567. Ocupación: 12%.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.morningReport",
+   "unitId": null,
+   "params": {
+    "amount": 5,
+    "n": 1
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.morningReport",
+   "text": "Informe de la mañana. Resultado de ayer: $5. Ocupación: 1%.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.reportPoorUnits",
+   "unitId": null,
+   "params": {
+    "n": 3
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.reportPoorUnits",
+   "text": "Hay 3 unidades con nota mala. Revisá sus precios y cómo llega la gente.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.reportPoorUnits",
+   "unitId": "u12",
+   "params": {
+    "n": 12
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.reportPoorUnits",
+   "text": "Hay 12 unidades con nota mala. Revisá sus precios y cómo llega la gente.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.reportPoorUnits",
+   "unitId": null,
+   "params": {
+    "n": 1
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.reportPoorUnits",
+   "text": "Hay 1 unidades con nota mala. Revisá sus precios y cómo llega la gente.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.reportVacant",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.reportVacant",
+   "text": "Hay muchas unidades vacías. Probá bajar los precios.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.reportVacant",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.reportVacant",
+   "text": "Hay muchas unidades vacías. Probá bajar los precios.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.reportVacant",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.reportVacant",
+   "text": "Hay muchas unidades vacías. Probá bajar los precios.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.reportLoss",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.reportLoss",
+   "text": "Ayer la torre perdió plata. Mirá la ventana de finanzas.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.reportLoss",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.reportLoss",
+   "text": "Ayer la torre perdió plata. Mirá la ventana de finanzas.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.reportLoss",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.reportLoss",
+   "text": "Ayer la torre perdió plata. Mirá la ventana de finanzas.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.milestoneOffice",
+   "unitId": null,
+   "params": {
+    "n": 3,
+    "m": 15
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.milestoneOffice",
+   "text": "¡Hito! La torre tiene 3 oficinas. Sus alquileres rinden un 15% más.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.milestoneOffice",
+   "unitId": "u12",
+   "params": {
+    "n": 12,
+    "m": 7
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.milestoneOffice",
+   "text": "¡Hito! La torre tiene 12 oficinas. Sus alquileres rinden un 7% más.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.milestoneOffice",
+   "unitId": null,
+   "params": {
+    "n": 1,
+    "m": 100
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.milestoneOffice",
+   "text": "¡Hito! La torre tiene 1 oficinas. Sus alquileres rinden un 100% más.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.milestoneCondo",
+   "unitId": null,
+   "params": {
+    "n": 3,
+    "m": 15
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.milestoneCondo",
+   "text": "¡Hito! La torre tiene 3 departamentos. Sus ventas rinden un 15% más.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.milestoneCondo",
+   "unitId": "u12",
+   "params": {
+    "n": 12,
+    "m": 7
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.milestoneCondo",
+   "text": "¡Hito! La torre tiene 12 departamentos. Sus ventas rinden un 7% más.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.milestoneCondo",
+   "unitId": null,
+   "params": {
+    "n": 1,
+    "m": 100
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.milestoneCondo",
+   "text": "¡Hito! La torre tiene 1 departamentos. Sus ventas rinden un 100% más.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.milestoneHotel",
+   "unitId": null,
+   "params": {
+    "n": 3,
+    "m": 15
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.milestoneHotel",
+   "text": "¡Hito! La torre tiene 3 habitaciones de hotel. Rinden un 15% más.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.milestoneHotel",
+   "unitId": "u12",
+   "params": {
+    "n": 12,
+    "m": 7
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.milestoneHotel",
+   "text": "¡Hito! La torre tiene 12 habitaciones de hotel. Rinden un 7% más.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.milestoneHotel",
+   "unitId": null,
+   "params": {
+    "n": 1,
+    "m": 100
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.milestoneHotel",
+   "text": "¡Hito! La torre tiene 1 habitaciones de hotel. Rinden un 100% más.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.milestoneFood",
+   "unitId": null,
+   "params": {
+    "n": 3,
+    "m": 15
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.milestoneFood",
+   "text": "¡Hito! La torre tiene 3 locales de comida. Sus ganancias rinden un 15% más.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.milestoneFood",
+   "unitId": "u12",
+   "params": {
+    "n": 12,
+    "m": 7
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.milestoneFood",
+   "text": "¡Hito! La torre tiene 12 locales de comida. Sus ganancias rinden un 7% más.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.milestoneFood",
+   "unitId": null,
+   "params": {
+    "n": 1,
+    "m": 100
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.milestoneFood",
+   "text": "¡Hito! La torre tiene 1 locales de comida. Sus ganancias rinden un 100% más.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.milestoneShop",
+   "unitId": null,
+   "params": {
+    "n": 3,
+    "m": 15
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.milestoneShop",
+   "text": "¡Hito! La torre tiene 3 locales comerciales. Sus alquileres rinden un 15% más.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.milestoneShop",
+   "unitId": "u12",
+   "params": {
+    "n": 12,
+    "m": 7
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.milestoneShop",
+   "text": "¡Hito! La torre tiene 12 locales comerciales. Sus alquileres rinden un 7% más.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.milestoneShop",
+   "unitId": null,
+   "params": {
+    "n": 1,
+    "m": 100
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.milestoneShop",
+   "text": "¡Hito! La torre tiene 1 locales comerciales. Sus alquileres rinden un 100% más.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.contractNew",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.contractNew",
+   "text": "La ciudad ofrece contratos nuevos. Miralos en Objetivos.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.contractNew",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.contractNew",
+   "text": "La ciudad ofrece contratos nuevos. Miralos en Objetivos.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.contractNew",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.contractNew",
+   "text": "La ciudad ofrece contratos nuevos. Miralos en Objetivos.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.contractDone",
+   "unitId": null,
+   "params": {
+    "amount": 50000,
+    "n": 3
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.contractDone",
+   "text": "¡Contratos cumplidos: 3! La ciudad pagó $50.000.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.contractDone",
+   "unitId": "u12",
+   "params": {
+    "amount": 1234567,
+    "n": 12
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.contractDone",
+   "text": "¡Contratos cumplidos: 12! La ciudad pagó $1.234.567.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.contractDone",
+   "unitId": null,
+   "params": {
+    "amount": 5,
+    "n": 1
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.contractDone",
+   "text": "¡Contratos cumplidos: 1! La ciudad pagó $5.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.contractFailed",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.contractFailed",
+   "text": "Venció un contrato de la ciudad sin cumplirse.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.contractFailed",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.contractFailed",
+   "text": "Venció un contrato de la ciudad sin cumplirse.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.contractFailed",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.contractFailed",
+   "text": "Venció un contrato de la ciudad sin cumplirse.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.awardsWon",
+   "unitId": null,
+   "params": {
+    "amount": 50000,
+    "n": 3
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.awardsWon",
+   "text": "Premios del mes: la torre ganó 3 y cobró $50.000.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.awardsWon",
+   "unitId": "u12",
+   "params": {
+    "amount": 1234567,
+    "n": 12
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.awardsWon",
+   "text": "Premios del mes: la torre ganó 12 y cobró $1.234.567.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.awardsWon",
+   "unitId": null,
+   "params": {
+    "amount": 5,
+    "n": 1
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.awardsWon",
+   "text": "Premios del mes: la torre ganó 1 y cobró $5.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.awardsNone",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.awardsNone",
+   "text": "Premios del mes: esta vez la torre no ganó ninguno.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.awardsNone",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.awardsNone",
+   "text": "Premios del mes: esta vez la torre no ganó ninguno.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.awardsNone",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.awardsNone",
+   "text": "Premios del mes: esta vez la torre no ganó ninguno.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.loanInterest",
+   "unitId": null,
+   "params": {
+    "amount": 50000
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.loanInterest",
+   "text": "El banco cobró $50.000 de interés por el préstamo.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.loanInterest",
+   "unitId": "u12",
+   "params": {
+    "amount": 1234567
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.loanInterest",
+   "text": "El banco cobró $1.234.567 de interés por el préstamo.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.loanInterest",
+   "unitId": null,
+   "params": {
+    "amount": 5
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.loanInterest",
+   "text": "El banco cobró $5 de interés por el préstamo.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.requestNew",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.requestNew",
+   "text": "Alguien de la torre pidió algo. Miralo en Objetivos.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.requestNew",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.requestNew",
+   "text": "Alguien de la torre pidió algo. Miralo en Objetivos.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.requestNew",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.requestNew",
+   "text": "Alguien de la torre pidió algo. Miralo en Objetivos.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.requestDone",
+   "unitId": null,
+   "params": {
+    "n": 3
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.requestDone",
+   "text": "¡Pedidos cumplidos: 3! La gente está contenta.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.requestDone",
+   "unitId": "u12",
+   "params": {
+    "n": 12
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.requestDone",
+   "text": "¡Pedidos cumplidos: 12! La gente está contenta.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.requestDone",
+   "unitId": null,
+   "params": {
+    "n": 1
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.requestDone",
+   "text": "¡Pedidos cumplidos: 1! La gente está contenta.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.storyCriticArrives",
+   "unitId": null,
+   "params": {
+    "n": 3
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.storyCriticArrives",
+   "text": "Llegó una crítica de hoteles. En 3 días publica su reseña de las habitaciones.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.storyCriticArrives",
+   "unitId": "u12",
+   "params": {
+    "n": 12
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.storyCriticArrives",
+   "text": "Llegó una crítica de hoteles. En 12 días publica su reseña de las habitaciones.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.storyCriticArrives",
+   "unitId": null,
+   "params": {
+    "n": 1
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.storyCriticArrives",
+   "text": "Llegó una crítica de hoteles. En 1 días publica su reseña de las habitaciones.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.storyInspectorArrives",
+   "unitId": null,
+   "params": {
+    "n": 3
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.storyInspectorArrives",
+   "text": "Llegó un inspector municipal. En 3 días da su informe sobre la torre.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.storyInspectorArrives",
+   "unitId": "u12",
+   "params": {
+    "n": 12
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.storyInspectorArrives",
+   "text": "Llegó un inspector municipal. En 12 días da su informe sobre la torre.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.storyInspectorArrives",
+   "unitId": null,
+   "params": {
+    "n": 1
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.storyInspectorArrives",
+   "text": "Llegó un inspector municipal. En 1 días da su informe sobre la torre.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.storyInfluencerArrives",
+   "unitId": null,
+   "params": {
+    "n": 3
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.storyInfluencerArrives",
+   "text": "Llegó una influencer. En 3 días cuenta qué le parecieron los locales.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.storyInfluencerArrives",
+   "unitId": "u12",
+   "params": {
+    "n": 12
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.storyInfluencerArrives",
+   "text": "Llegó una influencer. En 12 días cuenta qué le parecieron los locales.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.storyInfluencerArrives",
+   "unitId": null,
+   "params": {
+    "n": 1
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.storyInfluencerArrives",
+   "text": "Llegó una influencer. En 1 días cuenta qué le parecieron los locales.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.storyGoingWell",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.storyGoingWell",
+   "text": "La visita va bien: por ahora se iría conforme.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.storyGoingWell",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.storyGoingWell",
+   "text": "La visita va bien: por ahora se iría conforme.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.storyGoingWell",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.storyGoingWell",
+   "text": "La visita va bien: por ahora se iría conforme.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.storyGoingBadly",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.storyGoingBadly",
+   "text": "La visita va mal: por ahora se iría disconforme.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.storyGoingBadly",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.storyGoingBadly",
+   "text": "La visita va mal: por ahora se iría disconforme.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.storyGoingBadly",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.storyGoingBadly",
+   "text": "La visita va mal: por ahora se iría disconforme.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.storyCriticGood",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.storyCriticGood",
+   "text": "La crítica elogió el hotel. Sube la reputación del hotel.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.storyCriticGood",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.storyCriticGood",
+   "text": "La crítica elogió el hotel. Sube la reputación del hotel.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.storyCriticGood",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.storyCriticGood",
+   "text": "La crítica elogió el hotel. Sube la reputación del hotel.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.storyCriticBad",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.storyCriticBad",
+   "text": "La crítica habló mal del hotel. Baja la reputación del hotel.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.storyCriticBad",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.storyCriticBad",
+   "text": "La crítica habló mal del hotel. Baja la reputación del hotel.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.storyCriticBad",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.storyCriticBad",
+   "text": "La crítica habló mal del hotel. Baja la reputación del hotel.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.storyInspectorGood",
+   "unitId": null,
+   "params": {
+    "amount": 50000
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.storyInspectorGood",
+   "text": "El inspector aprobó la torre y la ciudad dio un subsidio de $50.000.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.storyInspectorGood",
+   "unitId": "u12",
+   "params": {
+    "amount": 1234567
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.storyInspectorGood",
+   "text": "El inspector aprobó la torre y la ciudad dio un subsidio de $1.234.567.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.storyInspectorGood",
+   "unitId": null,
+   "params": {
+    "amount": 5
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.storyInspectorGood",
+   "text": "El inspector aprobó la torre y la ciudad dio un subsidio de $5.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.storyInspectorBad",
+   "unitId": null,
+   "params": {
+    "amount": 50000
+   }
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.storyInspectorBad",
+   "text": "El inspector encontró problemas y multó a la torre con $50.000.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.storyInspectorBad",
+   "unitId": "u12",
+   "params": {
+    "amount": 1234567
+   }
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.storyInspectorBad",
+   "text": "El inspector encontró problemas y multó a la torre con $1.234.567.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.storyInspectorBad",
+   "unitId": null,
+   "params": {
+    "amount": 5
+   }
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.storyInspectorBad",
+   "text": "El inspector encontró problemas y multó a la torre con $5.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.storyInfluencerGood",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.storyInfluencerGood",
+   "text": "La influencer recomendó los locales. Sube la reputación de negocios.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.storyInfluencerGood",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.storyInfluencerGood",
+   "text": "La influencer recomendó los locales. Sube la reputación de negocios.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.storyInfluencerGood",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.storyInfluencerGood",
+   "text": "La influencer recomendó los locales. Sube la reputación de negocios.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.storyInfluencerBad",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.storyInfluencerBad",
+   "text": "La influencer dijo que los locales están vacíos. Baja la reputación de negocios.",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.storyInfluencerBad",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.storyInfluencerBad",
+   "text": "La influencer dijo que los locales están vacíos. Baja la reputación de negocios.",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.storyInfluencerBad",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.storyInfluencerBad",
+   "text": "La influencer dijo que los locales están vacíos. Baja la reputación de negocios.",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 1234,
+   "key": "news.notInTheTable",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 1234,
+  "expected": {
+   "key": "news.notInTheTable",
+   "text": "news.notInTheTable",
+   "stamp": "Lun 03:25",
+   "alert": false,
+   "unitId": null
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 43305,
+   "key": "news.notInTheTable",
+   "unitId": "u12",
+   "params": {}
+  },
+  "step": 43305,
+  "expected": {
+   "key": "news.notInTheTable",
+   "text": "news.notInTheTable",
+   "stamp": "Sáb 00:17",
+   "alert": false,
+   "unitId": "u12"
+  }
+ },
+ {
+  "event": {
+   "type": "news",
+   "step": 86099,
+   "key": "news.notInTheTable",
+   "unitId": null,
+   "params": {}
+  },
+  "step": 86099,
+  "expected": {
+   "key": "news.notInTheTable",
+   "text": "news.notInTheTable",
+   "stamp": "Mié 23:09",
+   "alert": false,
+   "unitId": null
+  }
+ }
+]
