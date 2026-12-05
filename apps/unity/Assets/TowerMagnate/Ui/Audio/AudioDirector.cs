@@ -169,19 +169,26 @@ namespace TowerMagnate.Client.Ui
         /// </summary>
         internal void OnFrame(RenderFrame frame)
         {
-            if (!ObserveEpoch(frame.TowerEpoch)) return;
-            if (seedPending && frame.Phase == HostPhase.Running)
+            try
             {
-                seedPending = false;
-                foreach (var decision in frame.Ui.Status.Decisions)
+                if (!ObserveEpoch(frame.TowerEpoch)) return;
+                if (seedPending && frame.Phase == HostPhase.Running)
                 {
-                    var start = decision.Kind == "bomb" ? SfxTriggers.EventBomb : decision.Kind == "fire" ? SfxTriggers.EventFire : null;
-                    if (start == null) continue;
-                    openDecisions[decision.Id] = decision.Kind;
-                    cues.Add(start);
+                    seedPending = false;
+                    foreach (var decision in frame.Ui.Status.Decisions)
+                    {
+                        var start = decision.Kind == "bomb" ? SfxTriggers.EventBomb : decision.Kind == "fire" ? SfxTriggers.EventFire : null;
+                        if (start == null) continue;
+                        openDecisions[decision.Id] = decision.Kind;
+                        cues.Add(start);
+                    }
                 }
+                if (doors.Opened(frame)) cues.Add(SfxTriggers.ElevatorArrive);
             }
-            if (doors.Opened(frame)) cues.Add(SfxTriggers.ElevatorArrive);
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
         }
 
         /// <summary>False for an older tower. A newer one stops the loops and forgets its decisions, as the web on a snapshot.</summary>

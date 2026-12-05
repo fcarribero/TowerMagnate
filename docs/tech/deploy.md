@@ -78,6 +78,14 @@ curl http://localhost:4101/health
 
 `pnpm stack` sets `COMPOSE_PROFILES=dev` unless the variable is set, and compose merges it with `--profile prod`, so set `COMPOSE_PROFILES=prod` in `.env` to run only the production services. Stop with `pnpm stack --profile prod down`.
 
+Migration 0007 (`apps/server/migrations/0007_drop_web_towers.sql`) drops the tables `towers` and `tower_snapshots` of the old web client. With `MIGRATE_ON_START` on, the first start of this version runs it, and the data is gone. If you want to keep those tables, back them up first:
+
+```bash
+pnpm -s stack --profile prod exec -T postgres pg_dump -U tower -d tower_magnate -t towers -t tower_snapshots > backups/web-towers.sql
+```
+
+Use the values of `POSTGRES_USER` and `POSTGRES_DB` from your `.env` in place of `tower` and `tower_magnate`.
+
 A release build of the Unity client has no default server: build it with `StreamingAssets/server.json` holding the public address, or set `TM_SERVER_URL` on the player's machine. The client sends its session as `Authorization: Bearer`, so the cookie settings below only matter for clients that use the cookie session.
 
 ## Environment variables

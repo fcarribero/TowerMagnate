@@ -1,5 +1,7 @@
 # Engine API, state model and wire protocol
 
+> This page describes the TypeScript engine and web client that project 5 removed in December 2026. It is kept as history. The current design is in `docs/ARCHITECTURE.md` and `packages/engine-cs/README.md`.
+
 Version 1.3, 18 November 2026. Owner: Tech Lead. Tasks TM-5, TM-23 and TM-24.
 
 This document fixes the contract between `packages/engine`, `packages/shared`, `packages/host`, `apps/server` and `apps/web`. The type sketches below are the target shape. Field names may change during implementation only through a PR that updates this document too.

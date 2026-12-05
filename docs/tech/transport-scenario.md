@@ -1,5 +1,7 @@
 # Transport scenario and step time budget
 
+> This page describes the TypeScript engine and web client that project 5 removed in December 2026. It is kept as history. The current design is in `docs/ARCHITECTURE.md` and `packages/engine-cs/README.md`.
+
 TM-100 defines the scenario that measures engine step time: a 60-floor tower with 500 offices (3,000 people), 12 standard shafts in two banks that meet at level 30, and one weekday of 8,640 steps. The tower builder, the timing code and the report are in `packages/engine/src/testing/transport-scenario.ts`.
 
 ## Running it
