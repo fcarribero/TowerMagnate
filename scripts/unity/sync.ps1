@@ -1,5 +1,5 @@
 # Brings apps/unity up to date with the repository: the engine DLL and PDB with engine.stamp, the art atlases,
-# the dev towers and the trace engine variants of the EditMode tests. Every Unity test, screenshot and
+# the music and sound effects, the dev towers and the trace engine variants of the EditMode tests. Every Unity test, screenshot and
 # performance script runs it first.
 # Usage: powershell -ExecutionPolicy Bypass -File scripts/unity/sync.ps1 [-SkipArt] [-SkipTowers]
 param([switch]$SkipArt, [switch]$SkipTowers)
@@ -45,6 +45,17 @@ if (-not $SkipArt) {
         ForEach-Object { Copy-IfChanged $_.FullName $art }
     Write-Host 'sync: art'
 }
+
+# 3b. The music (mp3) and sound effects (ogg) with their manifests, as Resources the Unity client loads by name.
+$audio = Join-Path $UnityProject 'Assets\TowerMagnate\Audio\Resources'
+foreach ($set in @(@('music', 'Music', '.mp3'), @('sfx', 'Sfx', '.ogg'))) {
+    $target = Join-Path $audio $set[1]
+    New-Item -ItemType Directory -Force $target | Out-Null
+    Get-ChildItem (Join-Path $RepoRoot "assets\$($set[0])") -File |
+        Where-Object { $_.Extension -eq $set[2] -or $_.Name -eq 'manifest.json' } |
+        ForEach-Object { Copy-IfChanged $_.FullName $target }
+}
+Write-Host 'sync: audio'
 
 # 4. The dev towers: the seven state fixtures and the 15,000-person tower.
 if (-not $SkipTowers) {
