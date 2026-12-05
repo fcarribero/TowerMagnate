@@ -105,7 +105,8 @@ namespace TowerMagnate.Client.Ui
             NextButton = DeckButton(buttons, "tm-music-next", StringKeys.MusicNext, DeckGlyph.Shape.Next, music.Next);
             controls.Add(buttons);
 
-            volumeBar = new Slider(0f, 100f) { name = "tm-music-volume", tooltip = strings.Get(StringKeys.MusicDeckVolume) };
+            // MusicWindow.tsx names the volume bar for screen readers only, with no hover text.
+            volumeBar = new Slider(0f, 100f) { name = "tm-music-volume" };
             volumeBar.AddToClassList("tm-music__volume");
             volumeBar.SetValueWithoutNotify(volume());
             segments = new VolumeSegments();

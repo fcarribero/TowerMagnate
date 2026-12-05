@@ -177,7 +177,8 @@ namespace TowerMagnate.Client.Ui
             var header = Find<VisualElement>("tm-person-header");
             portrait = new PortraitImage { name = "tm-person-portrait" };
             header.Add(portrait);
-            vehicle = new PortraitImage { name = "tm-person-vehicle", tooltip = strings.Get(StringKeys.PersonVehicle) };
+            // PersonPortrait.tsx names the vehicle for screen readers only, with no hover text.
+            vehicle = new PortraitImage { name = "tm-person-vehicle" };
             vehicle.AddToClassList("tm-person__vehicle");
             vehicle.style.display = DisplayStyle.None;
             header.Add(vehicle);
