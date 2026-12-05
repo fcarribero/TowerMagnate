@@ -105,6 +105,41 @@ namespace TowerMagnate.Client.Ui
             pending = layer.schedule.Execute(Show).StartingIn(DelayMs);
         }
 
+        /// <summary>
+        /// Shows the <c>tooltip</c> text of the elements under root in this box, below the element
+        /// after the delay, as the web shows its title attributes and the status bar's kit tooltips.
+        /// A runtime panel never draws <c>VisualElement.tooltip</c> by itself. The text is read when
+        /// the pointer comes over the element, so a presenter may set it just before (on its own
+        /// PointerOverEvent).
+        /// </summary>
+        public void ShowTitlesUnder(VisualElement root)
+        {
+            if (root == null) throw new ArgumentNullException(nameof(root));
+            root.RegisterCallback<PointerOverEvent>(OnTitleOver);
+            root.RegisterCallback<PointerLeaveEvent>(_ => LeaveTitled());
+        }
+
+        /// <summary>The element whose tooltip text shows or is about to, or null.</summary>
+        VisualElement? titled;
+
+        void OnTitleOver(PointerOverEvent evt)
+        {
+            var found = evt.target as VisualElement;
+            while (found != null && string.IsNullOrEmpty(found.tooltip)) found = found.parent;
+            if (found == titled) return;
+            LeaveTitled();
+            if (found == null) return;
+            titled = found;
+            ShowAfterDelay(found, found.tooltip, false);
+        }
+
+        void LeaveTitled()
+        {
+            if (titled == null) return;
+            HideFor(titled);
+            titled = null;
+        }
+
         /// <summary>Hides the tooltip only when this owner showed it (or is about to).</summary>
         public void HideFor(object owner)
         {

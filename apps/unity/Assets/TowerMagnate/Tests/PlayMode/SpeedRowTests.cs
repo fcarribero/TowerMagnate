@@ -230,6 +230,33 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return Until(() => host.Speed == 3, "cancelled");
         }
 
+        static void SendPointer<T>(VisualElement target) where T : PointerEventBase<T>, new()
+        {
+            using var pointer = PointerEventBase<T>.GetPooled(new Event { type = EventType.MouseMove, mousePosition = target.worldBound.center });
+            pointer.target = target;
+            target.SendEvent(pointer);
+        }
+
+        /// <summary>The web's title attributes and the status bar's kit tooltips: the hover text shows in the tooltip box after the delay.</summary>
+        [UnityTest]
+        public IEnumerator HoverTextsShowInTheTooltip()
+        {
+            yield return Load();
+            var ui = UiRoot.Current!;
+            var wait = new WaitForSecondsRealtime((TooltipPresenter.DelayMs + 300) / 1000f);
+
+            SendPointer<PointerOverEvent>(ui.SpeedRow.Button(2));
+            yield return wait;
+            Assert.IsTrue(ui.Tooltip.Shown, "the speed button's text shows after the delay");
+            Assert.AreEqual("2x (2)", ui.Tooltip.Text);
+            SendPointer<PointerOverEvent>(ui.SpeedRow.Button(5));
+            yield return wait;
+            Assert.AreEqual("20x (5)", ui.Tooltip.Text, "moving to another button shows its text");
+            SendPointer<PointerLeaveEvent>(ui.Document.rootVisualElement.Q("tm-root"));
+            yield return null;
+            Assert.IsFalse(ui.Tooltip.Shown, "leaving the UI hides it");
+        }
+
         [UnityTest]
         public IEnumerator OneEscClosesOneThing()
         {

@@ -489,6 +489,7 @@ namespace TowerMagnate.Client.Ui
             Ruler = new LevelRulerPresenter(Layer(UiLayer.Hud), Strings, Bootstrap.TowerCamera, () => SizeUi, () => Scale, Pointer);
             BottomChrome = new BottomChromePresenter(Layer(UiLayer.Hud));
             Tooltip = new TooltipPresenter(Layer(UiLayer.Toasts));
+            Tooltip.ShowTitlesUnder(rootElement);
             BuildBar = new BuildBarPresenter(BottomChrome.BuildBarSlot, Strings, () => Bootstrap.Frame, () => Ruler.HoveredLevel, direction => Bootstrap.TowerCamera.StepZoom(direction, null), Tooltip);
             Driver.OnTool(BuildBar.ApplyShot);
             Floats = new FloatingAmounts(Layer(UiLayer.World), Bootstrap.TowerCamera, () => Scale, null, () => SizeUi);
