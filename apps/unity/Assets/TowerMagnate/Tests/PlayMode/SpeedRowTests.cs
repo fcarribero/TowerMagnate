@@ -259,6 +259,17 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return Until(() => ui.SpeedRow.SkipButton.tooltip == "Dejar de avanzar: El próximo lunes", "a running skip names its target");
             ui.SpeedRow.CancelSkip();
             yield return Until(() => ui.SpeedRow.SkipButton.tooltip == "Avanzar hasta...", "the skip button's text comes back");
+            SendPointer<PointerOverEvent>(ui.TopBar.Root.Q("tm-topbar-money"));
+            yield return wait;
+            Assert.AreEqual("Finanzas", ui.Tooltip.Text, "the money block");
+            SendPointer<PointerOverEvent>(ui.TopBar.Root.Q("tm-topbar-stars"));
+            yield return wait;
+            StringAssert.StartsWith("Rango actual: ", ui.Tooltip.Text, "the stars block");
+            Assert.AreEqual(ui.TopBar.StarsTitle(), ui.Tooltip.Text);
+            SendPointer<PointerOverEvent>(ui.TopBar.Root.Q("tm-topbar-weather"));
+            yield return wait;
+            StringAssert.StartsWith("Clima: ", ui.Tooltip.Text, "the weather block");
+            StringAssert.EndsWith(" grados", ui.Tooltip.Text);
             SendPointer<PointerLeaveEvent>(ui.Document.rootVisualElement.Q("tm-root"));
             yield return null;
             Assert.IsFalse(ui.Tooltip.Shown, "leaving the UI hides it");

@@ -253,5 +253,24 @@ namespace TowerMagnate.Client.Tests.EditMode
             CollectionAssert.AreEqual(new List<string> { "vip", "suites" }, copy.NextStarRequirements);
             CollectionAssert.AreEqual(new List<string> { "suites" }, copy.MissingRequirements);
         }
+
+        // ---- StatusPanel.tsx StarsButton title ----
+
+        [Test]
+        public void BlockTitleListsTheRankTheCountMetAndWhatIsMissing()
+        {
+            Assert.AreEqual("Rango actual: 1 estrella\nPróxima estrella: 0 de 1 requisitos\nFalta: Población: 100 de 300",
+                StarsModel.BlockTitle(Strings, Status(1), 100));
+            Assert.AreEqual("Rango actual: 3 estrellas\nPróxima estrella: 2 de 3 requisitos\nFalta: Visita del VIP aprobada",
+                StarsModel.BlockTitle(Strings, Status(3, ("vip", false), ("suites", true)), 6000));
+        }
+
+        [Test]
+        public void BlockTitleSaysAllIsReadyAndIsTheRankAloneAtTorre()
+        {
+            Assert.AreEqual("Rango actual: 2 estrellas\nPróxima estrella: 2 de 2 requisitos\nTodo listo para la próxima estrella",
+                StarsModel.BlockTitle(Strings, Status(2, ("security", true)), 1000));
+            Assert.AreEqual("Rango actual: Torre", StarsModel.BlockTitle(Strings, Status(6), 20000));
+        }
     }
 }

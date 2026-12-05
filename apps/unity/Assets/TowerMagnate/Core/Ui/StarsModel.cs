@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using TowerMagnate.Engine;
 using TowerMagnate.Engine.Shared;
 
@@ -121,6 +122,11 @@ namespace TowerMagnate.Client.Core.Ui
         public const string SegmentPrefix = "window.stars.reputation.segment.";
         public const string LevelPrefix = "window.stars.reputation.level.";
 
+        /// <summary>The lines of the stars block's hover text (StatusPanel.tsx StarsButton).</summary>
+        public const string BarTitleKey = "stars.bar.title";
+        public const string BarReadyKey = "stars.bar.ready";
+        public const string BarMissingKey = "stars.bar.missing";
+
         /// <summary>The id of the checklist's population line.</summary>
         public const string PopulationId = "population";
 
@@ -165,6 +171,36 @@ namespace TowerMagnate.Client.Core.Ui
                 items.Add(new StarsChecklistItem(requirement, CheckPrefix + requirement, Array.Empty<(string, string)>(), met));
             }
             return items;
+        }
+
+        /// <summary>
+        /// StatusPanel.tsx StarsButton's title: the current rank; below Torre, then the count of the
+        /// next star's checklist lines met and the lines still missing, or that all is ready.
+        /// </summary>
+        public static string BlockTitle(StringTable strings, StatusBlock status, long population)
+        {
+            if (strings == null) throw new ArgumentNullException(nameof(strings));
+            if (status == null) throw new ArgumentNullException(nameof(status));
+            var stars = status.TowerRank ? TowerRank : Math.Max(1, Math.Min(TowerRank, status.Stars));
+            var rank = strings.Format(CurrentRankKey(stars), ("n", stars.ToString(CultureInfo.InvariantCulture)));
+            var items = Checklist(stars, population, Requirements(status), value => UiFormat.Count(value));
+            if (items.Count == 0) return rank;
+            var done = 0;
+            var missing = new StringBuilder();
+            foreach (var item in items)
+            {
+                if (item.Met)
+                {
+                    done++;
+                    continue;
+                }
+                if (missing.Length > 0) missing.Append(", ");
+                missing.Append(strings.Format(item.Key, item.Params));
+            }
+            var title = strings.Format(BarTitleKey, ("done", done.ToString(CultureInfo.InvariantCulture)),
+                ("total", items.Count.ToString(CultureInfo.InvariantCulture)));
+            var last = missing.Length == 0 ? strings.Get(BarReadyKey) : strings.Format(BarMissingKey, ("list", missing.ToString()));
+            return rank + "\n" + title + "\n" + last;
         }
 
         /// <summary>The requirements of the status block's next step, each with whether it is met.</summary>

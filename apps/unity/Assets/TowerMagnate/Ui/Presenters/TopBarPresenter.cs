@@ -44,6 +44,7 @@ namespace TowerMagnate.Client.Ui
         public const int MaxBadgeCount = 9;
 
         const string UxmlPath = "Uxml/TopBar";
+        const string WeatherLabelKey = "ui.weather";
         const string ShadowToken = "--shadow-control";
         const int StarSlots = 5;
 
@@ -107,6 +108,7 @@ namespace TowerMagnate.Client.Ui
         bool? infinite;
         bool? negative;
         int shownPopulation = int.MinValue;
+        StatusBlock? shownStatus;
         bool? financeOpen;
         bool? forecastOpen;
         SaveStatus? save;
@@ -159,6 +161,7 @@ namespace TowerMagnate.Client.Ui
             money.AddToClassList("tm-topbar__money-value");
             moneyFace.Add(money);
             moneyFace.AddManipulator(new Clickable(() => windows.Toggle(WindowKind.Finance)));
+            moneyFace.tooltip = strings.Get(StringKeys.WindowFinance);
             moneyBlock = Wrap(moneyFace);
 
             var populationFace = Find<VisualElement>(Root, "tm-topbar-population");
@@ -183,6 +186,8 @@ namespace TowerMagnate.Client.Ui
             nextStarFill = Find<VisualElement>(nextStar, "tm-topbar-next-star-fill");
             nextStar.style.display = DisplayStyle.None;
             starsFace.AddManipulator(new Clickable(() => windows.Toggle(WindowKind.Stars)));
+            // The hover texts are made when the pointer comes over the block (TooltipPresenter.ShowTitlesUnder reads them after).
+            starsFace.RegisterCallback<PointerOverEvent>(_ => starsFace.tooltip = StarsTitle());
             starsBlock = Wrap(starsFace);
 
             weatherFace = Find<VisualElement>(Root, "tm-topbar-weather");
@@ -191,6 +196,7 @@ namespace TowerMagnate.Client.Ui
             temperature.AddToClassList("tm-topbar__temperature");
             weatherFace.Add(temperature);
             weatherFace.AddManipulator(new Clickable(() => windows.Toggle(WindowKind.Forecast)));
+            weatherFace.RegisterCallback<PointerOverEvent>(_ => weatherFace.tooltip = WeatherTitle());
             weatherBlock = Wrap(weatherFace);
 
             saveFailing = Find<Label>(Root, "tm-topbar-save-failing");
@@ -408,8 +414,21 @@ namespace TowerMagnate.Client.Ui
             weatherBlock.style.display = display;
         }
 
+        /// <summary>StatusPanel.tsx StarsButton's title, or empty before a tower runs.</summary>
+        internal string StarsTitle() =>
+            shownStatus != null ? StarsModel.BlockTitle(strings, shownStatus, Math.Max(0, shownPopulation)) : "";
+
+        /// <summary>StatusPanel.tsx WeatherButton's title, or empty before a tower runs.</summary>
+        internal string WeatherTitle() =>
+            shownStatus != null
+                ? strings.Format(WeatherLabelKey,
+                    ("condition", strings.Get(WeatherModel.ConditionKey(shownStatus.Weather, shownStatus.Night))),
+                    ("temperature", shownStatus.Temperature.ToString(CultureInfo.InvariantCulture)))
+                : "";
+
         void ShowStatus(StatusBlock status)
         {
+            shownStatus = status;
             time.SetTime(status.MinuteIndex * CalendarText.StepsPerMinute);
             if (status.Weekday != weekday)
             {
