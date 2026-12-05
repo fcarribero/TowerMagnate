@@ -117,9 +117,7 @@ function toyBox() {
 }
 
 function blockStack() {
-  return idle(
-    map(['..yy..', '..yy..', '.rrbb.', '.rrbb.', 'bbyyLL', 'bbyyLL']),
-  );
+  return idle(map(['..yy..', '..yy..', '.rrbb.', '.rrbb.', 'bbyyLL', 'bbyyLL']));
 }
 
 // A stuffed bear sitting up: a toy, not a person.
@@ -196,9 +194,16 @@ function easel() {
   canvas.drawMap(
     1,
     1,
-    ['..yy....', '.yyyy..r', '..yy..rr', '.....rrr', '.LL..rrr', 'LLLL.bbb', 'LLLL.bbb', 'DDDD.bbb'].map(
-      (row) => row,
-    ),
+    [
+      '..yy....',
+      '.yyyy..r',
+      '..yy..rr',
+      '.....rrr',
+      '.LL..rrr',
+      'LLLL.bbb',
+      'LLLL.bbb',
+      'DDDD.bbb',
+    ].map((row) => row),
     legend,
   );
   canvas.hline(0, 10, 10, 'wood-light');
@@ -223,12 +228,7 @@ function coatBench() {
   ].forEach(([left, color]) => {
     canvas.set(left + 1, 1, 'silver');
     canvas.set(left + 2, 1, 'silver');
-    canvas.drawMap(
-      left,
-      2,
-      ['.cc.', 'cccc', 'cccc', 'cccc', 'cccc', 'cccc', 'cccc'],
-      { c: color },
-    );
+    canvas.drawMap(left, 2, ['.cc.', 'cccc', 'cccc', 'cccc', 'cccc', 'cccc', 'cccc'], { c: color });
     canvas.vline(left + 1, 3, 5, color === 'lamp' ? 'lamp-glow' : 'white');
   });
   canvas.hline(0, 11, 16, 'wood-light');
@@ -236,7 +236,12 @@ function coatBench() {
   canvas.vline(1, 13, 3, 'wood-dark');
   canvas.vline(14, 13, 3, 'wood-dark');
   canvas.drawMap(4, 14, ['kk.kk', 'kk.kk'], legend);
-  canvas.drawMap(9, 14, ['bb.bb', 'bb.bb'].map((row) => row), legend);
+  canvas.drawMap(
+    9,
+    14,
+    ['bb.bb', 'bb.bb'].map((row) => row),
+    legend,
+  );
   return idle(canvas);
 }
 

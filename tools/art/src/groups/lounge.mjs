@@ -72,13 +72,7 @@ function coffeeTable() {
 }
 
 function ottoman() {
-  return map([
-    '.kkkkkkk.',
-    'kSBBBBBBk',
-    'kbbbbbbbk',
-    '.kkkkkkk.',
-    '.dd...dd.',
-  ]);
+  return map(['.kkkkkkk.', 'kSBBBBBBk', 'kbbbbbbbk', '.kkkkkkk.', '.dd...dd.']);
 }
 
 // A small table with a lit lamp.
@@ -106,7 +100,12 @@ function poolTable() {
   canvas.hline(1, 1, 20, 'wood-light');
   canvas.fillRect(2, 2, 18, 3, 'leaf');
   canvas.hline(2, 2, 18, 'leaf-dark');
-  [[2, 2], [19, 2], [2, 4], [19, 4]].forEach(([x, y]) => canvas.set(x, y, 'ink'));
+  [
+    [2, 2],
+    [19, 2],
+    [2, 4],
+    [19, 4],
+  ].forEach(([x, y]) => canvas.set(x, y, 'ink'));
   canvas.set(5, 3, 'cloth-red');
   canvas.set(6, 3, 'lamp');
   canvas.set(7, 4, 'cloth-blue');
@@ -343,14 +342,7 @@ function mirror() {
 
 // A wall sconce with a lit bulb.
 function sconce() {
-  return map([
-    '.kkk.',
-    'kyYyk',
-    'kyYyk',
-    '.kkk.',
-    '..d..',
-    '.ddd.',
-  ]);
+  return map(['.kkk.', 'kyYyk', 'kyYyk', '.kkk.', '..d..', '.ddd.']);
 }
 
 // A wall shelf with a vase of flowers, a few books and a small jar.

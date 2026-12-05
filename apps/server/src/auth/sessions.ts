@@ -31,7 +31,5 @@ export async function findSessionUser(pool: pg.Pool, token: string): Promise<Aut
 }
 
 export async function deleteSession(pool: pg.Pool, token: string): Promise<void> {
-  await pool.query('delete from sessions where token_hash = $1', [
-    hashSessionToken(token),
-  ]);
+  await pool.query('delete from sessions where token_hash = $1', [hashSessionToken(token)]);
 }

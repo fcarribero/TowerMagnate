@@ -4,7 +4,6 @@ export const DEFAULT_PROFILE = 'dev';
 export interface StackPorts {
   POSTGRES_PORT: string;
   SERVER_PORT: string;
-  WEB_PORT: string;
 }
 
 export function deriveStackPorts(env: NodeJS.ProcessEnv): StackPorts {
@@ -12,7 +11,6 @@ export function deriveStackPorts(env: NodeJS.ProcessEnv): StackPorts {
   return {
     POSTGRES_PORT: env.POSTGRES_PORT || String(base),
     SERVER_PORT: env.SERVER_PORT || String(base + 1),
-    WEB_PORT: env.WEB_PORT || String(base + 2),
   };
 }
 

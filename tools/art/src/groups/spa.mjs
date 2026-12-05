@@ -96,14 +96,7 @@ function pedicureChair() {
 // A stone basin of water for soaking feet.
 function footBath() {
   return idle(
-    map([
-      '.HHHHHHHH.',
-      'HSSBSSBSSH',
-      'hSSSSSSSSh',
-      '.hHHHHHHh.',
-      '..hhhhhh..',
-      '..hh..hh..',
-    ]),
+    map(['.HHHHHHHH.', 'HSSBSSBSSH', 'hSSSSSSSSh', '.hHHHHHHh.', '..hhhhhh..', '..hh..hh..']),
   );
 }
 
@@ -154,12 +147,7 @@ function bamboo() {
   canvas.set(3, 2, 'leaf-dark');
   canvas.set(5, 3, 'leaf-dark');
   canvas.set(1, 7, 'leaf-dark');
-  canvas.drawMap(
-    0,
-    11,
-    ['.dddddd.', 'wwwwwwww', '.wCCCCw.', '.wCCCCw.', '..CCCC..'],
-    legend,
-  );
+  canvas.drawMap(0, 11, ['.dddddd.', 'wwwwwwww', '.wCCCCw.', '.wCCCCw.', '..CCCC..'], legend);
   return idle(canvas);
 }
 
@@ -271,17 +259,7 @@ function robeRack() {
 
 function lantern() {
   return idle(
-    map([
-      '..k..',
-      '.ooo.',
-      'oyYyo',
-      'oyYyo',
-      'oyYyo',
-      'oyYyo',
-      '.ooo.',
-      '..d..',
-      '..d..',
-    ]),
+    map(['..k..', '.ooo.', 'oyYyo', 'oyYyo', 'oyYyo', 'oyYyo', '.ooo.', '..d..', '..d..']),
   );
 }
 
@@ -305,13 +283,7 @@ function zenArt() {
 
 function candleShelf() {
   return idle(
-    map([
-      '..y...y.....',
-      '..w...w..HH.',
-      '..w...w.hhHh',
-      'oooooooooooo',
-      'd..........d',
-    ]),
+    map(['..y...y.....', '..w...w..HH.', '..w...w.hhHh', 'oooooooooooo', 'd..........d']),
   );
 }
 

@@ -40,113 +40,16 @@ jobs:
       - name: Test
         run: pnpm test
 
-      - name: Snapshot save benchmark
-        run: pnpm bench:snapshots
-
-      - name: Transport step benchmark
-        run: pnpm bench:transport
-
-      - name: Transport graph benchmark
-        run: pnpm bench:graph
-
-      - name: People layer benchmark
-        run: pnpm bench:people-layer
-
-      - name: Person pool snapshot benchmark
-        run: pnpm bench:person-snapshot
-
-      - name: Trek step benchmark
-        run: pnpm bench:trek
-
-      - name: Office tower week benchmark
-        run: pnpm bench:office-week
-
-      - name: Vertical slice week benchmark
-        run: pnpm bench:vertical-slice
-
-      - name: Security events benchmark
-        run: pnpm bench:events
-
-      - name: Venue customers benchmark
-        run: pnpm bench:customers
-
-      - name: Subway customers benchmark
-        run: pnpm bench:subway
-
-      - name: Unit evaluation benchmark
-        run: pnpm bench:evaluation
-
-  e2e:
-    name: End-to-end tests
-    if: (github.event_name == 'pull_request' && github.base_ref == 'develop') || (github.event_name == 'push' && github.ref == 'refs/heads/develop')
+  engine-cs:
+    name: C# engine tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      CHOKIDAR_USEPOLLING: 'false'
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          node-version-file: .nvmrc
-          cache: pnpm
+          dotnet-version: '10.0.x'
 
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Build art
-        run: pnpm art:build
-
-      - name: Install browser
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Run e2e against the compose stack
-        run: pnpm e2e
-
-      - name: Upload traces
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-traces
-          path: |
-            e2e/test-results
-            playwright-report
-          retention-days: 7
-
-  e2e-prod:
-    name: End-to-end tests on the production build
-    if: startsWith(github.ref_name, 'release/') || (github.event_name == 'pull_request' && (github.base_ref == 'master' || startsWith(github.base_ref, 'release/')))
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      E2E_PROFILE: prod
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Install browser
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Run e2e against the production image
-        run: pnpm e2e
-
-      - name: Upload traces
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-prod-traces
-          path: |
-            e2e/test-results
-            playwright-report
-          retention-days: 7
+      - name: Test
+        run: dotnet test packages/engine-cs

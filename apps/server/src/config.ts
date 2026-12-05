@@ -45,8 +45,7 @@ export function readConfig(env: NodeJS.ProcessEnv): ServerConfig {
     secureCookies: readSecureCookies(env.SECURE_COOKIES, env.NODE_ENV),
     allowedOrigins: readAllowedOrigins(env.ALLOWED_ORIGINS, env.NODE_ENV),
     debugCommands: env.NODE_ENV !== 'production',
-    developerUsernames:
-      env.NODE_ENV === 'production' ? [] : readList(env.DEVELOPER_USERNAMES),
+    developerUsernames: env.NODE_ENV === 'production' ? [] : readList(env.DEVELOPER_USERNAMES),
     authAttemptsPerMinute: readAuthAttemptsPerMinute(env.AUTH_ATTEMPTS_PER_MINUTE),
   };
 }

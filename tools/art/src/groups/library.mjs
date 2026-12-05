@@ -103,7 +103,11 @@ function cardCatalog() {
   const canvas = new PixelCanvas(14, 12);
   canvas.fillRect(0, 0, 14, 10, 'wood');
   canvas.strokeRect(0, 0, 14, 10, 'ink');
-  [[1, 3], [5, 7], [9, 12]].forEach(([from, to]) => {
+  [
+    [1, 3],
+    [5, 7],
+    [9, 12],
+  ].forEach(([from, to]) => {
     [1, 4, 7].forEach((top) => {
       canvas.fillRect(from, top, to - from + 1, 3, 'wood-light');
       canvas.hline(from, top + 2, to - from + 1, 'wood');
@@ -301,13 +305,7 @@ function painting() {
 }
 
 function quietSign() {
-  return map([
-    'kkkkkkkkk',
-    'kCCCCCCCk',
-    'kCrCrCrCk',
-    'kCCCCCCCk',
-    'kkkkkkkkk',
-  ]);
+  return map(['kkkkkkkkk', 'kCCCCCCCk', 'kCrCrCrCk', 'kCCCCCCCk', 'kkkkkkkkk']);
 }
 
 function wallMap() {

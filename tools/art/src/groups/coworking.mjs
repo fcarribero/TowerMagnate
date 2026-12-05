@@ -146,7 +146,13 @@ function phoneBooth() {
   canvas.hline(4, 3, 4, 'lamp-glow');
   canvas.vline(1, 3, 17, 'slate');
   canvas.vline(10, 3, 17, 'slate');
-  [[3, 6], [4, 7], [5, 8], [3, 10], [4, 11]].forEach(([x, y]) => canvas.set(x, y, 'sky-light'));
+  [
+    [3, 6],
+    [4, 7],
+    [5, 8],
+    [3, 10],
+    [4, 11],
+  ].forEach(([x, y]) => canvas.set(x, y, 'sky-light'));
   canvas.hline(2, 15, 8, 'wood-light');
   canvas.hline(2, 16, 8, 'wood');
   canvas.drawMap(4, 13, ['kkkk', 'kSSk'], legend);
@@ -180,7 +186,19 @@ function coffeeBar() {
 // A printer on a small cabinet, with paper in the tray.
 function printerStation() {
   const full = new PixelCanvas(12, 12);
-  full.drawMap(0, 0, ['...kwwwwk...', 'kkkkkkkkkkkk', 'kCCCCCCCCCCk', 'kCggggggyyCk', 'kCCCCCCCCCCk', 'kkkkkkkkkkkk'], legend);
+  full.drawMap(
+    0,
+    0,
+    [
+      '...kwwwwk...',
+      'kkkkkkkkkkkk',
+      'kCCCCCCCCCCk',
+      'kCggggggyyCk',
+      'kCCCCCCCCCCk',
+      'kkkkkkkkkkkk',
+    ],
+    legend,
+  );
   full.hline(0, 6, 12, 'silver');
   full.fillRect(0, 7, 12, 5, 'gray');
   full.hline(1, 9, 10, 'slate');

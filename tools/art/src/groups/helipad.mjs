@@ -58,15 +58,7 @@ function drain() {
 
 // A windsock on a pole.
 function windsockPole() {
-  const rows = [
-    '.kk....',
-    'kyyk...',
-    '.kk....',
-    '.vkkkkk',
-    '.vkrrwk',
-    '.vkwwrk',
-    '.vkkkk.',
-  ];
+  const rows = ['.kk....', 'kyyk...', '.kk....', '.vkkkkk', '.vkrrwk', '.vkwwrk', '.vkkkk.'];
   for (let y = 0; y < 15; y++) rows.push('.vk....');
   rows.push('kvgk...', 'kkkk...');
   return idle(map(rows));

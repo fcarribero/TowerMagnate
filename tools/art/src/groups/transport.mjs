@@ -304,26 +304,6 @@ function car(type, doors) {
 const JAMB_LEFT = WALL_WIDTH;
 const HEADER_HEIGHT = 2;
 
-// Closed metal hall doors between the jambs, with a seam in the middle. They show
-// whenever the car is on another level.
-function drawHallDoors(frame, jambRight) {
-  const left = JAMB_LEFT + 2;
-  const top = HEADER_HEIGHT;
-  const width = jambRight - left;
-  const height = BEAM_ROW - HEADER_HEIGHT;
-  const leaf = width / 2;
-  frame.fillRect(left, top, width, height, 'silver');
-  for (const start of [left, left + leaf]) {
-    frame.vline(start, top, height, 'white');
-    frame.vline(start + leaf - 1, top, height, 'gray');
-    frame.hline(start + 1, top + 3, leaf - 2, 'gray');
-    frame.hline(start + 1, top + height - 5, leaf - 2, 'gray');
-  }
-  frame.vline(left + leaf - 1, top, height, 'ink');
-  frame.vline(left + leaf, top, height, 'ink');
-  frame.hline(left, top + height - 1, width, 'slate');
-}
-
 // The hall door frame around the car on every level where the elevator stops.
 // It is drawn over the shaft body and under the car. The opening has no doors, so the
 // level behind the shaft shows through.

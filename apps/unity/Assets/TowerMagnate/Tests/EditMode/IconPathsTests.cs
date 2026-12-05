@@ -1,7 +1,4 @@
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TowerMagnate.Client.Core.Ui;
 
@@ -11,9 +8,6 @@ namespace TowerMagnate.Client.Tests.EditMode
     public sealed class IconPathsTests
     {
         const float Tolerance = 1e-4f;
-
-        static readonly string ObraIconTsx = Path.GetFullPath("../web/src/ui/icons/ObraIcon.tsx");
-        static readonly string ToolIconsTs = Path.GetFullPath("../web/src/ui/toolbar/toolIcons.ts");
 
         [Test]
         public void EveryIconParses()
@@ -89,36 +83,6 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(new[] { 5f, 11f, 14f, 10f, 1f }, new[] { markup[0].X, markup[0].Y, markup[0].Width, markup[0].Height, markup[0].Rx });
             Assert.AreEqual(IconCommandKind.Circle, markup[1].Kind);
             Assert.AreEqual(new[] { 7f, 18f, 2f }, new[] { markup[1].X, markup[1].Y, markup[1].Rx });
-        }
-
-        [Test]
-        public void IconCountMatchesTheWeb()
-        {
-            var web = WebIcons();
-            Assert.Greater(web.Count, 40, "ObraIcon.tsx parse");
-            Assert.AreEqual(web.Count, IconPaths.All.Count, "one shape per name of OBRA_ICON_PATHS");
-            CollectionAssert.AreEqual(web.Keys.ToList(), IconPaths.Names.ToList(), "same names in the same order");
-            foreach (var pair in web) Assert.AreEqual(pair.Value, IconPaths.Markup[pair.Key], pair.Key + " is copied as written");
-
-            // toolIcons.ts names icons for every tool and category; each one must exist.
-            var toolText = File.ReadAllText(ToolIconsTs);
-            var used = Regex.Matches(toolText, @":\s*'(\w+)',").Cast<Match>().Select(match => match.Groups[1].Value).Distinct().ToList();
-            Assert.Greater(used.Count, 20, "toolIcons.ts parse");
-            CollectionAssert.IsSubsetOf(used, IconPaths.Names.ToList());
-        }
-
-        /// <summary>The names and markup of OBRA_ICON_PATHS, in file order.</summary>
-        static Dictionary<string, string> WebIcons()
-        {
-            var text = File.ReadAllText(ObraIconTsx);
-            var start = text.IndexOf("OBRA_ICON_PATHS = {", System.StringComparison.Ordinal);
-            var end = text.IndexOf("} as const", start, System.StringComparison.Ordinal);
-            Assert.Greater(start, 0);
-            Assert.Greater(end, start);
-            var block = text.Substring(start, end - start);
-            var icons = new Dictionary<string, string>();
-            foreach (Match match in Regex.Matches(block, @"(\w+):\s*'([^']*)'")) icons.Add(match.Groups[1].Value, match.Groups[2].Value);
-            return icons;
         }
 
         static IconCommandKind FirstDrawn(IconShape shape) => shape[0].Kind == IconCommandKind.Circle || shape[0].Kind == IconCommandKind.Rect ? IconCommandKind.MoveTo : shape[0].Kind;

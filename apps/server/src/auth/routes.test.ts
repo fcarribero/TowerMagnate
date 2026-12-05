@@ -368,7 +368,11 @@ describe('auth routes', () => {
 
   describe('rate limit in token mode', () => {
     it('limits token-mode login like cookie login, per route', async () => {
-      const limited = buildApp({ version: 'test', databaseUrl: database.url, authAttemptsPerMinute: 3 });
+      const limited = buildApp({
+        version: 'test',
+        databaseUrl: database.url,
+        authAttemptsPerMinute: 3,
+      });
       try {
         const attempt = (headers: Record<string, string>) =>
           limited.inject({

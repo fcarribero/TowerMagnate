@@ -9,7 +9,8 @@ import { legend, propSprites } from './office.mjs';
 function map(rows) {
   const width = rows[0].length;
   rows.forEach((row, index) => {
-    if (row.length !== width) throw new Error(`pool prop row ${index} is ${row.length} wide, not ${width}`);
+    if (row.length !== width)
+      throw new Error(`pool prop row ${index} is ${row.length} wide, not ${width}`);
   });
   const canvas = new PixelCanvas(width, rows.length);
   canvas.drawMap(0, 0, rows, legend);
@@ -55,22 +56,11 @@ function deckChair() {
 
 // A small table with a drink on it.
 function sideTable() {
-  return idle(
-    map(['.wu..', '.uu..', 'lllll', 'kkkkk', 'd...d', 'd...d', 'dd.dd']),
-  );
+  return idle(map(['.wu..', '.uu..', 'lllll', 'kkkkk', 'd...d', 'd...d', 'dd.dd']));
 }
 
 function cooler() {
-  return idle(
-    map([
-      '.kkkkkk.',
-      'kwwwwwwk',
-      'kkkkkkkk',
-      'krrrrrrk',
-      'krwwwrrk',
-      'kkkkkkkk',
-    ]),
-  );
+  return idle(map(['.kkkkkk.', 'kwwwwwwk', 'kkkkkkkk', 'krrrrrrk', 'krwwwrrk', 'kkkkkkkk']));
 }
 
 // A bar cart: bottles on top, glasses on the lower shelf, two wheels.
@@ -128,9 +118,16 @@ function lifeguardChair() {
   canvas.drawMap(
     0,
     0,
-    ['kkkkk', 'krrrk', 'kwwwk', 'krrrk', 'kwwwk', 'kkkkkkkkkkkk', 'llllllllllll', 'oooooooooooo'].map(
-      (row) => row.padEnd(12, '.'),
-    ),
+    [
+      'kkkkk',
+      'krrrk',
+      'kwwwk',
+      'krrrk',
+      'kwwwk',
+      'kkkkkkkkkkkk',
+      'llllllllllll',
+      'oooooooooooo',
+    ].map((row) => row.padEnd(12, '.')),
     legend,
   );
   canvas.vline(1, 8, 13, 'silver');
@@ -197,23 +194,13 @@ function towelStand() {
 }
 
 function planter() {
-  return idle(
-    map([
-      '.L.L..L.L.',
-      'DLLLLLLLLD',
-      'kllllllllk',
-      'kooooooook',
-      'kkkkkkkkkk',
-    ]),
-  );
+  return idle(map(['.L.L..L.L.', 'DLLLLLLLLD', 'kllllllllk', 'kooooooook', 'kkkkkkkkkk']));
 }
 
 // In the pool: short props that sit on the water, with their lower rows under it.
 
 function poolRing() {
-  return idle(
-    map(['..kkkk..', '.krwwrk.', 'krBBBBrk', '.SSSSSS.']),
-  );
+  return idle(map(['..kkkk..', '.krwwrk.', 'krBBBBrk', '.SSSSSS.']));
 }
 
 // A flamingo float in orange and red, neck up at the left.
@@ -232,23 +219,12 @@ function flamingoFloat() {
 
 // A rubber duck float facing left.
 function duckFloat() {
-  return idle(
-    map(['.kk.....', 'kyyk..ky', 'uyyyyyyk', '.kyYyyyk', 'SSSSSSSS']),
-  );
+  return idle(map(['.kk.....', 'kyyk..ky', 'uyyyyyyk', '.kyYyyyk', 'SSSSSSSS']));
 }
 
 // A chrome ladder on the edge of the basin, over the coping and into the water.
 function poolLadder() {
-  return idle(
-    map([
-      '.kkkkk.',
-      'kvwwwvk',
-      'kv...vk',
-      'kvkkkvk',
-      'kv...vk',
-      'kvkkkvk',
-    ]),
-  );
+  return idle(map(['.kkkkk.', 'kvwwwvk', 'kv...vk', 'kvkkkvk', 'kv...vk', 'kvkkkvk']));
 }
 
 export function poolProps() {

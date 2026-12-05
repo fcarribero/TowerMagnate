@@ -42,7 +42,12 @@ function indoorRoom(widthTiles, look, windows, accent) {
 function library() {
   const room = indoorRoom(
     15,
-    { wall: 'leaf-dark', wallLight: 'leaf', wallDark: 'charcoal', floor: ['wood-light', 'wood', 'wood-dark'] },
+    {
+      wall: 'leaf-dark',
+      wallLight: 'leaf',
+      wallDark: 'charcoal',
+      floor: ['wood-light', 'wood', 'wood-dark'],
+    },
     LIBRARY_WINDOWS,
     (canvas) => {
       // Wood panelling below a picture rail.
@@ -58,7 +63,12 @@ function library() {
 function lounge() {
   return indoorRoom(
     10,
-    { wall: 'dusk', wallLight: 'lamp-glow', wallDark: 'wood', floor: ['wood-light', 'wood', 'wood-dark'] },
+    {
+      wall: 'dusk',
+      wallLight: 'lamp-glow',
+      wallDark: 'wood',
+      floor: ['wood-light', 'wood', 'wood-dark'],
+    },
     LOUNGE_WINDOWS,
     (canvas) => {
       // A warm wall over a dark wainscot, and a rug in the middle of the floor.
@@ -73,7 +83,12 @@ function lounge() {
 function coworking() {
   return indoorRoom(
     12,
-    { wall: 'white', wallLight: 'white', wallDark: 'cloud', floor: ['concrete', 'concrete-dark', 'concrete-dark'] },
+    {
+      wall: 'white',
+      wallLight: 'white',
+      wallDark: 'cloud',
+      floor: ['concrete', 'concrete-dark', 'concrete-dark'],
+    },
     COWORKING_WINDOWS,
     (canvas) => {
       // A bare brick strip at the foot of the wall and a teal accent line.
@@ -87,7 +102,12 @@ function coworking() {
 function gym() {
   return indoorRoom(
     15,
-    { wall: 'concrete-light', wallLight: 'cloud', wallDark: 'concrete', floor: ['charcoal', 'slate', 'charcoal'] },
+    {
+      wall: 'concrete-light',
+      wallLight: 'cloud',
+      wallDark: 'concrete',
+      floor: ['charcoal', 'slate', 'charcoal'],
+    },
     GYM_WINDOWS,
     (canvas) => {
       canvas.hline(1, 15, canvas.width - 2, 'cloth-red');
@@ -100,7 +120,12 @@ function gym() {
 function spa() {
   return indoorRoom(
     10,
-    { wall: 'cloud', wallLight: 'white', wallDark: 'silver', floor: ['wood-light', 'wood', 'wood'] },
+    {
+      wall: 'cloud',
+      wallLight: 'white',
+      wallDark: 'silver',
+      floor: ['wood-light', 'wood', 'wood'],
+    },
     SPA_WINDOWS,
     (canvas) => {
       // Stone tiles at the foot of the wall.
@@ -115,7 +140,12 @@ function spa() {
 function daycare() {
   return indoorRoom(
     16,
-    { wall: 'lamp-glow', wallLight: 'white', wallDark: 'lamp', floor: ['sky-light', 'sky', 'sky-deep'] },
+    {
+      wall: 'lamp-glow',
+      wallLight: 'white',
+      wallDark: 'lamp',
+      floor: ['sky-light', 'sky', 'sky-deep'],
+    },
     DAYCARE_WINDOWS,
     (canvas) => {
       // A band of colored squares at child height.

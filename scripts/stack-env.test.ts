@@ -6,7 +6,6 @@ describe('deriveStackPorts', () => {
     expect(deriveStackPorts({})).toEqual({
       POSTGRES_PORT: '4100',
       SERVER_PORT: '4101',
-      WEB_PORT: '4102',
     });
   });
 
@@ -14,7 +13,6 @@ describe('deriveStackPorts', () => {
     expect(deriveStackPorts({ PORT_BASE: '4190' })).toEqual({
       POSTGRES_PORT: '4190',
       SERVER_PORT: '4191',
-      WEB_PORT: '4192',
     });
   });
 
@@ -22,7 +20,6 @@ describe('deriveStackPorts', () => {
     expect(deriveStackPorts({ PORT_BASE: '4130', SERVER_PORT: '9000' })).toEqual({
       POSTGRES_PORT: '4130',
       SERVER_PORT: '9000',
-      WEB_PORT: '4132',
     });
   });
 

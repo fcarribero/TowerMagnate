@@ -93,7 +93,9 @@ describe('initial schema', () => {
 
   it('deletes sessions with their user', async () => {
     const userId = await insertUser(pool, 'ana');
-    await pool.query(`insert into sessions (token_hash, user_id) values (repeat('a', 64), $1)`, [userId]);
+    await pool.query(`insert into sessions (token_hash, user_id) values (repeat('a', 64), $1)`, [
+      userId,
+    ]);
 
     await pool.query('delete from users where id = $1', [userId]);
 

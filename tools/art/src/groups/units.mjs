@@ -1,4 +1,9 @@
-import { LIBRARY_WINDOWS, LOUNGE_WINDOWS, COWORKING_WINDOWS, amenitySprites } from '../units/amenities.mjs';
+import {
+  LIBRARY_WINDOWS,
+  LOUNGE_WINDOWS,
+  COWORKING_WINDOWS,
+  amenitySprites,
+} from '../units/amenities.mjs';
 import { cathedralSprites } from '../units/cathedral.mjs';
 import { condoSprites } from '../units/condo.mjs';
 import {

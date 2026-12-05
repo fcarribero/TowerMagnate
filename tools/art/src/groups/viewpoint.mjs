@@ -242,9 +242,7 @@ function planter() {
 
 // Two flower pots.
 function flowerPots() {
-  return idle(
-    map(['..r....y.', '.rwr..yYy', '..L....L.', 'kkkkk.kkk', 'koook.kok', 'kkkkk.kkk']),
-  );
+  return idle(map(['..r....y.', '.rwr..yYy', '..L....L.', 'kkkkk.kkk', 'koook.kok', 'kkkkk.kkk']));
 }
 
 function trashBin() {

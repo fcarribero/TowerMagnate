@@ -102,8 +102,7 @@ function stringLightPost() {
 // An olive tree in a concrete pot.
 function oliveTree() {
   const canvas = new PixelCanvas(14, 24);
-  const inside = (x, y, rx, ry, cx, cy) =>
-    ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+  const inside = (x, y, rx, ry, cx, cy) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
   for (let y = 0; y < 12; y++) {
     for (let x = 0; x < 14; x++) {
       if (inside(x, y, 7, 6, 6.5, 5.5)) canvas.set(x, y, 'ink');
@@ -135,15 +134,7 @@ function oliveTree() {
 
 // A mushroom patio heater with a glowing element.
 function patioHeater() {
-  const rows = [
-    '..kkkk..',
-    '.kvvvgk.',
-    'kvvvvggk',
-    'kkkkkkkk',
-    '..kYYk..',
-    '..kyyk..',
-    '...kk...',
-  ];
+  const rows = ['..kkkk..', '.kvvvgk.', 'kvvvvggk', 'kkkkkkkk', '..kYYk..', '..kyyk..', '...kk...'];
   for (let y = 0; y < 13; y++) rows.push('...kvgk.');
   rows.push('...kvgk.', '..kvvggk', '.kvvvggk', 'kkkkkkkk');
   return idle(map(rows.slice(0, 24)));

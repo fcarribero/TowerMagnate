@@ -14,7 +14,6 @@ const FLOOR_ROW = ESCALATOR_FLOOR_ROW;
 export const ESCALATOR_LANDING = 2 * metrics.tileWidth;
 export const ESCALATOR_RISE = metrics.floorHeight;
 const FIRST_STEP_X = ESCALATOR_LANDING;
-const STEP_RUN = 8;
 const LAST_RISING_X = ESCALATOR_LANDING + ESCALATOR_RISE - 1;
 
 function newWalkwayCanvas() {
@@ -28,10 +27,6 @@ export function escalatorDeckRow(x) {
   return FLOOR_ROW - climbed;
 }
 const slopeRow = escalatorDeckRow;
-
-function stepTreadRow(step) {
-  return FLOOR_ROW + 1 - STEP_RISE * (step + 1);
-}
 
 // Stairs: a 32x32 box, one level tall and 4 tiles wide, on a canvas with spare
 // columns at each side because the steps stick out of the box on the left.

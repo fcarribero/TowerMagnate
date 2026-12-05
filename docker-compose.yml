@@ -35,7 +35,6 @@ services:
     environment:
       <<: *node-dev-environment
       PORT: '3000'
-      ALLOWED_ORIGINS: http://localhost:${WEB_PORT:-4102}
       AUTH_ATTEMPTS_PER_MINUTE: ${AUTH_ATTEMPTS_PER_MINUTE:-}
       DEVELOPER_USERNAMES: ${DEVELOPER_USERNAMES:-tester1}
       DATABASE_URL: postgres://${POSTGRES_USER:-tower}:${POSTGRES_PASSWORD:-tower}@postgres:5432/${POSTGRES_DB:-tower_magnate}
@@ -45,33 +44,9 @@ services:
       - .:/app
       - server-modules-root:/app/node_modules
       - server-modules-server:/app/apps/server/node_modules
-      - server-modules-engine:/app/packages/engine/node_modules
-      - server-modules-shared:/app/packages/shared/node_modules
     depends_on:
       postgres:
         condition: service_healthy
-
-  web:
-    <<: *node-dev
-    profiles: [dev]
-    command: >-
-      sh -c "pnpm install --frozen-lockfile --config.confirmModulesPurge=false
-      --filter @tower-magnate/web...
-      && pnpm --filter @tower-magnate/web run dev --host 0.0.0.0 --port 5173 --strictPort"
-    environment:
-      <<: *node-dev-environment
-      TM_SERVER_URL: http://server:3000
-    ports:
-      - '${WEB_PORT:-4102}:5173'
-    volumes:
-      - .:/app
-      - web-modules-root:/app/node_modules
-      - web-modules-web:/app/apps/web/node_modules
-      - web-modules-shared:/app/packages/shared/node_modules
-      - web-modules-host:/app/packages/host/node_modules
-      - web-modules-engine:/app/packages/engine/node_modules
-    depends_on:
-      - server
 
   app:
     profiles: [prod]
@@ -97,10 +72,3 @@ volumes:
   postgres-data:
   server-modules-root:
   server-modules-server:
-  server-modules-engine:
-  server-modules-shared:
-  web-modules-root:
-  web-modules-web:
-  web-modules-shared:
-  web-modules-host:
-  web-modules-engine:

@@ -12,7 +12,8 @@ const legend = { ...officeLegend, h: 'sky-deep' };
 function map(rows) {
   const width = rows[0].length;
   rows.forEach((row, index) => {
-    if (row.length !== width) throw new Error(`gym map row ${index} is ${row.length}, not ${width}`);
+    if (row.length !== width)
+      throw new Error(`gym map row ${index} is ${row.length}, not ${width}`);
   });
   const canvas = new PixelCanvas(width, rows.length);
   canvas.drawMap(0, 0, rows, legend);
@@ -153,15 +154,7 @@ function yogaMat() {
 }
 
 function kettlebells() {
-  return idle(
-    map([
-      '.kkk..kkk.',
-      '.k.k..k.k.',
-      'kccckkrrrk',
-      'kgcckkwrrk',
-      '.kkk..kkk.',
-    ]),
-  );
+  return idle(map(['.kkk..kkk.', '.k.k..k.k.', 'kccckkrrrk', 'kgcckkwrrk', '.kkk..kkk.']));
 }
 
 function plyoBox() {

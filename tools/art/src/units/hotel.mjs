@@ -1,7 +1,14 @@
 import { FLOOR_ROW, drawWindow, rentalSprites, roomShell } from './shell.mjs';
 
-export const HOTEL_STATES = ['empty', 'vacant', 'closed', 'occupied', 'sleeping', 'dirty', 'infested'];
-const TIMES = ['day', 'night'];
+export const HOTEL_STATES = [
+  'empty',
+  'vacant',
+  'closed',
+  'occupied',
+  'sleeping',
+  'dirty',
+  'infested',
+];
 const WAINSCOT_TOP = 18;
 const PARTITION_LEFT = 47;
 

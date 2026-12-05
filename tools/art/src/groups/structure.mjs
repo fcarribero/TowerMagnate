@@ -231,7 +231,8 @@ function bedrock() {
   const tile = new PixelCanvas(SOIL_TILE_WIDTH, floorHeight);
   for (let y = 0; y < tile.height; y++) {
     for (let x = 0; x < tile.width; x++) {
-      const patch = soilWave(x, tile.width, 81) + (pixelNoise(Math.floor(x / 3), y, 82) - 0.5) * 0.5;
+      const patch =
+        soilWave(x, tile.width, 81) + (pixelNoise(Math.floor(x / 3), y, 82) - 0.5) * 0.5;
       tile.set(x, y, patch > 0.62 ? 'slate' : 'charcoal');
     }
   }

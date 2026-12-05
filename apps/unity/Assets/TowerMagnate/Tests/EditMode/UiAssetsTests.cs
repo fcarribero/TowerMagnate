@@ -18,11 +18,10 @@ namespace TowerMagnate.Client.Tests.EditMode
         const string UssFolder = "Assets/TowerMagnate/Ui/Resources/Uss";
         const string TokensUssPath = UssFolder + "/tokens.uss";
         const string ThemePath = "Assets/TowerMagnate/Ui/Resources/TowerMagnateTheme.tss";
-        static readonly string TokensCssPath = Path.GetFullPath("../web/src/ui/tokens.css");
 
         static readonly string[] FontAssetNames = { "ArchivoBlack", "SpaceGrotesk500", "SpaceGrotesk700", "IBMPlexMono600" };
 
-        /// <summary>Names of tokens.css whose value USS cannot hold. tokens.uss keeps a stand-in for each.</summary>
+        /// <summary>Tokens of the web client whose value USS cannot hold. tokens.uss keeps a stand-in for each.</summary>
         static readonly Dictionary<string, string> Excluded = new Dictionary<string, string>
         {
             ["--size-hazard-stripe-image"] = "a repeating gradient; the stand-in is the stripe width, StripeFill draws the stripes",
@@ -62,16 +61,9 @@ namespace TowerMagnate.Client.Tests.EditMode
             ["--text-number-large"] = "14px",
         };
 
-        /// <summary>Tokens that hold a border; USS keeps the width.</summary>
-        static readonly HashSet<string> BorderTokens = new HashSet<string> { "--border-control", "--border-window", "--border-dialog" };
-
-        /// <summary>Tokens that hold a hard shadow; USS keeps the offset.</summary>
-        static readonly HashSet<string> ShadowTokens = new HashSet<string> { "--shadow-control", "--shadow-window", "--shadow-dialog", "--block-shadow" };
-
         static readonly Regex Comment = new Regex(@"/\*.*?\*/", RegexOptions.Singleline);
         static readonly Regex Declaration = new Regex(@"(--[A-Za-z0-9_-]+)\s*:\s*([^;]*);");
         static readonly Regex Var = new Regex(@"var\(\s*(--[A-Za-z0-9_-]+)\s*\)");
-        static readonly Regex InnerCalc = new Regex(@"calc\(([^()]*)\)");
 
         [Test]
         public void EachFaceHasADynamicSdfFontAsset()
@@ -91,30 +83,13 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
-        public void TokensUssDefinesEveryTokenOfTokensCss()
+        public void TokensUssHoldsEveryStandIn()
         {
-            var css = ParseDeclarations(File.ReadAllText(TokensCssPath));
-            Assert.Greater(css.Count, 50, "tokens.css parse");
             var uss = ParseDeclarations(File.ReadAllText(TokensUssPath));
             var problems = new List<string>();
-            foreach (var name in css.Keys)
-            {
-                if (!uss.TryGetValue(name, out var ussValue))
-                {
-                    problems.Add(name + ": missing from tokens.uss");
-                    continue;
-                }
-                if (Excluded.ContainsKey(name)) continue;
-                var expected = Normalize(name, css);
-                var color = expected.StartsWith("#", StringComparison.Ordinal) || expected.StartsWith("rgb", StringComparison.Ordinal);
-                var same = color
-                    ? string.Equals(expected, ussValue, StringComparison.OrdinalIgnoreCase)
-                    : string.Equals(expected, ussValue, StringComparison.Ordinal);
-                if (!same) problems.Add(name + ": tokens.css gives " + expected + ", tokens.uss has " + ussValue);
-            }
             foreach (var name in Excluded.Keys)
             {
-                if (!css.ContainsKey(name)) problems.Add(name + ": excluded but not in tokens.css");
+                if (!uss.ContainsKey(name)) problems.Add(name + ": missing from tokens.uss");
             }
             foreach (var pair in TextSizes)
             {
@@ -208,55 +183,6 @@ namespace TowerMagnate.Client.Tests.EditMode
                 result[match.Groups[1].Value] = Regex.Replace(match.Groups[2].Value, @"\s+", " ").Trim();
             }
             return result;
-        }
-
-        /// <summary>The value a CSS token takes in USS: lengths resolved to px, borders and shadows to their first length.</summary>
-        static string Normalize(string name, Dictionary<string, string> css)
-        {
-            var value = css[name];
-            value = Var.Replace(value, match =>
-            {
-                var other = match.Groups[1].Value;
-                if (other == "--tm-px") return "1px";
-                if (!css.ContainsKey(other)) return match.Value;
-                var resolved = Normalize(other, css);
-                return Regex.IsMatch(resolved, @"^-?\d*\.?\d+px$") ? resolved : match.Value;
-            });
-            while (true)
-            {
-                var next = InnerCalc.Replace(value, match => Evaluate(match.Groups[1].Value));
-                if (next == value) break;
-                value = next;
-            }
-            if (BorderTokens.Contains(name) || ShadowTokens.Contains(name)) value = value.Split(' ')[0];
-            return value;
-        }
-
-        /// <summary>Sums terms like "2 * 1px" or "27px" joined by + and -.</summary>
-        static string Evaluate(string expression)
-        {
-            var total = 0.0;
-            var collapsed = Regex.Replace(expression, @"\s+", " ").Trim();
-            foreach (var raw in Regex.Split(collapsed, @"\s(?=[+-]\s)"))
-            {
-                var term = raw;
-                var sign = 1.0;
-                if (term.StartsWith("+ ", StringComparison.Ordinal)) term = term.Substring(2);
-                else if (term.StartsWith("- ", StringComparison.Ordinal))
-                {
-                    sign = -1.0;
-                    term = term.Substring(2);
-                }
-                var product = 1.0;
-                foreach (var factor in term.Split('*'))
-                {
-                    var trimmed = factor.Trim();
-                    if (trimmed.EndsWith("px", StringComparison.Ordinal)) trimmed = trimmed.Substring(0, trimmed.Length - 2);
-                    product *= double.Parse(trimmed, CultureInfo.InvariantCulture);
-                }
-                total += sign * product;
-            }
-            return total.ToString("0.###", CultureInfo.InvariantCulture) + "px";
         }
     }
 }

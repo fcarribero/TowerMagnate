@@ -1,14 +1,4 @@
 {
   "files": [],
-  "references": [
-    { "path": "packages/engine" },
-    { "path": "packages/host" },
-    { "path": "packages/shared" },
-    { "path": "apps/server" },
-    { "path": "apps/web" },
-    { "path": "tools/sfx" },
-    { "path": "tests" },
-    { "path": "scripts" },
-    { "path": "e2e" }
-  ]
+  "references": [{ "path": "apps/server" }, { "path": "tools/sfx" }, { "path": "scripts" }]
 }
