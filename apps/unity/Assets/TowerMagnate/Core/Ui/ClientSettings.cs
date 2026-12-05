@@ -30,6 +30,21 @@ namespace TowerMagnate.Client.Core.Ui
 
         public bool InfiniteMoney { get; set; }
 
+        /// <summary>True when no sound effect plays; the volume is kept for when it is switched back on.</summary>
+        public bool SoundMuted { get; set; }
+
+        /// <summary>Master volume of the sound effects, 0 to 100.</summary>
+        public int SoundVolume { get; set; } = DefaultSoundVolume;
+
+        /// <summary>Volume of the music, 0 to 100.</summary>
+        public int MusicVolume { get; set; } = DefaultMusicVolume;
+
+        /// <summary>False when the player stopped the music; it stays stopped at the next start.</summary>
+        public bool MusicPlaying { get; set; } = true;
+
+        public const int DefaultSoundVolume = 70;
+        public const int DefaultMusicVolume = 40;
+
         /// <summary>Reads settings.json text; anything that is not a JSON object gives the defaults.</summary>
         public static ClientSettings FromJson(string json)
         {
@@ -61,6 +76,16 @@ namespace TowerMagnate.Client.Core.Ui
             settings.AutoPauseFire = Bool(root, "autoPauseFire") ?? settings.AutoPauseFire;
             settings.AutoPauseVip = Bool(root, "autoPauseVip") ?? settings.AutoPauseVip;
             settings.InfiniteMoney = Bool(root, "infiniteMoney") ?? settings.InfiniteMoney;
+            if (root.TryGetValue("sound", out var sound) && sound is JObject soundObject)
+            {
+                settings.SoundMuted = Bool(soundObject, "muted") ?? settings.SoundMuted;
+                settings.SoundVolume = Volume(soundObject, "volume") ?? settings.SoundVolume;
+            }
+            if (root.TryGetValue("music", out var music) && music is JObject musicObject)
+            {
+                settings.MusicVolume = Volume(musicObject, "volume") ?? settings.MusicVolume;
+                settings.MusicPlaying = Bool(musicObject, "playing") ?? settings.MusicPlaying;
+            }
             return settings;
         }
 
@@ -77,6 +102,8 @@ namespace TowerMagnate.Client.Core.Ui
                 ["autoPauseFire"] = AutoPauseFire,
                 ["autoPauseVip"] = AutoPauseVip,
                 ["infiniteMoney"] = InfiniteMoney,
+                ["sound"] = new JObject { ["muted"] = SoundMuted, ["volume"] = SoundVolume },
+                ["music"] = new JObject { ["volume"] = MusicVolume, ["playing"] = MusicPlaying },
             };
             return root.ToString(Formatting.Indented);
         }
@@ -89,6 +116,14 @@ namespace TowerMagnate.Client.Core.Ui
 
         static double? Number(JObject root, string name) =>
             root.TryGetValue(name, out var token) && (token.Type == JTokenType.Float || token.Type == JTokenType.Integer) ? (double)token : (double?)null;
+
+        /// <summary>A volume: rounded to a whole number and clamped to 0 to 100, as the web client does.</summary>
+        static int? Volume(JObject root, string name)
+        {
+            var value = Number(root, name);
+            if (!value.HasValue || double.IsNaN(value.Value) || double.IsInfinity(value.Value)) return null;
+            return (int)Math.Min(100, Math.Max(0, Math.Round(value.Value, MidpointRounding.AwayFromZero)));
+        }
 
         static int? Int(JObject root, string name)
         {

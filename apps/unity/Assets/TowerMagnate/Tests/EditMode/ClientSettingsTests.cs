@@ -34,6 +34,10 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.IsTrue(settings.AutoPauseFire);
             Assert.IsTrue(settings.AutoPauseVip);
             Assert.IsFalse(settings.InfiniteMoney);
+            Assert.IsFalse(settings.SoundMuted);
+            Assert.AreEqual(70, settings.SoundVolume);
+            Assert.AreEqual(40, settings.MusicVolume);
+            Assert.IsTrue(settings.MusicPlaying);
         }
 
         [Test]
@@ -87,7 +91,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var names = new List<string>();
             foreach (var property in JObject.Parse(File.ReadAllText(Path.Combine(directory, SettingsStore.FileName))).Properties()) names.Add(property.Name);
             CollectionAssert.AreEquivalent(
-                new[] { "vSync", "uiSize", "animateNews", "speed", "autoPauseBomb", "autoPauseFire", "autoPauseVip", "infiniteMoney" }, names,
+                new[] { "vSync", "uiSize", "animateNews", "speed", "autoPauseBomb", "autoPauseFire", "autoPauseVip", "infiniteMoney", "sound", "music" }, names,
                 "a save drops the old display fields");
         }
 
@@ -132,6 +136,54 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.Throws<IOException>(() => store.Save(new ClientSettings { Speed = 5 }));
             store.AfterTempFileWritten = null;
             Assert.AreEqual(3, store.Load().Speed);
+        }
+
+        [Test]
+        public void OldFileWithoutSoundKeysGivesSoundDefaults()
+        {
+            var settings = ClientSettings.FromJson("{\"vSync\": false, \"speed\": 3, \"infiniteMoney\": true}");
+            Assert.IsFalse(settings.SoundMuted);
+            Assert.AreEqual(70, settings.SoundVolume);
+            Assert.AreEqual(40, settings.MusicVolume);
+            Assert.IsTrue(settings.MusicPlaying);
+            Assert.AreEqual(3, settings.Speed);
+        }
+
+        [Test]
+        public void SoundValuesRoundTrip()
+        {
+            var settings = new ClientSettings { SoundMuted = true, SoundVolume = 25, MusicVolume = 90, MusicPlaying = false };
+            var json = settings.ToJson();
+            var root = JObject.Parse(json);
+            Assert.AreEqual(true, (bool)root["sound"]["muted"]);
+            Assert.AreEqual(25, (int)root["sound"]["volume"]);
+            Assert.AreEqual(90, (int)root["music"]["volume"]);
+            Assert.AreEqual(false, (bool)root["music"]["playing"]);
+            var back = ClientSettings.FromJson(json);
+            Assert.IsTrue(back.SoundMuted);
+            Assert.AreEqual(25, back.SoundVolume);
+            Assert.AreEqual(90, back.MusicVolume);
+            Assert.IsFalse(back.MusicPlaying);
+        }
+
+        [Test]
+        public void SoundVolumesAreClampedAndRounded()
+        {
+            var settings = ClientSettings.FromJson("{\"sound\": {\"volume\": 150}, \"music\": {\"volume\": -3}}");
+            Assert.AreEqual(100, settings.SoundVolume);
+            Assert.AreEqual(0, settings.MusicVolume);
+            settings = ClientSettings.FromJson("{\"sound\": {\"volume\": 41.6}, \"music\": {\"volume\": 12.4}}");
+            Assert.AreEqual(42, settings.SoundVolume);
+            Assert.AreEqual(12, settings.MusicVolume);
+        }
+
+        [Test]
+        public void BadSoundTypesFallBack()
+        {
+            var settings = ClientSettings.FromJson("{\"sound\": {\"muted\": \"yes\", \"volume\": \"loud\"}, \"music\": {\"volume\": null, \"playing\": 1}}");
+            AssertDefaults(settings);
+            AssertDefaults(ClientSettings.FromJson("{\"sound\": 5, \"music\": [1]}"));
+            AssertDefaults(ClientSettings.FromJson("{\"sound\": null, \"music\": \"on\"}"));
         }
 
         [Test]
