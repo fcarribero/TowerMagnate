@@ -128,6 +128,24 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void CommandResolvedComesBeforeTheCallbackWithItsCommand()
+        {
+            var log = new TestLog();
+            using var host = NewHost(new FakeTicks(), log, 0);
+            using var reader = new HostReader(host);
+            host.Start(TowerWithLobby());
+            var order = new ConcurrentQueue<string>();
+            host.CommandResolved += (command, result) => order.Enqueue("resolved " + command.Type + " " + result.Id);
+            host.Submit(Floor(2, 10, 40), result => order.Enqueue("callback " + result.Id));
+            host.SubmitJson("{\"type\":\"buildFloor\",\"level\":3,\"x0\":10,\"x1\":40}", result => order.Enqueue("callback " + result.Id));
+            host.SubmitJson("{\"type\":\"buildFloor\",", result => order.Enqueue("callback " + result.Id));
+            HostReader.Until(() => order.Count == 5, "five entries");
+            CollectionAssert.AreEqual(
+                new[] { "resolved buildFloor c1", "callback c1", "resolved buildFloor c2", "callback c2", "callback c3" },
+                order.ToArray());
+        }
+
+        [Test]
         public void SetSpeedZeroBeforeAQueryStopsTheStep()
         {
             var ticks = new FakeTicks();

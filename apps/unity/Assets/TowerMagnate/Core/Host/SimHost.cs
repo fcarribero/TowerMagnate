@@ -259,6 +259,12 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public event Action<EngineEvent, int>? EventRaised;
 
+        /// <summary>
+        /// Raised by DrainResults on the main thread for every command sent through Submit or SubmitJson,
+        /// right before its own onResult callback. A SubmitJson command that does not parse is not raised.
+        /// </summary>
+        public event Action<Command, CommandResult>? CommandResolved;
+
         /// <summary>Test hook: runs on the simulation thread after every one-step engine call. Set before Start.</summary>
         internal Action<TowerState>? AfterStep;
 
@@ -491,7 +497,11 @@ namespace TowerMagnate.Client.Core
         {
             if (command == null) throw new ArgumentNullException(nameof(command));
             var id = NextCommandId();
-            Send(new Inbound(InboundKind.Command, id, command, onResult: onResult));
+            Send(new Inbound(InboundKind.Command, id, command, onResult: result =>
+            {
+                CommandResolved?.Invoke(command, result);
+                onResult?.Invoke(result);
+            }));
             return id;
         }
 
@@ -500,7 +510,11 @@ namespace TowerMagnate.Client.Core
         {
             if (json == null) throw new ArgumentNullException(nameof(json));
             var id = NextCommandId();
-            Send(new Inbound(InboundKind.CommandJson, id, json: json, onResult: onResult));
+            Send(new Inbound(InboundKind.CommandJson, id, json: json, onResult: result =>
+            {
+                if (CommandResolved != null && ParseCommand(json) is Command command) CommandResolved(command, result);
+                onResult?.Invoke(result);
+            }));
             return id;
         }
 
