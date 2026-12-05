@@ -453,7 +453,7 @@ The project 3 carryover (`.superpowers/sdd/project4-carryover-login.md`) is clos
 | Velocidad | 1 to 5 | 1 | speed row |
 | Pausa automática | bomb, fire, VIP | all on | Menú |
 | Dinero infinito | sí, no | no | Menú, Debug, developer accounts only |
-| Sonido, Efectos, Música | on, 0 to 100, 0 to 100 | on, 70, 70 | project 5 |
+| Sonido, Efectos, Música | on, 0 to 100, 0 to 100 | on, 70, 70 | Menú (project 5) |
 
 The game always runs in a normal window with borders that the player can resize, and the window's size is the resolution. There is no full screen, no borderless mode and no resolution setting. The Player settings start the window at 1920 x 1080 (Unity makes it smaller on a smaller monitor), make it resizable and turn off Unity's Alt+Enter full screen switch, and the code never calls `Screen.SetResolution` or sets `Screen.fullScreenMode`. When the player resizes the window, the camera, the UI scale and the window clamp follow the new size on the next frame; below 1280 x 720 the too-small message covers the game. A `settings.json` written before this change may still have `displayMode`, `width` and `height`; they are ignored and dropped at the next save.
 
@@ -683,7 +683,7 @@ These were settled by the author, not the user, and can be changed.
 
 ## Parity checklist
 
-Every feature of the web client a player uses, with where it lives in Unity and the milestone that brings it. "Project 5" marks what waits for audio.
+Every feature of the web client a player uses, with where it lives in Unity and the milestone that brings it. "Project 5, done" marks the rows project 5 finished with audio. Project 5 walked every row against the web client before deleting it; the results are in `2026-12-04-unity-parity-report.md`.
 
 | Web feature (source) | Unity screen or part | Milestone | Unity check (shot or test) |
 | --- | --- | --- | --- |
@@ -710,13 +710,13 @@ Every feature of the web client a player uses, with where it lives in Unity and 
 | Evaluation, price and hotel checkers (`overlayChecker.ts`, `overlayColors.ts`) | `SetOverlay` and chunk checker colors | U6 | Shots `u6-overlay-evaluation`, `u6-overlay-price`, `u6-overlay-hotel`; `OverlayPlayTests` |
 | Noise and dirt heat maps (`heatLayer.ts`) | Existing heat overlay, now from `SetOverlay` | U6 | Shots `u6-overlay-noise`, `u6-overlay-dirt`; `HeatOverlayTests` |
 | Window buttons Mapa, Objetivos, Seguidos, Avisos with unread badge | Window buttons | U3 | Shots `u3-topbar-1080`, `u3-avisos`; `NoticeQueueTests` |
-| Música button and window (`music/MusicWindow.tsx`) | Slot kept; window in project 5 | Project 5 | Slot only (Project 5) |
+| Música button and window (`music/MusicWindow.tsx`) | Música button in the top bar, the Música window and `Ui/Audio/MusicPlayer` | Project 5, done | Shot `p5-music`; `MusicWindowPlayTests`, `MusicPlaylistTests` |
 | Window buttons moving into the Menú when narrow (`statusLayout.ts`) | Same rule | U3 | Shot `u3-topbar-720`; `StatusLayoutTests` |
 | Speed controls, keys 1 to 5 and Space, remembered (`speed/*`) | Speed row, `settings.json` | U3 | Shot `u3-speed`; `SpeedRowTests`, `GameSpeedsTests`, `ClientSettingsTests` |
 | Skip ahead (`SkipAheadButton`, `useSkipAhead`) | Skip-ahead button and list | U3 | Shot `u3-speed-skip`; `SkipAheadTests` |
 | Auto pause settings (`AutoPausePanel`, `useAutoPause`) | Menú "Pausa automática" | U3, U7 | Shot `u7-menu`; `AutoPauseTests` |
 | Fixed tools Lupa, Topadora, Manito, keys L, T, H (`Toolbar`) | Build bar fixed tools | U4 | Shot `u4-buildbar-structure`; `ShortcutKeysTests`, `ToolbarModelTests` |
-| Category tabs, tool tiles, locks, tooltips, detail box (`Toolbar`, `toolbarModel.ts`) | Build bar | U4 | Shots `u4-buildbar-structure`, `u4-buildbar-services`, `u4-buildbar-locked`, `u4-buildbar-720`; `ToolbarModelTests` |
+| Category tabs, tool tiles, locks, tooltips, detail box (`Toolbar`, `toolbarModel.ts`) | Build bar | U4 | Shots `u4-buildbar-structure`, `u4-buildbar-services`, `u4-buildbar-unlocked`, `u4-buildbar-720`; `ToolbarModelTests`. Project 5 hides the locked tools (`ToolbarModelTests.UnlockedLeavesOutLockedTools`) |
 | Lobby height choice and notes | Detail box and note | U4 | Shot `u4-buildbar-structure`; `ToolbarModelTests`, `BuildPlanTests` |
 | Zoom buttons | Build bar zoom | U4 | Shot `u4-buildbar-structure`; `TowerCameraTests` |
 | Ghost, cost label, green and red pre-check (`placementCheck.ts`, `placementPreview.ts`, `ghostLayer.ts`) | `PlacementCheck`, `MarkerRenderer`, cost label | U4 | Shots `u4-ghost-green`, `u4-ghost-red`, `u4-ghost-rain`, `u4-ghost-heat`; `PlacementCheckTests`, `PlacementParityTests` |
@@ -757,8 +757,8 @@ Every feature of the web client a player uses, with where it lives in Unity and 
 | Keyboard: Esc chain, M, F, shortcuts blocked in fields (`keys.ts`, `input/keyboard.ts`) | `ShortcutMap` | U3, U7 | `ShortcutKeysTests`, `WindowHostTests` |
 | Camera keys and mouse (`cameraInput.ts`) | Existing `CameraInput`, plus `PointerBlocked` | U3 | `CameraInputTests`, `CameraInputPlayTests` |
 | Developer menu with infinite money (`developer/*`) | Menú "Debug" for developer accounts | U7 | Shot `u7-menu-debug`; `SettingsPlayTests` |
-| Sound on and off, effects and music volume in the Menú (`soundSettings.ts`, `musicSettings.ts`) | Slots kept; project 5 | Project 5 | Slot only (Project 5) |
-| UI click sound and event sounds (`useSfx`) | Project 5 | Project 5 | None (Project 5) |
+| Sound on and off, effects and music volume in the Menú (`soundSettings.ts`, `musicSettings.ts`) | Sound rows first in the Menú | Project 5, done | Shot `p5-menu-sound`; `MusicWindowPlayTests` (`SoundRowsAreFirstInTheMenu`, `SoundOffDisablesMenuSlidersOnly`, `VolumeSyncsBetweenMenuAndWindow`), `ClientSettingsTests` |
+| UI click sound and event sounds (`useSfx`) | `Core/Audio` cues and triggers, played by `Ui/Audio/AudioDirector` | Project 5, done | `SfxTriggersTests`, `SfxCuesTests`, `SfxGainTests`, `AudioManifestTests`, `AudioPlayTests` |
 | Graphics loading message (`StageHost`) | Loading state | U2 | Shot `u2-loading`; `StartFlowTests` |
 | Development stats line (`ui.stage.stats`) | Existing debug overlay, shown while the console is open | done in project 3 | `ConsoleParserTests` (project 3) |
 | UI kit demo page (`kit.html`) | UI gallery dev screen | U1 | Shots `u1-gallery-720` to `u1-gallery-2160` |

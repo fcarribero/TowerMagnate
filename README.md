@@ -1,104 +1,101 @@
 # Tower Magnate
 
-Tower building and management sim that runs in the browser.
+Tower building and management sim for Windows PC. The game is a Unity client that runs the whole simulation on the player's machine. A small Node server keeps accounts and the saved towers.
 
-Design: [docs/GDD.md](docs/GDD.md). Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Running and deploying: [docs/tech/deploy.md](docs/tech/deploy.md).
+Design: [docs/GDD.md](docs/GDD.md). Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Running and deploying the server: [docs/tech/deploy.md](docs/tech/deploy.md).
+
+## Layout
+
+| Path                 | Contents                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------- |
+| `apps/unity`         | The Unity 6 project (6000.6.3f1): the game client, its UI, audio and tests.                             |
+| `packages/engine-cs` | The simulation engine in C# (`netstandard2.1`), with its xUnit tests, frozen fixtures and benchmark.    |
+| `apps/server`        | Node 22 with Fastify and PostgreSQL: accounts and saved towers. It does not simulate anything.          |
+| `tools/art`          | Draws the sprites and atlases into `assets/` (`pnpm art:build`).                                        |
+| `tools/sfx`          | Generates the sound effects and music in `assets/sfx` and `assets/music` with ElevenLabs.               |
+| `scripts/unity`      | PowerShell scripts that run Unity in batch mode: sync, tests, screenshots, builds and performance runs. |
+| `scripts/engine-cs`  | `unity-check.ps1`, which checks the C# engine inside a bare Unity project.                              |
+| `scripts/stack.ts`   | `pnpm stack`, a wrapper around `docker compose` for the dev and production stacks.                      |
+
+The engine must stay deterministic. See [packages/engine-cs/README.md](packages/engine-cs/README.md) for its rules and its tests.
+
+## Requirements
+
+- Windows with Unity 6000.6.3f1 and its Windows Mono build support. The scripts look for the editor in `-Editor`, then the `UNITY_EDITOR` environment variable, then `Z:\Apps\6000.6.3f1\Editor\Unity.exe`.
+- .NET SDK 10 for the engine tests and the engine DLL that Unity loads.
+- Node 22 and pnpm 10 for the server and the art tools. With Corepack, `corepack enable` picks the pnpm version pinned in `package.json`.
+- Docker with the compose plugin for the server stack.
 
 ## Quick start
 
 ```bash
 corepack enable
 pnpm install
-pnpm stack up -d    # postgres, server and web in docker
+pnpm stack up -d     # postgres on 4100, the server on 4101
 ```
 
-The game is then at http://localhost:4102. The guide in [docs/tech/deploy.md](docs/tech/deploy.md) covers production, every environment variable, port blocks, CI, and database backup and restore.
+Then build and start a development player from PowerShell:
 
-## Requirements
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/unity/build.ps1 -Development
+& apps/unity/Build/Dev/TowerMagnate.exe
+```
 
-Node 22 and pnpm 10. With Corepack, `corepack enable` picks the pnpm version pinned in `package.json`.
+A development build talks to `http://localhost:4101` unless `TM_SERVER_URL` or `StreamingAssets/server.json` (`{ "url": "..." }`) says otherwise. A release build needs one of the two.
 
-## Commands
+## Server stack
+
+`pnpm stack` wraps `docker compose`, reads `.env` and derives the ports from `PORT_BASE` (default 4100): postgres on `PORT_BASE` and the server on `PORT_BASE + 1`. Copy `.env.example` to `.env` to change the project name, ports or database credentials. Give each extra stack its own `PORT_BASE` and `COMPOSE_PROJECT_NAME`.
 
 ```bash
-pnpm install     # install every workspace package
-pnpm lint        # ESLint, then a Prettier check
-pnpm typecheck   # tsc -b over all project references
-pnpm test        # Vitest across every package
-pnpm format      # rewrite files with Prettier
+pnpm stack up -d                        # dev profile: postgres and the watched server
+curl http://localhost:4101/health       # {"status":"ok","version":"1.3.0","database":"ok"}
+pnpm stack restart server               # after a server change the watcher missed
+pnpm stack logs -f server
+pnpm stack down                         # add -v to delete the database volume
 ```
 
-To work on one package, filter by name, for example `pnpm --filter @tower-magnate/engine exec vitest`.
+The `dev` profile runs `pnpm dev` in `apps/server` inside a container that mounts the repository and keeps its own `node_modules` in named volumes. If edits do not reload, which can happen on Docker Desktop for Windows when the repository is on a Windows drive, set `CHOKIDAR_USEPOLLING=true` in `.env`.
 
-## Web client
+The `prod` profile runs postgres and `app`, the image built from `docker/prod/Dockerfile`, which bundles the server with esbuild and installs only its production dependencies:
 
 ```bash
-pnpm dev        # Vite dev server on port 5173
-pnpm build      # static build in apps/web/dist
-pnpm art:build  # draw the sprites, atlases, previews and atlas manifest
+pnpm stack --profile prod up -d --build
+pnpm stack --profile prod down
 ```
 
-The dev server proxies `/api` to the game server. Set `TM_SERVER_URL` (default `http://localhost:3000`) and `TM_WEB_PORT` (default `5173`) to change them, for example `TM_WEB_PORT=4140 pnpm --filter web dev`.
+The server routes are `/health`, `/api/health`, `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, `POST /api/v2/tower/play`, `GET` and `PUT /api/v2/tower/save`, and `POST /api/v2/tower/reset`. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) describes each one.
 
-## Layout
+## Unity scripts
 
-| Path              | Contents                                                               |
-| ----------------- | ---------------------------------------------------------------------- |
-| `packages/engine` | Simulation engine. Pure TypeScript with no runtime deps.               |
-| `packages/shared` | Types, catalog, balance constants and the wire protocol.               |
-| `apps/server`     | Node server: accounts and saved towers. The tower runs in the browser. |
-| `apps/web`        | Browser client.                                                        |
-| `tools/*`         | Standalone asset tooling (art, sound).                                 |
-| `tests`           | Repository-level checks, such as the engine lint rules.                |
+Unity runs only in batch mode through these scripts, one instance per project at a time. Call them from PowerShell as `powershell -ExecutionPolicy Bypass -File scripts/unity/<script>.ps1`.
 
-The engine must stay deterministic. ESLint fails on `Math.random`, `Date`, timers and IO inside `packages/engine`.
+| Script                                      | What it does                                                                                                                                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sync.ps1`                                  | Builds the engine DLL and copies it into `apps/unity`, with the art atlases, the music and sound effects, the dev towers and the trace fixtures. The other scripts run it first unless given `-NoSync`. |
+| `test.ps1 -Platform EditMode` or `PlayMode` | Runs the tests. `-Filter "A\|B"` runs part of them. Results go to `apps/unity/Logs/<platform>-results.xml`. A full PlayMode run takes up to 10 minutes.                                                 |
+| `shots.ps1`                                 | Renders every screenshot of `apps/unity/Assets/TowerMagnate/Dev/shots.json` into `apps/unity/Shots/`. `-Only <prefix>` renders some.                                                                    |
+| `build.ps1`                                 | Builds the Windows Mono player into `apps/unity/Build/Release`, or into `apps/unity/Build/Dev` with `-Development`.                                                                                     |
+| `perf.ps1`                                  | Builds the development player, runs measured sessions and checks the frame, allocation and GPU budgets. Reports go to `apps/unity/Perf/`.                                                               |
+| `ui-setup.ps1`                              | Remakes the UI font assets.                                                                                                                                                                             |
 
-A new TypeScript package needs its own `tsconfig.json` extending `tsconfig.base.json` and an entry in the root `tsconfig.json` references.
+The PlayMode tests in the `Server` category (`LoginRoundTripTests`, `SaveRoundTripTests`) need the stack on port 4101 and are ignored when nothing answers there.
 
-## Continuous integration
+A development player has a console on the key left of 1 (`º` on a Spanish keyboard) and takes `-tm` launch arguments, listed in `apps/unity/Assets/TowerMagnate/Dev/LaunchArguments.cs`. For example, `-tmTower full-15k -tmSpeed 5` starts a dev tower offline, and `-tmConsole "login <user> <password>; hash"` runs console lines once the start flow settles. The game always opens in a bordered window that the player can resize, and the window size is the resolution.
 
-`.github/workflows/ci.yml` runs `pnpm art:build`, `pnpm lint`, `pnpm typecheck` and `pnpm test` on Node 22 for every pull request to `develop` or `master` and for every push to those branches. The pnpm store is cached between runs.
-
-## End-to-end tests
-
-`pnpm e2e` runs the Playwright tests in `e2e/`. Install the browser once with `pnpm exec playwright install chromium`.
-
-By default the run starts its own compose stack (project `tm-e2e`, ports from `PORT_BASE`, default 4300), waits for `/api/health` and stops the stack at the end. To test a stack that is already running, set `BASE_URL` to the web address, for example `BASE_URL=http://localhost:4102 pnpm e2e`.
-
-`e2e/support` has helpers: `uniqueUser()` and `registerUser(request)` create fresh accounts, and `openGame(page)` loads the client and waits for the canvas. Failed tests keep a trace in `e2e/test-results`; open it with `pnpm exec playwright show-trace <path>/trace.zip`. CI runs the suite on pull requests to `develop` and uploads the traces as the `e2e-traces` artifact when it fails.
-
-## UI sweep
-
-`pnpm ui:sweep` starts the dev stack (project `tm-e2e`, port block 4310 unless `PORT_BASE` is set), logs in, reaches every screen and state of `docs/design/ui.md`, and saves one PNG per screen at UI scale 1, 2 and 3, with the fonts allowed and with `*.woff2` blocked. Files are named `<screen>-<scale>-<fonts|nofonts>.png` and go to `ui-sweep-out/<commit>/` with a `manifest.json` listing screen, state, scale and font mode. It then prints every literal color, font family and pixel font name in `apps/web/src` outside the token files and the tower art, with counts and file:line. It is run on demand and is not part of CI. When a state cannot be reached the run stops and names the screen. Set `BASE_URL` to use a running dev stack, `SWEEP_OUT` to choose the folder, and `SWEEP_SCALES` or `SWEEP_FONTS` (for example `1,2` and `nofonts`) to run part of it.
-
-## Local stack
-
-`docker compose --profile dev up` starts `postgres` (16, data in a named volume), `server` (`pnpm dev` in `apps/server`, restarts on change) and `web` (`pnpm dev` in `apps/web`, called with `--host 0.0.0.0 --port 5173 --strictPort`). The containers mount the repository and keep their own `node_modules` in named volumes, so the host install is never touched.
-
-Copy `.env.example` to `.env` to change the project name, ports or database credentials. To run several stacks side by side, use `pnpm stack`, which wraps `docker compose` and derives the ports from `PORT_BASE`: postgres on `PORT_BASE`, the server on `PORT_BASE + 1` and web on `PORT_BASE + 2`.
-
-Dev watchers (Vite and tsx) use file events by default. If edits do not reload, which can happen on Docker Desktop for Windows when the repo is on a Windows drive, set `CHOKIDAR_USEPOLLING=true` in `.env`. Polling makes idle web and server use about 50% and 30% of a core there, so leave it off unless reload breaks.
+## Checks
 
 ```bash
-COMPOSE_PROJECT_NAME=tm-dev PORT_BASE=4190 pnpm stack up -d
-curl http://localhost:4191/health       # {"status":"ok","version":"0.0.0","database":"ok"}
-curl http://localhost:4192/api/health   # same report, proxied by the web dev server
-pnpm stack down -v                      # remove containers and volumes
+pnpm lint                 # ESLint, then a Prettier check
+pnpm typecheck            # runs art:build, then tsc -b
+pnpm test                 # runs art:build, then Vitest for the server, the tools and the scripts
+pnpm engine-cs:test       # dotnet test packages/engine-cs, about 3 minutes
+pnpm engine-cs:bench      # the engine benchmark on a 15,000-person tower
 ```
 
-`pnpm stack` runs the `dev` profile unless `COMPOSE_PROFILES` says otherwise. `.env.example` sets `COMPOSE_PROFILES=dev`, so a plain `docker compose up` with that `.env` does the same.
+Server tests start a postgres container through testcontainers. To use a running postgres instead, set `TEST_DATABASE_URL`; each test file then makes its own scratch database there and drops it afterwards.
 
-### Production image
-
-`docker/prod/Dockerfile` builds the web client with Vite, bundles the server with esbuild and installs only the server's production dependencies. The final image runs `node build/main.js` with `NODE_ENV=production` and serves the web build from `WEB_DIR=/app/web`. Files in `assets/` have hashed names and are cached for a year. Every other file, and the game page returned for unknown page routes, is revalidated on each request.
-
-The `prod` profile runs `postgres` and `app` (the production image) on `SERVER_PORT`, with `MIGRATE_ON_START=true`:
-
-```bash
-COMPOSE_PROJECT_NAME=tm-prod PORT_BASE=4190 pnpm stack --profile prod up -d --build
-curl http://localhost:4191/health       # {"status":"ok","version":"0.0.0","database":"ok"}
-pnpm stack --profile prod down -v
-```
+`.github/workflows/ci.yml` runs two jobs on every pull request and push to `develop`, `master` and `release/**`: `check` (`pnpm art:build`, `pnpm lint`, `pnpm typecheck`, `pnpm test`) and `engine-cs` (`dotnet test packages/engine-cs`). The Unity tests run only on a machine with Unity, through `scripts/unity/test.ps1`.
 
 ## Database
 
@@ -109,7 +106,3 @@ The server applies pending migrations on start unless `NODE_ENV=production` (ove
 ```bash
 DATABASE_URL=postgres://tower:tower@localhost:4100/tower_magnate pnpm --filter @tower-magnate/server migrate
 ```
-
-Server tests start a postgres container through testcontainers. To use a running postgres instead, set `TEST_DATABASE_URL`; each test suite then creates its own scratch database on that server and drops it afterwards. `startTestDatabase({ migrate: true })` in `apps/server/src/testing/database.ts` returns a database with the schema already applied.
-
-Timing budgets are checked by benchmark scripts, not by the test suite, because wall-clock checks are unreliable while vitest runs suites in parallel. `pnpm bench:snapshots` saves a 1 MB tower state 30 times after 5 warmup saves and fails if the median save takes 50 ms or more. CI runs it as its own step after the tests.

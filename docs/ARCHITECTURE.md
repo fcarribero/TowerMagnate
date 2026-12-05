@@ -1,94 +1,103 @@
 # Tower Magnate: arquitectura
 
-Versión 0.2, 18 de noviembre de 2026.
+Versión 0.3, 5 de diciembre de 2026.
 
 ## Resumen
 
-El repositorio es un monorepo en TypeScript con pnpm workspaces, con cinco paquetes:
+El juego es un cliente de Unity para Windows que corre toda la simulación en la máquina del jugador. El servidor solo guarda cuentas y partidas. El repositorio tiene estas partes:
 
-| Paquete | Qué contiene |
+| Parte | Qué contiene |
 |---|---|
-| `packages/engine` | El motor de la simulación. TypeScript puro, sin red, sin disco y sin reloj del sistema. |
-| `packages/shared` | Tipos, catálogo de unidades, constantes de balance y el protocolo entre el host y la interfaz, validado con zod. |
-| `packages/host` | Hace avanzar una torre con el reloj y la convierte en mensajes del protocolo: runner, fotos y deltas, inspección, mensajes de depuración. Depende de `engine` y `shared`, y no usa Node, DOM, red ni base de datos. |
-| `apps/server` | Node 22 con Fastify. Tiene autenticación, persistencia en PostgreSQL y los endpoints que guardan y entregan el estado de la torre. No simula nada. |
-| `apps/web` | Vite con PixiJS 8 para el corte de la torre y Preact para los paneles y ventanas. Corre la torre en un Web Worker. |
+| `apps/unity` | El proyecto de Unity 6 (6000.6.3f1, Mono, URP). Cliente del juego: escena, interfaz, audio, herramientas de desarrollo y tests. |
+| `packages/engine-cs` | El motor de la simulación en C#, una biblioteca `netstandard2.1` sin referencias a UnityEngine, con sus tests en xUnit, fixtures congelados y un benchmark. |
+| `apps/server` | Node 22 con Fastify y PostgreSQL. Autenticación y partidas guardadas. No simula nada. |
+| `tools/art` | Dibuja los sprites y arma los atlas en `assets/` (`pnpm art:build`). |
+| `tools/sfx` | Genera los efectos de sonido y la música de `assets/sfx` y `assets/music` con ElevenLabs. |
+| `scripts/unity` | Scripts de PowerShell que corren Unity en modo batch: sincronizar, tests, capturas, builds y mediciones. |
+| `scripts/stack.ts` | `pnpm stack`, que envuelve `docker compose` para el stack de desarrollo y el de producción. |
 
-Todo se levanta local con `docker compose up`: `postgres`, `server` y `web` (en desarrollo con Vite, en producción como estáticos servidos por el server).
+En desarrollo, `pnpm stack up -d` levanta `postgres` (puerto 4100) y `server` (puerto 4101) en docker, y el cliente se compila con `scripts/unity/build.ps1 -Development`.
 
 ## Motor
 
-El motor recibe un estado, una lista de comandos y una cantidad de pasos, y devuelve el estado nuevo y los eventos que ocurrieron. No sabe nada de usuarios ni de red. Con eso se puede probar sin frontend y sin base de datos.
+El motor está en `packages/engine-cs`. Recibe un estado, una lista de comandos y una cantidad de pasos, y devuelve el estado nuevo y los eventos que ocurrieron. No sabe nada de usuarios ni de red. Con eso se puede probar sin cliente y sin base de datos.
 
-- Paso fijo: 1 paso son 10 segundos del juego, o sea 8.640 pasos por día del juego, unos 9,6 pasos por segundo real.
-- Es determinista: la aleatoriedad sale de un generador con semilla guardada en el estado. El mismo estado con los mismos comandos da siempre el mismo resultado.
-- La fecha del juego se calcula desde el número de paso: el paso 0 es el lunes 1 de enero del año 1, 00:00 UTC. El calendario es propio y no usa `Date`, porque `Date` maneja mal los años chicos.
+- Paso fijo: 1 paso son 10 segundos del juego, o sea 8.640 pasos por día del juego, unos 9,6 pasos por segundo real a velocidad 1.
+- Es determinista: la aleatoriedad sale de un generador con semilla guardada en el estado. El mismo estado con los mismos comandos da siempre el mismo resultado, en .NET y en Mono.
+- La fecha del juego se calcula desde el número de paso: el paso 0 es el lunes 1 de enero del año 1, 00:00. El calendario es propio y no usa `DateTime`.
 - Los comandos son los del jugador: construir, demoler, cambiar precio, configurar ascensor, responder a un evento, cambiar película, poner nombre.
-- Cada comando se valida dentro del motor. Si es inválido se rechaza con un código de error.
-- Hay un modo acelerado para tests y depuración que corre N días seguidos.
+- Cada comando se valida dentro del motor y corre sobre una copia del estado. Si es inválido se rechaza con un código de error y el estado no cambia.
+- Las partidas son el JSON del estado comprimido con gzip, con `schemaVersion` 1 (`EngineApi.ToGzip` y `EngineApi.FromGzip`).
 
 Módulos internos: calendario, torre y grilla, catálogo, economía y contratos, personas y horarios, rutas, ascensores, estrés y evaluación, estrellas, eventos.
 
-## Motor en C#
+El motor empezó como port del motor de TypeScript (`packages/engine` y `packages/shared`), que el proyecto 5 quitó el 4 de diciembre de 2026. Los fixtures y las trazas de `packages/engine-cs/fixtures` los escribió ese motor y están congelados: guardan, para cada escenario, los comandos y un hash del estado y los eventos de cada día. Un cambio de reglas que altera una traza la actualiza a mano en el mismo cambio. La carpeta `Js/` reemplaza el comportamiento de JavaScript del que dependen esos fixtures (orden de claves, redondeo, texto de números). Las reglas para escribir código del motor, los tests y las mediciones están en [`packages/engine-cs/README.md`](../packages/engine-cs/README.md). El diseño del port está en [`docs/superpowers/specs/2026-12-02-unity-port-design.md`](superpowers/specs/2026-12-02-unity-port-design.md).
 
-Existe una copia del motor y de las reglas de `packages/shared` en C#, en `packages/engine-cs`. Es una biblioteca `netstandard2.1` sin dependencias de Unity, pensada para el port a Unity. Da el mismo resultado que el motor de TypeScript para el mismo estado y los mismos comandos: se comprueba con trazas generadas por el motor de TypeScript, que guardan un hash del estado por cada día.
+## Cliente de Unity
 
-El motor de TypeScript y `packages/shared` están congelados desde el 2 de diciembre de 2026 hasta que el proyecto 5 los quite. Solo se aceptan correcciones de errores, sin funciones nuevas. Una corrección que cambia reglas se copia también en C# y se actualizan a mano las trazas congeladas.
+El proyecto está en `apps/unity`. `scripts/unity/sync.ps1` compila el motor y copia la DLL a `Assets/Plugins`, junto con los atlas, la música, los efectos, las torres de desarrollo y los archivos que usan los tests. Los demás scripts lo corren antes, salvo con `-NoSync`.
 
-Más detalle en [`packages/engine-cs/README.md`](../packages/engine-cs/README.md) y en el diseño del port, [`docs/superpowers/specs/2026-12-02-unity-port-design.md`](superpowers/specs/2026-12-02-unity-port-design.md).
+Ensamblados, en `Assets/TowerMagnate`:
+
+- `Core`: todo lo que no necesita la escena. `Host` (`SimHost`), `Saves` (inicio, sesión, guardado), `Views` y `Frames` (lo que se dibuja, armado desde el estado), `Plans` e `Interior` (dónde va cada sprite), `Ui` (modelos de la interfaz y la tabla de textos), `Audio` (reglas de efectos y música) y `Console` (el parser de la consola de desarrollo). Se prueba en EditMode sin escena.
+- `Scene`: `TowerBootstrap`, la cámara, los renderers de la torre, el cielo, la luz y el posprocesado.
+- `Ui`: la interfaz en UI Toolkit (UXML y USS en `Ui/Resources`), los presentadores de cada ventana y `Ui/Audio` (`AudioDirector` y `MusicPlayer`).
+- `Dev`: la consola, el overlay de depuración, los argumentos `-tm` de la línea de comandos, el plan de capturas y el registrador de rendimiento. Un build de release no lo incluye.
+- `Editor`: los builds del player y las tareas que corren los scripts en modo batch.
+
+Hilos y frames:
+
+- `SimHost` corre una torre en su propio hilo ("TowerMagnate.Sim"). Ese hilo es dueño del estado y el único que llama al motor. El hilo principal le manda comandos, cambios de velocidad y consultas por una cola, y recibe resultados y eventos por otra. Ningún hilo espera al otro, salvo al salir.
+- Después de cada avance el hilo de simulación arma un frame de dibujo con lo que muestra la escena y la interfaz, y lo publica en un triple buffer. La escena toma el último frame en `Update`.
+- Los textos de la interfaz salen de `Ui/Resources/Strings/es.json`. La interfaz está en español; el código, en inglés.
+
+Inicio y guardado:
+
+- `ServerAddress` elige el servidor: `TM_SERVER_URL`, después `StreamingAssets/server.json` (`{ "url": "..." }`) y, en un build de desarrollo, `http://localhost:4101`.
+- `SessionStore` guarda el token de sesión en `persistentDataPath/session.json`. `StartFlow` pide `/api/auth/me` y `POST /api/v2/tower/play`, baja la partida con `GET /api/v2/tower/save` o crea una torre nueva con la semilla del servidor. Si hay una copia local más nueva que nunca se subió, juega esa. Si la copia local pierde contra la del servidor, la renombra como archivo de conflicto antes de pisarla.
+- `SaveCoordinator` guarda cada 30 segundos, 5 segundos después de un cambio y al salir. El hilo de simulación clona el estado entre pasos, y un hilo aparte lo serializa, escribe la copia local en `persistentDataPath/towers/<userId>/latest.tmsave` y la sube con `PUT /api/v2/tower/save`. Un guardado fallido se reintenta a los 5, 15, 30 y 60 segundos. Pasados 2 minutos sin guardar, la barra superior lo avisa en rojo. Sin servidor, el juego sigue y guarda solo la copia local.
+- Si el servidor responde 409 (`staleToken`), otro cliente pidió la torre después. El cliente deja de guardar y muestra "La torre se abrió en otra computadora."
+- La torre solo avanza con el juego abierto. Al cerrarlo se pausa y no se recupera ese tiempo.
+
+Audio: `Core/Audio` decide qué efecto suena y cuándo (`SfxTriggers`, `SfxCues`) y qué pista de música sigue (`MusicPlaylist`). `Ui/Audio` los reproduce con `AudioSource`. El sonido, el volumen de efectos y el de música se guardan en `settings.json` con el resto de la configuración.
+
+Ventana: el juego corre siempre en una ventana con bordes que el jugador puede cambiar de tamaño, y el tamaño de la ventana es la resolución. No hay pantalla completa.
+
+El diseño del cliente está en [`2026-12-02-unity-client-design.md`](superpowers/specs/2026-12-02-unity-client-design.md), el de la interfaz en [`2026-12-03-unity-ui-design.md`](superpowers/specs/2026-12-03-unity-ui-design.md) y el del audio y el cierre del port en [`2026-12-04-unity-project5-design.md`](superpowers/specs/2026-12-04-unity-project5-design.md).
 
 ## Servidor
 
-- No simula torres. Guarda el estado que manda el navegador y lo devuelve cuando el jugador abre el juego.
-- Persistencia: PostgreSQL. Cada torre tiene hasta 3 fotos en `tower_snapshots`. Una foto nueva se guarda como el JSON del estado comprimido con gzip (`state_gz`). Las filas viejas siguen con `state` en `jsonb` y se leen igual.
-- Sesión de juego: `POST /api/tower/play` crea un token nuevo en `towers.play_token` y devuelve `{ token, state }` con la última foto, o una torre nueva si nunca se guardó. Cada llamada invalida el token anterior, así que solo hay una pestaña activa por torre.
-- Guardado: `PUT /api/tower/state` recibe el estado en gzip y el token en el encabezado `X-Play-Token`. Responde 409 si el token ya no es el vigente, 413 sobre 4 MB comprimido o 32 MB descomprimido, y 400 si el estado no se puede leer con `deserializeState`. El token se revisa y la foto se escribe en la misma transacción. El servidor no compara pasos: un paso menor es válido después de un reinicio o de un salto de reloj de depuración.
-- Autenticación: registro y login con usuario y contraseña. Las contraseñas se guardan con argon2id. La sesión es una cookie `httpOnly`, `SameSite=Lax`, con un token aleatorio guardado en la tabla `sessions`. No vence por tiempo; se borra al cerrar sesión. Un cliente sin cookies (el de Unity) pide el token en el cuerpo y lo manda como `Authorization: Bearer`; ver la sección siguiente.
-- API REST para registro, login, logout, ver la cuenta, crear o reiniciar la torre, y las dos rutas de arriba. Reiniciar borra las fotos y el token de juego, así que una pestaña abierta recibe 409 en su próximo guardado.
-- Costo por jugador: un guardado cada 30 segundos como máximo. Una torre completa (15.000 personas) pesa 2,6 MB de JSON y 197 KB con gzip; la torre de la porción vertical pesa 102 KB y 16 KB. El servidor descomprime, parsea y migra para validar, y escribe una fila.
+El servidor no simula torres ni abre las partidas: guarda el bloque que manda el cliente y lo devuelve. El diseño está en [`docs/superpowers/specs/2026-12-02-unity-server-design.md`](superpowers/specs/2026-12-02-unity-server-design.md).
 
-## API v2 para el cliente de Unity
-
-El cliente de Unity corre el motor en C# y guarda su propia partida. El servidor la guarda como un bloque cerrado: no la abre ni la valida contra las reglas. El diseño está en [`docs/superpowers/specs/2026-12-02-unity-server-design.md`](superpowers/specs/2026-12-02-unity-server-design.md).
-
-- Sesión: `POST /api/auth/login` y `POST /api/auth/register` con el encabezado `x-session-mode: token` no ponen cookie y devuelven `{ user, token }`. El cliente manda el token como `Authorization: Bearer <token>`. Si una petición trae `Authorization`, la cookie se ignora, y un encabezado que no es `Bearer` o un token sin sesión dan 401. `POST /api/auth/logout` borra la sesión del token. Las sesiones son las mismas filas de `sessions` que usa la web y tampoco vencen.
-- `POST /api/v2/tower/play` crea la torre v2 del usuario la primera vez, con una semilla al azar en `[0, 2^32)`, y emite un token de juego nuevo que deja viejos a los anteriores. Devuelve `{ token, seed, save }`; `save` es `null` si la torre nunca se guardó y si no trae `{ schemaVersion, savedAt, bytes }`.
-- `GET /api/v2/tower/save` devuelve la última partida tal como se subió, en `application/octet-stream`, sin `Content-Encoding`, con los encabezados `x-save-schema-version` y `x-saved-at`. El cliente la abre con `EngineApi.FromGzip`.
+- Autenticación: registro y login con usuario y contraseña. Las contraseñas se guardan con argon2id. `POST /api/auth/login` y `POST /api/auth/register` con el encabezado `x-session-mode: token` devuelven `{ user, token }` y el cliente manda el token como `Authorization: Bearer <token>`. Sin ese encabezado la sesión va en una cookie `httpOnly`, `SameSite=Lax`. La tabla `sessions` guarda el hash del token. Las sesiones no vencen; `POST /api/auth/logout` borra la sesión. `GET /api/auth/me` devuelve el usuario y si tiene el menú de desarrollo. Un encabezado `Authorization` que no es `Bearer` o un token sin sesión dan 401.
+- Login y registro aceptan 10 intentos por minuto por IP y ruta (`AUTH_ATTEMPTS_PER_MINUTE` cambia el número).
+- Las peticiones que cambian algo y traen un encabezado `Origin` de otro sitio reciben 403. El cliente de Unity no manda `Origin`. `ALLOWED_ORIGINS` agrega orígenes permitidos.
+- `POST /api/v2/tower/play` crea la torre del usuario la primera vez, con una semilla al azar en `[0, 2^32)`, y emite un token de juego nuevo que deja viejos a los anteriores. Devuelve `{ token, seed, save }`; `save` es `null` si la torre nunca se guardó y si no trae `{ schemaVersion, savedAt, bytes }`.
+- `GET /api/v2/tower/save` devuelve la última partida tal como se subió, en `application/octet-stream`, sin `Content-Encoding`, con los encabezados `x-save-schema-version` y `x-saved-at`.
 - `PUT /api/v2/tower/save` recibe los bytes de `EngineApi.ToGzip`, con `x-play-token` y `x-save-schema-version`. Revisa, en este orden: sesión, token y cuerpo presentes, que el token sea el vigente (antes de descomprimir), que la versión esté en `[1]`, y que el cuerpo sea gzip entero de hasta 32 MB descomprimido. Lo descomprimido se descarta. El token se vuelve a revisar con la fila bloqueada en la misma transacción que escribe. Límite de 4 MB comprimido.
 - `POST /api/v2/tower/reset` con `{ "confirm": true }` borra las partidas, elige otra semilla y borra el token de juego. Devuelve `{ seed }`.
 - Los errores son `{ error, code }`: `notLoggedIn` (401), `noTower` y `noSave` (404), `invalidSave` y `unsupportedSchema` (400), `staleToken` (409), `saveTooLarge` (413) y `resetNotConfirmed` (400). El texto en español es para mostrar; el cliente decide por el código.
-- Tablas propias: `towers_v2` (una fila por usuario con semilla y token) y `tower_saves_v2` (las 3 partidas más nuevas, con `save_gz` en almacenamiento `external` porque ya viene comprimido). Las rutas web, `towers` y `tower_snapshots` no cambian, y un usuario puede tener las dos torres a la vez.
-- El código está en `apps/server/src/towers-v2/` y no importa `@tower-magnate/engine` ni `@tower-magnate/shared`; un test lo comprueba. Los tests suben `fixtures/engine-cs-new-tower.save.gz`, una partida escrita por `EngineApi.ToGzip`, y un test en C# comprueba que ese archivo carga como una torre nueva con semilla 42.
-
-## Cliente web
-
-- El navegador corre la simulación. `apps/web/src/worker/` es un Web Worker que crea el host de `packages/host` con el estado y el token que entrega `POST /api/tower/play`, avanza la torre cada 100 ms y manda deltas cada 200 ms. La página habla con el Worker por `postMessage`, con los mismos mensajes del protocolo (`hello`, `command`, `viewport`, `inspect`, `ping`, mensajes de depuración y las respuestas del host).
-- El Worker guarda el estado: cada 30 segundos, 5 segundos después del último comando aceptado o del último cambio de depuración, y de inmediato cuando la pestaña pasa a segundo plano. Un guardado fallido se reintenta a los 5, 15 y 30 segundos y después cada 60. Pasados 2 minutos sin guardar, la barra de estado muestra "No se pudo guardar la partida".
-- Si el servidor responde 409, el Worker se detiene y la página muestra que la torre se abrió en otra ventana, con el botón "Jugar acá" que vuelve a pedir `/api/tower/play`.
-- Si el estado guardado tiene un `schemaVersion` más nuevo que el del motor del cliente, no se arranca el Worker y se pide recargar la página.
-- Solo el bundle del Worker importa `host` y `engine`. El bundle principal importa de `engine` únicamente el calendario y el clima.
-- La interfaz dibuja lo que manda el host e interpola el movimiento de cabinas y personas entre deltas.
-- PixiJS dibuja el corte de la torre con sprites en atlas, cámara con scroll, zoom entero y cortes por pantalla visible para no dibujar 100 pisos de golpe.
-- Preact dibuja la barra de herramientas, el panel de estado, las ventanas, los avisos y las pantallas de login y registro.
-- El estilo visual de los paneles imita las ventanas de escritorio de los 90.
-- La torre solo avanza con la pestaña abierta. Al cerrarla se pausa y no se recupera ese tiempo. Cerrar la pestaña puede costar hasta 30 segundos de tiempo simulado y las acciones de los últimos 5 segundos.
+- `/health` y `/api/health` responden `{ status, version, database }`.
+- Tablas: `users`, `sessions`, `towers_v2` (una fila por usuario con semilla y token de juego) y `tower_saves_v2` (las 3 partidas más nuevas, con `save_gz` en almacenamiento `external` porque ya viene comprimido). La migración `0007_drop_web_towers.sql` borró las tablas del cliente web.
+- Costo por jugador: un guardado cada 30 segundos como máximo, con un gunzip para validar y una fila escrita. Una torre completa (15.000 personas) pesa unos 200 KB con gzip.
+- El código de las partidas está en `apps/server/src/towers-v2/`. Los tests suben `fixtures/engine-cs-new-tower.save.gz`, una partida escrita por `EngineApi.ToGzip`, y un test en C# comprueba que ese archivo carga como una torre nueva con semilla 42.
 
 ## Assets
 
-- `assets/sprites/`: PNG fuente generados por scripts en `tools/art/`. Un script arma los atlas.
-- `assets/sfx/`: efectos de sonido generados con ElevenLabs por un script en `tools/sfx/`. La clave se lee de `~/.claude/elevenlabs.env` o de un `.env` local que no se sube al repo.
+- `assets/sprites/` y `assets/atlases/`: PNG generados por `tools/art` con `pnpm art:build`. No se suben al repositorio; `sync.ps1` los genera y los copia al proyecto de Unity.
+- `assets/sfx/` y `assets/music/`: efectos y música generados con ElevenLabs por `tools/sfx`. La clave se lee del entorno, de un `.env` local que no se sube o de `~/.claude/elevenlabs.env`.
 
 ## Calidad
 
-- Vitest para unit tests del motor y del servidor. El motor tiene tests de escenarios: construir una torre chica, correr una semana y comprobar dinero, población y contratos.
-- Playwright para pruebas de punta a punta del cliente contra el stack de docker.
-- ESLint y Prettier.
-- GitHub Actions corre lint, tipos y tests en cada PR.
+- xUnit para el motor (`dotnet test packages/engine-cs`), con las trazas congeladas como oráculo.
+- Tests de EditMode y PlayMode de Unity (`scripts/unity/test.ps1`). Los de la categoría `Server` hablan con el stack local y se ignoran si no responde.
+- Capturas de cada pantalla con `scripts/unity/shots.ps1` y mediciones de rendimiento con `scripts/unity/perf.ps1`.
+- Vitest para el servidor, las herramientas y los scripts (`pnpm test`).
+- ESLint y Prettier para el código TypeScript.
+- GitHub Actions corre lint, tipos, Vitest y los tests del motor en cada PR. Los tests de Unity se corren en una máquina con Unity.
 
 ## Ramas y versiones
 
 - `master` es la rama estable y `develop` la de integración.
-- Cada tarea se trabaja en una rama creada desde `develop` con el código y el título, por ejemplo `TM-12-weekly-lease-cycle`.
 - Idioma: código, nombres de archivo, commits, ramas y PRs en inglés. La interfaz del juego en español.
-- Al final de cada sprint se crea `release/vX.Y.Z` desde `develop` y se abre un PR a `master`. Versiones `0.N.0`, donde N es el sprint, hasta `1.0.0` con el alcance completo. Las correcciones del release candidate se hacen en esa rama y después se vuelven a mezclar en `develop`.
 - Los commits y los PR no mencionan herramientas de generación de código. Los comentarios en el código son cortos y solo aparecen cuando algo no se entiende leyendo. Se prefiere código largo y claro antes que código compacto y difícil de leer.
