@@ -41,8 +41,6 @@ describe('initial schema', () => {
     expect(columnsByTable).toEqual({
       users: ['id', 'username', 'password_hash', 'created_at'],
       sessions: ['token_hash', 'user_id', 'created_at'],
-      towers: ['id', 'user_id', 'seed', 'created_at', 'play_token'],
-      tower_snapshots: ['tower_id', 'step', 'state', 'saved_at', 'state_gz'],
       towers_v2: ['user_id', 'seed', 'play_token', 'created_at'],
       tower_saves_v2: ['id', 'user_id', 'schema_version', 'save_gz', 'saved_at'],
     });
@@ -86,49 +84,25 @@ describe('initial schema', () => {
     ).rejects.toThrow(/tower_saves_v2_schema_version_check/);
   });
 
-  it('stores snapshot state as lz4-compressed json', async () => {
-    const result = await pool.query<{ data_type: string; compression: string }>(
-      `select format_type(atttypid, atttypmod) as data_type, attcompression as compression
-       from pg_attribute where attrelid = 'tower_snapshots'::regclass and attname = 'state'`,
+  it('drops the web client tower tables', async () => {
+    const result = await pool.query<{ towers: string | null; snapshots: string | null }>(
+      `select to_regclass('towers') as towers, to_regclass('tower_snapshots') as snapshots`,
     );
-    expect(result.rows[0]).toEqual({ data_type: 'json', compression: 'l' });
+    expect(result.rows[0]).toEqual({ towers: null, snapshots: null });
   });
 
-  it('deletes sessions, towers and snapshots with their user', async () => {
+  it('deletes sessions with their user', async () => {
     const userId = await insertUser(pool, 'ana');
-    const towerId = await insertTower(pool, userId);
     await pool.query(`insert into sessions (token_hash, user_id) values (repeat('a', 64), $1)`, [userId]);
-    await pool.query(`insert into tower_snapshots (tower_id, step, state) values ($1, 0, '{}')`, [
-      towerId,
-    ]);
 
     await pool.query('delete from users where id = $1', [userId]);
 
     expect(await countRows(pool, 'sessions')).toBe(0);
-    expect(await countRows(pool, 'towers')).toBe(0);
-    expect(await countRows(pool, 'tower_snapshots')).toBe(0);
-  });
-
-  it('refuses a snapshot with neither state nor state_gz', async () => {
-    const userId = await insertUser(pool, 'dora');
-    const towerId = await insertTower(pool, userId);
-    await expect(
-      pool.query(
-        `insert into tower_snapshots (tower_id, step, state, state_gz) values ($1, 0, null, null)`,
-        [towerId],
-      ),
-    ).rejects.toThrow(/tower_snapshots_has_state/);
   });
 
   it('refuses a second user with the same username', async () => {
     await insertUser(pool, 'beto');
     await expect(insertUser(pool, 'beto')).rejects.toThrow(/users_username_key/);
-  });
-
-  it('refuses a second tower for the same user', async () => {
-    const userId = await insertUser(pool, 'carla');
-    await insertTower(pool, userId);
-    await expect(insertTower(pool, userId)).rejects.toThrow(/towers_user_id_key/);
   });
 
   it('refuses a session for a user that does not exist', async () => {
@@ -234,14 +208,6 @@ async function insertUser(pool: pg.Pool, username: string): Promise<number> {
   const result = await pool.query<{ id: string }>(
     `insert into users (username, password_hash) values ($1, 'hash') returning id`,
     [username],
-  );
-  return Number(result.rows[0]?.id);
-}
-
-async function insertTower(pool: pg.Pool, userId: number): Promise<number> {
-  const result = await pool.query<{ id: string }>(
-    'insert into towers (user_id, seed) values ($1, 42) returning id',
-    [userId],
   );
   return Number(result.rows[0]?.id);
 }
