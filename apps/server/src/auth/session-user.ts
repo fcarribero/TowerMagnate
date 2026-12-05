@@ -1,4 +1,4 @@
-import type { AuthUser } from '@tower-magnate/shared';
+import type { AuthUser } from './credentials';
 import type { FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { findSessionUser } from './sessions';

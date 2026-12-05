@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { AuthUser } from '@tower-magnate/shared';
+import type { AuthUser } from './credentials';
 import type pg from 'pg';
 import { toAuthUser } from './users';
 

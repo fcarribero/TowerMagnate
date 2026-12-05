@@ -6,8 +6,7 @@ import { currentPlayToken, loadLatestSave, resetTower, startPlay, storeSave } fr
 
 // Routes for the C# save of the Unity client. The server stores the save as an opaque blob:
 // it checks who sends it, its size, that it is whole gzip, its schema version and the play
-// token, and never opens the JSON inside. Nothing here may import the TypeScript engine or
-// @tower-magnate/shared (see imports.test.ts), so project 5 can delete both.
+// token, and never opens the JSON inside.
 
 export const V2_TOWER_PATH = '/api/v2/tower';
 /** Largest upload accepted, compressed. */

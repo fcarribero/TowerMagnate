@@ -1,4 +1,4 @@
-import type { AuthUser } from '@tower-magnate/shared';
+import type { AuthUser } from './credentials';
 import pg from 'pg';
 
 const UNIQUE_VIOLATION = '23505';

@@ -3,7 +3,7 @@ import {
   type AuthErrorBody,
   type AuthUser,
   type Credentials,
-} from '@tower-magnate/shared';
+} from './credentials';
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { hashPassword, verifyAgainstUnknownUser, verifyPassword } from './passwords';

@@ -288,7 +288,7 @@ describe('auth routes', () => {
       expect(response.json()).toEqual({ error: 'Usuario o contraseña incorrectos.' });
     });
 
-    it('the token works as a bearer on /api/auth/me and /api/account', async () => {
+    it('the token works as a bearer on /api/auth/me', async () => {
       const body = (
         await postWithToken('/api/auth/register', { username: 'walter', password: PASSWORD })
       ).json();
@@ -296,10 +296,6 @@ describe('auth routes', () => {
       const meResponse = await getWithBearer('/api/auth/me', `Bearer ${body.token}`);
       expect(meResponse.statusCode).toBe(200);
       expect(meResponse.json()).toEqual({ user: body.user });
-
-      const account = await getWithBearer('/api/account', `Bearer ${body.token}`);
-      expect(account.statusCode).toBe(200);
-      expect(account.json()).toEqual({ user: body.user, tower: null });
     });
 
     it('logout with a bearer deletes the session and the token then gets 401', async () => {

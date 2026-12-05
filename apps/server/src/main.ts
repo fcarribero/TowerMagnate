@@ -11,7 +11,6 @@ const app = buildApp({
   secureCookies: config.secureCookies,
   allowedOrigins: config.allowedOrigins,
   logger: { level: config.logLevel },
-  webDir: config.webDir,
   debugCommands: config.debugCommands,
   developerUsernames: config.developerUsernames,
   authAttemptsPerMinute: config.authAttemptsPerMinute,

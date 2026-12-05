@@ -6,7 +6,6 @@ import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../app';
 import { startTestDatabase, type TestDatabase } from '../testing/database';
-import { createPlayer } from '../testing/tower-rows';
 import { MAX_SAVE_BYTES } from './routes';
 
 const PASSWORD = 'torre-alta-1';
@@ -55,6 +54,21 @@ describe('v2 tower routes', () => {
       throw new Error('Register in token mode did not return a token');
     }
     return `Bearer ${token}`;
+  }
+
+  /** Registers a user without token mode and returns a `Cookie` header value for its session. */
+  async function newCookie(): Promise<string> {
+    userCount += 1;
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/auth/register',
+      payload: { username: `unity${userCount}`, password: PASSWORD },
+    });
+    const session = response.cookies.find((cookie) => cookie.name === 'tm_session');
+    if (!session) {
+      throw new Error('Register did not set the session cookie');
+    }
+    return `tm_session=${session.value}`;
   }
 
   function auth(authorization?: string): Record<string, string> {
@@ -143,11 +157,11 @@ describe('v2 tower routes', () => {
     });
 
     it('a bad bearer is 401 even with a valid cookie next to it', async () => {
-      const player = await createPlayer(pool);
+      const cookie = await newCookie();
       const response = await app.inject({
         method: 'POST',
         url: '/api/v2/tower/play',
-        headers: { cookie: player.cookie, authorization: 'Basic abc' },
+        headers: { cookie, authorization: 'Basic abc' },
       });
       expectError(response, 401, 'notLoggedIn');
     });
@@ -202,11 +216,11 @@ describe('v2 tower routes', () => {
     });
 
     it('works with the cookie session too', async () => {
-      const player = await createPlayer(pool);
+      const cookie = await newCookie();
       const response = await app.inject({
         method: 'POST',
         url: '/api/v2/tower/play',
-        headers: { cookie: player.cookie },
+        headers: { cookie },
       });
       expect(response.statusCode).toBe(200);
     });
@@ -445,61 +459,6 @@ describe('v2 tower routes', () => {
       const after = await playBody(player);
       expect(after.seed).toBe(seed);
       expect(after.save).toBeNull();
-    });
-  });
-
-  describe('isolation from the web tower', () => {
-    it('a v2 save leaves tower_snapshots alone and a web save leaves tower_saves_v2 alone', async () => {
-      const player = await createPlayer(pool);
-      const userId = Number(player.userId);
-      const headers = { cookie: player.cookie };
-      const snapshotCount = async () =>
-        Number(
-          (
-            await pool.query<{ count: string }>(
-              'select count(*) from tower_snapshots where tower_id = $1',
-              [player.towerId],
-            )
-          ).rows[0]?.count,
-        );
-
-      const webPlay = await app.inject({ method: 'POST', url: '/api/tower/play', headers });
-      const webToken = webPlay.json<{ token: string }>().token;
-      const v2Play = await app.inject({ method: 'POST', url: '/api/v2/tower/play', headers });
-      const v2Token = v2Play.json<PlayBody>().token;
-
-      const v2Save = await app.inject({
-        method: 'PUT',
-        url: '/api/v2/tower/save',
-        payload: saveOf(9),
-        headers: {
-          ...headers,
-          'content-type': 'application/octet-stream',
-          'x-play-token': v2Token,
-          'x-save-schema-version': '1',
-        },
-      });
-      expect(v2Save.statusCode).toBe(204);
-      expect(await snapshotCount()).toBe(0);
-
-      const webState = webPlay.json<{ state: unknown }>().state;
-      const webSave = await app.inject({
-        method: 'PUT',
-        url: '/api/tower/state',
-        payload: gzipSync(JSON.stringify(webState)),
-        headers: {
-          ...headers,
-          'content-type': 'application/octet-stream',
-          'x-play-token': webToken,
-        },
-      });
-      expect(webSave.statusCode).toBe(204);
-      expect(await snapshotCount()).toBe(1);
-      expect(await savesOf(userId)).toEqual([saveOf(9)]);
-
-      const webAgain = await app.inject({ method: 'POST', url: '/api/tower/play', headers });
-      expect(webAgain.statusCode).toBe(200);
-      expect(webAgain.json<{ state: unknown }>().state).toEqual(webState);
     });
   });
 

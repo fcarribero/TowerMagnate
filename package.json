@@ -15,7 +15,6 @@
     "typecheck": "pnpm art:build && tsc -b",
     "test": "pnpm art:build && vitest run",
     "test:watch": "vitest",
-    "bench:snapshots": "pnpm --filter @tower-magnate/server bench:snapshots",
     "bench:person-view": "tsx packages/host/src/bench/person-view.ts",
     "bench:graph": "tsx scripts/bench-transport-graph.ts",
     "bench:people-layer": "tsx apps/web/src/render/peopleLayer.bench.ts",

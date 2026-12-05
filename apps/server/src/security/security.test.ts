@@ -79,7 +79,7 @@ describe('auth hardening', () => {
     it('rejects a malformed Origin', async () => {
       start();
 
-      const response = await post('/api/tower', { origin: 'not a url' });
+      const response = await post('/api/v2/tower/reset', { origin: 'not a url' });
 
       expect(response.statusCode).toBe(403);
     });

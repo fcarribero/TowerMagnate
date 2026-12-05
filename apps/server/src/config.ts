@@ -6,8 +6,6 @@ export interface ServerConfig {
   databaseUrl: string;
   logLevel: LogLevel;
   migrateOnStart: boolean;
-  /** Set in production, where the server also serves the built web client. */
-  webDir?: string;
   secureCookies: boolean;
   /** Web origins allowed to send state-changing API requests. */
   allowedOrigins: string[];
@@ -44,7 +42,6 @@ export function readConfig(env: NodeJS.ProcessEnv): ServerConfig {
     databaseUrl,
     logLevel: readLogLevel(env.LOG_LEVEL),
     migrateOnStart: readMigrateOnStart(env.MIGRATE_ON_START, env.NODE_ENV),
-    webDir: env.WEB_DIR || undefined,
     secureCookies: readSecureCookies(env.SECURE_COOKIES, env.NODE_ENV),
     allowedOrigins: readAllowedOrigins(env.ALLOWED_ORIGINS, env.NODE_ENV),
     debugCommands: env.NODE_ENV !== 'production',
