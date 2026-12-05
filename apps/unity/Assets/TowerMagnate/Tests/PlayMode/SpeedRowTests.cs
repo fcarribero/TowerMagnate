@@ -252,6 +252,13 @@ namespace TowerMagnate.Client.Tests.PlayMode
             SendPointer<PointerOverEvent>(ui.SpeedRow.Button(5));
             yield return wait;
             Assert.AreEqual("20x (5)", ui.Tooltip.Text, "moving to another button shows its text");
+            SendPointer<PointerOverEvent>(ui.SpeedRow.Button(0));
+            yield return wait;
+            Assert.AreEqual("Pausa (Espacio)", ui.Tooltip.Text, "the pause button names its key");
+            ui.SpeedRow.StartSkip(SkipTarget.NextMonday);
+            yield return Until(() => ui.SpeedRow.SkipButton.tooltip == "Dejar de avanzar: El próximo lunes", "a running skip names its target");
+            ui.SpeedRow.CancelSkip();
+            yield return Until(() => ui.SpeedRow.SkipButton.tooltip == "Avanzar hasta...", "the skip button's text comes back");
             SendPointer<PointerLeaveEvent>(ui.Document.rootVisualElement.Q("tm-root"));
             yield return null;
             Assert.IsFalse(ui.Tooltip.Shown, "leaving the UI hides it");

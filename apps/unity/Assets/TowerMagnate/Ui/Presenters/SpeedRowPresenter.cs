@@ -49,6 +49,7 @@ namespace TowerMagnate.Client.Ui
         int? pending;
         int shownSpeed = -1;
         bool? skipLit;
+        bool? skipRunning;
         bool enabled = true;
         bool listOpen;
         int epoch = -1;
@@ -75,7 +76,8 @@ namespace TowerMagnate.Client.Ui
                 if (speed == GameSpeeds.Paused)
                 {
                     face.Add(new ObraIcon { Icon = "pause" });
-                    face.tooltip = strings.Get(StringKeys.SpeedPause);
+                    // SpeedControls.tsx: the name and the key.
+                    face.tooltip = strings.Get(StringKeys.SpeedPause) + " (Espacio)";
                     face.AddManipulator(new Clickable(TogglePause));
                 }
                 else
@@ -271,7 +273,14 @@ namespace TowerMagnate.Client.Ui
             {
                 skipLit = lit;
                 skipFace.EnableInClassList(ActiveUssClassName, lit);
-                skipFace.tooltip = strings.Get(Skip.Running ? StringKeys.SkipCancel : StringKeys.SkipTitle);
+            }
+            if (Skip.Running != skipRunning)
+            {
+                // SkipAheadButton.tsx: while a skip runs, the cancel text and the target.
+                skipRunning = Skip.Running;
+                skipFace.tooltip = Skip.Running
+                    ? strings.Get(StringKeys.SkipCancel) + ": " + strings.Get(TargetKeys[Array.IndexOf(Targets, Skip.Target)])
+                    : strings.Get(StringKeys.SkipTitle);
             }
             CloseListOnPressOutside();
         }
