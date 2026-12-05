@@ -316,8 +316,8 @@ namespace TowerMagnate.Engine.Tests
             Assert.Equal(Step.NamedTowerSystems.Select(named => named.System), Step.TowerSystems);
         }
 
-        // Supplementary: the names TS namedTowerSystems gives, written to fixtures/catalog.json by
-        // scripts/engine-cs/state-fixtures.ts, so a change to step.ts shows up here.
+        // Supplementary: the names TS namedTowerSystems gave, frozen in fixtures/catalog.json. The
+        // TypeScript engine wrote that file and project 5 removed it, so the list changes only by hand.
         [Fact(DisplayName = "has every system of step.ts namedTowerSystems, in the same order")]
         public void SystemNamesMatchTypeScript()
         {
@@ -328,7 +328,7 @@ namespace TowerMagnate.Engine.Tests
         }
 
         // Supplementary: the hooks of the first scheduler, in the order of its list in step.ts. The names
-        // are written to fixtures/catalog.json by scripts/engine-cs/state-fixtures.ts.
+        // were frozen in fixtures/catalog.json by the TypeScript engine, which project 5 removed.
         [Fact(DisplayName = "schedules the hooks in the order of step.ts")]
         public void HookOrderMatchesTypeScript()
         {

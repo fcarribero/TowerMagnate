@@ -76,7 +76,7 @@ namespace TowerMagnate.Engine.Tests
         public JArray Events { get; }
     }
 
-    /// <summary>A trace written by scripts/engine-cs/traces.ts (see its header comment for the format).</summary>
+    /// <summary>A trace the TypeScript engine wrote. Project 5 removed that engine, so the traces are frozen.</summary>
     internal sealed class TraceFile
     {
         public string Case { get; private set; } = "";
@@ -169,11 +169,11 @@ namespace TowerMagnate.Engine.Tests
         public int DaysChecked { get; set; }
     }
 
-    /// <summary>Replays a trace on the C# engine, the way `replay` in scripts/engine-cs/traces.ts does.</summary>
+    /// <summary>Replays a trace on the C# engine, the way the deleted TypeScript trace generator did.</summary>
     internal static class TraceRunner
     {
 
-        /// <summary>Runs one forced event, as `runForcedEvent` in scripts/engine-cs/traces.ts.</summary>
+        /// <summary>Runs one forced event, as the deleted TypeScript trace generator did.</summary>
         private static void RunForcedEvent(StepContext context, TraceForcedEvent forced)
         {
             var state = context.State;
@@ -357,7 +357,7 @@ namespace TowerMagnate.Engine.Tests
         public static string DescribeMismatch(string caseName, TraceResult result) =>
             string.Format(
                 CultureInfo.InvariantCulture,
-                "{0}: day {1} differs from the TypeScript trace.\n  expected {2}\n  actual   {3}\nDump that day from TS with `pnpm engine-cs:traces --dump {0} {1}`.",
+                "{0}: day {1} differs from the TypeScript trace.\n  expected {2}\n  actual   {3}\nThe traces are frozen; set TRACE_DUMP to \"{0}:{1}\" to dump the C# state of that day.",
                 caseName,
                 result.FirstBadDay,
                 result.Expected,

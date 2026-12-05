@@ -22,17 +22,11 @@ Tests marked `Category=Slow` are mainly the trace replays, the scenario tests an
 
 ## Fixtures and traces
 
-The fixtures are generated from the TypeScript engine, never edited by hand.
+The fixtures were written by the TypeScript engine, which project 5 removed, and are frozen. The generator scripts are deleted. The files are `js-numbers.json`, `det-math.json`, `rng-draws.json`, `states/`, `catalog.json`, `traces/` and `client/`. Edit them by hand only when a rule change in C# requires it.
 
-| Command | Writes |
-|---|---|
-| `pnpm exec tsx scripts/engine-cs/js-fixtures.ts` | `js-numbers.json`, `det-math.json`, `rng-draws.json` |
-| `pnpm exec tsx scripts/engine-cs/state-fixtures.ts` | `states/` and `catalog.json` |
-| `pnpm engine-cs:traces` | `traces/` |
+The traces are the oracle. For each of 9 scenarios and the progression bot, a trace file holds the starting state, every command queued, and for each day an FNV hash of the canonical JSON of the state plus the events of that day. The C# tests replay the commands and compare every daily hash and every event list. Setting TRACE_DUMP to `case:day` when running `TraceTests` writes the C# canonical state of that day, to find which field differs. The `command-tour` case queues every command the other cases never queue and forces a fire, a bomb, a wedding, an infestation and a condo sale; `HistoryIndependenceTests` also replays it one step per call and with a save and load every day.
 
-The traces are the oracle. For each of 9 scenarios and the progression bot, a trace file holds the starting state, every command queued, and for each day an FNV hash of the canonical JSON of the state plus the events of that day. The C# tests replay the commands and compare every daily hash and every event list. `pnpm engine-cs:traces -- --dump <case> <day>` also writes the canonical state of one day, to find which field differs, and `-- --only <case>` writes one case alone. The `command-tour` case queues every command the other cases never queue and forces a fire, a bomb, a wedding, an infestation and a condo sale; `HistoryIndependenceTests` also replays it one step per call and with a save and load every day.
-
-A TypeScript bug fix that changes rules must be mirrored in C#, and the traces must be regenerated in the same change.
+A rule change in C# that alters a trace needs the trace file updated by hand in the same change.
 
 ## Bench
 

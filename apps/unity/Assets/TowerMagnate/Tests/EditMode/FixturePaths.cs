@@ -7,7 +7,7 @@ namespace TowerMagnate.Client.Tests.EditMode
     {
         public static readonly string Root = Path.GetFullPath("../../packages/engine-cs/fixtures");
 
-        /// <summary>The fixtures written by scripts/engine-cs/client-fixtures.ts.</summary>
+        /// <summary>The fixtures the TypeScript engine wrote. Project 5 removed it, so they are frozen.</summary>
         public static readonly string Client = Path.Combine(Root, "client");
     }
 }

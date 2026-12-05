@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 namespace TowerMagnate.Client.Core.Ui
 {
     /// <summary>
-    /// Every visible text, keyed as the web's strings (ui/strings.ts over ui/spanishStrings.ts), read
+    /// Every visible text, keyed as the web client's strings were, read
     /// from Ui/Resources/Strings/es.json. Placeholders are written <c>{name}</c>; names are ASCII
     /// letters, digits and underscores, as in the web's <c>\{(\w+)\}</c>.
     /// </summary>

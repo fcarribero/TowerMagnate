@@ -13,7 +13,7 @@ namespace TowerMagnate.Engine.Tests
 {
     /// <summary>
     /// Compares every data constant of the ported shared modules with `fixtures/catalog.json`,
-    /// which scripts/engine-cs/state-fixtures.ts writes from the TypeScript values. Functions are
+    /// which the TypeScript engine wrote from its values. Project 5 removed that engine, so the file is frozen. Functions are
     /// not data and are left out on both sides.
     /// </summary>
     public class CatalogFixtureTests

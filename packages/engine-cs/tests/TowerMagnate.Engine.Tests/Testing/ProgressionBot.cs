@@ -194,7 +194,7 @@ namespace TowerMagnate.Engine.Tests
         /// </summary>
         private static bool IsPreferred(string type) => type == "condo" || type == "fast-food";
 
-        // The trace case drives these four, as in scripts/engine-cs/traces.ts: State, CommandCount, Decide, CountFailures.
+        // The trace case drives these four, as the deleted TypeScript trace generator did: State, CommandCount, Decide, CountFailures.
         internal TowerState State;
         internal int CommandCount;
         public JsRecord<double> FailedCommands { get; } = new JsRecord<double>();

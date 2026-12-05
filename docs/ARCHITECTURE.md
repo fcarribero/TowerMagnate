@@ -33,7 +33,7 @@ Módulos internos: calendario, torre y grilla, catálogo, economía y contratos,
 
 Existe una copia del motor y de las reglas de `packages/shared` en C#, en `packages/engine-cs`. Es una biblioteca `netstandard2.1` sin dependencias de Unity, pensada para el port a Unity. Da el mismo resultado que el motor de TypeScript para el mismo estado y los mismos comandos: se comprueba con trazas generadas por el motor de TypeScript, que guardan un hash del estado por cada día.
 
-El motor de TypeScript y `packages/shared` están congelados desde el 2 de diciembre de 2026 hasta que el proyecto 5 los quite. Solo se aceptan correcciones de errores, sin funciones nuevas. Una corrección que cambia reglas se copia también en C# y se regeneran las trazas (`pnpm engine-cs:traces`).
+El motor de TypeScript y `packages/shared` están congelados desde el 2 de diciembre de 2026 hasta que el proyecto 5 los quite. Solo se aceptan correcciones de errores, sin funciones nuevas. Una corrección que cambia reglas se copia también en C# y se actualizan a mano las trazas congeladas.
 
 Más detalle en [`packages/engine-cs/README.md`](../packages/engine-cs/README.md) y en el diseño del port, [`docs/superpowers/specs/2026-12-02-unity-port-design.md`](superpowers/specs/2026-12-02-unity-port-design.md).
 

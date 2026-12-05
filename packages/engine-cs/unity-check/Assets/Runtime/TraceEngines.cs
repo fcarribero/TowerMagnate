@@ -31,7 +31,7 @@ public static class TraceEngines
         public double Level;
     }
 
-    /// <summary>Runs one forced event, as `runForcedEvent` in scripts/engine-cs/traces.ts.</summary>
+    /// <summary>Runs one forced event, as the deleted TypeScript trace generator did.</summary>
     private static void RunForcedEvent(StepContext context, ForcedEvent forced)
     {
         var state = context.State;

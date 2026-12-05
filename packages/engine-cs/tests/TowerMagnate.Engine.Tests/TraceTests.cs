@@ -12,8 +12,8 @@ namespace TowerMagnate.Engine.Tests
     /// </summary>
     /// <remarks>
     /// To find the field that differs, set TRACE_DUMP to "case:day" and run this test: it writes the C#
-    /// state at the end of that day, as canonical JSON, next to the TS dump of
-    /// `pnpm engine-cs:traces --dump case day` in fixtures/traces/dumps/ (as case-dayN.cs.json).
+    /// state at the end of that day, as canonical JSON, in fixtures/traces/dumps/ (as case-dayN.cs.json).
+    /// The TypeScript engine that wrote the traces is removed, so there is no TS dump to compare with.
     /// </remarks>
     [Trait("Category", "Slow")]
     public class TraceTests
@@ -69,7 +69,7 @@ namespace TowerMagnate.Engine.Tests
             result = TraceRunner.Run(trace);
             Assert.Equal(1, result.FirstBadDay);
             Assert.StartsWith("event 0 of ", result.Expected);
-            Assert.Contains("pnpm engine-cs:traces --dump event-showcase 1", TraceRunner.DescribeMismatch("event-showcase", result));
+            Assert.Contains("TRACE_DUMP to \"event-showcase:1\"", TraceRunner.DescribeMismatch("event-showcase", result));
         }
 
         private static Action<int, TowerMagnate.Engine.Shared.TowerState>? DumpFor(string caseName)
