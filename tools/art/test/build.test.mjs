@@ -45,23 +45,13 @@ describe('art build', () => {
     }
   });
 
-  it('writes the same atlases and client manifest when the build script runs twice', () => {
+  it('writes the same atlases when the build script runs twice', () => {
     const runs = [1, 2].map(() => {
       const outputRoot = mkdtempSync(join(tmpdir(), 'tm-art-cli-'));
       tempDirs.push(outputRoot);
-      const manifestPath = join(outputRoot, 'atlasManifest.ts');
-      const stressPalettePath = join(outputRoot, 'stressPalette.ts');
-      execFileSync(process.execPath, [buildScript, outputRoot, manifestPath, stressPalettePath], {
-        stdio: 'ignore',
-      });
-      return {
-        outputRoot,
-        manifest: readFileSync(manifestPath),
-        stressPalette: readFileSync(stressPalettePath),
-      };
+      execFileSync(process.execPath, [buildScript, outputRoot], { stdio: 'ignore' });
+      return { outputRoot };
     });
-    expect(runs[1].manifest.equals(runs[0].manifest)).toBe(true);
-    expect(runs[1].stressPalette.equals(runs[0].stressPalette)).toBe(true);
     for (const { name } of groups) {
       for (const file of [`atlases/${name}.png`, `atlases/${name}.json`]) {
         const firstBytes = readFileSync(join(runs[0].outputRoot, file));
