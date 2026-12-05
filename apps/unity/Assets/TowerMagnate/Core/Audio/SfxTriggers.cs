@@ -49,7 +49,7 @@ namespace TowerMagnate.Client.Core
         /// <summary>
         /// As above. DecisionClosedEvent carries no kind, so pass the dictionary the caller keeps for the
         /// tower (event id to "bomb" or "fire", filled here from DecisionOpenedEvent) and a closing
-        /// decision stops only its own alarm. Without it, or for an id it never saw, both alarms stop.
+        /// decision stops only its own alarm; an id it never saw stops nothing. Without it both alarms stop.
         /// </summary>
         public static void ForEvent(EngineEvent e, List<string> into, Dictionary<string, string>? openDecisions)
         {
@@ -62,8 +62,10 @@ namespace TowerMagnate.Client.Core
                     return;
                 case DecisionClosedEvent closed:
                     string? kind = null;
-                    if (openDecisions != null && openDecisions.TryGetValue(closed.EventId, out var known))
+                    if (openDecisions != null)
                     {
+                        // A decision this tower never opened (one of a tower that is gone) stops nothing, as sfxTriggers.ts:271-277.
+                        if (!openDecisions.TryGetValue(closed.EventId, out var known)) return;
                         kind = known;
                         openDecisions.Remove(closed.EventId);
                     }

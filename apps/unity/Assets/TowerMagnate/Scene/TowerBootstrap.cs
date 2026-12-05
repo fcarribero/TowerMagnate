@@ -325,6 +325,8 @@ namespace TowerMagnate.Client.Scene
             // Tower.unity has no camera of its own; the one made here is the only one.
             var cameraObject = new GameObject("TowerCamera") { tag = "MainCamera" };
             var camera = cameraObject.AddComponent<Camera>();
+            // The music and the effects are 2D sounds; the one listener sits on the only camera.
+            if (cameraObject.GetComponent<AudioListener>() == null) cameraObject.AddComponent<AudioListener>();
             var tower = cameraObject.AddComponent<TowerCamera>();
             cameraObject.AddComponent<CameraInput>();
             return tower;

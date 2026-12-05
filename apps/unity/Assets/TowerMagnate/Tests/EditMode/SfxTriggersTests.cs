@@ -104,6 +104,16 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void DecisionClosedOfAnIdTheTowerNeverOpenedStopsNothing()
+        {
+            var open = new Dictionary<string, string> { ["e1"] = "bomb" };
+            var into = new List<string>();
+            SfxTriggers.ForEvent(new DecisionClosedEvent { EventId = "e9" }, into, open);
+            CollectionAssert.IsEmpty(into);
+            CollectionAssert.AreEqual(new[] { "e1" }, open.Keys);
+        }
+
+        [Test]
         public void WeddingGivesTheBells()
         {
             CollectionAssert.AreEqual(new[] { "event.wedding" }, Events(new WeddingCompletedEvent()));

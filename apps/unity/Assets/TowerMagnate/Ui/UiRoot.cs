@@ -188,6 +188,9 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The key shortcuts and the Esc chain.</summary>
         public ShortcutMap Shortcuts { get; private set; } = null!;
 
+        /// <summary>The music and the sound effects, on the bootstrap's GameObject so they play on the start screens too.</summary>
+        public AudioDirector Audio { get; private set; } = null!;
+
         /// <summary>
         /// The player's settings: read from settings.json at start, or the defaults in a run with
         /// -tmShots, -tmPerf or -runTests, which neither reads nor writes the file.
@@ -429,7 +432,7 @@ namespace TowerMagnate.Client.Ui
         }
 
         /// <summary>Writes settings.json, when this run uses it; a disk that refuses only logs a warning.</summary>
-        void SaveSettings()
+        public void SaveSettings()
         {
             if (settingsStore == null) return;
             try
@@ -533,6 +536,7 @@ namespace TowerMagnate.Client.Ui
             BuildMenuRows();
             BuildEventDialogs();
             BuildStartScreens();
+            BuildAudio();
             ScaleChanged += Windows.ClampAll;
             FrameUpdate += Windows.Refresh;
             FrameUpdate += FixedPanel.Refresh;
@@ -780,6 +784,49 @@ namespace TowerMagnate.Client.Ui
             Driver.OnReset("startScreen", StartScreen.ResetForShot);
         }
 
+        /// <summary>
+        /// The audio director on the bootstrap, configured from the settings (the music starts here
+        /// when it was saved as playing, before any tower), the car doors of each frame, and the
+        /// click sound. The click listener is on the root element, which survives the UIDocument
+        /// being turned off and on (KeepTreeInDocument), in the trickle-down phase so a button that
+        /// stops the event still sounds. The host's events and command results join in Work.
+        /// </summary>
+        void BuildAudio()
+        {
+            var director = Bootstrap.GetComponent<AudioDirector>();
+            if (director == null)
+            {
+                director = Bootstrap.gameObject.AddComponent<AudioDirector>();
+                director.Configure(Settings);
+            }
+            Audio = director;
+            FrameUpdate += Audio.OnFrame;
+            rootElement!.RegisterCallback<ClickEvent>(OnUiClick, TrickleDown.TrickleDown);
+        }
+
+        void OnUiClick(ClickEvent click)
+        {
+            if (ClickSounds(click.target as VisualElement, rootElement)) Audio.Trigger(SfxTriggers.UiClick);
+        }
+
+        /// <summary>
+        /// True when the clicked element or an ancestor up to the root is a Button or a clickable row
+        /// (Menú row, top bar window face, build tile), and none of them is a build bar tab or a
+        /// window's close button: switching a tab and closing a window are not selections (App.tsx).
+        /// </summary>
+        internal static bool ClickSounds(VisualElement? target, VisualElement? root)
+        {
+            var sounds = false;
+            for (var element = target; element != null; element = element.parent)
+            {
+                if (element.ClassListContains(BuildBarPresenter.TabUssClassName) || element.name == WindowPresenter.CloseButtonName) return false;
+                if (element is Button || element.ClassListContains(MenuPresenter.RowUssClassName) || element.ClassListContains(TopBarPresenter.WindowUssClassName) ||
+                    element.ClassListContains(BuildBarPresenter.TileUssClassName)) sounds = true;
+                if (element == root) break;
+            }
+            return sounds;
+        }
+
         static double RealMs() => Time.realtimeSinceStartupAsDouble * 1000.0;
 
         void OnNewsClicked(Notice notice)
@@ -1014,10 +1061,14 @@ namespace TowerMagnate.Client.Ui
                 {
                     eventsHost.EventRaised -= SpeedRow.OnEvent;
                     eventsHost.EventRaised -= OnEngineEvent;
+                    eventsHost.EventRaised -= Audio.OnEngineEvent;
+                    eventsHost.CommandResolved -= Audio.OnCommandResolved;
                 }
                 eventsHost = host;
                 host.EventRaised += SpeedRow.OnEvent;
                 host.EventRaised += OnEngineEvent;
+                host.EventRaised += Audio.OnEngineEvent;
+                host.CommandResolved += Audio.OnCommandResolved;
             }
             RefreshDeveloper();
             SyncInfiniteMoney(host);
@@ -1106,6 +1157,11 @@ namespace TowerMagnate.Client.Ui
             if (Current == this) Current = null;
             if (eventsHost != null && SpeedRow != null) eventsHost.EventRaised -= SpeedRow.OnEvent;
             if (eventsHost != null) eventsHost.EventRaised -= OnEngineEvent;
+            if (eventsHost != null && !ReferenceEquals(Audio, null))
+            {
+                eventsHost.EventRaised -= Audio.OnEngineEvent;
+                eventsHost.CommandResolved -= Audio.OnCommandResolved;
+            }
             eventsHost = null;
             if (keysBlocked != null && CameraInput.KeysBlocked == keysBlocked) CameraInput.KeysBlocked = ConsoleFocused;
             Pointer?.Uninstall();
