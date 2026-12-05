@@ -83,7 +83,7 @@ Implementation: one `AudioDirector` MonoBehaviour on the bootstrap, a small pool
 
 ## Locked tools
 
-`ToolbarModel` leaves out tools the player has not unlocked, as `toolbarModel.ts` does since 6a1e2363. The project 4 shot `u4-buildbar-locked` and its tests change to show that locked tools are absent and that a category with no unlocked tool shows its empty state as the web client does.
+`ToolbarModel` leaves out tools the player has not unlocked, as `Toolbar.tsx` does since 6a1e2363: locked tools are not drawn, a category with no unlocked tool has no tab, and the open tab falls back to the first visible category. The project 4 shot `u4-buildbar-locked` and its tests change to show that locked tools are absent.
 
 ## Parity check
 
