@@ -280,6 +280,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return null;
             Assert.AreEqual(DisplayStyle.Flex, window.Pencil.resolvedStyle.display, "the pencil shows on a live unit");
             Assert.AreEqual("Cambiar nombre", window.Pencil.tooltip, "the pencil's hover text, as the web's title");
+            Assert.AreEqual("Cerrar", window.CloseButton.tooltip, "the close button's hover text");
             yield return ClickElement(window.Pencil);
             var rename = Ui.Windows.PresenterOf(WindowKind.Rename, "unit:" + Office) as RenameWindowPresenter;
             Assert.IsNotNull(rename, "the pencil opens the rename window");

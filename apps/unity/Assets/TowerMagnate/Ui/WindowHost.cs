@@ -87,6 +87,9 @@ namespace TowerMagnate.Client.Ui
 
         public WindowStack Stack { get; } = new WindowStack();
 
+        /// <summary>The close button's hover text ("Cerrar", the title of the web kit's close button); empty for none.</summary>
+        public string CloseTitle { get; set; } = string.Empty;
+
         /// <summary>Where windows live: the full width, from y 54 to H - 143.</summary>
         public UiRect Area
         {
@@ -413,6 +416,7 @@ namespace TowerMagnate.Client.Ui
             root.RegisterCallback<PointerDownEvent>(_ => BringToFront(presenter), TrickleDown.TrickleDown);
             root.RegisterCallback<GeometryChangedEvent>(_ => OnGeometry(presenter));
             presenter.CloseButton.clicked += presenter.Close;
+            presenter.CloseButton.tooltip = CloseTitle;
             var bar = presenter.TitleBar;
             bar.RegisterCallback<PointerDownEvent>(evt => OnTitleDown(presenter, evt));
             bar.RegisterCallback<PointerMoveEvent>(evt => OnTitleMove(presenter, evt));

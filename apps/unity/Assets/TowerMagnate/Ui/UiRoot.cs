@@ -39,6 +39,7 @@ namespace TowerMagnate.Client.Ui
         const string ThemePath = "TowerMagnateTheme";
         const string StringsPath = "Strings/es";
         const string RootName = "tm-root";
+        const string CloseTitleKey = "ui.close";
         const string HalfScaleClass = "tm-half-scale";
         const string TooSmallClass = "tm-root--too-small";
         const string TooSmallMessageClass = "tm-too-small-message";
@@ -480,6 +481,7 @@ namespace TowerMagnate.Client.Ui
             Layer(UiLayer.Start).Add(tooSmallMessage);
             // The host watches the target of each inspection entry while it is on the stack.
             Windows = new WindowHost(Layer(UiLayer.Windows), () => SizeUi, target => StartedHost()?.Watch(target), target => StartedHost()?.Unwatch(target));
+            Windows.CloseTitle = Strings.Get(CloseTitleKey);
             Dialogs = new DialogHost(Layer(UiLayer.Dialogs));
             Pointer = new PointerGate(() => Document.rootVisualElement, () => Scale, DrawnHeight);
             Pointer.Install();
