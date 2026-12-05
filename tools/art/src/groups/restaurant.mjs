@@ -8,7 +8,8 @@ import { clock, legend as officeLegend, plantMedium, propSprites } from './offic
 // Looks: `idle` is the restaurant open with the tables laid, `busy` is the restaurant serving
 // (plates and wine on the tables, candles lit). Diners and staff walk in as people, never as
 // part of a prop. The overlay `restaurant/overlay/closed` is the unlit sign and the shutter.
-// The sizes here must match apps/web/src/render/interior/restaurant.ts.
+// The sizes here must match InteriorSpecs.Restaurant in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 const legend = { ...officeLegend, e: 'dusk', n: 'night' };
 

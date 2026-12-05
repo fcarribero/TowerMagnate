@@ -5,7 +5,8 @@ import { clock, legend as officeLegend, propSprites } from './office.mjs';
 // wall with a red stripe, dark rubber floor): machines and benches in the middle, racks and
 // shelves against the wall, a mirror, a TV and posters on it. The gym is always open and lit, so
 // every prop has only the `idle` look. No prop draws a person; members walk in as people.
-// The sizes here must match apps/web/src/render/interior/gym.ts.
+// The sizes here must match InteriorSpecs.Gym in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 const legend = { ...officeLegend, h: 'sky-deep' };
 

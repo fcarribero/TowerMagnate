@@ -4,7 +4,8 @@ import { clock, legend, propSprites } from './office.mjs';
 // Coworking props, placed by the client on top of the bare coworking room (units/coworking/empty_day):
 // shared desks, a coffee bar, a phone booth and a few things on the wall. The space is always open
 // and lit, so every prop has only the `idle` look. Nobody is drawn in a prop.
-// The sizes here must match apps/web/src/render/interior/coworking.ts.
+// The sizes here must match InteriorSpecs.Coworking in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 function map(rows) {
   const width = Math.max(...rows.map((row) => row.length));

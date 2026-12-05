@@ -4,7 +4,8 @@ import { clock, corkboard, legend as officeLegend, plantMedium, propSprites } fr
 // Security office props, placed by the client on top of the bare room
 // (units/security/empty_day). Looks: `idle` with nobody on shift, `busy` with the officers in
 // (screens on, radios out). Officers walk in as people, never as part of a prop.
-// The sizes here must match apps/web/src/render/interior/security.ts.
+// The sizes here must match InteriorSpecs.Security in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 const legend = { ...officeLegend, n: 'night', e: 'leaf' };
 

@@ -9,7 +9,7 @@ namespace TowerMagnate.Client.Core.Ui
     /// <summary>
     /// Every visible text, keyed as the web client's strings were, read
     /// from Ui/Resources/Strings/es.json. Placeholders are written <c>{name}</c>; names are ASCII
-    /// letters, digits and underscores, as in the web's <c>\{(\w+)\}</c>.
+    /// letters, digits and underscores.
     /// </summary>
     public sealed class StringTable
     {
@@ -58,7 +58,7 @@ namespace TowerMagnate.Client.Core.Ui
 
         /// <summary>
         /// The text with each <c>{name}</c> replaced by the value of that name. Placeholders with
-        /// no value stay as written, as in the web's <c>t</c>.
+        /// no value stay as written.
         /// </summary>
         public string Format(string key, params (string Name, string Value)[] values)
         {

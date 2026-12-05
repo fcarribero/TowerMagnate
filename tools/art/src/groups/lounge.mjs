@@ -4,7 +4,8 @@ import { clock, legend, propSprites } from './office.mjs';
 // Lounge props, placed by the client on top of the bare lounge room (units/lounge/empty_day):
 // sofas and armchairs, tables, a fireplace, bookcases and a few things on the wall. The lounge is
 // always open and lit, so every prop has only the `idle` look. Nobody is drawn in a prop.
-// The sizes here must match apps/web/src/render/interior/lounge.ts.
+// The sizes here must match InteriorSpecs.Lounge in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 function map(rows, extra = {}) {
   const width = Math.max(...rows.map((row) => row.length));

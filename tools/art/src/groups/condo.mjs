@@ -14,7 +14,8 @@ import {
 // Condo props that the client places on top of the bare condo room (units/condo/empty_day),
 // like the office props. Looks: `idle` always; `busy` when the condo is occupied and the prop
 // changes (lamps lit, TV on); `sleep` when someone is asleep in it (the bed, slept in but empty).
-// The sizes here must match the condo catalog in apps/web/src/render/interior/condo.ts.
+// The sizes here must match InteriorSpecs.Condo in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 const legend = { ...officeLegend, n: 'night', B: 'sky' };
 

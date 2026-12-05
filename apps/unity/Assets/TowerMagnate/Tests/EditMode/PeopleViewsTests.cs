@@ -29,7 +29,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var expected = (JArray)fixture["people"]!;
             if (name == "every-unit")
             {
-                // The one case that compares carrying and uniform; it must not become vacuous on regeneration.
+                // The one case that compares carrying and uniform; it must not become vacuous if the fixture is edited.
                 Assert.Greater(drawn.Count(p => p.Carrying), 0, "nobody carrying");
                 Assert.Greater(drawn.Count(p => p.Uniform), 0, "nobody in uniform");
             }

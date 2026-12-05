@@ -4,7 +4,8 @@ import { calendar, clock, corkboard, legend as officeLegend, propSprites } from 
 // Housekeeping props, placed by the client on top of the bare room
 // (units/housekeeping/empty_day). Looks: `idle` with nobody on shift, `busy` with the crew in
 // (machines running). The crew walks in as people, never as props.
-// The sizes here must match apps/web/src/render/interior/housekeeping.ts.
+// The sizes here must match InteriorSpecs.Housekeeping in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 export const legend = {
   ...officeLegend,

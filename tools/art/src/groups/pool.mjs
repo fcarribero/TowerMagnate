@@ -4,7 +4,8 @@ import { legend, propSprites } from './office.mjs';
 // Rooftop pool props, placed by the client on top of the bare open deck
 // (units/rooftop-pool/empty_day): deck furniture beside the basin and floats and a ladder in the
 // water. Every prop has one look, `idle`. Nobody is drawn in a prop; swimmers walk in as people.
-// The sizes here must match apps/web/src/render/interior/rooftopPool.ts.
+// The sizes here must match InteriorSpecs.RooftopPool in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 function map(rows) {
   const width = rows[0].length;

@@ -1,14 +1,14 @@
 # Tower Magnate engine (C#)
 
-A port of the TypeScript engine (`packages/engine`) and the shared data and rules (`packages/shared`) to a standalone C# library. It has no reference to UnityEngine. Unity loads it as a plain assembly. The port gives the same results as the TypeScript engine, bit for bit, for the same state and commands. The design is in `docs/superpowers/specs/2026-12-02-unity-port-design.md`.
+The simulation engine and the shared data and rules as a standalone C# library. It started as a port of the TypeScript engine (`packages/engine`) and `packages/shared`, which project 5 removed. It has no reference to UnityEngine. Unity loads it as a plain assembly. The fixtures and traces in `fixtures/` were written by the TypeScript engine before it was removed and are frozen; the tests check that the C# engine still gives the same results, bit for bit. The design is in `docs/superpowers/specs/2026-12-02-unity-port-design.md`.
 
 ## Layout
 
-- `src/TowerMagnate.Engine`: the library. Target `netstandard2.1`, `LangVersion` 9, one dependency (Newtonsoft.Json 13.0.3). One C# file per TypeScript module, same name in PascalCase.
-- `tests/TowerMagnate.Engine.Tests`: xUnit on `net10.0`. Each TypeScript test file has a C# counterpart, and each `it(...)` is a `[Fact]` with the same text.
+- `src/TowerMagnate.Engine`: the library. Target `netstandard2.1`, `LangVersion` 9, one dependency (Newtonsoft.Json 13.0.3). One C# file per module of the old TypeScript engine, same name in PascalCase.
+- `tests/TowerMagnate.Engine.Tests`: xUnit on `net10.0`. Each test file of the old TypeScript engine has a C# counterpart, and each `it(...)` became a `[Fact]` with the same text.
 - `bench/TowerMagnate.Engine.Bench`: the performance benchmark.
 - `unity-check/`: a minimal Unity project that replays fixtures inside the Unity editor.
-- `fixtures/`: reference data produced by the TypeScript engine: `js-numbers.json`, `det-math.json`, `rng-draws.json`, `catalog.json`, `states/` (saved states) and `traces/`.
+- `fixtures/`: reference data written by the removed TypeScript engine: `js-numbers.json`, `det-math.json`, `rng-draws.json`, `catalog.json`, `states/` (saved states) and `traces/`.
 
 ## Build and test
 
@@ -25,6 +25,8 @@ Tests marked `Category=Slow` are mainly the trace replays, the scenario tests an
 The fixtures were written by the TypeScript engine, which project 5 removed, and are frozen. The generator scripts are deleted. The files are `js-numbers.json`, `det-math.json`, `rng-draws.json`, `states/`, `catalog.json`, `traces/` and `client/`. Edit them by hand only when a rule change in C# requires it.
 
 The traces are the oracle. For each of 9 scenarios and the progression bot, a trace file holds the starting state, every command queued, and for each day an FNV hash of the canonical JSON of the state plus the events of that day. The C# tests replay the commands and compare every daily hash and every event list. Setting TRACE_DUMP to `case:day` when running `TraceTests` writes the C# canonical state of that day, to find which field differs. The `command-tour` case queues every command the other cases never queue and forces a fire, a bomb, a wedding, an infestation and a condo sale; `HistoryIndependenceTests` also replays it one step per call and with a save and load every day.
+
+A trace file is one JSON object. `case` names the scenario and `seed` the seed it was built with. `engine` picks the step function in `TraceRunner.StepFunctionOf`: `full` (every system), `no-events`, `vertical-slice`, `economy` (with the timed `actions` applied) or `forced-events` (with the `forcedEvents` started at their steps). `dayCount` is the number of days, and `initialState` is the saved state at step 0. `commands` is a list of `{ step, id, command }` in queue order. `preActions` is a list of `{ step, action }` where the only action is `{ kind: "openVipVisit", day }`. `actions` (economy only) is a list of `{ step, action: { kind, unitId, count } }`, and `forcedEvents` (forced-events only) a list of `{ step, event: { kind, unitId, x, level } }`. `days` has one entry per day: `{ day, step, commandCount, hash, events }`, where `step` is the step at the end of the day, `commandCount` is how many entries of `commands` were queued up to the end of that day, `hash` is the 8-digit hex FNV-1a hash from `Hash.HashState`, and `events` lists the day's events in order. `TraceRunner.Run` queues each command at its step, runs to the end of each day and compares the events, the step and the hash.
 
 A rule change in C# that alters a trace needs the trace file updated by hand in the same change.
 
@@ -83,24 +85,24 @@ Switch rule. The spec's rule switches to IL2CPP when the Mono player's median st
 
 ## JavaScript compatibility
 
-The TypeScript engine relies on JavaScript behavior that .NET does not share. The `Js/` folder holds the replacements:
+The TypeScript engine relied on JavaScript behavior that .NET does not share, and the frozen fixtures encode that behavior. The `Js/` folder holds the replacements:
 
 - `JsRecord<T>`: a string-keyed map that iterates in JavaScript property order (integer-like keys ascending first, then the rest in insertion order).
 - `JsMath`: `Round` (halves go up, `Math.round(-2.5)` is `-2`), `Sign`, `Min`, `Max`, `Imul`, `ToInt32`, `ToUint32`.
 - `JsArray.StableSort`: JavaScript sort is stable and `List<T>.Sort` is not. `SortStrings` sorts by ordinal code unit.
 - `JsNumber.ToJsString`: the text of `String(n)`. On CoreCLR it uses the "R" format and checks that the text round-trips, and falls back to the exact path when it does not (this happens next to some powers of two). On Mono, IL2CPP or any unknown runtime it uses an exact shortest-digits path built on `BigInteger`, which costs about 15 us per fractional double.
-- `CanonicalJson`: sorted keys and JavaScript number text, the same as `canonicalJson` in `hash.ts`. The state hash is computed over it.
+- `CanonicalJson`: sorted keys and JavaScript number text, as `canonicalJson` in the removed `hash.ts` wrote it. The state hash is computed over it.
 - `ExactJson`: the JSON reader saves are loaded with. It reads each number to the nearest double, ties to even, without the runtime's `double.Parse`, which is one bit off for some texts on Mono and .NET Framework. Every runtime also truncates an integer too big for a long when Newtonsoft reads it, which `ExactJson` rounds.
-- `DetMath`: `cos`, `log` and `exp`, bit-identical to `packages/shared/src/det-math.ts`.
+- `DetMath`: `cos`, `log` and `exp`, bit-identical to the removed `packages/shared/src/det-math.ts`, as `det-math.json` checks.
 
 Rules for code in the library:
 
 - Never call `Math.Round`, `Math.Pow`, `Math.Sin`, `Math.Cos`, `Math.Exp` or `Math.Log`. Use `JsMath.Round` and `DetMath`.
 - Never enumerate a `Dictionary` in simulation code. Use `JsRecord<T>` for any TypeScript `Record<string, T>` that is iterated.
 - Compare and sort strings with `StringComparer.Ordinal`. Sort with `JsArray.StableSort`.
-- Use `double` for TypeScript `number`. `int` is fine for loop counters and array indexes, and RNG words are `uint`. Use `float` only where the TypeScript code uses `Float32Array`.
+- Use `double` where the TypeScript engine used `number`. `int` is fine for loop counters and array indexes, and RNG words are `uint`. Use `float` only where the TypeScript code used `Float32Array`.
 - No `DateTime`, `System.Random`, `Stopwatch` (outside the bench), threads or tasks.
-- An optional TypeScript field that is missing must stay missing through a load and save, and `null` must stay `null`, or the hashes differ.
+- An optional field that is missing must stay missing through a load and save, and `null` must stay `null`, or the hashes differ.
 
 ## Threads
 
@@ -118,7 +120,7 @@ The clone itself must be taken on the thread that owns the live state. `ExactJso
 
 ## Step model
 
-The state is mutated in place by the systems. Each player command runs on a clone (a draft) of the state and is copied back only if it succeeds. No rule depends on the TypeScript copy-on-write identity (`writableUnit`), so the C# step has no counterpart of `step-copy.ts`. A step that adds or removes a unit puts a new units record in the state, so the memos kept by units record start again.
+The state is mutated in place by the systems. Each player command runs on a clone (a draft) of the state and is copied back only if it succeeds. No rule depended on the TypeScript copy-on-write identity (`writableUnit`), so the C# step has no counterpart of `step-copy.ts`. A step that adds or removes a unit puts a new units record in the state, so the memos kept by units record start again.
 
 ## Known differences from the TypeScript engine
 

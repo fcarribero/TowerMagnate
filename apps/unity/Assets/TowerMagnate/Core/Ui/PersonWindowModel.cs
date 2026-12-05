@@ -71,7 +71,7 @@ namespace TowerMagnate.Client.Core.Ui
     /// </summary>
     public static class PersonWindowModel
     {
-        /// <summary>STRESS_INK, STRESS_PINK and STRESS_RED of stressPalette.ts.</summary>
+        /// <summary>The stress colors (the web client's STRESS_INK, STRESS_PINK and STRESS_RED). PeopleCommon.hlsl repeats the pink and the red.</summary>
         public const uint StressInk = 0x141218;
         public const uint StressPink = 0xf07aa8;
         public const uint StressRed = 0xd81e2a;

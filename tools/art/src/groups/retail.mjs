@@ -8,7 +8,8 @@ import { clock, legend as officeLegend, plantMedium, propSprites } from './offic
 // `idle` is the shop open, `busy` is the shop with customers in (lights on screens, goods on
 // the counter). Customers and staff walk in as people, never as part of a prop; a mannequin is
 // a dress form with no face. The overlay `retail/overlay/<line>-closed` is the line's unlit sign
-// and shutter. The sizes here must match apps/web/src/render/interior/retail.ts.
+// and shutter. The sizes here must match InteriorSpecs.RetailLines in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 const legend = { ...officeLegend, e: 'dusk', n: 'night' };
 

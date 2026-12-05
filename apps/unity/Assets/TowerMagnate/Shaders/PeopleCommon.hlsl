@@ -62,7 +62,8 @@ struct PersonLook
 // Columns a person takes inside a unit (INSIDE_PERSON_COLUMNS in peopleLayer.ts).
 #define INSIDE_PERSON_COLUMNS 2.0
 
-// GUEST_TINT #ffe9a8 (peopleLayer.ts), STRESS_PINK #f07aa8 and STRESS_RED #d81e2a (stressPalette.ts), sRGB.
+// GUEST_TINT #ffe9a8 (peopleLayer.ts), and STRESS_PINK #f07aa8 and STRESS_RED #d81e2a, the same as
+// PersonWindowModel.StressPink and StressRed. sRGB.
 static const float3 GuestTint = float3(255.0, 233.0, 168.0) / 255.0;
 static const float3 StressPink = float3(240.0, 122.0, 168.0) / 255.0;
 static const float3 StressRed = float3(216.0, 30.0, 42.0) / 255.0;

@@ -11,8 +11,8 @@ using TowerMagnate.Engine.Shared;
 namespace TowerMagnate.Client.Tests.EditMode
 {
     /// <summary>
-    /// The inspection builders against what packages/host/src/views/inspect.ts answers on the same
-    /// towers (fixture section `inspect`). Each view is written back in the shape of the web's
+    /// The inspection builders against what packages/host/src/views/inspect.ts answered on the same
+    /// towers, frozen in the fixture section `inspect` (the TypeScript host was removed in project 5). Each view is written back in the shape of the web's
     /// InspectData and compared field by field.
     /// </summary>
     public sealed class InspectionTests

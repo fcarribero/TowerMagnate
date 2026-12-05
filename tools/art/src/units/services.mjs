@@ -39,7 +39,7 @@ function standOnFloor(room, left, map, level = 0) {
 // Every service unit has a closed and an occupied sprite for day and night, and
 // one burnt sprite that is the same at any hour.
 // A unit with seeded furniture also has a bare `empty` room, the base the client puts the
-// furniture on (apps/web/src/render/interior).
+// furniture on (apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs).
 function serviceSprites(subject, { windows = [], drawDay, bare }) {
   const sprites = rentalSprites(subject, {
     windows,

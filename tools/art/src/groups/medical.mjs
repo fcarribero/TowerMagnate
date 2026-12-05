@@ -6,7 +6,8 @@ import { clock, legend as officeLegend, plantMedium, propSprites } from './offic
 // (units/medical-center/empty_day). Looks: `idle` with nobody on shift, `busy` with the staff
 // in (monitors on, beds slept in, the light box lit). Patients and nurses walk in as people,
 // never as part of a prop: a bed in use is drawn turned down and empty.
-// The sizes here must match apps/web/src/render/interior/medical.ts.
+// The sizes here must match InteriorSpecs.MedicalCenter in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 const legend = { ...officeLegend, n: 'night' };
 

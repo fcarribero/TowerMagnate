@@ -3,7 +3,8 @@ import { PixelCanvas } from '../canvas.mjs';
 // Office props that the client places on top of the bare office room (units/office/empty_day).
 // Each prop is drawn once by day; night is a shade the client lays over the room, so there
 // is no night version. A prop that changes when the office is occupied (screens on) also has a `busy` sprite. Every sprite rests on its bottom row, except wall
-// props, which hang. The sizes here must match OFFICE_CATALOG in apps/web/src/render/officeCatalog.ts.
+// props, which hang. The sizes here must match InteriorSpecs.Office
+// in apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 export const legend = {
   k: 'ink',

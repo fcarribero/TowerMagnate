@@ -6,7 +6,8 @@ import { clock, legend as officeLegend, propSprites } from './office.mjs';
 // shares with housekeeping (units/housekeeping/empty_day): tools, uniforms and building
 // materials. Looks: `idle` with the crew out of the room, `busy` with the crew in (vests,
 // hard hats and some tools taken). The builders walk in as people, never as part of a prop.
-// The sizes here must match apps/web/src/render/interior/obrador.ts.
+// The sizes here must match InteriorSpecs.Obrador in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 const legend = { ...officeLegend, e: 'dusk', n: 'night' };
 

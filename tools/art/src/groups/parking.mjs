@@ -7,7 +7,8 @@ import { propSprites } from './office.mjs';
 // kind `car-00` to `car-99` with one look; the space rolls one when someone takes it. The
 // vehicles' own lights are off. Every sprite is VEHICLE_WIDTH by VEHICLE_HEIGHT with the
 // vehicle centered at the bottom, so the client puts all of them at the same spot.
-// The sizes here must match apps/web/src/render/interior/parking.ts.
+// The sizes here must match InteriorSpecs.ParkingSpace in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 export const VEHICLE_COUNT = 100;
 export const VEHICLE_WIDTH = 22;

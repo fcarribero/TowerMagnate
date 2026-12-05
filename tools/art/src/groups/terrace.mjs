@@ -4,7 +4,8 @@ import { legend as officeLegend, propSprites } from './office.mjs';
 // Terrace (a rooftop cafe and bar deck) props, placed by the client on top of the bare deck
 // (units/terrace/empty_day). There are no walls, so every prop stands on the floor, and each has
 // an ink outline so it reads against both the day and the night sky. Each has one look, `idle`.
-// No prop draws a person. The sizes here must match apps/web/src/render/interior/terrace.ts.
+// No prop draws a person. The sizes here must match InteriorSpecs.Terrace in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 const legend = { ...officeLegend, e: 'dusk', n: 'night' };
 

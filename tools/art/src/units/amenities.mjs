@@ -4,8 +4,8 @@ import { FLOOR_ROW, TIMES, drawWindow, nightVersion, roomShell } from './shell.m
 
 // Bare rooms of the amenity units: the lounge, the coworking, the library, the gym, the spa, the daycare and, on the roof,
 // the terrace, the helipad, the viewpoint and the pool. Each has one sprite per time, `units/<type>/empty_<time>`; the
-// client puts the unit's seeded props on the day sprite (apps/web/src/render/interior). The
-// window rectangles here must match the specs there.
+// client puts the unit's seeded props on the day sprite. The window rectangles here must match the
+// specs in apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 export const LIBRARY_WINDOWS = [
   { left: 34, top: 4, width: 12, height: 7 },

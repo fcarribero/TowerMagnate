@@ -15,7 +15,8 @@ import { calendar, clock, corkboard, propSprites } from './office.mjs';
 // with housekeeping (units/housekeeping/empty_day). The cleaning room keeps tools and products;
 // it has no washers and no linen, which belong to the hotel's housekeeping. Looks: `idle` with
 // the crew out, `busy` with the crew in (some tools taken off the rack).
-// The sizes here must match apps/web/src/render/interior/cleaning.ts.
+// The sizes here must match InteriorSpecs.CleaningRoom in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 // A rail on the wall with mops, brooms, a dustpan and a squeegee hanging from it.
 function toolRack() {

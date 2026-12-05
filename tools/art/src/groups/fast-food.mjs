@@ -7,7 +7,8 @@ import { clock, legend as officeLegend, plantMedium, propSprites } from './offic
 // Looks: `idle` is the shop open and waiting, `busy` is the shop serving (food on the grill and
 // on the tables). Customers and crew walk in as people, never as part of a prop.
 // The overlay `fast-food/overlay/closed` is the sign with its lights off and the shutter down.
-// The sizes here must match apps/web/src/render/interior/fastFood.ts.
+// The sizes here must match InteriorSpecs.FastFood in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 const legend = { ...officeLegend, e: 'dusk' };
 

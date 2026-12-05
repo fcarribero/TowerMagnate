@@ -4,7 +4,7 @@ import { clock, legend, propSprites } from './office.mjs';
 // Daycare props, placed by the client on top of the bare room units/daycare/empty_day: small
 // tables, mats, toys and cubbies in bright primary colors. Every prop has one `idle` look. No
 // prop draws a person, a baby or a doll; the children walk in as people. The sizes here must
-// match apps/web/src/render/interior/daycare.ts.
+// match InteriorSpecs.Daycare in apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 function map(rows) {
   const width = Math.max(...rows.map((row) => row.length));

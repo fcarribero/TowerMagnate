@@ -15,7 +15,8 @@ import {
 // waiting for a guest, lights off; `busy` is a guest awake inside (lamps lit, TV on); `sleep`
 // is the bed slept in (the guest walks in as a person, never as part of a prop); `dirty` is the room after checkout (bed unmade, tray left out).
 // Overlays `hotel/overlay/<room>-grime` and `-roaches` go over a dirty and an infested room.
-// The sizes here must match the specs in apps/web/src/render/interior/hotel.ts.
+// The sizes here must match InteriorSpecs.SingleRoom, DoubleRoom and Suite in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 const legend = { ...officeLegend, n: 'night' };
 const FLOOR_ROW = metrics.floorHeight - metrics.slabHeight - 1;

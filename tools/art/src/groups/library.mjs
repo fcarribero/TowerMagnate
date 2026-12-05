@@ -4,7 +4,8 @@ import { clock, legend, propSprites } from './office.mjs';
 // Library props, placed by the client on top of the bare library room (units/library/empty_day):
 // bookshelves, a reading corner, the circulation desk and a few things on the wall. The library
 // is always open and lit, so every prop has only the `idle` look. Nobody is drawn in a prop.
-// The sizes here must match apps/web/src/render/interior/library.ts.
+// The sizes here must match InteriorSpecs.Library in
+// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 function map(rows) {
   const width = Math.max(...rows.map((row) => row.length));

@@ -4,7 +4,7 @@ import { clock, legend as officeLegend, propSprites } from './office.mjs';
 // Spa props, placed by the client on top of the bare room (units/spa/empty_day): treatment
 // furniture, plants, candles and stone. The room is always open, so every prop has only its
 // `idle` look. Visitors walk in as people, never as part of a prop. The sizes here must match
-// apps/web/src/render/interior/spa.ts.
+// InteriorSpecs.Spa in apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 const legend = { ...officeLegend, H: 'concrete-light', h: 'concrete', W: 'sky-deep' };
 

@@ -7,7 +7,7 @@ import { legend as officeLegend, propSprites } from './office.mjs';
 // the deck hold the taller gear. There are no walls, so every prop stands on the floor, and each
 // has an ink outline so it reads against both the day and the night sky. Each has one look,
 // `idle`. No prop draws a person. The sizes here must match
-// apps/web/src/render/interior/helipad.ts.
+// InteriorSpecs.Helipad in apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 const legend = { ...officeLegend, e: 'dusk', n: 'night' };
 
