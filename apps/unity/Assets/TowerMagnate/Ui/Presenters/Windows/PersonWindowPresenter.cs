@@ -221,7 +221,8 @@ namespace TowerMagnate.Client.Ui
             center.text = strings.Get(StringKeys.Center);
             center.clicked += () => services.CenterOnPerson(PersonId);
 
-            pencil = new Button { name = PencilName, tooltip = string.Empty };
+            // PersonWindow.tsx titles the pencil "Cambiar nombre".
+            pencil = new Button { name = PencilName, tooltip = strings.Get(StringKeys.UnitRename) };
             pencil.AddToClassList("tm-window__title-action");
             pencil.Add(new ObraIcon { Icon = "pencil" });
             pencil.clicked += OpenRename;

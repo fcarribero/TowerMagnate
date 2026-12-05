@@ -54,7 +54,8 @@ namespace TowerMagnate.Client.Ui
         protected override void Build(VisualElement root)
         {
             body = new UnitBody(root, services) { UnitId = UnitId };
-            pencil = new Button { name = PencilName, tooltip = string.Empty };
+            // UnitWindow.tsx and PersonWindow.tsx title the pencil "Cambiar nombre".
+            pencil = new Button { name = PencilName, tooltip = services.Strings.Get(StringKeys.UnitRename) };
             pencil.AddToClassList("tm-window__title-action");
             pencil.Add(new ObraIcon { Icon = "pencil" });
             pencil.clicked += OpenRename;
