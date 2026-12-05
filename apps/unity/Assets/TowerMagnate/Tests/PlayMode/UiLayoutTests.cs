@@ -357,23 +357,29 @@ namespace TowerMagnate.Client.Tests.PlayMode
         static StringTable LoadStrings() => StringTable.Parse(Resources.Load<TextAsset>("Strings/es").text);
 
         [UnityTest]
-        public IEnumerator FreshBuildBarDrawsLockedToolsLockedAndIgnoresThem()
+        public IEnumerator FreshBuildBarShowsOnlyUnlockedTools()
         {
             var panel = new UiTestPanel(1280, 720, 1.5f);
             try
             {
                 var bar = FreshBuildBar(panel, LoadStrings());
-                bar.OpenCategory("hotel");
                 yield return null;
-                var hotel = ToolbarModel.Category("hotel")!.Tools;
-                var shown = bar.ShownTiles();
-                for (var index = 0; index < hotel.Count; index++)
+                foreach (var category in ToolbarModel.Categories)
                 {
-                    Assert.IsTrue(bar.TileLocked(hotel[index].Id), hotel[index].Id + " is drawn locked at 1 star");
-                    var block = shown[index].GetFirstAncestorOfType<Shadowed>()!;
-                    Assert.IsFalse(block.ClassListContains(Shadowed.LiftClassName), hotel[index].Id + " does not lift");
+                    Assert.AreEqual(ToolbarModel.Unlocked(category, 1).Count > 0, bar.TabShown(category.Id), category.Id + " tab at 1 star");
+                    foreach (var tool in category.Tools)
+                    {
+                        Assert.AreEqual(tool.UnlockStars <= 1, bar.TileShown(tool.Id), tool.Id + " tile at 1 star");
+                    }
                 }
-                Assert.IsFalse(bar.TileLocked("office"), "the office is unlocked at 1 star");
+                Assert.IsFalse(bar.TabShown("hotel"), "the hotel has nothing unlocked at 1 star");
+                bar.OpenCategory("hotel");
+                Assert.AreNotEqual("hotel", bar.OpenCategoryId, "a hidden tab does not open");
+                foreach (var tile in bar.ShownTiles())
+                {
+                    Assert.IsFalse(tile.ClassListContains("tm-buildbar__tile--locked"), "no tile has the locked class");
+                    Assert.AreNotEqual(DisplayStyle.None, tile.GetFirstAncestorOfType<Shadowed>()!.resolvedStyle.display);
+                }
 
                 var changes = 0;
                 bar.ToolChanged += _ => changes++;
@@ -382,6 +388,34 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 bar.Select("office");
                 Assert.AreEqual("office", bar.CurrentTool, "an unlocked tool is picked");
                 Assert.AreEqual(1, changes, "one change");
+            }
+            finally
+            {
+                panel.Dispose();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GainingAStarAddsItsTools()
+        {
+            var panel = new UiTestPanel(1280, 720, 1.5f);
+            try
+            {
+                var bar = FreshBuildBar(panel, LoadStrings());
+                yield return null;
+                Assert.IsFalse(bar.TileShown("suite"));
+                bar.SetStars(2);
+                foreach (var category in ToolbarModel.Categories)
+                {
+                    foreach (var tool in category.Tools) Assert.AreEqual(tool.UnlockStars <= 2, bar.TileShown(tool.Id), tool.Id + " tile at 2 stars");
+                    Assert.AreEqual(ToolbarModel.Unlocked(category, 2).Count > 0, bar.TabShown(category.Id), category.Id + " tab at 2 stars");
+                }
+                Assert.IsTrue(bar.TileShown("suite"), "the suite shows at 2 stars");
+                bar.Select("suite");
+                Assert.AreEqual("suite", bar.CurrentTool);
+                bar.SetStars(1);
+                Assert.AreEqual(ToolIds.Inspect, bar.CurrentTool, "losing the star drops the tool");
+                Assert.IsFalse(bar.TileShown("suite"));
             }
             finally
             {

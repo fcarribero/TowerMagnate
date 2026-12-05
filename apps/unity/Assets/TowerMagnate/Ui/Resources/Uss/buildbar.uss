@@ -205,49 +205,6 @@
     color: var(--obra-yellow);
 }
 
-/* A tool locked by stars: the lock stripes, muted text, a star tag on the top right corner. */
-.tm-buildbar__tile-stripes {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    display: none;
-}
-
-.tm-buildbar__tile--locked > .tm-buildbar__tile-stripes {
-    display: flex;
-}
-
-.tm-buildbar__tile--locked > .tm-buildbar__tile-name,
-.tm-buildbar__tile--locked > .tm-buildbar__tile-price,
-.tm-buildbar__tile--locked > .tm-icon {
-    color: var(--obra-muted);
-}
-
-.tm-buildbar__star-tag {
-    position: absolute;
-    top: -6px;
-    right: -5px;
-    display: none;
-    flex-direction: row;
-    align-items: center;
-    height: 9px;
-    padding: 0 var(--space-1);
-    background-color: var(--obra-ink);
-}
-
-.tm-buildbar__tile--locked > .tm-buildbar__star-tag {
-    display: flex;
-}
-
-.tm-buildbar__star {
-    width: 6px;
-    height: 6px;
-    color: var(--obra-yellow);
-    border-left-color: var(--obra-yellow);
-}
-
 /* While no tool can be picked. */
 .tm-buildbar--disabled .tm-buildbar__tile,
 .tm-buildbar--disabled .tm-buildbar__fixed-tool {
@@ -304,12 +261,6 @@
     color: var(--obra-ink);
 }
 
-.tm-buildbar__detail-row--alert > .tm-buildbar__detail-key {
-    flex-shrink: 1;
-    -unity-font-definition: var(--font-body-bold);
-    white-space: normal;
-    color: var(--obra-red);
-}
 
 /* The lobby height: "Alto:" and three 14 x 14 buttons; the chosen one yellow. */
 .tm-buildbar__lobby {

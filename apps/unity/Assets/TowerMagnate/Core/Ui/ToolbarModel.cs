@@ -228,6 +228,28 @@ namespace TowerMagnate.Client.Core.Ui
         /// <summary>A build tool whose unlock stars are above the tower's rating. Fixed tools never are.</summary>
         public static bool Locked(ToolInfo tool, int stars) => !tool.IsFixed && tool.UnlockStars > stars;
 
+        /// <summary>The tools of a category the tower's stars have unlocked, in the category's order.</summary>
+        public static IReadOnlyList<ToolInfo> Unlocked(ToolCategory category, int stars)
+        {
+            var shown = new List<ToolInfo>();
+            foreach (var tool in category.Tools)
+            {
+                if (!Locked(tool, stars)) shown.Add(tool);
+            }
+            return shown;
+        }
+
+        /// <summary>The categories with at least one unlocked tool, in the design order.</summary>
+        public static IReadOnlyList<ToolCategory> VisibleCategories(int stars)
+        {
+            var shown = new List<ToolCategory>();
+            foreach (var category in Categories)
+            {
+                if (Unlocked(category, stars).Count > 0) shown.Add(category);
+            }
+            return shown;
+        }
+
         /// <summary>The tool's name as the detail box shows it.</summary>
         public static string Name(StringTable strings, ToolInfo tool) => strings.Get(tool.NameKey);
 
@@ -291,10 +313,6 @@ namespace TowerMagnate.Client.Core.Ui
             if (tool.IsFixed) return Name(strings, tool);
             return Name(strings, tool) + ": " + PriceDetailText(strings, tool) + "\n" + SizeText(strings, tool);
         }
-
-        /// <summary><c>Se desbloquea con 5 estrellas</c>.</summary>
-        public static string UnlockText(StringTable strings, ToolInfo tool) =>
-            strings.Format(StringKeys.LockedStars, ("n", tool.UnlockStars.ToString(CultureInfo.InvariantCulture)));
 
         static string? ShortKey(string id) => ShortNames.Contains(id) ? "tool.short." + id : null;
 

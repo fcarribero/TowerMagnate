@@ -145,6 +145,38 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void UnlockedLeavesOutLockedTools()
+        {
+            var hotel = ToolbarModel.Unlocked(ToolbarModel.Category("hotel")!, 1);
+            Assert.AreEqual(0, hotel.Count);
+            var offices = ToolbarModel.Unlocked(ToolbarModel.Category("offices-and-housing")!, 1);
+            Assert.IsTrue(offices.Any(tool => tool.Id == "office"));
+            Assert.IsFalse(offices.Any(tool => tool.Id == "suite"));
+            foreach (var category in ToolbarModel.Categories)
+            {
+                foreach (var tool in ToolbarModel.Unlocked(category, 3)) Assert.LessOrEqual(tool.UnlockStars, 3, tool.Id);
+            }
+            Assert.AreEqual(ToolbarModel.Category("hotel")!.Tools.Count, ToolbarModel.Unlocked(ToolbarModel.Category("hotel")!, 6).Count);
+        }
+
+        [Test]
+        public void VisibleCategoriesDropEmptyOnes()
+        {
+            var visible = ToolbarModel.VisibleCategories(0);
+            foreach (var category in visible) Assert.Greater(ToolbarModel.Unlocked(category, 0).Count, 0, category.Id);
+            Assert.IsFalse(visible.Any(category => category.Id == "hotel"));
+            Assert.Less(visible.Count, ToolbarModel.Categories.Count);
+        }
+
+        [Test]
+        public void AllCategoriesVisibleAtSixStars()
+        {
+            CollectionAssert.AreEqual(
+                ToolbarModel.Categories.Select(category => category.Id).ToArray(),
+                ToolbarModel.VisibleCategories(6).Select(category => category.Id).ToArray());
+        }
+
+        [Test]
         public void FixedToolsAreNeverLocked()
         {
             CollectionAssert.AreEqual(new[] { ToolIds.Inspect, ToolIds.Bulldozer, ToolIds.Hand }, ToolbarModel.FixedTools.Select(tool => tool.Id).ToArray());
@@ -161,7 +193,6 @@ namespace TowerMagnate.Client.Tests.EditMode
         {
             Assert.AreEqual("Oficina: $40.000\n9 x 1 casilleros", ToolbarModel.TooltipText(Strings, ToolbarModel.Tool("office")));
             Assert.AreEqual("Topadora", ToolbarModel.TooltipText(Strings, ToolbarModel.Tool(ToolIds.Bulldozer)));
-            Assert.AreEqual("Se desbloquea con 5 estrellas", ToolbarModel.UnlockText(Strings, ToolbarModel.Tool("cathedral")));
         }
 
         [Test]

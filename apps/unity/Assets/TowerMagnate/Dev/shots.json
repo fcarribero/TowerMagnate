@@ -1786,7 +1786,7 @@
       "ui": { "category": "services" }
     },
     {
-      "name": "u4-buildbar-locked",
+      "name": "u4-buildbar-unlocked",
       "tower": "new:1",
       "hour": 12,
       "weather": "sunny",

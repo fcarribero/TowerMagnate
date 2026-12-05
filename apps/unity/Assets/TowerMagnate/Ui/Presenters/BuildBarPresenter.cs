@@ -14,8 +14,8 @@ namespace TowerMagnate.Client.Ui
     /// Lupa, the Topadora and the Manito in an ink block; six category tabs over the yellow tool
     /// row, which scrolls sideways with the wheel; the detail box with the current or hovered tool
     /// (and the lobby height choice); the zoom buttons; and the lobby note above the bar. Every
-    /// tile and tab is made once. A tool locked by the tower's stars shows the lock stripes and a
-    /// star tag and cannot be picked. Each frame writes only what changed, so a steady frame
+    /// tile and tab is made once. A tool the tower's stars have not unlocked is hidden, and so is a
+    /// tab with no unlocked tool. Each frame writes only what changed, so a steady frame
     /// allocates nothing.
     /// </summary>
     public sealed class BuildBarPresenter
@@ -26,7 +26,6 @@ namespace TowerMagnate.Client.Ui
         public const string TabOpenUssClassName = "tm-buildbar__tab--open";
         public const string TileUssClassName = "tm-buildbar__tile";
         public const string TileCurrentUssClassName = "tm-buildbar__tile--current";
-        public const string TileLockedUssClassName = "tm-buildbar__tile--locked";
         public const string FixedToolUssClassName = "tm-buildbar__fixed-tool";
         public const string FixedToolCurrentUssClassName = "tm-buildbar__fixed-tool--current";
         public const string GroupClosedUssClassName = "tm-buildbar__group--closed";
@@ -60,6 +59,7 @@ namespace TowerMagnate.Client.Ui
         readonly Dictionary<string, Tile> tiles = new Dictionary<string, Tile>(StringComparer.Ordinal);
         readonly Dictionary<string, VisualElement> fixedButtons = new Dictionary<string, VisualElement>(StringComparer.Ordinal);
         readonly List<Label> tabs = new List<Label>();
+        readonly bool[] tabVisible = new bool[ToolbarModel.Categories.Count];
         readonly List<VisualElement> groups = new List<VisualElement>();
         readonly List<VisualElement> zoomButtons = new List<VisualElement>();
         readonly string[] fullTabLabels;
@@ -68,10 +68,8 @@ namespace TowerMagnate.Client.Ui
         readonly Label detailName;
         readonly VisualElement sizeRow;
         readonly VisualElement priceRow;
-        readonly VisualElement lockRow;
         readonly Label sizeValue;
         readonly Label priceValue;
-        readonly Label lockText;
         readonly VisualElement lobbyRow;
         readonly Label[] lobbyButtons;
         readonly Label note;
@@ -127,6 +125,7 @@ namespace TowerMagnate.Client.Ui
             rowBlock.AddToClassList(BlockUssClassName);
             rowBlock.AddToClassList("tm-buildbar__row-block");
             Tabs = Find<VisualElement>(Root, "tm-buildbar-tabs");
+            for (var visible = 0; visible < tabVisible.Length; visible++) tabVisible[visible] = true;
             var categories = ToolbarModel.Categories;
             fullTabLabels = new string[categories.Count];
             shortTabLabels = new string[categories.Count];
@@ -154,15 +153,12 @@ namespace TowerMagnate.Client.Ui
             detailName.enableRichText = false;
             sizeRow = Find<VisualElement>(detailFace, "tm-buildbar-size-row");
             priceRow = Find<VisualElement>(detailFace, "tm-buildbar-price-row");
-            lockRow = Find<VisualElement>(detailFace, "tm-buildbar-lock-row");
             Find<Label>(sizeRow, "tm-buildbar-size-key").text = strings.Get(StringKeys.DetailSize);
             Find<Label>(priceRow, "tm-buildbar-price-key").text = strings.Get(StringKeys.DetailPrice);
             sizeValue = Find<Label>(sizeRow, "tm-buildbar-size");
             sizeValue.enableRichText = false;
             priceValue = Find<Label>(priceRow, "tm-buildbar-price");
             priceValue.enableRichText = false;
-            lockText = Find<Label>(lockRow, "tm-buildbar-lock");
-            lockText.enableRichText = false;
             lobbyRow = Find<VisualElement>(detailFace, "tm-buildbar-lobby");
             Find<Label>(lobbyRow, "tm-buildbar-lobby-label").text = strings.Get(StringKeys.LobbyHeight);
             var heights = ToolbarModel.LobbyHeights;
@@ -186,10 +182,10 @@ namespace TowerMagnate.Client.Ui
             note.enableRichText = false;
             note.AddToClassList(NoteHiddenUssClassName);
 
-            // Tiles are made unlocked; draw the locks of the starting rating (1 star, a new game).
-            ShowLocks();
+            // Tiles and tabs are made shown; hide what the starting rating (1 star, a new game) has not unlocked.
+            ShowUnlocked();
             ShowCurrent();
-            OpenCategoryAt(0);
+            OpenCategoryAt(FirstVisibleCategory());
             ShowDetail();
             ShowLobby();
         }
@@ -271,7 +267,7 @@ namespace TowerMagnate.Client.Ui
             ToolChanged?.Invoke(toolId);
         }
 
-        /// <summary>Opens a category's tab; unknown ids are ignored.</summary>
+        /// <summary>Opens a category's tab; unknown ids and tabs with nothing unlocked are ignored.</summary>
         public void OpenCategory(string id)
         {
             var categories = ToolbarModel.Categories;
@@ -279,7 +275,7 @@ namespace TowerMagnate.Client.Ui
             {
                 if (categories[index].Id == id)
                 {
-                    OpenCategoryAt(index);
+                    if (tabVisible[index]) OpenCategoryAt(index);
                     return;
                 }
             }
@@ -314,8 +310,22 @@ namespace TowerMagnate.Client.Ui
             return shown;
         }
 
-        /// <summary>True when the tile of this tool shows as locked (tests).</summary>
-        internal bool TileLocked(string toolId) => tiles[toolId].Face.ClassListContains(TileLockedUssClassName);
+        /// <summary>True when the tile of this tool is drawn at all (tests).</summary>
+        internal bool TileShown(string toolId) => tiles[toolId].Block.style.display != DisplayStyle.None;
+
+        /// <summary>True when the tab of this category is drawn at all (tests).</summary>
+        internal bool TabShown(string categoryId)
+        {
+            var categories = ToolbarModel.Categories;
+            for (var index = 0; index < categories.Count; index++)
+            {
+                if (categories[index].Id == categoryId) return tabVisible[index];
+            }
+            throw new ArgumentException("No category " + categoryId);
+        }
+
+        /// <summary>Sets the rating the bar shows tools for, as a frame's status does (tests).</summary>
+        internal void SetStars(int rating) => ApplyStars(Math.Max(1, rating));
 
         /// <summary>The Esc step: back to the Lupa; false when it is already in use.</summary>
         public bool BackToInspect()
@@ -332,18 +342,21 @@ namespace TowerMagnate.Client.Ui
             {
                 var status = latest.Ui.Status;
                 var rating = Math.Max(1, status.Stars);
-                if (rating != stars)
-                {
-                    stars = rating;
-                    ShowLocks();
-                    shownDetail = null;
-                    ShowDetail();
-                    // A tower with fewer stars locks the tool in hand: it drops to the Lupa.
-                    if (ToolbarModel.Locked(ToolbarModel.Tool(currentTool), stars)) ResetToInspect();
-                }
+                ApplyStars(rating);
                 mainLobbyHeight = status.MainLobbyHeight;
             }
             UpdateNote();
+        }
+
+        void ApplyStars(int rating)
+        {
+            if (rating == stars) return;
+            stars = rating;
+            ShowUnlocked();
+            shownDetail = null;
+            ShowDetail();
+            // A tower with fewer stars locks the tool in hand: it drops to the Lupa.
+            if (ToolbarModel.Locked(ToolbarModel.Tool(currentTool), stars)) ResetToInspect();
         }
 
         void BuildFixedTools(VisualElement face)
@@ -427,7 +440,7 @@ namespace TowerMagnate.Client.Ui
                 ShowLobby();
                 if (tooltip == null) return;
                 var tool = ToolbarModel.Tool(id);
-                tooltip.ShowAfterDelay(element, ToolbarModel.TooltipText(strings, tool), true, ToolbarModel.Locked(tool, stars) ? ToolbarModel.UnlockText(strings, tool) : null);
+                tooltip.ShowAfterDelay(element, ToolbarModel.TooltipText(strings, tool), true);
             });
             element.RegisterCallback<PointerLeaveEvent>(_ =>
             {
@@ -459,9 +472,34 @@ namespace TowerMagnate.Client.Ui
             foreach (var pair in tiles) pair.Value.Face.EnableInClassList(TileCurrentUssClassName, pair.Key == currentTool);
         }
 
-        void ShowLocks()
+        /// <summary>Hides the tiles and tabs the stars have not unlocked; when the open tab goes, the first shown one opens.</summary>
+        void ShowUnlocked()
         {
-            foreach (var tile in tiles.Values) tile.SetLocked(ToolbarModel.Locked(tile.Tool, stars));
+            foreach (var tile in tiles.Values) tile.Block.style.display = ToolbarModel.Locked(tile.Tool, stars) ? DisplayStyle.None : DisplayStyle.Flex;
+            var categories = ToolbarModel.Categories;
+            for (var index = 0; index < categories.Count; index++)
+            {
+                var visible = ToolbarModel.Unlocked(categories[index], stars).Count > 0;
+                tabVisible[index] = visible;
+                tabs[index].style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+            // With no visible tab at all the open one stays as it is and shows no tools.
+            if (openCategory >= 0 && !tabVisible[openCategory])
+            {
+                var first = FirstVisibleCategory();
+                if (tabVisible[first]) OpenCategoryAt(first);
+            }
+            shortTabs = null;
+            UpdateTabLabels();
+        }
+
+        int FirstVisibleCategory()
+        {
+            for (var index = 0; index < tabVisible.Length; index++)
+            {
+                if (tabVisible[index]) return index;
+            }
+            return 0;
         }
 
         /// <summary>The hovered tool, else the current one.</summary>
@@ -480,9 +518,6 @@ namespace TowerMagnate.Client.Ui
                 sizeValue.text = ToolbarModel.SizeText(strings, tool);
                 priceValue.text = ToolbarModel.PriceDetailText(strings, tool);
             }
-            var locked = ToolbarModel.Locked(tool, stars);
-            lockRow.style.display = locked ? DisplayStyle.Flex : DisplayStyle.None;
-            if (locked) lockText.text = ToolbarModel.UnlockText(strings, tool);
         }
 
         /// <summary>The height choice shows while the Lobby is the current tool and nothing else is hovered.</summary>
@@ -546,6 +581,7 @@ namespace TowerMagnate.Client.Ui
             var needed = 0f;
             for (var index = 0; index < tabs.Count; index++)
             {
+                if (!tabVisible[index]) continue;
                 var tab = tabs[index];
                 var text = tab.MeasureTextSize(fullTabLabels[index], 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined);
                 var style = tab.resolvedStyle;
@@ -576,12 +612,9 @@ namespace TowerMagnate.Client.Ui
             return template;
         }
 
-        /// <summary>A tool tile: a Shadowed that lifts on hover unless the tool is locked.</summary>
+        /// <summary>A tool tile: a Shadowed that lifts on hover.</summary>
         sealed class Tile
         {
-            readonly VisualElement starTag;
-            bool? locked;
-
             public Tile(ToolInfo tool, StringTable strings)
             {
                 Tool = tool;
@@ -589,10 +622,7 @@ namespace TowerMagnate.Client.Ui
                 Block.AddToClassList("tm-buildbar__tile-block");
                 Face = Block.Face;
                 Face.AddToClassList(TileUssClassName);
-                var stripes = new StripeFill { StripeWidth = StripeFill.LockWidth };
-                stripes.AddToClassList("tm-stripe--lock");
-                stripes.AddToClassList("tm-buildbar__tile-stripes");
-                Face.Add(stripes);
+                Block.AddToClassList(Shadowed.LiftClassName);
                 Face.Add(new ObraIcon { Icon = tool.Icon });
                 var name = new Label(ToolbarModel.TileName(strings, tool)) { pickingMode = PickingMode.Ignore, enableRichText = false };
                 name.AddToClassList("tm-buildbar__tile-name");
@@ -600,16 +630,6 @@ namespace TowerMagnate.Client.Ui
                 var price = new Label(ToolbarModel.PriceText(tool)) { pickingMode = PickingMode.Ignore, enableRichText = false };
                 price.AddToClassList("tm-buildbar__tile-price");
                 Face.Add(price);
-                starTag = new VisualElement { pickingMode = PickingMode.Ignore };
-                starTag.AddToClassList("tm-buildbar__star-tag");
-                for (var star = 0; star < tool.UnlockStars; star++)
-                {
-                    var mark = new TopBarPresenter.StarMark { Filled = true };
-                    mark.AddToClassList("tm-buildbar__star");
-                    starTag.Add(mark);
-                }
-                Face.Add(starTag);
-                SetLocked(false);
             }
 
             public ToolInfo Tool { get; }
@@ -617,14 +637,6 @@ namespace TowerMagnate.Client.Ui
             public Shadowed Block { get; }
 
             public VisualElement Face { get; }
-
-            public void SetLocked(bool value)
-            {
-                if (value == locked) return;
-                locked = value;
-                Face.EnableInClassList(TileLockedUssClassName, value);
-                Block.EnableInClassList(Shadowed.LiftClassName, !value);
-            }
         }
     }
 }

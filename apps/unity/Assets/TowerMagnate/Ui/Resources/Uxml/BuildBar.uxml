@@ -22,9 +22,6 @@
                 <ui:Label name="tm-buildbar-price-key" class="tm-buildbar__detail-key" picking-mode="Ignore" />
                 <ui:Label name="tm-buildbar-price" class="tm-buildbar__detail-value" picking-mode="Ignore" />
             </ui:VisualElement>
-            <ui:VisualElement name="tm-buildbar-lock-row" class="tm-buildbar__detail-row tm-buildbar__detail-row--alert" picking-mode="Ignore">
-                <ui:Label name="tm-buildbar-lock" class="tm-buildbar__detail-key" picking-mode="Ignore" />
-            </ui:VisualElement>
             <ui:VisualElement name="tm-buildbar-lobby" class="tm-buildbar__lobby" picking-mode="Ignore">
                 <ui:Label name="tm-buildbar-lobby-label" class="tm-buildbar__lobby-label" picking-mode="Ignore" />
             </ui:VisualElement>
