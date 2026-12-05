@@ -13,7 +13,7 @@ describe('readConfig', () => {
       logLevel: 'debug',
       migrateOnStart: true,
       secureCookies: false,
-      allowedOrigins: ['http://localhost:5173'],
+      allowedOrigins: [],
       debugCommands: true,
       developerUsernames: [],
     });
@@ -27,7 +27,7 @@ describe('readConfig', () => {
       logLevel: 'info',
       migrateOnStart: true,
       secureCookies: false,
-      allowedOrigins: ['http://localhost:5173'],
+      allowedOrigins: [],
       debugCommands: true,
       developerUsernames: [],
     });
@@ -92,6 +92,7 @@ describe('readConfig', () => {
       'http://localhost:4102',
       'https://tower.example',
     ]);
+    expect(origins({})).toEqual([]);
     expect(origins({ NODE_ENV: 'production' })).toEqual([]);
   });
 });

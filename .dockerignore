@@ -6,3 +6,7 @@
 **/coverage
 **/*.tsbuildinfo
 apps/unity
+graphify-out
+.superpowers
+packages/engine-cs/**/bin
+packages/engine-cs/**/obj

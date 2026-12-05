@@ -7,7 +7,7 @@ export interface ServerConfig {
   logLevel: LogLevel;
   migrateOnStart: boolean;
   secureCookies: boolean;
-  /** Web origins allowed to send state-changing API requests. */
+  /** Browser origins allowed to send state-changing API requests besides the server's own host. */
   allowedOrigins: string[];
   /** Dev-only debug socket messages. Never on when NODE_ENV is production. */
   debugCommands: boolean;
@@ -19,7 +19,6 @@ export interface ServerConfig {
 
 const DEFAULT_HOST = '0.0.0.0';
 const DEFAULT_PORT = 3000;
-const DEV_WEB_ORIGIN = 'http://localhost:5173';
 const DEFAULT_LOG_LEVEL: LogLevel = 'info';
 const LOG_LEVELS: readonly LogLevel[] = [
   'fatal',
@@ -43,7 +42,7 @@ export function readConfig(env: NodeJS.ProcessEnv): ServerConfig {
     logLevel: readLogLevel(env.LOG_LEVEL),
     migrateOnStart: readMigrateOnStart(env.MIGRATE_ON_START, env.NODE_ENV),
     secureCookies: readSecureCookies(env.SECURE_COOKIES, env.NODE_ENV),
-    allowedOrigins: readAllowedOrigins(env.ALLOWED_ORIGINS, env.NODE_ENV),
+    allowedOrigins: readAllowedOrigins(env.ALLOWED_ORIGINS),
     debugCommands: env.NODE_ENV !== 'production',
     developerUsernames: env.NODE_ENV === 'production' ? [] : readList(env.DEVELOPER_USERNAMES),
     authAttemptsPerMinute: readAuthAttemptsPerMinute(env.AUTH_ATTEMPTS_PER_MINUTE),
@@ -98,11 +97,8 @@ function readSecureCookies(value: string | undefined, nodeEnv: string | undefine
   return readBoolean('SECURE_COOKIES', value, nodeEnv === 'production');
 }
 
-function readAllowedOrigins(value: string | undefined, nodeEnv: string | undefined): string[] {
-  if (value === undefined || value === '') {
-    return nodeEnv === 'production' ? [] : [DEV_WEB_ORIGIN];
-  }
-  return value
+function readAllowedOrigins(value: string | undefined): string[] {
+  return (value ?? '')
     .split(',')
     .map((origin) => origin.trim())
     .filter((origin) => origin !== '');
