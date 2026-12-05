@@ -396,3 +396,35 @@
     padding: 0 var(--space-2);
     align-items: center;
 }
+
+/* A volume row (Efectos, Música): the label, then the kit slider over the rest, as the web's game-menu-volume. */
+.tm-menu__volume {
+    height: 16px;
+    min-height: 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0 var(--space-2);
+    align-items: center;
+    background-color: var(--obra-paper);
+}
+
+.tm-menu__volume .unity-base-field__label {
+    min-width: 0;
+    min-height: 0;
+    width: auto;
+    margin: 0 var(--space-2) 0 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 9px;
+    -unity-text-align: middle-left;
+    color: var(--obra-ink);
+}
+
+/* The default slider input is 24 tall; the row is 16. */
+.tm-menu__volume .unity-base-slider__input,
+.tm-menu__volume .unity-base-slider__drag-container {
+    flex-grow: 1;
+    min-width: 0;
+    height: 16px;
+    min-height: 0;
+}

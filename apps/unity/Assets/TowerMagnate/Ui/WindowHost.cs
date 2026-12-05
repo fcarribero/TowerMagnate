@@ -15,7 +15,7 @@ namespace TowerMagnate.Client.Ui
     /// the window area when the UI scale or the screen changes.
     /// Default places: inspection windows (unit, person, elevator, lobby) 16 away from the point
     /// they were opened from, on the side with more room, or without a point in the web's cascade
-    /// from (40, 40) of the area, 12 per earlier opening modulo 4; Mapa and Finanzas at the top right,
+    /// from (40, 40) of the area, 12 per earlier opening modulo 4; Mapa, Finanzas and Música at the top right,
     /// 8 in, below any window already there; Seguidos, Avisos, Estrellas, Objetivos and Pronóstico
     /// at the top left, 8 in, the same way; the rest centered.
     /// <para>
@@ -356,6 +356,7 @@ namespace TowerMagnate.Client.Ui
             {
                 case WindowKind.Map:
                 case WindowKind.Finance:
+                case WindowKind.Music:
                     return WindowStack.BelowCoveringInArea(size.At(Math.Max(area.Right - width - CornerInset, area.X), area.Y + CornerInset), others, CornerInset, area);
                 case WindowKind.Followed:
                 case WindowKind.Avisos:

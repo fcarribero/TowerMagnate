@@ -1,0 +1,181 @@
+/*
+ * The Música window (the web's music.css): a slate deck with a green display (spectrum, track
+ * title in mono 11, status in mono 9), four 20 x 20 buttons with a 1 pixel hard shadow and a
+ * segmented volume bar 14 tall. Sizes are UI pixels; colors and spacings come from tokens.uss.
+ */
+.tm-music {
+    flex-direction: column;
+    padding: var(--space-3);
+    background-color: var(--tm-slate);
+}
+
+.tm-music__display {
+    flex-direction: column;
+    margin-bottom: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    background-color: var(--music-lcd);
+}
+
+.tm-music__spectrum {
+    height: 32px;
+    margin-bottom: var(--space-1);
+    --spectrum-low: var(--music-low);
+    --spectrum-mid: var(--music-mid);
+    --spectrum-high: var(--music-high);
+    --spectrum-peak: var(--music-peak);
+}
+
+.tm-music__title {
+    flex-direction: row;
+    height: 14px;
+    margin-bottom: var(--space-1);
+    overflow: hidden;
+}
+
+.tm-music__track {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-mono);
+    font-size: 11px;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    color: var(--music-lcd-on);
+}
+
+.tm-music__status {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-mono);
+    font-size: 9px;
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    color: var(--music-lcd-dim);
+}
+
+.tm-music__controls {
+    flex-direction: row;
+    align-items: center;
+}
+
+/* Four buttons 2 apart, then 8 to the volume bar (each slot keeps 2 at its right). */
+.tm-music__buttons {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-right: var(--space-3);
+}
+
+.tm-music__slot {
+    width: 21px;
+    height: 21px;
+    margin-right: var(--space-1);
+}
+
+.tm-music__shadow {
+    position: absolute;
+    left: 1px;
+    top: 1px;
+    width: 20px;
+    height: 20px;
+    background-color: var(--obra-ink);
+}
+
+.tm-music__button {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    border-radius: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--tm-cloud);
+    color: var(--obra-ink);
+}
+
+.tm-music__button:hover {
+    background-color: var(--tm-white);
+}
+
+.tm-music__button--pressed,
+.tm-music__button--pressed:hover,
+.tm-music__button:active {
+    translate: 1px 1px;
+    background-color: var(--tm-silver);
+}
+
+.tm-music__button:disabled,
+.tm-music__button:disabled:hover {
+    translate: 0 0;
+    background-color: var(--tm-cloud);
+    opacity: 0.5;
+}
+
+.tm-music__glyph {
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+    color: var(--obra-ink);
+}
+
+/* The volume bar: a 14 tall track with an ink border on the display color, the segments inside it and a 3 wide white thumb. */
+.tm-music__volume {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    height: 14px;
+    min-height: 0;
+    margin: 0;
+}
+
+.tm-music__volume .unity-base-slider__input,
+.tm-music__volume .unity-base-slider__drag-container {
+    height: 14px;
+    min-height: 0;
+    margin: 0;
+}
+
+.tm-music__volume .unity-base-slider__tracker,
+.tm-music__volume:hover .unity-base-slider__tracker,
+.tm-music__volume:focus .unity-base-slider__tracker {
+    top: 0;
+    height: 14px;
+    margin: 0;
+    border-width: var(--border-control);
+    border-color: var(--obra-ink);
+    border-radius: 0;
+    background-color: var(--music-lcd);
+}
+
+.tm-music__segments {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    --volume-on: var(--music-lcd-on);
+    --volume-dim: var(--music-lcd-dim);
+}
+
+.tm-music__volume .unity-base-slider__dragger,
+.tm-music__volume:hover .unity-base-slider__dragger,
+.tm-music__volume:focus .unity-base-slider__dragger,
+.tm-music__volume .unity-base-slider__dragger:hover {
+    width: 3px;
+    height: 10px;
+    top: 2px;
+    margin: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: var(--tm-white);
+}
+
+.tm-music__volume .unity-base-slider__dragger-border {
+    display: none;
+}

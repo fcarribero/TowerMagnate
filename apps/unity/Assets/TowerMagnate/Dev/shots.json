@@ -2638,6 +2638,36 @@
       "commands": [],
       "sequence": null,
       "ui": { "open": ["unit:auto", "finance"] }
+    },
+    {
+      "name": "p5-music",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [40, 14],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["music"] }
+    },
+    {
+      "name": "p5-menu-sound",
+      "tower": "every-unit",
+      "hour": 12,
+      "weather": "sunny",
+      "center": [40, 14],
+      "zoom": 2,
+      "width": 1920,
+      "height": 1080,
+      "speed": 0,
+      "waitSteps": 0,
+      "commands": [],
+      "sequence": null,
+      "ui": { "open": ["menu"] }
     }
   ]
 }

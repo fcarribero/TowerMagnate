@@ -226,6 +226,9 @@ namespace TowerMagnate.Client.Ui
         }
 
         bool? developerOverride;
+        Label soundRow = null!;
+        Slider effectsSlider = null!;
+        Slider musicSlider = null!;
         SimHost? moneyHost;
         bool moneySent;
 
@@ -506,6 +509,8 @@ namespace TowerMagnate.Client.Ui
             }
             Driver.OnReset("confirmDialogs", CloseConfirmDialogs);
             Menu = new MenuPresenter(Layer(UiLayer.Toasts));
+            // Before the top bar adds its window rows: the sound rows are the first of the Menú, in the same group.
+            BuildSoundRows();
             TopBar = new TopBarPresenter(Layer(UiLayer.Hud), Strings, Windows, Menu, () => SizeUi);
             Driver.OnOpen("saveFailing", (_, _) => TopBar.ForcedSave = SaveStatus.Failing);
             Driver.OnReset("saveFailing", () => TopBar.ForcedSave = null);
@@ -722,6 +727,75 @@ namespace TowerMagnate.Client.Ui
             });
         }
 
+        /// <summary>
+        /// The Menú's first rows, as GameMenu.tsx's SoundItems: "Sonido: sí" / "Sonido: no", which
+        /// switches the sound and keeps the list open, and the Efectos and Música sliders, both off
+        /// while the sound is off. Each change goes to the audio director and to settings.json; the
+        /// Música slider and the Música window's volume bar are the same value.
+        /// </summary>
+        void BuildSoundRows()
+        {
+            var group = TopBarPresenter.WindowRowGroup;
+            soundRow = new Label(SoundRowText()) { name = MenuPresenter.SoundName, enableRichText = false };
+            soundRow.AddToClassList(MenuPresenter.RowUssClassName);
+            Menu.AddEntry(MenuPresenter.SoundRowId, soundRow, group, () => SetSoundMuted(!Settings.SoundMuted));
+            effectsSlider = MenuPresenter.SliderRow(MenuPresenter.EffectsName, Strings.Get(StringKeys.EffectsVolume), Settings.SoundVolume, SetSoundVolume);
+            Menu.AddEntry(MenuPresenter.EffectsRowId, effectsSlider, group);
+            musicSlider = MenuPresenter.SliderRow(MenuPresenter.MusicName, Strings.Get(StringKeys.MusicVolume), Settings.MusicVolume, SetMusicVolume);
+            Menu.AddEntry(MenuPresenter.MusicRowId, musicSlider, group);
+            ShowSound();
+        }
+
+        string SoundRowText() => Strings.Get(Settings.SoundMuted ? StringKeys.SoundOff : StringKeys.SoundOn);
+
+        /// <summary>"Sonido: no" silences the effects and the music; the volumes are kept.</summary>
+        internal void SetSoundMuted(bool muted)
+        {
+            Settings.SoundMuted = muted;
+            SoundChanged();
+        }
+
+        /// <summary>The Efectos volume, 0 to 100.</summary>
+        internal void SetSoundVolume(int volume)
+        {
+            Settings.SoundVolume = Mathf.Clamp(volume, 0, 100);
+            SoundChanged();
+        }
+
+        /// <summary>The Música volume, 0 to 100, from the Menú or the Música window; the other one follows.</summary>
+        internal void SetMusicVolume(int volume)
+        {
+            Settings.MusicVolume = Mathf.Clamp(volume, 0, 100);
+            SoundChanged();
+        }
+
+        void SoundChanged()
+        {
+            if (Audio != null) Audio.ApplySettings(Settings);
+            SaveSettings();
+            ShowSound();
+        }
+
+        /// <summary>Writes the sound settings into the Menú rows and the Música window's volume bar.</summary>
+        void ShowSound()
+        {
+            soundRow.text = SoundRowText();
+            effectsSlider.SetEnabled(!Settings.SoundMuted);
+            musicSlider.SetEnabled(!Settings.SoundMuted);
+            if (Mathf.RoundToInt(effectsSlider.value) != Settings.SoundVolume) effectsSlider.SetValueWithoutNotify(Settings.SoundVolume);
+            if (Mathf.RoundToInt(musicSlider.value) != Settings.MusicVolume) musicSlider.SetValueWithoutNotify(Settings.MusicVolume);
+            if (Windows.PresenterOf(WindowKind.Music) is MusicWindowPresenter music) music.ShowVolume(Settings.MusicVolume);
+        }
+
+        /// <summary>Keeps music.playing in settings.json when play or stop changes it, as the web writes it.</summary>
+        void OnMusicChanged()
+        {
+            var playing = Audio.Music.Playing;
+            if (Settings.MusicPlaying == playing) return;
+            Settings.MusicPlaying = playing;
+            SaveSettings();
+        }
+
         /// <summary>The Debug row follows the running session's developer flag, once a frame (no allocation, no disk).</summary>
         void RefreshDeveloper() => Menu.SetRowShown(MenuPresenter.DebugRowId, Developer);
 
@@ -789,7 +863,9 @@ namespace TowerMagnate.Client.Ui
         /// when it was saved as playing, before any tower, in a run that uses settings.json), the car doors of each frame, and the
         /// click sound. The click listener is on the root element, which survives the UIDocument
         /// being turned off and on (KeepTreeInDocument), in the trickle-down phase so a button that
-        /// stops the event still sounds. The host's events and command results join in Work.
+        /// stops the event still sounds. The host's events and command results join in Work. Also
+        /// the Música window's factory and the shot driver's music, and music.playing saved on
+        /// play and stop.
         /// </summary>
         void BuildAudio()
         {
@@ -802,6 +878,15 @@ namespace TowerMagnate.Client.Ui
             }
             Audio = director;
             FrameUpdate += Audio.OnFrame;
+            Audio.Music.Changed += OnMusicChanged;
+            // Música is not about the tower: the window host exists from the start, so it opens on the start screens too.
+            Windows.Register(WindowKind.Music, entry => new MusicWindowPresenter(entry, Strings, Audio.Music, () => Settings.MusicVolume, SetMusicVolume));
+            Driver.OnOpen("music", (_, _) => Windows.Open(WindowKind.Music));
+            Driver.OnReset("music", () =>
+            {
+                Windows.Close(WindowKind.Music);
+                Windows.Stack.ForgetPlace(WindowKind.Music);
+            });
             rootElement!.RegisterCallback<ClickEvent>(OnUiClick, TrickleDown.TrickleDown);
         }
 
@@ -1158,6 +1243,7 @@ namespace TowerMagnate.Client.Ui
             if (Current == this) Current = null;
             if (eventsHost != null && SpeedRow != null) eventsHost.EventRaised -= SpeedRow.OnEvent;
             if (eventsHost != null) eventsHost.EventRaised -= OnEngineEvent;
+            if (Audio != null && Audio.Music != null) Audio.Music.Changed -= OnMusicChanged;
             if (eventsHost != null && !ReferenceEquals(Audio, null))
             {
                 eventsHost.EventRaised -= Audio.OnEngineEvent;

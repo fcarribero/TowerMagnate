@@ -97,6 +97,21 @@ namespace TowerMagnate.Client.Core.Ui
         public const string WindowNotices = "ui.windowNotices";
         public const string WindowMusic = "ui.windowMusic";
 
+        // Named by the Menú's sound rows and the Música window (project 5).
+        public const string SoundOn = "ui.soundOn";
+        public const string SoundOff = "ui.soundOff";
+        public const string EffectsVolume = "ui.volume";
+        public const string MusicVolume = "ui.musicVolume";
+        public const string MusicTitle = "window.music.title";
+        public const string MusicNoTracks = "window.music.noTracks";
+        public const string MusicPlaying = "window.music.playing";
+        public const string MusicStopped = "window.music.stopped";
+        public const string MusicPrevious = "window.music.previous";
+        public const string MusicPlay = "window.music.play";
+        public const string MusicStop = "window.music.stop";
+        public const string MusicNext = "window.music.next";
+        public const string MusicDeckVolume = "window.music.volume";
+
         // Named by the speed row and the skip-ahead list (Task 9).
         public const string SpeedLabel = "ui.speed.label";
         public const string SpeedPause = "ui.speed.pause";

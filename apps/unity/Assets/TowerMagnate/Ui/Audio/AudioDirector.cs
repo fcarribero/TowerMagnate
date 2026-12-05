@@ -53,6 +53,9 @@ namespace TowerMagnate.Client.Ui
         int epoch = UiEpoch.None;
         bool seedPending;
 
+        /// <summary>The shuffle seed of a run that does not start the music.</summary>
+        const int QuietRunSeed = 1;
+
         /// <summary>The music; set by Configure.</summary>
         public MusicPlayer Music { get; private set; } = null!;
 
@@ -61,7 +64,11 @@ namespace TowerMagnate.Client.Ui
         /// <summary>Reads both manifests from Resources, loads the effects, applies the settings and starts the music when it was saved as playing.</summary>
         public void Configure(ClientSettings settings) => Configure(settings, true);
 
-        /// <summary>As Configure; with startMusic false the music stays stopped whatever the settings say (shot, perf and test runs, which have no settings.json).</summary>
+        /// <summary>
+        /// As Configure; with startMusic false the music stays stopped whatever the settings say
+        /// (shot, perf and test runs, which have no settings.json), and the shuffle has a fixed seed,
+        /// so the Música window of a shot always shows the same first track.
+        /// </summary>
         internal void Configure(ClientSettings settings, bool startMusic)
         {
             Configure(settings, ReadManifest(SfxManifestPath, SfxManifest.Parse), ReadManifest(MusicManifestPath, MusicManifest.Parse), startMusic);
@@ -88,7 +95,7 @@ namespace TowerMagnate.Client.Ui
             }
             cues = new SfxCues(sfx);
             Music = gameObject.AddComponent<MusicPlayer>();
-            Music.Init(tracks, new System.Random(), Load);
+            Music.Init(tracks, startMusic ? new System.Random() : new System.Random(QuietRunSeed), Load);
             ApplySettings(settings);
             if (startMusic && settings.MusicPlaying) Music.Play();
         }

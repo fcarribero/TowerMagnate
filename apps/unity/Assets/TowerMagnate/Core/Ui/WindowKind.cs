@@ -16,5 +16,6 @@ namespace TowerMagnate.Client.Core.Ui
         Forecast,
         Avisos,
         Settings,
+        Music,
     }
 }

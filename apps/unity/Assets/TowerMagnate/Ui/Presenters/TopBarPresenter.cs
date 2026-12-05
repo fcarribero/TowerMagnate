@@ -12,7 +12,7 @@ namespace TowerMagnate.Client.Ui
     /// The top bar (the web's StatusPanel), from Uxml/TopBar: logo (opens the Menú), date, money
     /// (opens Finanzas), population, stars (opens Estrellas), weather (opens Pronóstico), the
     /// save-failing and offline tags, a spacer, the overlay selector slot and the window buttons
-    /// Mapa, Objetivos, Seguidos, Avisos and Música (Música stays disabled until project 5). When
+    /// Mapa, Objetivos, Seguidos, Avisos and Música. When
     /// StatusLayout says the window buttons do not fit, they leave the bar and their rows show in
     /// the Menú. The values come from the frame while the tower runs; each is written only when
     /// it changed, and texts that change come from strings made once, so a steady frame allocates
@@ -50,8 +50,8 @@ namespace TowerMagnate.Client.Ui
         static readonly string[] WindowLabelKeys = { StringKeys.WindowMap, StringKeys.WindowGoals, StringKeys.WindowFollowed, StringKeys.WindowNotices, StringKeys.WindowMusic };
         static readonly string[] WindowIcons = { "map", "check", "eye", "bell", "music" };
 
-        /// <summary>The window each button opens; null for Música, which project 5 adds.</summary>
-        static readonly WindowKind?[] WindowKinds = { WindowKind.Map, WindowKind.Goals, WindowKind.Followed, WindowKind.Avisos, null };
+        /// <summary>The window each button opens and closes.</summary>
+        static readonly WindowKind[] WindowKinds = { WindowKind.Map, WindowKind.Goals, WindowKind.Followed, WindowKind.Avisos, WindowKind.Music };
 
         const int AvisosButton = 3;
 
@@ -86,6 +86,7 @@ namespace TowerMagnate.Client.Ui
         readonly VisualElement[] windowFaces = new VisualElement[WindowRowIds.Length];
         readonly Shadowed[] windowBlocks = new Shadowed[WindowRowIds.Length];
         readonly bool[] windowOpen = new bool[WindowRowIds.Length];
+        readonly Action[] windowClicks = new Action[WindowRowIds.Length];
         readonly Label badge;
 
         readonly string[] weekdays = new string[7];
@@ -378,12 +379,23 @@ namespace TowerMagnate.Client.Ui
                 windowBlocks[index] = block;
 
                 var kind = WindowKinds[index];
-                Action onClick = kind.HasValue ? () => windows.Toggle(kind.Value) : () => { };
-                if (kind.HasValue) face.AddManipulator(new Clickable(onClick));
-                else face.SetEnabled(false);
+                Action onClick = () => windows.Toggle(kind);
+                windowClicks[index] = onClick;
+                face.AddManipulator(new Clickable(onClick));
                 menu.AddRow(WindowRowIds[index], strings.Get(WindowLabelKeys[index]), onClick, WindowRowGroup);
-                if (!kind.HasValue) menu.SetRowEnabled(WindowRowIds[index], false);
             }
+        }
+
+        /// <summary>
+        /// Runs what a click on the window button of this kind runs (tests: a batch run cannot send
+        /// a pointer click a Clickable takes). False when the button is off or not in the bar.
+        /// </summary>
+        internal bool PressWindowButton(WindowKind kind)
+        {
+            var index = Array.IndexOf(WindowKinds, kind);
+            if (index < 0 || !windowFaces[index].enabledInHierarchy) return false;
+            windowClicks[index]();
+            return true;
         }
 
         void SetValuesShown(bool shown)
@@ -487,8 +499,7 @@ namespace TowerMagnate.Client.Ui
             }
             for (var index = 0; index < WindowKinds.Length; index++)
             {
-                var kind = WindowKinds[index];
-                var isOpen = kind.HasValue && windows.IsOpen(kind.Value);
+                var isOpen = windows.IsOpen(WindowKinds[index]);
                 if (isOpen == windowOpen[index]) continue;
                 windowOpen[index] = isOpen;
                 windowFaces[index].EnableInClassList(WindowOpenUssClassName, isOpen);

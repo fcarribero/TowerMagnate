@@ -66,6 +66,14 @@
     /* Not in tokens.css: the glow of the news line's text, notices.css rgb(255 212 0 / 60%), 6 wide as the UI spec gives it (the web blurs 4). */
     --news-glow: rgba(255, 212, 0, 0.6);
     --news-glow-blur: 6px;
+    /* Not in tokens.css: the Música window's display, music.css's --music-lcd* and the spectrum's colors (MusicWindow.tsx). */
+    --music-lcd: #0b120c;
+    --music-lcd-on: #5cff7a;
+    --music-lcd-dim: #2f7a3d;
+    --music-low: #2fbf4a;
+    --music-mid: #d8e83a;
+    --music-high: #ff4b2b;
+    --music-peak: #c8ffd2;
 
     --space-1: 2px;
     --space-2: 4px;

@@ -27,6 +27,17 @@ namespace TowerMagnate.Client.Ui
         public const string HiddenUssClassName = "tm-menu__row--hidden";
         public const string CheckUssClassName = "tm-menu__check";
         public const string NoteUssClassName = "tm-menu__note";
+        public const string VolumeUssClassName = "tm-menu__volume";
+
+        /// <summary>The sound rows UiRoot adds first, as GameMenu.tsx's SoundItems: Sonido, Efectos and Música.</summary>
+        public const string SoundRowId = "sound";
+        public const string EffectsRowId = "effects";
+        public const string MusicRowId = "music";
+
+        /// <summary>Element names of the sound rows.</summary>
+        public const string SoundName = "tm-menu-sound";
+        public const string EffectsName = "tm-menu-effects";
+        public const string MusicName = "tm-menu-music";
 
         /// <summary>The rows UiRoot adds after the window rows (Task 29).</summary>
         public const string SettingsRowId = "settings";
@@ -52,7 +63,8 @@ namespace TowerMagnate.Client.Ui
             public bool Shown = true;
             public VisualElement Element = null!;
             public TextElement Text = null!;
-            public Action OnClick = null!;
+            /// <summary>What a click runs; null for an entry that takes no click (a slider row).</summary>
+            public Action? OnClick;
             /// <summary>The entries under a section row, or null for a plain row.</summary>
             public VisualElement? Children;
             public MenuArrow? Arrow;
@@ -142,6 +154,39 @@ namespace TowerMagnate.Client.Ui
             Insert(row);
         }
 
+        /// <summary>
+        /// Adds an entry that keeps its own element and name, after the rows of its group and the
+        /// groups before it: a toggle row such as "Sonido: sí", whose click runs onClick and keeps
+        /// the list open, or a slider row (onClick null) that takes no click of its own. The
+        /// element's text, or its first label, is what SetRowText changes.
+        /// </summary>
+        public void AddEntry(string id, VisualElement element, int group, Action? onClick = null)
+        {
+            if (element == null) throw new ArgumentNullException(nameof(element));
+            var text = element as TextElement ?? element.Q<Label>() ?? throw new ArgumentException("The entry " + id + " has no text", nameof(element));
+            Insert(new Row { Id = id, Group = group, Element = element, Text = text, OnClick = onClick });
+        }
+
+        /// <summary>
+        /// A volume row as the web's game-menu-volume: the label, then a kit slider (tm-slider) from
+        /// 0 to 100 in steps of 1 that fills the rest of the row. changed gets the whole number.
+        /// </summary>
+        public static Slider SliderRow(string name, string label, int value, Action<int> changed)
+        {
+            if (changed == null) throw new ArgumentNullException(nameof(changed));
+            var slider = new Slider(label, 0f, 100f) { name = name };
+            slider.AddToClassList("tm-slider");
+            slider.AddToClassList(VolumeUssClassName);
+            slider.SetValueWithoutNotify(value);
+            slider.RegisterValueChangedCallback(evt =>
+            {
+                var whole = Mathf.Clamp(Mathf.RoundToInt(evt.newValue), 0, 100);
+                if (evt.newValue != whole) slider.SetValueWithoutNotify(whole);
+                if (Mathf.RoundToInt(evt.previousValue) != whole) changed(whole);
+            });
+            return slider;
+        }
+
         /// <summary>Opens the section with this id and closes the other one; null closes both.</summary>
         public void Expand(string? id)
         {
@@ -184,7 +229,7 @@ namespace TowerMagnate.Client.Ui
         internal VisualElement RowElement(string id) => Get(id).Element;
 
         /// <summary>Runs the row as a click on it does (tests).</summary>
-        internal void Click(string id) => Get(id).OnClick();
+        internal void Click(string id) => Get(id).OnClick?.Invoke();
 
         /// <summary>The ids of the rows shown, top to bottom (tests).</summary>
         internal List<string> ShownRowIds()
@@ -231,7 +276,7 @@ namespace TowerMagnate.Client.Ui
         {
             if (Find(row.Id) != null) throw new ArgumentException("The Menú already has a row " + row.Id, nameof(row));
             var element = row.Element;
-            element.AddManipulator(new Clickable(row.OnClick));
+            if (row.OnClick != null) element.AddManipulator(new Clickable(row.OnClick));
             var index = rows.Count;
             while (index > 0 && rows[index - 1].Group > row.Group) index--;
             // The list holds each row's element, then a section's entries.
