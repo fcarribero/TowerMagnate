@@ -157,6 +157,16 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TestRunWithoutSettingsFileStaysSilent()
+        {
+            // As a shot or perf run: no settings.json, so the default "playing" does not start the music.
+            UiRoot.SettingsDirectoryOverride = null;
+            yield return Boot();
+            Assert.AreEqual(12, Audio.Music.Tracks.Count, "the tracks are still there");
+            Assert.IsFalse(Audio.Music.Playing, "no music without settings.json");
+        }
+
+        [UnityTest]
         public IEnumerator StoppedMusicStaysStoppedAfterRestart()
         {
             yield return Boot();
@@ -253,6 +263,39 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ALoadedTowerWithAnOpenBombDecisionRunsTheAlarmAgain()
+        {
+            startTower = "bomb-search";
+            yield return Boot();
+            yield return Console("event bomb");
+            yield return Until(() => Audio.LoopRunning("bomb-alarm"), "the alarm starts");
+            byte[]? saved = null;
+            bootstrap!.Host.Dev(DevRequest.SaveToBytes(bytes => saved = bytes));
+            yield return Until(() => saved != null, "the tower is saved");
+
+            yield return ReplaceWith(DevTowers.Load("every-unit"));
+            Assert.IsFalse(Audio.LoopRunning("bomb-alarm"), "a tower without the bomb is quiet");
+
+            // The saved tower brings no DecisionOpenedEvent: the alarm comes back from its status block.
+            var source = TowerSource.FromGzip(saved!);
+            source.LocalOnly = true;
+            yield return ReplaceWith(source);
+            yield return Until(() => Audio.LoopRunning("bomb-alarm"), "the loaded tower's open decision runs the alarm");
+            var decision = bootstrap!.Frame!.Ui.Status.Decisions.Single(d => d.Kind == "bomb");
+
+            // The seeded decision is known, so paying it stops the alarm.
+            Ui.EventDialogs.Answer(decision.Id, "pay");
+            yield return Until(() => !Audio.LoopRunning("bomb-alarm"), "paying stops the seeded alarm");
+        }
+
+        IEnumerator ReplaceWith(TowerSource source)
+        {
+            var epoch = bootstrap!.Host.Replace(source);
+            yield return Until(() => bootstrap!.Frame!.TowerEpoch == epoch && bootstrap!.Frame!.Phase == HostPhase.Running, "the new tower runs");
+            yield return Frames(3);
+        }
+
+        [UnityTest]
         public IEnumerator MissingClipLogsOnceAndPlaysNothing()
         {
             var warnings = new List<string>();
@@ -264,6 +307,8 @@ namespace TowerMagnate.Client.Tests.PlayMode
             try
             {
                 loose = new GameObject("AudioTest");
+                // This test makes no camera; its own listener keeps Unity's "no audio listeners" warning out of the log.
+                loose.AddComponent<AudioListener>();
                 var director = loose.AddComponent<AudioDirector>();
                 var effects = new[]
                 {

@@ -786,7 +786,7 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>
         /// The audio director on the bootstrap, configured from the settings (the music starts here
-        /// when it was saved as playing, before any tower), the car doors of each frame, and the
+        /// when it was saved as playing, before any tower, in a run that uses settings.json), the car doors of each frame, and the
         /// click sound. The click listener is on the root element, which survives the UIDocument
         /// being turned off and on (KeepTreeInDocument), in the trickle-down phase so a button that
         /// stops the event still sounds. The host's events and command results join in Work.
@@ -797,7 +797,8 @@ namespace TowerMagnate.Client.Ui
             if (director == null)
             {
                 director = Bootstrap.gameObject.AddComponent<AudioDirector>();
-                director.Configure(Settings);
+                // A run without settings.json (shots, perf, tests without SettingsDirectoryOverride) stays silent.
+                director.Configure(Settings, settingsStore != null);
             }
             Audio = director;
             FrameUpdate += Audio.OnFrame;

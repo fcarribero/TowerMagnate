@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using TowerMagnate.Client.Core;
@@ -21,6 +22,16 @@ namespace TowerMagnate.Client.Tests.PlayMode
         {
             foreach (var name in DevTowers.Names) yield return new TestCaseData(name).Returns(null);
         }
+
+        /// <summary>
+        /// The Unity AI Assistant package (com.unity.ai.assistant) runs an MCP bridge in the editor.
+        /// When an MCP client connects during a test run, the bridge checks the client's executable
+        /// and can log this warning from Unity.AI.MCP.Editor.Security.ExecutableIdentityCollector.
+        /// It comes from the editor tooling, not from the game, so the log checks skip it and
+        /// nothing else.
+        /// </summary>
+        internal static bool IsAssistantBridgeLog(string message) =>
+            message.StartsWith("Failed to collect Windows signature for ", StringComparison.Ordinal);
 
         Action<TowerBootstrap>? previousHook;
         Action<TowerBootstrap>? previousUiHook;
@@ -112,23 +123,46 @@ namespace TowerMagnate.Client.Tests.PlayMode
         [TestCaseSource(nameof(DevTowerCases))]
         public IEnumerator EachDevTowerLoadsAndRuns600StepsAtSpeedFiveWithoutErrors(string name)
         {
-            // The two loads are the only lines the run may log.
-            LogAssert.Expect(LogType.Log, new Regex(@"^sim: Loaded new tower \(seed 1\) at step 0$"));
-            LogAssert.Expect(LogType.Log, new Regex("^sim: Loaded dev tower " + Regex.Escape(name) + " at step "));
-            yield return LoadTower();
-            var tower = bootstrap!;
-            yield return Until(() => tower.Frame != null && tower.Frame.Phase == HostPhase.Running, 10, "the first tower");
+            // The two loads are the only lines the run may log, besides the editor's MCP bridge (IsAssistantBridgeLog).
+            var newTower = new Regex(@"^sim: Loaded new tower \(seed 1\) at step 0$");
+            var devTower = new Regex("^sim: Loaded dev tower " + Regex.Escape(name) + " at step ");
+            LogAssert.Expect(LogType.Log, newTower);
+            LogAssert.Expect(LogType.Log, devTower);
+            var logged = new List<(LogType Type, string Message)>();
+            void Note(string message, string stackTrace, LogType type)
+            {
+                lock (logged) logged.Add((type, message));
+            }
+            Application.logMessageReceivedThreaded += Note;
+            try
+            {
+                yield return LoadTower();
+                var tower = bootstrap!;
+                yield return Until(() => tower.Frame != null && tower.Frame.Phase == HostPhase.Running, 10, "the first tower");
 
-            var limit = name == "full-15k" ? 120 : 30;
-            var started = Time.realtimeSinceStartup;
-            tower.Host.Replace(DevTowers.Load(name));
-            tower.Host.SetSpeed(5);
-            yield return Until(() => tower.Frame!.TowerEpoch == 1 && tower.Frame.Phase == HostPhase.Running, limit, name + " running");
-            var start = tower.Frame!.Step;
-            var remaining = limit - (Time.realtimeSinceStartup - started);
-            yield return Until(() => tower.Frame.Step >= start + 600, remaining, name + " 600 steps on from " + start);
-            Assert.AreEqual(HostPhase.Running, tower.Frame.Phase);
-            LogAssert.NoUnexpectedReceived();
+                var limit = name == "full-15k" ? 120 : 30;
+                var started = Time.realtimeSinceStartup;
+                tower.Host.Replace(DevTowers.Load(name));
+                tower.Host.SetSpeed(5);
+                yield return Until(() => tower.Frame!.TowerEpoch == 1 && tower.Frame.Phase == HostPhase.Running, limit, name + " running");
+                var start = tower.Frame!.Step;
+                var remaining = limit - (Time.realtimeSinceStartup - started);
+                yield return Until(() => tower.Frame.Step >= start + 600, remaining, name + " 600 steps on from " + start);
+                Assert.AreEqual(HostPhase.Running, tower.Frame.Phase);
+            }
+            finally
+            {
+                Application.logMessageReceivedThreaded -= Note;
+            }
+            List<string> unexpected;
+            lock (logged)
+            {
+                unexpected = logged
+                    .Where(line => !IsAssistantBridgeLog(line.Message) && !(line.Type == LogType.Log && (newTower.IsMatch(line.Message) || devTower.IsMatch(line.Message))))
+                    .Select(line => "[" + line.Type + "] " + line.Message)
+                    .ToList();
+            }
+            CollectionAssert.IsEmpty(unexpected, "no other log lines");
         }
 
         [UnityTest]

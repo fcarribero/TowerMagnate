@@ -59,13 +59,16 @@ namespace TowerMagnate.Client.Ui
         static double NowMs() => Time.realtimeSinceStartupAsDouble * 1000.0;
 
         /// <summary>Reads both manifests from Resources, loads the effects, applies the settings and starts the music when it was saved as playing.</summary>
-        public void Configure(ClientSettings settings)
+        public void Configure(ClientSettings settings) => Configure(settings, true);
+
+        /// <summary>As Configure; with startMusic false the music stays stopped whatever the settings say (shot, perf and test runs, which have no settings.json).</summary>
+        internal void Configure(ClientSettings settings, bool startMusic)
         {
-            Configure(settings, ReadManifest(SfxManifestPath, SfxManifest.Parse), ReadManifest(MusicManifestPath, MusicManifest.Parse));
+            Configure(settings, ReadManifest(SfxManifestPath, SfxManifest.Parse), ReadManifest(MusicManifestPath, MusicManifest.Parse), startMusic);
         }
 
         /// <summary>As Configure, with the manifests given (tests).</summary>
-        internal void Configure(ClientSettings settings, IReadOnlyList<SfxEffect> sfx, IReadOnlyList<MusicTrack> tracks)
+        internal void Configure(ClientSettings settings, IReadOnlyList<SfxEffect> sfx, IReadOnlyList<MusicTrack> tracks, bool startMusic = true)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             if (configured) throw new InvalidOperationException("AudioDirector is configured once");
@@ -87,7 +90,7 @@ namespace TowerMagnate.Client.Ui
             Music = gameObject.AddComponent<MusicPlayer>();
             Music.Init(tracks, new System.Random(), Load);
             ApplySettings(settings);
-            if (settings.MusicPlaying) Music.Play();
+            if (startMusic && settings.MusicPlaying) Music.Play();
         }
 
         /// <summary>Takes the Efectos and Música volumes and the sound switch; does not start or stop the music.</summary>
