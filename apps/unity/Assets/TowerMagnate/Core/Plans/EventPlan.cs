@@ -26,19 +26,23 @@ namespace TowerMagnate.Client.Core
         public static readonly string[] HelicopterFrames = FrameIds("effects/helicopter/fly", 3);
         public static readonly string[] SleighFrames = FrameIds("effects/santa/sleigh", 3);
 
-        const int FlameHeight = 16;
-        const int FrontHeight = 8;
-        const int SmokeHeight = 10;
-        const int RoachWidth = 8;
-        const int RoachHeight = 5;
+        const int FlameHeight = 24;
+        const int FrontHeight = 12;
+        const int SmokeHeight = 15;
+        const int RoachWidth = 12;
+        const int RoachHeight = 8;
+        /// <summary>Art pixels between a roach's feet and the bottom of the level.</summary>
+        const int RoachLift = 2;
         const int RoachesPerRoom = 3;
-        const int BellWidth = 32;
-        const int BlastSize = 32;
-        const int WaterSize = 16;
-        const int HelicopterWidth = 25;
-        const int HelicopterHeight = 13;
-        const int SleighWidth = 56;
-        const int SleighHeight = 22;
+        const int BellWidth = 48;
+        const int BlastSize = 48;
+        const int WaterSize = 24;
+        const int HelicopterWidth = 38;
+        const int HelicopterHeight = 20;
+        /// <summary>Art pixels between the helicopter and the top of the level it flies over.</summary>
+        const int HelicopterLift = 3;
+        const int SleighWidth = 84;
+        const int SleighHeight = 33;
 
         public const int FlameFrameMs = 140;
         public const int RoachFrameMs = 180;
@@ -120,7 +124,7 @@ namespace TowerMagnate.Client.Core
                         Kind = EffectKind.Roach,
                         Level = unit.Level,
                         X = unit.X * Metrics.TileWidth + roach * spacing + FloorDiv(spacing - RoachWidth, 2),
-                        Y = Metrics.FloorHeight - RoachHeight - 1,
+                        Y = Metrics.FloorHeight - RoachHeight - RoachLift,
                         Frames = RoachFrames,
                         FrameMs = RoachFrameMs,
                         Phase = roach,
@@ -238,7 +242,7 @@ namespace TowerMagnate.Client.Core
                 Kind = PlacementKind.Helicopter,
                 Sky = true,
                 X = HelicopterX(elapsedMs),
-                Y = LevelTop(flightLevel) - HelicopterHeight - 2,
+                Y = LevelTop(flightLevel) - HelicopterHeight - HelicopterLift,
                 Sprite = HelicopterFrames[frame],
             });
             if (target.HasValue) PlanWater(elapsedMs, target.Value, into);

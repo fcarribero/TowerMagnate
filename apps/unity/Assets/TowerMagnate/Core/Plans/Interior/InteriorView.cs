@@ -13,7 +13,7 @@ namespace TowerMagnate.Client.Core
         public const uint ShadeColor = 0x10183a;
 
         /// <summary>A floor prop of the back row (layer 0) at least this many pixels tall is tall furniture; a lower one is floor furniture.</summary>
-        public const int TallFurnitureHeight = 16;
+        public const int TallFurnitureHeight = 24;
 
         const string DaySuffix = "_day";
 

@@ -64,16 +64,16 @@ namespace TowerMagnate.Client.Core.Ui
     /// render step: People.shader and Car.shader lerp from "from" to "to" by _LerpT, which
     /// RenderClock.Update sets to (renderStep - PeopleFromStep) / max(1, PeopleStep - PeopleFromStep),
     /// clamped to 0..1; riders and departing cars wait with CarRecord.BoxT, and a person landing off a
-    /// flight goes to the flight's exit first. A person is hit inside the 8 art pixel wide frame
+    /// flight goes to the flight's exit first. A person is hit inside the 12 art pixel wide frame
     /// around the feet, its left edge rounded to an art pixel as the shader does, on the level of the
-    /// feet (the 16 pixel frame stands inside one level).
+    /// feet (the 24 pixel frame stands inside one level).
     /// </para>
     /// Allocates nothing, except the person's id and the Lupa's lobby id.
     /// </summary>
     public static class PickOrder
     {
         /// <summary>FRAME_WIDTH_PX of People.shader.</summary>
-        const float FrameWidthPx = 8f;
+        const float FrameWidthPx = 12f;
 
         public static PickResult Pick(CellPoint at, bool lupa, LayoutSnapshot layout, RenderFrame frame, double renderStep)
         {

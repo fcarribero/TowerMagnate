@@ -54,7 +54,7 @@ struct QuadInstance
 #define TOWER_FACE_BOTTOM 5
 
 // World units per art pixel.
-#define TOWER_ART_PIXEL 0.125
+#define TOWER_ART_PIXEL (1.0 / 12.0)
 
 // Frame rects of the batch's atlas: u0, v0, u1, v1, pulled half a texel inside the frame.
 StructuredBuffer<float4> _UvRects;

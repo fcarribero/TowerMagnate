@@ -54,7 +54,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         static bool Near(float a, float b) => Math.Abs(a - b) < 1e-4f;
 
         [Test]
-        public void SlabIsThreeArtPixelsThick()
+        public void SlabIsFiveArtPixelsThick()
         {
             var (boxes, _) = Geometry(5, SourceWith(5, Row('f', 10, 20)));
             var floorY = WorldMap.FloorY(5);
@@ -62,8 +62,8 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(1, slabs.Count, "one slab under the run");
             var slab = slabs[0];
             Assert.AreEqual(21f, slab.Max.X, 1e-4f, "the slab spans the whole run");
-            Assert.AreEqual(3 * Pixel, slab.Max.Y - slab.Min.Y, 1e-4f, "3 art pixels");
-            Assert.AreEqual(0.375f, slab.Max.Y - slab.Min.Y, 1e-4f);
+            Assert.AreEqual(5 * Pixel, slab.Max.Y - slab.Min.Y, 1e-4f, "5 art pixels");
+            Assert.AreEqual(5f / 12f, slab.Max.Y - slab.Min.Y, 1e-4f);
             Assert.AreNotEqual(0u, slab.Flags & BoxInstance.ClosedSolid, "a slab is a closed box");
         }
 
@@ -82,7 +82,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(Sprite("structure/floor/night"), walls[0].NightSprite);
 
             // The slab still runs under the unit.
-            Assert.IsTrue(boxes.Any(box => Near(box.Min.X, 10f) && Near(box.Max.X, 31f) && Near(box.Max.Y - box.Min.Y, 0.375f)));
+            Assert.IsTrue(boxes.Any(box => Near(box.Min.X, 10f) && Near(box.Max.X, 31f) && Near(box.Max.Y - box.Min.Y, 5f / 12f)));
         }
 
         [Test]
@@ -99,8 +99,8 @@ namespace TowerMagnate.Client.Tests.EditMode
             var right = Sprite("structure/basement-edge-right/day");
             var edges = boxes.Where(box => box.BackSprite == left || box.BackSprite == right).OrderBy(box => box.Min.X).ToList();
             Assert.AreEqual(2, edges.Count, "an edge wall at each end");
-            Assert.AreEqual(10f - 3 * Pixel, edges[0].Min.X, 1e-4f);
-            Assert.AreEqual(21f + 3 * Pixel, edges[1].Max.X, 1e-4f);
+            Assert.AreEqual(10f - 5 * Pixel, edges[0].Min.X, 1e-4f);
+            Assert.AreEqual(21f + 5 * Pixel, edges[1].Max.X, 1e-4f);
             Assert.IsTrue(edges.All(edge => Near(edge.Min.Z, 0f) && Near(edge.Max.Z, 3f) && Near(edge.Min.Y, floorY)));
 
             // The soil is the cut face at z = 0 and leaves the basement and its walls open.
@@ -139,9 +139,9 @@ namespace TowerMagnate.Client.Tests.EditMode
             foreach (var door in doors)
             {
                 Assert.AreEqual(0f, door.Origin.Z, 1e-4f, "doors stand at the tower front");
-                Assert.AreEqual(floorY + 3 * Pixel, door.Origin.Y, 1e-4f, "doors stand on the slab");
-                Assert.AreEqual(16 * Pixel, door.Size.X, 1e-4f);
-                Assert.AreEqual(24 * Pixel, door.Size.Y, 1e-4f);
+                Assert.AreEqual(floorY + 5 * Pixel, door.Origin.Y, 1e-4f, "doors stand on the slab");
+                Assert.AreEqual(24 * Pixel, door.Size.X, 1e-4f);
+                Assert.AreEqual(36 * Pixel, door.Size.Y, 1e-4f);
             }
 
             var wall = Sprite("structure/lobby-1-wall/day");

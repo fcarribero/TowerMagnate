@@ -341,33 +341,34 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(new[] { "helicopter", "water" }, placed.Select(p => p.Key));
             // One floor over the burning level 8, not over the tower top (level 30): the plain port of eventLayer.ts.
             Assert.AreEqual(Helicopter(dropAt + 100, target).Select(p => (p.Key, p.X, p.Y, p.Sprite)), placed.Select(p => (p.Key, p.X, p.Y, p.Sprite)));
-            Assert.AreEqual(EventPlan.LevelTop(8) - 15, placed[0].Y);
+            Assert.AreEqual(EventPlan.LevelTop(8) - 23, placed[0].Y);
         }
 
         [Test]
         public void TheHelicopterIsDrawnInTheTowerPlaneAndSantaOnTheSkyLayer()
         {
-            var pixels = new PixelRect(0, 0, 25, 13);
+            var pixels = new PixelRect(0, 0, 38, 20);
             var center = new Vec2(100f, 200f);
             const float distance = 772f;
             var helicopter = Helicopter(1000, Target())[0];
             var quad = EffectRecord.Transient(helicopter, 7, pixels, center, distance);
             Assert.AreEqual(EffectRecord.HelicopterZ, quad.Origin.Z);
-            Assert.AreEqual((25 / 8f, 13 / 8f), (quad.Size.X, quad.Size.Y), "art size, not scaled");
-            Assert.AreEqual(helicopter.X / 8f, quad.Origin.X, 1e-4);
-            // Its bottom is 2 art pixels above the top of level 8.
-            Assert.AreEqual(WorldMap.FloorY(8) + WorldMap.FloorHeight + 2 / 8f, quad.Origin.Y, 1e-4);
+            Assert.AreEqual(38 / 12f, quad.Size.X, 1e-5, "art size, not scaled");
+            Assert.AreEqual(20 / 12f, quad.Size.Y, 1e-5, "art size, not scaled");
+            Assert.AreEqual(helicopter.X / 12f, quad.Origin.X, 1e-4);
+            // Its bottom is 3 art pixels above the top of level 8.
+            Assert.AreEqual(WorldMap.FloorY(8) + WorldMap.FloorHeight + 3 / 12f, quad.Origin.Y, 1e-4);
 
             var santa = Santa(1000, 10)[0];
-            var sleigh = new PixelRect(0, 0, 56, 22);
+            var sleigh = new PixelRect(0, 0, 84, 33);
             var sky = EffectRecord.Transient(santa, 9, sleigh, center, distance);
             var scale = CityLayout.PlaneScale(EffectRecord.SkyZ, distance);
             Assert.AreEqual(EffectRecord.SkyZ, sky.Origin.Z);
-            Assert.AreEqual(56 / 8f * scale, sky.Size.X, 1e-3);
+            Assert.AreEqual(84 / 12f * scale, sky.Size.X, 1e-3);
             // On the camera's ray through its place on the front: the same point on screen.
-            Assert.AreEqual(santa.X / 8f, center.X + (sky.Origin.X - center.X) / scale, 1e-3);
+            Assert.AreEqual(santa.X / 12f, center.X + (sky.Origin.X - center.X) / scale, 1e-3);
 
-            var water = EffectRecord.Transient(Helicopter(EventPlan.WaterDropStartMs(Target()) + 100, Target())[1], 3, new PixelRect(0, 0, 16, 16), center, distance);
+            var water = EffectRecord.Transient(Helicopter(EventPlan.WaterDropStartMs(Target()) + 100, Target())[1], 3, new PixelRect(0, 0, 24, 24), center, distance);
             Assert.AreEqual(EffectRecord.Z, water.Origin.Z);
             Assert.AreEqual(WorldMap.FloorY(8), water.Origin.Y, 1e-4, "the water stands on the burning floor");
         }
@@ -379,7 +380,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreNotEqual(0u, loop.Flags & QuadInstance.Unlit);
             Assert.AreEqual(4, EffectRecord.FrameCount(loop), "the flag leaves the frame count alone");
             Assert.AreEqual(QuadInstance.Unlit, EffectRecord.Still(new Vec3(0, 0, 0), new Vec2(1, 1), 3).Flags);
-            var santa = EffectRecord.Transient(Santa(0, 10)[0], 9, new PixelRect(0, 0, 56, 22), new Vec2(0, 0), 772f);
+            var santa = EffectRecord.Transient(Santa(0, 10)[0], 9, new PixelRect(0, 0, 84, 33), new Vec2(0, 0), 772f);
             Assert.AreNotEqual(0u, santa.Flags & QuadInstance.Unlit);
             // Bit 7 is free of every other quad flag and of the frame count.
             Assert.AreEqual(1u << 7, QuadInstance.Unlit);
@@ -647,9 +648,9 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(4, EffectRecord.FrameCount(record));
             Assert.AreEqual(EffectRecord.Z, record.Origin.Z);
             Assert.AreEqual(drawing.X * WorldMap.ArtPixel, record.Origin.X, 1e-5);
-            // A flame stands on the floor of its level, 16 art pixels tall.
+            // A flame stands on the floor of its level, 24 art pixels tall.
             Assert.AreEqual(WorldMap.FloorY(drawing.Level), record.Origin.Y, 1e-5);
-            Assert.AreEqual((1f, 2f), (record.Size.X, record.Size.Y), "eight by sixteen art pixels");
+            Assert.AreEqual((1f, 2f), (record.Size.X, record.Size.Y), "twelve by twenty-four art pixels");
 
             var copy = new RenderFrame();
             EffectFrameBuilder.Reuse(copy, frame);

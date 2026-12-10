@@ -18,8 +18,8 @@ namespace TowerMagnate.Client.Core
     /// </summary>
     public static class PersonLook
     {
-        public const int FrameWidth = 8;
-        public const int FrameHeight = 16;
+        public const int FrameWidth = 12;
+        public const int FrameHeight = 24;
 
         public static readonly uint[] SkinTones =
         {
@@ -66,9 +66,9 @@ namespace TowerMagnate.Client.Core
         public const uint StaffPants = 0x4f5a8a;
         public static readonly uint[] VipSuits = { 0x2f3a6a, 0x4a2f6a, 0x3a3a48 };
 
-        static readonly int[] WidthSteps = { 7, 8, 8, 8, 9, 9, 10 };
-        static readonly int[] ChildHeights = { 9, 10, 10, 11 };
-        static readonly int[] ChildWidths = { 5, 6 };
+        static readonly int[] WidthSteps = { 11, 12, 12, 12, 14, 14, 15 };
+        static readonly int[] ChildHeights = { 14, 15, 15, 17 };
+        static readonly int[] ChildWidths = { 8, 9 };
 
         /// <summary>FNV-1a over the id's UTF-16 units, then a final mix.</summary>
         public static uint HashId(string id)
@@ -115,8 +115,8 @@ namespace TowerMagnate.Client.Core
 
         static int HeightPixels(double value, bool woman)
         {
-            var centred = 14 + value * 4;
-            return (int)JsRound(woman ? centred - 0.4 : centred);
+            var centred = 21 + value * 6;
+            return (int)JsRound(woman ? centred - 0.6 : centred);
         }
 
         static void ClothesOf(string name, bool man, uint hash, out uint shirt, out uint pants)

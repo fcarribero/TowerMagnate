@@ -5,7 +5,7 @@ namespace TowerMagnate.Client.Core.Ui
     /// <summary>
     /// Turns what a tool shows at the pointer into marker quads for MarkerRenderer, in the overlay
     /// plane at z = -1 (the shapes of the web's ghostLayer.ts and placementPreview.ts). The build ghost
-    /// and the Topadora's frames are a translucent fill and a 1 art pixel outline: leaf when the
+    /// and the Topadora's frames are a translucent fill and a 2 art pixel outline: leaf when the
     /// placement check passes, cloth-red when it fails or for what would be removed. The hover cell
     /// frame and the Lupa's frame are outlines in the tower's white, as the web's hover frame. The
     /// selection is the green arrow over the selected person and the yellow line of their trip.
@@ -17,8 +17,15 @@ namespace TowerMagnate.Client.Core.Ui
         /// <summary>The overlay plane of the spec's depth table, in front of the tower front.</summary>
         public const float Z = -1f;
 
+        /// <summary>
+        /// The selection arrow's plane, a hair in front of the overlay plane, so its depth hides the
+        /// person marks (PersonMark.shader, drawn later at Z) where they meet: the arrow shows over
+        /// the stress icon and the request balloon.
+        /// </summary>
+        public const float ArrowZ = Z - 0.01f;
+
         /// <summary>The outline's width in art pixels.</summary>
-        public const float OutlinePixels = 1f;
+        public const float OutlinePixels = 2f;
 
         /// <summary>The tower palette's leaf (--tm-leaf, #4f8a3e), opaque.</summary>
         public const uint Leaf = 0x4fu | 0x8au << 8 | 0x3eu << 16 | 0xffu << 24;
@@ -112,39 +119,40 @@ namespace TowerMagnate.Client.Core.Ui
         public const uint PathYellow = 0xffu | 0xd2u << 8 | 0x3fu << 16 | 230u << 24;
 
         /// <summary>ARROW_GAP: art pixels from the top of the head to the arrow's tip at the bottom of its bob.</summary>
-        public const float ArrowGapPixels = 2f;
+        public const float ArrowGapPixels = 3f;
 
         /// <summary>BOB_HEIGHT: art pixels the arrow moves up and down.</summary>
-        public const int BobPixels = 2;
+        public const int BobPixels = 3;
 
         /// <summary>BOB_PERIOD_MS: one full bob.</summary>
         public const double BobPeriodMs = 900;
 
-        /// <summary>The path's width in art pixels (the web's stroke width 1).</summary>
-        public const float PathLinePixels = 1f;
+        /// <summary>The path's width in art pixels (the web's stroke width 1 at 8 art pixels per tile).</summary>
+        public const float PathLinePixels = 2f;
 
-        /// <summary>PATH_ROW of selectionMarker.ts: the path runs 20 art pixels under a level's top, a quarter floor over the feet.</summary>
-        public const float PathRowPixels = 20f;
+        /// <summary>PATH_ROW of selectionMarker.ts: the path runs 30 art pixels under a level's top, a quarter floor over the feet.</summary>
+        public const float PathRowPixels = 30f;
 
         /// <summary>The quads of the arrow: five rows of its dark edge, then three of its green body.</summary>
         public const int ArrowQuads = 8;
 
         /// <summary>
         /// The arrow of drawArrow in selectionMarker.ts as art pixel rows, tip at (0, 0), rows counted
-        /// downward as in the web (row -9 is the top): first row, last row (inclusive), left column,
+        /// downward as in the web (row -14 is the top): first row, last row (inclusive), left column,
         /// right column (exclusive), and whether the row is the green body. The edge comes first, so
-        /// the body is drawn over it.
+        /// the body is drawn over it. The web's rows at 8 art pixels per tile, with every row and
+        /// column edge scaled by ArtScale.ScalePx.
         /// </summary>
         static readonly (int Top, int Bottom, int Left, int Right, bool Body)[] ArrowRows =
         {
-            (-9, -6, -2, 2, false),
-            (-5, -5, -4, 4, false),
-            (-4, -4, -3, 3, false),
+            (-14, -9, -3, 3, false),
+            (-8, -7, -6, 6, false),
+            (-6, -6, -5, 5, false),
+            (-5, -4, -3, 3, false),
             (-3, -3, -2, 2, false),
-            (-2, -2, -1, 1, false),
-            (-8, -5, -1, 1, true),
-            (-4, -4, -2, 2, true),
-            (-3, -3, -1, 1, true),
+            (-12, -7, -2, 2, true),
+            (-6, -6, -3, 3, true),
+            (-5, -4, -2, 2, true),
         };
 
         /// <summary>bobOffset of selectionMarker.ts: art pixels the arrow is lifted by at timeMs, 0 to BobPixels.</summary>
@@ -197,8 +205,8 @@ namespace TowerMagnate.Client.Core.Ui
                     break;
                 }
                 // Web rows grow downward; world y grows upward.
-                var min = new Vec3(tipX + row.Left * pixel, tipY - (row.Bottom + 1) * pixel, Z);
-                var max = new Vec3(tipX + row.Right * pixel, tipY - row.Top * pixel, Z);
+                var min = new Vec3(tipX + row.Left * pixel, tipY - (row.Bottom + 1) * pixel, ArrowZ);
+                var max = new Vec3(tipX + row.Right * pixel, tipY - row.Top * pixel, ArrowZ);
                 into[index++] = new MarkerQuad(min, max, row.Body ? ArrowGreen : ArrowEdge, 0f);
             }
             return index - start;

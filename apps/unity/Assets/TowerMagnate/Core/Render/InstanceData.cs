@@ -90,7 +90,7 @@ namespace TowerMagnate.Client.Core
 
         /// <summary>Bottom-left corner, world units.</summary>
         public Vec3 Origin;
-        /// <summary>World units (art pixels times 0.125).</summary>
+        /// <summary>World units (art pixels divided by 12).</summary>
         public Vec2 Size;
         /// <summary>Index in the batch's atlas rect buffer.</summary>
         public uint Sprite;

@@ -53,7 +53,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             foreach (var wall in boxes.Where(box => !IsSide(box)))
             {
                 Assert.AreEqual(200f, wall.Min.X);
-                Assert.AreEqual(206f, wall.Max.X, "48 art pixels");
+                Assert.AreEqual(206f, wall.Max.X, "72 art pixels");
             }
             foreach (var landing in Finish(OpenAllWith(Shaft(2, 200, 2, 3, 2, 3), Built(2, 3))).SelectMany(ChunkBuilderTests.Quads))
             {

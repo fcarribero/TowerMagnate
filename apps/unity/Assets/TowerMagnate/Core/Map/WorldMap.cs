@@ -3,7 +3,7 @@ using System;
 namespace TowerMagnate.Client.Core
 {
     /// <summary>
-    /// Maps grid cells to world units. One unit is one column and 8 art pixels, a floor is 4 units,
+    /// Maps grid cells to world units. One unit is one column and 12 art pixels, a floor is 4 units,
     /// y = (levelIndex - 10) * 4, z grows away from the camera and the tower front is z = 0.
     /// Level 0 does not exist: level -1 sits directly under level 1.
     /// </summary>
@@ -13,7 +13,7 @@ namespace TowerMagnate.Client.Core
         public const int LowestLevel = -10;
         public const int HighestLevel = 104;
         public const float FloorHeight = 4f;
-        public const float ArtPixel = 0.125f;
+        public const float ArtPixel = 1f / 12f;
         public const float BedrockY = -44f;
 
         const int HighestIndex = 113;

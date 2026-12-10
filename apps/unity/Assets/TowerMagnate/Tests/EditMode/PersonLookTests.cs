@@ -25,8 +25,9 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Assert.AreEqual((uint)expected["hair"]!, look.Hair, id + " hair");
                 Assert.AreEqual((uint)expected["shirt"]!, look.Shirt, id + " shirt");
                 Assert.AreEqual((uint)expected["pants"]!, look.Pants, id + " pants");
-                Assert.AreEqual((double)expected["scaleX"]!, look.ScaleX, 0, id + " scaleX");
-                Assert.AreEqual((double)expected["scaleY"]!, look.ScaleY, 0, id + " scaleY");
+                // The fixture holds the pixel size over the 12 x 24 frame as a double; ScaleX and ScaleY are floats.
+                Assert.AreEqual((double)expected["scaleX"]!, look.ScaleX, 1e-6, id + " scaleX");
+                Assert.AreEqual((double)expected["scaleY"]!, look.ScaleY, 1e-6, id + " scaleY");
                 var subjects = expected["subjects"]!;
                 Assert.AreEqual((string)subjects["pants"]!, look.PantsSubject, id + " pants subject");
                 Assert.AreEqual((string)subjects["shirt"]!, look.ShirtSubject, id + " shirt subject");

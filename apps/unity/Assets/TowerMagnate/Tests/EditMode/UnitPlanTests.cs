@@ -150,8 +150,8 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void MissingSpriteGivesTheCategoryColor()
         {
             // A catalog with only the floor sprite: no unit has art in it.
-            const string json = "{\"frames\":{\"structure/floor/day\":{\"frame\":{\"x\":0,\"y\":0,\"w\":8,\"h\":32}}}}";
-            var catalog = AtlasCatalog.Parse(new[] { ("structure", json, 8, 32) });
+            const string json = "{\"frames\":{\"structure/floor/day\":{\"frame\":{\"x\":0,\"y\":0,\"w\":12,\"h\":48}}}}";
+            var catalog = AtlasCatalog.Parse(new[] { ("structure", json, 12, 48) });
 
             var expected = new (byte category, uint color)[]
             {

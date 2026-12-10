@@ -12,7 +12,7 @@ namespace TowerMagnate.Client.Scene
     {
         public const int DefaultStop = 2;
 
-        [SerializeField, Range(6f, 15f)] float fovDegrees = CameraMath.DefaultFovDegrees;
+        [SerializeField, Range(6f, 30f)] float fovDegrees = CameraMath.DefaultFovDegrees;
 
         Camera? cam;
         Vec2 center;
@@ -20,7 +20,7 @@ namespace TowerMagnate.Client.Scene
         float easeFromDistance;
         float easeTime = CameraMath.ZoomEaseSeconds;
         Vec2 easeAnchor;
-        int targetStop = DefaultStop;
+        float targetStop = DefaultStop;
         bool started;
 
         Camera Cam => cam != null ? cam : (cam = GetComponent<Camera>());
@@ -29,13 +29,13 @@ namespace TowerMagnate.Client.Scene
         public float FovDegrees
         {
             get => fovDegrees;
-            set => fovDegrees = Mathf.Clamp(value, 6f, 15f);
+            set => fovDegrees = Mathf.Clamp(value, 6f, 30f);
         }
 
         /// <summary>Camera distance to z = 0.</summary>
         public float FocusDistance => distance;
 
-        /// <summary>Screen pixels per art pixel right now, between stops while an ease runs.</summary>
+        /// <summary>Screen pixels per eighth of a unit right now (CameraMath.ZoomStops), between stops while an ease runs.</summary>
         public float Zoom => ScreenHeight / (8f * 2f * distance * Mathf.Tan(fovDegrees * Mathf.Deg2Rad / 2f));
 
         /// <summary>The world point at the middle of the view, on z = 0.</summary>
@@ -107,14 +107,14 @@ namespace TowerMagnate.Client.Scene
         }
 
         /// <summary>
-        /// Eases to a zoom stop (1 to 4). The world point under the anchor (screen pixels, origin bottom left)
+        /// Eases to a zoom (1 to 4, in CameraMath.ZoomStops' quarters for the player). The world point under the anchor (screen pixels, origin bottom left)
         /// stays put; without an anchor the middle of the view does. A screenshot may pass a higher
         /// <paramref name="maxStop"/> (up to CameraMath.CloseUpZoom) for a close-up the player cannot reach.
         /// </summary>
-        public void SetZoom(int stop, Vector2? screenAnchor, int maxStop = 0)
+        public void SetZoom(float stop, Vector2? screenAnchor, int maxStop = 0)
         {
             var top = maxStop > 0 ? Mathf.Min(maxStop, CameraMath.CloseUpZoom) : CameraMath.ZoomStops[CameraMath.ZoomStops.Length - 1];
-            var clamped = Mathf.Clamp(stop, 1, top);
+            var clamped = Mathf.Clamp(stop, CameraMath.ZoomStops[0], top);
             if (clamped == targetStop && easeTime >= CameraMath.ZoomEaseSeconds) return;
             targetStop = clamped;
             easeFromDistance = distance;
@@ -122,8 +122,8 @@ namespace TowerMagnate.Client.Scene
             easeAnchor = screenAnchor.HasValue ? ScreenToFront(screenAnchor.Value) : center;
         }
 
-        /// <summary>Moves one stop in or out (+1 in, -1 out) from the stop it is heading to.</summary>
-        public void StepZoom(int direction, Vector2? screenAnchor) => SetZoom(Mathf.Min(targetStop, CameraMath.ZoomStops[CameraMath.ZoomStops.Length - 1]) + direction, screenAnchor);
+        /// <summary>Moves one stop in or out (+1 in, -1 out) from the stop it is heading to; a close-up past the last stop steps from the last.</summary>
+        public void StepZoom(int direction, Vector2? screenAnchor) => SetZoom(CameraMath.StepFrom(targetStop, direction), screenAnchor);
 
         /// <summary>Puts the world point (x, y) at the middle of the view, as far as the limits allow.</summary>
         public void CenterOn(float x, float y)

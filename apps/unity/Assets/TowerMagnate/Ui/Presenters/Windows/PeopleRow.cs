@@ -287,7 +287,7 @@ namespace TowerMagnate.Client.Ui
             }
         }
 
-        static float PersonLookWidth(int factor, float scale) => 8f * factor / scale;
+        static float PersonLookWidth(int factor, float scale) => Core.PersonLook.FrameWidth * factor / scale;
 
         /// <summary>
         /// queueLayout.ts: lays a queue out in as few rows as possible. When a row has more people than

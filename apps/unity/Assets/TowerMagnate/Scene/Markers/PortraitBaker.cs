@@ -109,7 +109,7 @@ namespace TowerMagnate.Client.Scene
 
         /// <summary>
         /// The portrait of a person with a look (PersonWindowModel.PortraitLook), pixelsPerArtPixel
-        /// texture pixels per art pixel: round(8 × scaleX) by round(16 × scaleY) art pixels. From the
+        /// texture pixels per art pixel: round(12 × scaleX) by round(24 × scaleY) art pixels. From the
         /// cache when the person was baked at this size with this look.
         /// </summary>
         public Texture Bake(string personId, in PersonLookGpu look, int pixelsPerArtPixel)

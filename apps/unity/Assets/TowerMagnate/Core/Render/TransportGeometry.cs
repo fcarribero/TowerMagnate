@@ -16,8 +16,8 @@ namespace TowerMagnate.Client.Core
         public const float Z = -0.2f;
 
         /// <summary>Art pixels of STAIRS_MARGIN and STAIRS_TOP_MARGIN in unitPlan.ts.</summary>
-        const int StairsMarginPx = 8;
-        const int StairsTopMarginPx = 8;
+        const int StairsMarginPx = Metrics.TileWidth;
+        const int StairsTopMarginPx = 12;
         const int EscalatorFloors = 2;
         const int EscalatorWidth = 8;
 

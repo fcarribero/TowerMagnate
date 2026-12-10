@@ -19,19 +19,20 @@ namespace TowerMagnate.Client.Core
         static readonly string[] ShaftPrefixes = { "transport/standard-shaft/", "transport/service-shaft/", "transport/express-shaft/" };
         static readonly string[] CarSprites = { "transport/standard-car/open", "transport/service-car/open", "transport/express-car/open" };
 
-        const int TopCapHeight = 32;
-        /// <summary>Rows of the car sprite above the car floor where people stand.</summary>
-        const int CarFloorRow = 28;
-        const int RiderHeight = 16;
-        const int CarWall = 3;
-        const int RiderSpacing = 5;
+        const int TopCapHeight = Metrics.FloorHeight;
+        /// <summary>Rows of the car sprite above the car floor where people stand: the floor row of a level.</summary>
+        const int CarFloorRow = Metrics.FloorHeight - Metrics.SlabHeight - 1;
+        const int RiderHeight = 24;
+        const int CarWall = 5;
+        /// <summary>7, not ArtScale.ScalePx(5) = 8, so a car still holds 5 riders and an express car 8.</summary>
+        const int RiderSpacing = 7;
 
         /// <summary>Door opening inside the car sprite, as the art tool draws it.</summary>
-        const int DoorInset = 3;
-        const int DoorTop = 4;
-        const int DoorBottom = 28;
+        const int DoorInset = 5;
+        const int DoorTop = 6;
+        const int DoorBottom = CarFloorRow;
         /// <summary>Width of a door leaf that is fully open, which the open car sprite already draws.</summary>
-        const int OpenLeaf = 2;
+        const int OpenLeaf = 3;
 
         /// <summary>"standard", "service" or "express".</summary>
         public static string TypeName(byte type) => TypeNames[Math.Min((int)type, TypeNames.Length - 1)];
@@ -103,7 +104,7 @@ namespace TowerMagnate.Client.Core
             return pieces;
         }
 
-        public static (int Width, int Height) CarSize(byte type) => type == Express ? (48, 32) : (32, 32);
+        public static (int Width, int Height) CarSize(byte type) => type == Express ? (72, 48) : (48, 48);
 
         /// <summary>
         /// World position of a car's top-left corner in the web's zoom 1 pixels (y grows down from
@@ -137,7 +138,7 @@ namespace TowerMagnate.Client.Core
 
         public static int RiderSlotCount(byte type) => (CarSize(type).Width - 2 * CarWall) / RiderSpacing;
 
-        /// <summary>Where the n-th rider of a car stands, inside the car's own coordinates: the top-left of the rider's 8 by 16 frame.</summary>
+        /// <summary>Where the n-th rider of a car stands, inside the car's own coordinates: the top-left of the rider's 12 by 24 frame.</summary>
         public static (int X, int Y) RiderPlace(byte type, int n)
         {
             var slot = n % RiderSlotCount(type);

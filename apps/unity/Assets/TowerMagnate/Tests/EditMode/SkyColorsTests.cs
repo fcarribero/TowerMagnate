@@ -145,7 +145,8 @@ namespace TowerMagnate.Client.Tests.EditMode
             var fixture = Fixture();
             // The web's sky runs from y = skyTop (the top of level 104) down skyHeight pixels to the floor of level 1.
             Assert.AreEqual(0, (double)fixture["skyTop"]!, 0);
-            Assert.AreEqual((WorldMap.FloorY(WorldMap.HighestLevel) + WorldMap.FloorHeight) / WorldMap.ArtPixel, (double)fixture["skyHeight"]!, 0);
+            // 1/12 is not exact in a float, so the division is a hair off a whole pixel.
+            Assert.AreEqual((WorldMap.FloorY(WorldMap.HighestLevel) + WorldMap.FloorHeight) / WorldMap.ArtPixel, (double)fixture["skyHeight"]!, 1e-3);
             foreach (var sample in (JArray)fixture["altitudes"]!)
             {
                 var webY = (double)sample["y"]!;

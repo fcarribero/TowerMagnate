@@ -9,8 +9,9 @@ namespace TowerMagnate.Client.Scene
     /// The rain sheets of Rain.shader: one in front of the tower at NearZ and one behind it at FarZ, each a
     /// quad stretched over the view at its depth above the ground in LateUpdate (as the city planes are), drawn while
     /// WeatherLook.Rain is above 0. The tile is the web's rainTexture: 90 slanted streaks on a 256-pixel
-    /// tile from the same seeded generator, drawn here pixel by pixel. The tile's scroll is computed from
-    /// the animation clock in doubles. One instanced draw of two quads; nothing allocates in a steady frame.
+    /// tile from the same seeded generator, drawn here pixel by pixel. The rain runs on a clock of its own
+    /// at WeatherLook.RainPace of the game speed; the tile's scroll is computed from that clock in
+    /// doubles. One instanced draw of two quads; nothing allocates in a steady frame.
     /// </summary>
     public sealed class RainRenderer : MonoBehaviour
     {
@@ -19,6 +20,11 @@ namespace TowerMagnate.Client.Scene
         public const float NearZ = -20f;
         public const float FarZ = 60f;
         public const int TileSize = 256;
+        /// <summary>
+        /// Rain tile pixels per world unit. The rain keeps the 8 pixel grid it was tuned on when the
+        /// art had 8 pixels per tile, so it falls at the same speed and looks the same on screen.
+        /// </summary>
+        public const float PixelsPerUnit = 8f;
 
         static readonly int SheetsId = Shader.PropertyToID("_RainSheets");
         static readonly int DepthsId = Shader.PropertyToID("_RainDepths");
@@ -32,7 +38,7 @@ namespace TowerMagnate.Client.Scene
         Camera? camera;
         TowerCamera? towerCamera;
         float alpha;
-        double nowMs;
+        double rainMs;
 
         /// <summary>The sheets' alpha after the last Advance.</summary>
         public float Alpha => alpha;
@@ -49,15 +55,22 @@ namespace TowerMagnate.Client.Scene
             material = new Material(shader) { name = ShaderName, enableInstancing = false };
             tile = MakeTile();
             material.SetTexture(TileId, tile);
-            material.SetVector(DepthsId, new Vector4(NearZ, FarZ, TileSize, 1f / WorldMap.ArtPixel));
+            material.SetVector(DepthsId, new Vector4(NearZ, FarZ, TileSize, PixelsPerUnit));
             quad = Meshes.UnitQuad();
         }
 
-        /// <summary>The sheets' alpha (WeatherLook.RainAlpha) and the animation time. Main thread, once per rendered frame.</summary>
-        public void Advance(float sheetAlpha, double animationMs)
+        /// <summary>The rain's pace after the last Advance (WeatherLook.RainPace), 0 while paused.</summary>
+        public double Pace { get; private set; }
+
+        /// <summary>
+        /// The sheets' alpha (WeatherLook.RainAlpha), the real seconds since the last frame and the game
+        /// speed multiplier (0 while paused or held). Main thread, once per rendered frame.
+        /// </summary>
+        public void Advance(float sheetAlpha, float realDeltaSeconds, int multiplier)
         {
             alpha = sheetAlpha;
-            nowMs = animationMs;
+            Pace = WeatherLook.RainPace(multiplier);
+            rainMs += realDeltaSeconds * 1000.0 * Pace;
         }
 
         /// <summary>After the camera moved this frame: each sheet covers the view at its depth.</summary>
@@ -77,7 +90,7 @@ namespace TowerMagnate.Client.Scene
                 sheets[sheet] = new Vector4(center.X - half.x, bottom, 2f * half.x, top - bottom);
             }
             material.SetVectorArray(SheetsId, sheets);
-            var (x, y) = WeatherLook.RainOffsetPixels(nowMs, TileSize);
+            var (x, y) = WeatherLook.RainOffsetPixels(rainMs, TileSize);
             material.SetVector(ScrollId, new Vector4((float)x, (float)y, alpha, 0f));
         }
 

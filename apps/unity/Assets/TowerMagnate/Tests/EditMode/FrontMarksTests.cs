@@ -84,8 +84,8 @@ namespace TowerMagnate.Client.Tests.EditMode
             // Half size, centred over the footprint above the slab: unitLayer.ts showSticker.
             var width = pixelWidth / 2;
             var height = pixelHeight / 2;
-            var left = unit.X * 8 + (int)System.Math.Floor((unit.Width * 8 - width) / 2.0 + 0.5);
-            var top = (int)System.Math.Floor((unit.Height * 32 - 3 - height) / 2.0 + 0.5);
+            var left = unit.X * Metrics.TileWidth + (int)System.Math.Floor((unit.Width * Metrics.TileWidth - width) / 2.0 + 0.5);
+            var top = (int)System.Math.Floor((unit.Height * Metrics.FloorHeight - Metrics.SlabHeight - height) / 2.0 + 0.5);
             var floorTop = WorldMap.FloorY(unit.Level) + unit.Height * WorldMap.FloorHeight;
             Assert.AreEqual(left * WorldMap.ArtPixel, mark.Quad.Origin.X, Tolerance, "sticker x");
             Assert.AreEqual(floorTop - (top + height) * WorldMap.ArtPixel, mark.Quad.Origin.Y, Tolerance, "sticker y");
@@ -102,7 +102,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var marks = MarksOf(office);
             Assert.AreEqual(1, marks.Count);
             Assert.AreEqual("effects/for-rent/sticker", marks[0].Sprite);
-            AssertSticker(marks[0], office, 120, 64);
+            AssertSticker(marks[0], office, 180, 96);
 
             CollectionAssert.IsEmpty(MarksOf(Unit("office", 9, listed: false)), "an office taken off the market has no tape");
             CollectionAssert.IsEmpty(MarksOf(Unit("office", 9, UnitVariant.Occupied, occupied: true)), "a rented office has no tape");
@@ -116,7 +116,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var marks = MarksOf(condo);
             Assert.AreEqual(1, marks.Count);
             Assert.AreEqual("effects/for-sale/sticker", marks[0].Sprite);
-            AssertSticker(marks[0], condo, 120, 64);
+            AssertSticker(marks[0], condo, 180, 96);
             CollectionAssert.IsEmpty(MarksOf(Unit("condo", 16, UnitVariant.Occupied, occupied: true)), "a sold condo has no tape");
         }
 
@@ -129,11 +129,11 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(1, marks.Count);
             Assert.AreEqual("effects/garbage/pile_4", marks[0].Sprite);
             // unitLayer.ts showGarbage: centred at GARBAGE_PILE_POSITION of the width, its bottom on the floor above the slab.
-            var left = venue.X * 8 + (int)System.Math.Floor(venue.Width * 8 * 0.75 - 26 / 2.0 + 0.5);
+            var left = venue.X * Metrics.TileWidth + (int)System.Math.Floor(venue.Width * Metrics.TileWidth * 0.75 - 39 / 2.0 + 0.5);
             Assert.AreEqual(left * WorldMap.ArtPixel, marks[0].Quad.Origin.X, Tolerance, "pile x");
-            Assert.AreEqual(WorldMap.FloorY(venue.Level) + 3 * WorldMap.ArtPixel, marks[0].Quad.Origin.Y, Tolerance, "pile y");
-            Assert.AreEqual(26 * WorldMap.ArtPixel, marks[0].Quad.Size.X, Tolerance);
-            Assert.AreEqual(20 * WorldMap.ArtPixel, marks[0].Quad.Size.Y, Tolerance);
+            Assert.AreEqual(WorldMap.FloorY(venue.Level) + Metrics.SlabHeight * WorldMap.ArtPixel, marks[0].Quad.Origin.Y, Tolerance, "pile y");
+            Assert.AreEqual(39 * WorldMap.ArtPixel, marks[0].Quad.Size.X, Tolerance);
+            Assert.AreEqual(30 * WorldMap.ArtPixel, marks[0].Quad.Size.Y, Tolerance);
 
             venue.Garbage = 40;
             Assert.AreEqual("effects/garbage/pile_10", MarksOf(venue).Single().Sprite, "a big count shows the biggest pile");
@@ -148,7 +148,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var marks = MarksOf(office);
             Assert.AreEqual(1, marks.Count, "no access wins over the for rent tape");
             Assert.AreEqual("effects/no-access/sticker", marks[0].Sprite);
-            AssertSticker(marks[0], office, 24, 24);
+            AssertSticker(marks[0], office, 36, 36);
         }
 
         [Test]
@@ -255,7 +255,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreNotEqual(0u, stairs.Quad.Flags & QuadInstance.Checker);
             Assert.AreEqual(FrontMarks.CheckerZ, stairs.Quad.Origin.Z);
             Assert.AreEqual(20f, stairs.Quad.Origin.X, Tolerance);
-            Assert.AreEqual(WorldMap.FloorY(3) + 3 * WorldMap.ArtPixel, stairs.Quad.Origin.Y, Tolerance);
+            Assert.AreEqual(WorldMap.FloorY(3) + Metrics.SlabHeight * WorldMap.ArtPixel, stairs.Quad.Origin.Y, Tolerance);
             Assert.AreEqual(WorldMap.FloorHeight, stairs.Quad.Size.Y, Tolerance);
             var escalator = TransportMarksOf(new TransportVisual { Id = "t2", Type = 1, X = 30, Level = 3 }, OverlayKind.Evaluation).Single();
             Assert.AreEqual(Charcoal, escalator.Quad.Tint);

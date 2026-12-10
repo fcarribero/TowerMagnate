@@ -75,7 +75,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             {
                 var record = frame.People[index];
                 if (record.Mode != PeopleViews.ModeWalk && record.Mode != PeopleViews.ModeWait) continue;
-                if ((record.bits & PersonRecord.RequesterBit) != 0) continue;
+                if ((record.bits & PersonRecord.RequesterBit) != 0 || VeryStressed(record)) continue;
                 if (followed < 0) followed = index;
                 else if (Math.Abs(record.toX - frame.People[followed].toX) > 8f && FarFromRequesters(frame, record)) plain = index;
             }
@@ -110,7 +110,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             marks.enabled = true;
             try
             {
-                // Over the followed head: the 3 x 2 lamp mark, 2 to 4 art pixels over it.
+                // Over the followed head: the 5 x 3 lamp mark, 3 to 6 art pixels over it.
                 var changed = Changed(with, without, camera, Head(tower, followedId), out var lamp);
                 Assert.Greater(changed, 0, "a mark over p" + followedId);
                 Assert.Greater(lamp.r, lamp.b + 0.2f, "lamp (#f2d36b): " + lamp);
@@ -152,10 +152,13 @@ namespace TowerMagnate.Client.Tests.PlayMode
             for (var index = 0; index < frame.PeopleCount; index++)
             {
                 var other = frame.People[index];
-                if ((other.bits & PersonRecord.RequesterBit) != 0 && Math.Abs(other.toX - record.toX) < 4f && Math.Abs(other.toY - record.toY) < 8f) return false;
+                if (((other.bits & PersonRecord.RequesterBit) != 0 || VeryStressed(other)) && Math.Abs(other.toX - record.toX) < 4f && Math.Abs(other.toY - record.toY) < 8f) return false;
             }
             return true;
         }
+
+        /// <summary>A very stressed person carries the stress mark.</summary>
+        static bool VeryStressed(PersonRecord record) => ((record.bits >> PersonRecord.StressShift) & 3u) == 2u;
 
         static uint Bits(RenderFrame frame, uint id)
         {

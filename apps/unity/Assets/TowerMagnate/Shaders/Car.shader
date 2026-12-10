@@ -58,15 +58,15 @@ Shader "TowerMagnate/Car"
 
             #define CAR_FRONT_Z 0.5
             #define CAR_BACK_Z 2.5
-            #define CAR_HEIGHT_PX 32.0
+            #define CAR_HEIGHT_PX 48.0
             // World units the car's sides are pulled in from the shaft's (UnitGeometry.Inset).
             #define CAR_INSET 0.01
             #define SHAFT_EXPRESS 2u
             #define CAR_OPEN_AT_FROM 2u
             // The door opening inside the car sprite (doorOpeningOf in elevatorPlan.ts).
-            #define DOOR_INSET_PX 3.0
-            #define DOOR_TOP_PX 4.0
-            #define DOOR_HEIGHT_PX 25.0
+            #define DOOR_INSET_PX 5.0
+            #define DOOR_TOP_PX 6.0
+            #define DOOR_HEIGHT_PX 37.0
 
             struct Attributes
             {
@@ -87,7 +87,7 @@ Shader "TowerMagnate/Car"
                 nointerpolation uint3 data : TEXCOORD3;
             };
 
-            float CarWidthPx(uint type) { return type == SHAFT_EXPRESS ? 48.0 : 32.0; }
+            float CarWidthPx(uint type) { return type == SHAFT_EXPRESS ? 72.0 : 48.0; }
 
             Varyings Vert(Attributes input)
             {

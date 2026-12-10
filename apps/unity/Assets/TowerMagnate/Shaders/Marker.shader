@@ -40,7 +40,7 @@ Shader "Hidden/TowerMagnate/Marker"
             };
 
             // WorldMap.ArtPixel: one art pixel in world units.
-            #define MARKER_ART_PIXEL 0.125
+            #define MARKER_ART_PIXEL (1.0 / 12.0)
 
             StructuredBuffer<MarkerQuad> _Markers;
             // MarkerRenderer: the ghost's quads in use, and where the selection's range starts.

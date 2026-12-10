@@ -297,6 +297,7 @@ namespace TowerMagnate.Client.Core
                 look = (uint)look,
                 bits = bits,
                 span = span,
+                stress = person.StressShade,
             };
         }
 
@@ -310,13 +311,13 @@ namespace TowerMagnate.Client.Core
 
         internal const uint RiderCarKeyMask = (1u << PersonRecord.RiderSlotShift) - 1;
 
-        const int RiderFrameWidth = 8;
-        const int RiderFrameHeight = 16;
+        const int RiderFrameWidth = 12;
+        const int RiderFrameHeight = 24;
 
         /// <summary>
         /// Where a rider's feet stand, from the feet of a person at the shaft's column on the car's
         /// level (column + 0.5, floor + 0.5), in world units: RiderPlace gives the top-left of the
-        /// 8 by 16 frame inside the car, and CarOrigin centres the car in the shaft on the floor.
+        /// 12 by 24 frame inside the car, and CarOrigin centres the car in the shaft on the floor.
         /// </summary>
         internal static (float X, float Y) RiderOffset(byte shaftType, int slot)
         {

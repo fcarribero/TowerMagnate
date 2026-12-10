@@ -10,15 +10,15 @@ namespace TowerMagnate.Client.Core
     /// </summary>
     public static class StructurePlan
     {
-        public const int EdgeWidth = 3;
-        public const int SlabHeight = 3;
+        public const int EdgeWidth = 5;
+        public const int SlabHeight = Metrics.SlabHeight;
         /// <summary>Height of the bottom edge of a wall picture over the lobby floor, above the wainscot.</summary>
-        public const int PictureBottomAboveFloor = 10;
+        public const int PictureBottomAboveFloor = 15;
         /// <summary>Width in tiles of the door sprite at each end of the main lobby.</summary>
         public const int DoorTiles = 2;
-        public const int RoofHeight = 4;
+        public const int RoofHeight = 6;
         /// <summary>How far the exterior wall rises above the roof, about the waist of a person.</summary>
-        public const int ParapetHeight = 8;
+        public const int ParapetHeight = 12;
         public const int ColumnEveryTiles = 4;
         public const int MaxLobbyHeight = 3;
 

@@ -76,7 +76,7 @@ Shader "TowerMagnate/TowerQuad"
             float RevealedHeight(float height, float progress)
             {
                 if (progress >= 1.0) return height;
-                return min(floor(height * progress / 2.0) * 2.0, height);
+                return min(floor(height * progress / 3.0) * 3.0, height);
             }
 
             // EffectRecord.FrameAt: an animated quad (frame count in flags bits 8-15, frame length in
@@ -151,7 +151,7 @@ Shader "TowerMagnate/TowerQuad"
                     float row = floor(quadPixels.y);
                     clip(shown - 0.5 - row);
                     // The build edge is flat BUILD_EDGE_COLOR (0xffd400), unlit, as the web draws it.
-                    if (progress < 1.0 && row >= shown - 2.0) return float4(SRGBToLinear(float3(1.0, 212.0 / 255.0, 0.0)), 1.0);
+                    if (progress < 1.0 && row >= shown - 3.0) return float4(SRGBToLinear(float3(1.0, 212.0 / 255.0, 0.0)), 1.0);
                 }
                 clip(albedo.a - 0.5);
                 if ((quad.flags & TOWER_QUAD_SHADED) != 0u) albedo.rgb = ApplyRoomShade(albedo.rgb, quad.tint);

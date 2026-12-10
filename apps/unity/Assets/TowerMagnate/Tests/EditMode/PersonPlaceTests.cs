@@ -8,13 +8,22 @@ namespace TowerMagnate.Client.Tests.EditMode
     /// <summary>
     /// PersonPlace.TryHead against PlacePerson in Shaders/PeopleCommon.hlsl. The expected heads are
     /// worked out by hand from the shader's lines: the feet (landing 90-113, inside 114-132, ride
-    /// 133-138, else the lerp of line 85), then the frame (144-150): leftPx = floor(feet.x / 0.125 -
-    /// 8 * scaleX / 2 + 0.5), the head's middle at (leftPx + 8 * scaleX / 2) * 0.125 and its top at
-    /// feet.y + 16 * scaleY * 0.125.
+    /// 133-138, else the lerp of line 85), then the frame (144-150): leftPx = floor(feet.x * 12 -
+    /// 12 * scaleX / 2 + 0.5), the head's middle at (leftPx + 12 * scaleX / 2) / 12 and its top at
+    /// feet.y + 24 * scaleY / 12.
     /// </summary>
     public sealed class PersonPlaceTests
     {
         static readonly PersonLookGpu Plain = new PersonLookGpu { scaleX = 1f, scaleY = 1f };
+
+        const float Pixel = 1f / 12f;
+
+        [Test]
+        public void FrameIsTwelveByTwentyFourArtPixels()
+        {
+            Assert.AreEqual(12f, PersonPlace.FrameWidthPx);
+            Assert.AreEqual(24f, PersonPlace.FrameHeightPx);
+        }
 
         static void AssertHead(float x, float y, Vec3 head)
         {
@@ -27,7 +36,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         {
             var record = new PersonRecord { fromX = 10.5f, fromY = 0.5f, toX = 12.5f, toY = 0.5f, id = 3, bits = PeopleViews.ModeWalk };
             Assert.IsTrue(PersonPlace.TryHead(record, Plain, 0.5f, 0, out var head));
-            // feet (11.5, 0.5): leftPx = floor(92 - 4 + 0.5) = 88, middle (88 + 4) * 0.125 = 11.5, top 0.5 + 2.
+            // feet (11.5, 0.5): leftPx = floor(138 - 6 + 0.5) = 132, middle (132 + 6) / 12 = 11.5, top 0.5 + 2.
             AssertHead(11.5f, 2.5f, head);
         }
 
@@ -51,9 +60,9 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void StretchedLookMovesTheHead()
         {
             var record = new PersonRecord { fromX = 10.5f, fromY = 8.5f, toX = 10.5f, toY = 8.5f, id = 5, bits = PeopleViews.ModeWait };
-            var tall = new PersonLookGpu { scaleX = 1.25f, scaleY = 1.1f };
+            var tall = new PersonLookGpu { scaleX = 14f / 12f, scaleY = 1.1f };
             Assert.IsTrue(PersonPlace.TryHead(record, tall, 1f, 0, out var head));
-            // widthPx 10: leftPx = floor(84 - 5 + 0.5) = 79, middle (79 + 5) * 0.125 = 10.5; heightPx 17.6: top 8.5 + 2.2.
+            // widthPx 14: leftPx = floor(126 - 7 + 0.5) = 119, middle (119 + 7) / 12 = 10.5; heightPx 26.4: top 8.5 + 2.2.
             AssertHead(10.5f, 10.7f, head);
         }
 
@@ -73,15 +82,15 @@ namespace TowerMagnate.Client.Tests.EditMode
             var feetX = 20.5f + 2f * k;
             var feetY = 6.5f + 2f * k;
             Assert.IsTrue(PersonPlace.TryHead(record, Plain, 0.25f, 0, out var head));
-            AssertHead(((float)Math.Floor(feetX / 0.125f - 4f + 0.5f) + 4f) * 0.125f, feetY + 2f, head);
-            Assert.AreEqual(21.5f, head.X, 1e-4f, "feet 21.496: leftPx 168, middle 172 art pixels");
+            AssertHead(((float)Math.Floor(feetX / Pixel - 6f + 0.5f) + 6f) * Pixel, feetY + 2f, head);
+            Assert.AreEqual(21.5f, head.X, 1e-4f, "feet 21.496: leftPx 252, middle 258 art pixels");
 
             // t past the share (lines 108-112): from the exit along the floor.
             k = (0.75f - share) / (1f - share);
             feetX = 22.5f + 3f * k;
             Assert.IsTrue(PersonPlace.TryHead(record, Plain, 0.75f, 0, out head));
-            AssertHead(((float)Math.Floor(feetX / 0.125f - 4f + 0.5f) + 4f) * 0.125f, 10.5f, head);
-            Assert.AreEqual(24f, head.X, 1e-4f, "feet 23.994: leftPx 188, middle 192 art pixels");
+            AssertHead(((float)Math.Floor(feetX / Pixel - 6f + 0.5f) + 6f) * Pixel, 10.5f, head);
+            Assert.AreEqual(24f, head.X, 1e-4f, "feet 23.994: leftPx 282, middle 288 art pixels");
         }
 
         [Test]
@@ -103,7 +112,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 var look = InsideMotion.Look(id, from, width, ms, 2.0);
                 var feetX = (float)look.X + 0.5f;
                 Assert.IsTrue(PersonPlace.TryHead(record, Plain, 1f, ms, out var head), "at " + ms);
-                AssertHead(((float)Math.Floor(feetX / 0.125f - 4f + 0.5f) + 4f) * 0.125f, 22.5f, head);
+                AssertHead(((float)Math.Floor(feetX / Pixel - 6f + 0.5f) + 6f) * Pixel, 22.5f, head);
                 Assert.GreaterOrEqual(head.X, from, "inside the unit at " + ms);
                 Assert.LessOrEqual(head.X, from + width, "inside the unit at " + ms);
             }

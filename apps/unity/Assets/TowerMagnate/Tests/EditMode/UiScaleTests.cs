@@ -6,6 +6,9 @@ namespace TowerMagnate.Client.Tests.EditMode
     /// <summary>The UI scale of the spec's "Scaling" section.</summary>
     public sealed class UiScaleTests
     {
+        /// <summary>UiScale.BaseFactor: the drawn scale is 0.6 of the rounded one.</summary>
+        const float Base = 0.6f;
+
         // Screen width, height, the scale at size 1.0 and the UI pixels (W x H) of the scaling table.
         [TestCase(1280, 720, 1.5f, 853, 480)]
         [TestCase(1366, 768, 1.5f, 911, 512)]
@@ -16,7 +19,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void ScalingTableRow(int width, int height, float scale, int uiWidth, int uiHeight)
         {
             Assert.AreEqual(scale, UiScale.Auto(height));
-            Assert.AreEqual(scale, UiScale.Compute(height, 1.0f));
+            Assert.AreEqual(scale * Base, UiScale.Compute(height, 1.0f), 1e-5f);
             Assert.AreEqual(uiWidth, UiScale.UiPixels(width, scale));
             Assert.AreEqual(uiHeight, UiScale.UiPixels(height, scale));
         }
@@ -24,19 +27,19 @@ namespace TowerMagnate.Client.Tests.EditMode
         [Test]
         public void TowerViewHeightFollowsTheBottomChrome()
         {
-            // The table's last column: the screen height less 135 UI pixels.
-            Assert.AreEqual(517f, 720 - UiScale.BottomChromeUi * 1.5f, 0.5f);
-            Assert.AreEqual(1170f, 1440 - UiScale.BottomChromeUi * 2.0f);
-            Assert.AreEqual(1755f, 2160 - UiScale.BottomChromeUi * 3.0f);
+            // The screen height less the bottom dock and the status bar, 154 UI pixels.
+            Assert.AreEqual(489f, 720 - UiScale.BottomChromeUi * 1.5f, 0.5f);
+            Assert.AreEqual(1132f, 1440 - UiScale.BottomChromeUi * 2.0f);
+            Assert.AreEqual(1698f, 2160 - UiScale.BottomChromeUi * 3.0f);
         }
 
         [Test]
         public void SizeSettingSteps()
         {
-            Assert.AreEqual(2.5f, UiScale.Compute(2160, 0.85f));
-            Assert.AreEqual(1.5f, UiScale.Compute(720, 0.85f));
-            Assert.AreEqual(4.0f, UiScale.Compute(2160, 1.3f));
-            Assert.AreEqual(3.5f, UiScale.Compute(2160, 1.15f));
+            Assert.AreEqual(2.5f * Base, UiScale.Compute(2160, 0.85f), 1e-5f);
+            Assert.AreEqual(1.5f * Base, UiScale.Compute(720, 0.85f), 1e-5f);
+            Assert.AreEqual(4.0f * Base, UiScale.Compute(2160, 1.3f), 1e-5f);
+            Assert.AreEqual(3.5f * Base, UiScale.Compute(2160, 1.15f), 1e-5f);
             CollectionAssert.AreEqual(new[] { 0.85f, 1.0f, 1.15f, 1.3f }, UiScale.SizeSettings);
         }
 
@@ -50,14 +53,14 @@ namespace TowerMagnate.Client.Tests.EditMode
         [TestCase(1620, 1.0f, 2.5f)]
         public void EverySizeStepRoundsHalvesUp(int height, float size, float scale)
         {
-            Assert.AreEqual(scale, UiScale.Compute(height, size));
+            Assert.AreEqual(scale * Base, UiScale.Compute(height, size), 1e-5f);
         }
 
         [Test]
-        public void ScaleStaysBetweenOneAndAHalfAndFourAndAHalf()
+        public void RoundedScaleStaysBetweenOneAndAHalfAndFourAndAHalf()
         {
-            Assert.AreEqual(1.5f, UiScale.Compute(480, 0.85f));
-            Assert.AreEqual(4.5f, UiScale.Compute(4320, 1.3f));
+            Assert.AreEqual(1.5f * Base, UiScale.Compute(480, 0.85f), 1e-5f);
+            Assert.AreEqual(4.5f * Base, UiScale.Compute(4320, 1.3f), 1e-5f);
         }
 
         [Test]
@@ -84,22 +87,22 @@ namespace TowerMagnate.Client.Tests.EditMode
         {
             // 1.5 x 1620 / 1080 / 0.5 is 4.5, which rounds to 5 as JavaScript's Math.round does.
             Assert.AreEqual(2.5f, UiScale.Auto(1620));
-            Assert.AreEqual(2.5f, UiScale.Compute(1620, 1.0f));
+            Assert.AreEqual(2.5f * Base, UiScale.Compute(1620, 1.0f), 1e-5f);
         }
 
-        // The person window's portrait: floor(3 x uiScale + 0.5) screen pixels per art pixel.
-        [TestCase(1.5f, 5)]
-        [TestCase(2.0f, 6)]
-        [TestCase(3.0f, 9)]
+        // The person window's portrait: floor(2 x uiScale + 0.5) screen pixels per art pixel, 2/3 of the 8 px art's 3.
+        [TestCase(1.5f, 3)]
+        [TestCase(2.0f, 4)]
+        [TestCase(3.0f, 6)]
         public void PortraitFactorAtEachScale(float scale, int factor)
         {
             Assert.AreEqual(factor, UiScale.PortraitFactor(scale));
         }
 
-        // The people rows: max(2, floor(4/3 x uiScale + 0.5)), the web's 2 CSS pixels scaled with the UI.
-        [TestCase(1.5f, 2)]
-        [TestCase(2.0f, 3)]
-        [TestCase(3.0f, 4)]
+        // The people rows: max(1, floor(8/9 x uiScale + 0.5)), 2/3 of the 8 px art's 4/3.
+        [TestCase(1.5f, 1)]
+        [TestCase(2.0f, 2)]
+        [TestCase(3.0f, 3)]
         public void RowFactorAtEachScale(float scale, int factor)
         {
             Assert.AreEqual(factor, UiScale.RowFactor(scale));

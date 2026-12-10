@@ -224,7 +224,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             }
             var layouts = new HashSet<string>(Seeds.Select(seed => PropsKey(InteriorLayouts.Generate(spec, seed))));
             // A single hotel room has little floor, so far fewer layouts fit in it.
-            Assert.Greater(layouts.Count, Seeds.Length * (spec.Room.Width >= 64 ? 0.9 : 0.2));
+            Assert.Greater(layouts.Count, Seeds.Length * (spec.Room.Width >= 96 ? 0.9 : 0.2));
         }
 
         static bool Overlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh) =>
@@ -320,8 +320,8 @@ namespace TowerMagnate.Client.Tests.EditMode
             foreach (var seed in Seeds)
             {
                 var props = InteriorLayouts.Generate(InteriorSpecs.Condo, seed).Props;
-                Assert.Less(props.First(p => p.Kind == "kitchen").X, 84, seed.ToString());
-                Assert.Greater(props.First(p => p.Kind == "bed").X, 86, seed.ToString());
+                Assert.Less(props.First(p => p.Kind == "kitchen").X, 126, seed.ToString());
+                Assert.Greater(props.First(p => p.Kind == "bed").X, 129, seed.ToString());
             }
         }
 

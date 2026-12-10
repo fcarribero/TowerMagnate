@@ -48,9 +48,16 @@ namespace TowerMagnate.Client.Core
         public const uint TapeYellow = 0xffd400;
         public const uint TapeBlack = 0x111111;
         public const uint Crane = 0xe8892b;
-        const int PoleGap = 24;
-        const int PlankGap = 10;
-        const int TapeBlock = 4;
+        const int PoleGap = 36;
+        const int PlankGap = 15;
+        const int TapeBlock = 6;
+        /// <summary>Art pixels of the dirt strip, the tape, the pole and plank thickness, the fence post gap and the scaffold over the built top.</summary>
+        const int Dirt = 5;
+        const int Tape = 5;
+        const int Bar = 3;
+        const int FenceGap = 24;
+        const int TapeLowest = 9;
+        const int ScaffoldOver = 9;
 
         /// <summary>
         /// What a site looks like at percent built (0 to 100): a marked zone first, then the empty unit
@@ -78,38 +85,38 @@ namespace TowerMagnate.Client.Core
         public static void SiteRects(BuildStage stage, int x, int y, int width, int height, List<SiteRect> into)
         {
             var bottom = y + height;
-            into.Add(new SiteRect(x, bottom - 3, width, 3, Ground));
+            into.Add(new SiteRect(x, bottom - Dirt, width, Dirt, Ground));
             if (stage.Index == 0)
             {
-                var tapeY = bottom - Math.Max(Round(height * 0.3), 6);
+                var tapeY = bottom - Math.Max(Round(height * 0.3), TapeLowest);
                 for (var at = 0; at < width; at += TapeBlock)
                 {
-                    into.Add(new SiteRect(x + at, tapeY, Math.Min(TapeBlock, width - at), 3, (at / TapeBlock) % 2 == 0 ? TapeYellow : TapeBlack));
+                    into.Add(new SiteRect(x + at, tapeY, Math.Min(TapeBlock, width - at), Tape, (at / TapeBlock) % 2 == 0 ? TapeYellow : TapeBlack));
                 }
-                for (var at = 0; at < width; at += 16)
+                for (var at = 0; at < width; at += FenceGap)
                 {
-                    into.Add(new SiteRect(x + at, tapeY, 2, bottom - 3 - tapeY, Crane));
+                    into.Add(new SiteRect(x + at, tapeY, Bar, bottom - Dirt - tapeY, Crane));
                 }
                 var craneX = x + Round(width * 0.25);
                 var craneTop = y + Round(height * 0.15);
-                into.Add(new SiteRect(craneX, craneTop, 2, bottom - 3 - craneTop, Crane));
-                into.Add(new SiteRect(craneX, craneTop, Round(width * 0.4), 2, Crane));
+                into.Add(new SiteRect(craneX, craneTop, Bar, bottom - Dirt - craneTop, Crane));
+                into.Add(new SiteRect(craneX, craneTop, Round(width * 0.4), Bar, Crane));
                 return;
             }
             var builtTop = bottom - BuiltPixels(stage, height);
-            var scaffoldTop = Math.Max(y, builtTop - 6);
-            // The poles in the order a Set of x, x + width - 2 and the gaps keeps them, without repeats.
-            var poleHeight = bottom - 3 - scaffoldTop;
-            var right = x + width - 2;
-            into.Add(new SiteRect(x, scaffoldTop, 2, poleHeight, Pole));
-            if (right != x) into.Add(new SiteRect(right, scaffoldTop, 2, poleHeight, Pole));
-            for (var at = PoleGap; at < width - 2; at += PoleGap)
+            var scaffoldTop = Math.Max(y, builtTop - ScaffoldOver);
+            // The poles in the order a Set of x, x + width - Bar and the gaps keeps them, without repeats.
+            var poleHeight = bottom - Dirt - scaffoldTop;
+            var right = x + width - Bar;
+            into.Add(new SiteRect(x, scaffoldTop, Bar, poleHeight, Pole));
+            if (right != x) into.Add(new SiteRect(right, scaffoldTop, Bar, poleHeight, Pole));
+            for (var at = PoleGap; at < width - Bar; at += PoleGap)
             {
-                if (x + at != right) into.Add(new SiteRect(x + at, scaffoldTop, 2, poleHeight, Pole));
+                if (x + at != right) into.Add(new SiteRect(x + at, scaffoldTop, Bar, poleHeight, Pole));
             }
-            for (var at = bottom - 3 - PlankGap; at >= scaffoldTop; at -= PlankGap)
+            for (var at = bottom - Dirt - PlankGap; at >= scaffoldTop; at -= PlankGap)
             {
-                into.Add(new SiteRect(x, at, width, 2, Plank));
+                into.Add(new SiteRect(x, at, width, Bar, Plank));
             }
         }
 

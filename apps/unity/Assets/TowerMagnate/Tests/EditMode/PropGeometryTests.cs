@@ -35,7 +35,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Type = type,
                 X = 20,
                 Level = level,
-                Width = spec.Room.Width / 8,
+                Width = spec.Room.Width / Metrics.TileWidth,
                 Height = 1,
                 Variant = variant,
                 Occupied = occupied,

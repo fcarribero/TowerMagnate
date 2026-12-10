@@ -17,7 +17,7 @@ namespace TowerMagnate.Client.Core
         /// <summary>The wave never takes longer than this from its first tile to its last.</summary>
         public const int MaxStaggerMs = 500;
         /// <summary>The reveal grows in steps of this many pixels, which keeps the pixel art look.</summary>
-        public const int RevealStep = 2;
+        public const int RevealStep = 3;
 
         /// <summary>
         /// The period of the reveal clock: StartMs and the shader's _RevealMs are AnimationClock ms
@@ -27,7 +27,7 @@ namespace TowerMagnate.Client.Core
         public const double ClockPeriodMs = AnimationClock.WrapMs;
 
         public const uint BuildEdgeColor = 0xffd400;
-        public const int BuildEdgeHeight = 2;
+        public const int BuildEdgeHeight = 3;
 
         /// <summary>0 to 1 over BuildMs, easing out so a building starts fast and settles.</summary>
         public static double BuildProgress(double elapsedMs)

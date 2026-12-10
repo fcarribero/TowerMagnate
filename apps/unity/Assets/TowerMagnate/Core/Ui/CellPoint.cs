@@ -4,7 +4,7 @@ namespace TowerMagnate.Client.Core.Ui
 {
     /// <summary>
     /// A point on the tower front in cell coordinates: X in columns, fractional so a pick can test a
-    /// person's 8 x 16 art pixel frame, and the level under the point.
+    /// person's 12 x 24 art pixel frame, and the level under the point.
     /// </summary>
     public readonly struct CellPoint
     {

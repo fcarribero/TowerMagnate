@@ -5,8 +5,21 @@ namespace TowerMagnate.Client.Core
     /// <summary>The camera's numbers: distance for a zoom stop, visible area, limits, zoom anchoring and clip planes.</summary>
     public static class CameraMath
     {
-        public const float DefaultFovDegrees = 10f;
-        public static readonly int[] ZoomStops = { 1, 2, 3, 4 };
+        public const float DefaultFovDegrees = 20f;
+        /// <summary>The player's zoom stops, screen pixels per eighth of a unit (an art pixel of the old 8 px art): 1 to 4 in quarters, so a wheel notch or a button press is a small step.</summary>
+        public static readonly float[] ZoomStops = { 1f, 1.25f, 1.5f, 1.75f, 2f, 2.25f, 2.5f, 2.75f, 3f, 3.25f, 3.5f, 3.75f, 4f };
+
+        /// <summary>The stop one step in (+1) or out (-1) from the stop nearest to zoom, held to the first and last stops.</summary>
+        public static float StepFrom(float zoom, int direction)
+        {
+            var nearest = 0;
+            for (var index = 1; index < ZoomStops.Length; index++)
+            {
+                if (Math.Abs(ZoomStops[index] - zoom) < Math.Abs(ZoomStops[nearest] - zoom)) nearest = index;
+            }
+            var next = Math.Max(0, Math.Min(ZoomStops.Length - 1, nearest + Math.Sign(direction)));
+            return ZoomStops[next];
+        }
         public const float ZoomEaseSeconds = 0.15f;
         /// <summary>The highest zoom a screenshot may ask for, past the player's stops, to look at props up close.</summary>
         public const int CloseUpZoom = 8;
@@ -23,7 +36,7 @@ namespace TowerMagnate.Client.Core
 
         static float HalfTan(float fovDegrees) => (float)Math.Tan(fovDegrees * RadiansPerDegree / 2.0);
 
-        /// <summary>Camera distance to z = 0 that shows one art pixel (1/8 unit) as <paramref name="zoom"/> screen pixels.</summary>
+        /// <summary>Camera distance to z = 0 that shows an eighth of a unit as <paramref name="zoom"/> screen pixels.</summary>
         public static float DistanceForZoom(float screenHeightPixels, float zoom, float fovDegrees)
         {
             return screenHeightPixels / (8f * zoom) / 2f / HalfTan(fovDegrees);

@@ -45,15 +45,22 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
-        public void PicksAPersonWithinTheEightArtPixelFrameAtTheInterpolatedFeet()
+        public void PicksAPersonWithinTheTwelveArtPixelFrameAtTheInterpolatedFeet()
         {
             var still = new UiTestTower().Person(4, 13f, 13f, 2);
-            // The frame's left edge is rounded to an art pixel: 12.5 to 13.5 for feet at 13.
+            // The frame is 12 art pixels, one column, wide and its left edge is rounded to an art pixel: 12.5 to 13.5 for feet at 13.
             Assert.AreEqual(PickKind.Person, Pick(still, 12.55f, 2, true).Kind);
             Assert.AreEqual(PickKind.Person, Pick(still, 13.45f, 2, true).Kind);
             Assert.AreEqual(PickKind.None, Pick(still, 12.4f, 2, true).Kind);
             Assert.AreEqual(PickKind.None, Pick(still, 13.6f, 2, true).Kind);
             Assert.AreEqual(PickKind.None, Pick(still, 13f, 3, true).Kind);
+
+            // Feet at 13.3 are 159.6 art pixels: the left edge rounds to 154 (12.83), the right is 166 (13.83).
+            var offGrid = new UiTestTower().Person(5, 13.3f, 13.3f, 2);
+            Assert.AreEqual(PickKind.None, Pick(offGrid, 12.8f, 2, true).Kind);
+            Assert.AreEqual(PickKind.Person, Pick(offGrid, 12.85f, 2, true).Kind);
+            Assert.AreEqual(PickKind.Person, Pick(offGrid, 13.8f, 2, true).Kind);
+            Assert.AreEqual(PickKind.None, Pick(offGrid, 13.85f, 2, true).Kind);
 
             // Walking from 10 to 20 over the people span 100 to 106: halfway at step 103.
             var walking = new UiTestTower().Person(9, 10f, 20f, 2);

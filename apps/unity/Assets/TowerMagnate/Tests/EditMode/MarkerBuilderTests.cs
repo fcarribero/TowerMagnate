@@ -14,14 +14,14 @@ namespace TowerMagnate.Client.Tests.EditMode
             return input;
         }
 
-        static void AssertRect(MarkerQuad quad, float x0, float y0, float x1, float y1)
+        static void AssertRect(MarkerQuad quad, float x0, float y0, float x1, float y1, float z = MarkerBuilder.Z)
         {
             Assert.AreEqual(x0, quad.Min.X, 1e-4f, "min x");
             Assert.AreEqual(y0, quad.Min.Y, 1e-4f, "min y");
             Assert.AreEqual(x1, quad.Max.X, 1e-4f, "max x");
             Assert.AreEqual(y1, quad.Max.Y, 1e-4f, "max y");
-            Assert.AreEqual(MarkerBuilder.Z, quad.Min.Z);
-            Assert.AreEqual(MarkerBuilder.Z, quad.Max.Z);
+            Assert.AreEqual(z, quad.Min.Z);
+            Assert.AreEqual(z, quad.Max.Z);
         }
 
         [Test]
@@ -39,7 +39,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             AssertRect(fill, 104f, 40f, 113f, 44f);
             AssertRect(outline, 104f, 40f, 113f, 44f);
             Assert.AreEqual(0f, fill.Outline, "the fill");
-            Assert.AreEqual(1f, outline.Outline, "one art pixel");
+            Assert.AreEqual(2f, outline.Outline, "two art pixels");
             Assert.AreEqual(MarkerBuilder.Leaf, outline.Color);
             Assert.AreEqual(MarkerBuilder.Leaf & 0x00FFFFFFu, fill.Color & 0x00FFFFFFu, "the fill is leaf too");
             Assert.Less(fill.Color >> 24, 255u, "the fill is translucent");
@@ -111,7 +111,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             {
                 var outline = quads[1 + cell];
                 AssertRect(outline, 10f + cell, 4f, 11f + cell, 8f);
-                Assert.AreEqual(1f, outline.Outline);
+                Assert.AreEqual(2f, outline.Outline);
                 Assert.AreEqual(MarkerBuilder.ClothRed, outline.Color);
             }
         }
@@ -161,7 +161,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(1, MarkerBuilder.Hover(new CellPoint(30.7f, 1), 4, quads, 0, out _));
             AssertRect(quads[0], 30f, 0f, 34f, 4f);
             Assert.AreEqual(MarkerBuilder.White, quads[0].Color);
-            Assert.AreEqual(1f, quads[0].Outline);
+            Assert.AreEqual(2f, quads[0].Outline);
 
             Assert.AreEqual(1, MarkerBuilder.InspectHover(new CellRect(104, 2, 9, 2), quads, 1, out _));
             AssertRect(quads[1], 104f, 4f, 113f, 12f);
@@ -169,12 +169,12 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [TestCase(0.0, 0)]
-        [TestCase(225.0, 1)]
-        [TestCase(450.0, 2)]
-        [TestCase(675.0, 1)]
+        [TestCase(300.0, 2)]
+        [TestCase(450.0, 3)]
+        [TestCase(600.0, 2)]
         [TestCase(900.0, 0)]
-        [TestCase(1350.0, 2)]
-        public void SelectionArrowBobsTwoPixelsOver900Ms(double timeMs, int bob)
+        [TestCase(1350.0, 3)]
+        public void SelectionArrowBobsThreePixelsOver900Ms(double timeMs, int bob)
         {
             const float pixel = WorldMap.ArtPixel;
             var head = new Vec3(20.5f, 30f, 0f);
@@ -184,7 +184,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(MarkerBuilder.ArrowQuads, count, "no path, only the arrow");
             Assert.IsFalse(truncated);
             Assert.AreEqual(bob, MarkerBuilder.BobOffset(timeMs));
-            // The tip is 2 art pixels over the head plus the bob; the arrow's lowest row is the pixel over the tip.
+            // The tip is 3 art pixels over the head plus the bob; the arrow's lowest row is 2 pixels over the tip.
             var tip = head.Y + (MarkerBuilder.ArrowGapPixels + bob) * pixel;
             var bottom = float.MaxValue;
             var top = float.MinValue;
@@ -193,16 +193,16 @@ namespace TowerMagnate.Client.Tests.EditMode
                 bottom = System.Math.Min(bottom, quads[index].Min.Y);
                 top = System.Math.Max(top, quads[index].Max.Y);
                 Assert.AreEqual(0f, quads[index].Outline, "the arrow is filled pixels");
-                Assert.AreEqual(MarkerBuilder.Z, quads[index].Min.Z);
+                Assert.AreEqual(MarkerBuilder.ArrowZ, quads[index].Min.Z, "in front of the person marks");
             }
-            Assert.AreEqual(tip + pixel, bottom, 1e-4f);
-            Assert.AreEqual(tip + 9 * pixel, top, 1e-4f, "9 pixels tall");
-            // The lowest row, two pixels wide, centred on the head.
-            AssertRect(quads[4], 20.5f - pixel, tip + pixel, 20.5f + pixel, tip + 2 * pixel);
+            Assert.AreEqual(tip + 2 * pixel, bottom, 1e-4f);
+            Assert.AreEqual(tip + 14 * pixel, top, 1e-4f, "14 pixels over the tip");
+            // The lowest row, four pixels wide, centred on the head.
+            AssertRect(quads[4], 20.5f - 2 * pixel, tip + 2 * pixel, 20.5f + 2 * pixel, tip + 3 * pixel, MarkerBuilder.ArrowZ);
             Assert.AreEqual(MarkerBuilder.ArrowEdge, quads[0].Color, "the dark edge first");
             Assert.AreEqual(MarkerBuilder.ArrowGreen, quads[count - 1].Color, "the green body over it");
-            // The widest edge row, 8 pixels, 5 pixels over the tip.
-            AssertRect(quads[1], 20.5f - 4 * pixel, tip + 4 * pixel, 20.5f + 4 * pixel, tip + 5 * pixel);
+            // The widest edge rows, 12 pixels, 6 to 8 pixels over the tip.
+            AssertRect(quads[1], 20.5f - 6 * pixel, tip + 6 * pixel, 20.5f + 6 * pixel, tip + 8 * pixel, MarkerBuilder.ArrowZ);
         }
 
         [Test]
@@ -210,14 +210,14 @@ namespace TowerMagnate.Client.Tests.EditMode
         {
             var quads = new MarkerQuad[16];
             MarkerBuilder.Selection(new PersonInspection(), new Vec3(20.54f, 30.01f, 0f), 0, quads, 0, out _);
-            // x 20.54 is 164.32 art pixels: the tip goes to 164 (20.5); y 30.01 to 240 (30).
-            AssertRect(quads[4], 20.375f, 30.375f, 20.625f, 30.5f);
+            // x 20.54 is 246.48 art pixels: the tip goes to 246 (20.5); y 30.01 to 360 (30), the tip 3 pixels over it.
+            AssertRect(quads[4], 20.5f - 2f / 12f, 30.25f + 2f / 12f, 20.5f + 2f / 12f, 30.5f, MarkerBuilder.ArrowZ);
         }
 
         [Test]
         public void PathFollowsTheInspectionPath()
         {
-            const float half = WorldMap.ArtPixel / 2;
+            const float half = MarkerBuilder.PathLinePixels * WorldMap.ArtPixel / 2;
             var view = new PersonInspection();
             view.Path.Add((10, 1));
             view.Path.Add((14, 1));
@@ -234,7 +234,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             AssertRect(quads[3], 14.5f - half, 1.5f - half, 20.5f + half, 1.5f + half);
             // Up the shaft at column 14 to level 5 (y 17.5).
             AssertRect(quads[4], 14.5f - half, 1.5f - half, 14.5f + half, 17.5f + half);
-            // A flight: a line one pixel wide from the foot to the exit on level 6.
+            // A flight: a line two pixels wide from the foot to the exit on level 6.
             var flight = quads[5];
             Assert.AreEqual(-MarkerBuilder.PathLinePixels, flight.Outline, "a line, not a fill");
             AssertRect(flight, 14.5f, 17.5f, 18.5f, 21.5f);

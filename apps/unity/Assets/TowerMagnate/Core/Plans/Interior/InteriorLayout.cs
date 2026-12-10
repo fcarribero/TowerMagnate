@@ -35,7 +35,9 @@ namespace TowerMagnate.Client.Core
     public static class InteriorLayouts
     {
         /// <summary>Pixels kept free between two props of the same layer.</summary>
-        const int Gap = 1;
+        const int Gap = 2;
+        /// <summary>Pixels of window frame around the glass of a spec's window.</summary>
+        const int WindowFrame = 2;
         /// <summary>Extra tries with another kind when a rolled prop does not fit.</summary>
         const int Retries = 4;
 
@@ -189,7 +191,7 @@ namespace TowerMagnate.Client.Core
                 for (var i = 0; i < windows.Length; i++)
                 {
                     var window = spec.Windows[i];
-                    windows[i] = new Box(window.Left - 1, window.Top - 1, window.Left + window.Width, window.Top + window.Height, true);
+                    windows[i] = new Box(window.Left - WindowFrame, window.Top - WindowFrame, window.Left + window.Width - 1 + WindowFrame, window.Top + window.Height - 1 + WindowFrame, true);
                 }
             }
 

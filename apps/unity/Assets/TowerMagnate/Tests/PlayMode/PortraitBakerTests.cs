@@ -71,7 +71,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             return baker;
         }
 
-        /// <summary>The look of an office worker, at the plain size so the shader's quad covers exactly 8 by 16 art pixels.</summary>
+        /// <summary>The look of an office worker, at the plain size so the shader's quad covers exactly 12 by 24 art pixels.</summary>
         PersonLookGpu FixedLook(string personId)
         {
             var look = PersonWindowModel.PortraitLook(personId, "officeWorker", atlases!.Catalog);
@@ -87,8 +87,8 @@ namespace TowerMagnate.Client.Tests.PlayMode
             const uint id = 42;
             var look = FixedLook("p42");
             var baked = baker.Bake("p42", look, BakeFactor);
-            Assert.AreEqual(PersonLook.FrameWidth * BakeFactor, baked.width, "8 art pixels wide");
-            Assert.AreEqual(PersonLook.FrameHeight * BakeFactor, baked.height, "16 art pixels tall");
+            Assert.AreEqual(PersonLook.FrameWidth * BakeFactor, baked.width, "12 art pixels wide");
+            Assert.AreEqual(PersonLook.FrameHeight * BakeFactor, baked.height, "24 art pixels tall");
             Assert.AreEqual(FilterMode.Point, baked.filterMode, "point filtered");
             var bakedPixels = ReadBack((RenderTexture)baked);
             var rendered = RenderPeopleShader(id, look);
@@ -179,7 +179,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsNotNull(UiRoot.Current, "the UI attached");
             UiRoot.Current!.ScreenSizeOverride = new Vector2Int(1920, 1080);
             yield return null;
-            Assert.AreEqual(1.5f, UiRoot.Current.Scale);
+            Assert.AreEqual(UiScale.Compute(1080, 1.0f), UiRoot.Current.Scale);
         }
 
         [UnityTest]
@@ -196,13 +196,13 @@ namespace TowerMagnate.Client.Tests.PlayMode
             // A wider screen at the same scale keeps the cache.
             ui.ScreenSizeOverride = new Vector2Int(2200, 1080);
             yield return null;
-            Assert.AreEqual(1.5f, ui.Scale);
+            Assert.AreEqual(UiScale.Compute(1080, 1.0f), ui.Scale);
             Assert.IsTrue(baker.Holds(texture), "the same scale keeps the portraits");
             Assert.AreEqual(generation, baker.Generation);
 
             ui.ScreenSizeOverride = new Vector2Int(2560, 1440);
             yield return null;
-            Assert.AreEqual(2.0f, ui.Scale);
+            Assert.AreEqual(UiScale.Compute(1440, 1.0f), ui.Scale);
             Assert.AreEqual(0, baker.Count, "a new scale empties the cache");
             Assert.IsFalse(baker.Holds(texture));
             Assert.Greater(baker.Generation, generation, "and tells the portraits to bake again");
@@ -270,7 +270,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         /// <summary>
-        /// One person waiting (the idle_01 frame, facing right) drawn by People.shader into an 8 by 16
+        /// One person waiting (the idle_01 frame, facing right) drawn by People.shader into a 12 by 24
         /// art pixel view, RenderFactor screen pixels per art pixel, with the back wall's light at 1 so
         /// TowerLit gives the shader's own color.
         /// </summary>
@@ -294,7 +294,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             made.Add(quad);
             using var people = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, Marshal.SizeOf<PersonRecord>());
             using var looks = new GraphicsBuffer(GraphicsBuffer.Target.Structured, 1, Marshal.SizeOf<PersonLookGpu>());
-            // Feet at x 0.5: the 8 art pixel frame's left edge lands on x 0.
+            // Feet at x 0.5: the 12 art pixel frame's left edge lands on x 0.
             people.SetData(new[] { new PersonRecord { fromX = 0.5f, fromY = 0f, toX = 0.5f, toY = 0f, id = id, look = 0, bits = (uint)PeopleViews.ModeWait, span = 0 } });
             looks.SetData(new[] { look });
             var texture = atlases.Texture(atlas);
@@ -319,7 +319,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 command.ClearRenderTarget(true, true, Color.clear);
                 // A camera at z -10 looking down +z at the 1 by 2 world units of the frame.
                 var view = Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * Matrix4x4.Translate(new Vector3(0f, 0f, 10f));
-                var projection = Matrix4x4.Ortho(0f, PersonLook.FrameWidth * 0.125f, 0f, PersonLook.FrameHeight * 0.125f, 0.1f, 100f);
+                var projection = Matrix4x4.Ortho(0f, PersonLook.FrameWidth * WorldMap.ArtPixel, 0f, PersonLook.FrameHeight * WorldMap.ArtPixel, 0.1f, 100f);
                 command.SetViewProjectionMatrices(view, projection);
                 command.DrawMeshInstancedProcedural(quad, 0, material, 0, 1);
                 Graphics.ExecuteCommandBuffer(command);

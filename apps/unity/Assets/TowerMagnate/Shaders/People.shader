@@ -1,9 +1,9 @@
 // Every drawn person in one instanced draw. Each instance is a PersonRecord: the vertex shader lerps
 // it from its from to its to position by _LerpT, moves people inside units with InsideLook on
 // _AnimMs, picks the depth from the mode and the frame from the mode, the column and the clock
-// (PeopleFrames.hlsl), and stretches the 8 by 16 frame by the look's scale with the feet as the anchor. The fragment shader stacks the five
+// (PeopleFrames.hlsl), and stretches the 12 by 24 frame by the look's scale with the feet as the anchor. The fragment shader stacks the five
 // layers of the frame (pants, shirt, skin, hair, fixed), tints the first four with the look's
-// colors, alpha-clips and applies the wedding guest or the stress tint. The placement and the tint
+// colors, alpha-clips and applies the wedding guest tint. The placement and the tint
 // code live in PeopleCommon.hlsl, which the portrait bake shares.
 Shader "TowerMagnate/People"
 {
@@ -33,6 +33,9 @@ Shader "TowerMagnate/People"
             float _LerpT;
             // AnimationClock.WrappedMs.
             float _AnimMs;
+            // The record of instance 0. Always 0 for the crowd; SelectionFocusRenderer draws one
+            // instance from the selected person's record with its own material.
+            uint _FirstInstance;
 
             struct Attributes
             {
@@ -53,7 +56,7 @@ Shader "TowerMagnate/People"
             Varyings Vert(Attributes input)
             {
                 Varyings output;
-                PersonRecord person = _People[input.instanceID];
+                PersonRecord person = _People[input.instanceID + _FirstInstance];
                 PersonLook look = _Looks[person.look];
                 float3 positionWS;
                 float2 artPixels;

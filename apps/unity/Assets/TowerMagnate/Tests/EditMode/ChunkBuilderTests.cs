@@ -243,7 +243,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var set = ChunkBuilder.Update(null, null, layout, Array.Empty<string>(), catalog);
             var boxes = set.Chunks.SelectMany(Boxes).ToList();
             bool SlabAcross(int level, float fromX, float toX) => boxes.Any(box =>
-                box.Min.Y == WorldMap.FloorY(level) && Math.Abs(box.Max.Y - box.Min.Y - 3 * WorldMap.ArtPixel) < 1e-4f
+                box.Min.Y == WorldMap.FloorY(level) && Math.Abs(box.Max.Y - box.Min.Y - Metrics.SlabHeight * WorldMap.ArtPixel) < 1e-4f
                 && box.Min.Z == 0f && box.Max.Z == 3f && box.Min.X < toX && box.Max.X > fromX);
 
             var cathedral = layout.Units.First(unit => unit.Type == "cathedral");
@@ -364,7 +364,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(2, quads.Count);
             Assert.AreEqual(-0.2f, TransportGeometry.Z);
 
-            // Stairs: the 48 by 40 sprite one column left of the footprint, from 3 pixels above the floor
+            // Stairs: the 72 by 60 sprite one column left of the footprint, from 5 pixels above the floor
             // of its level up past the slab of the level above (planTransport's margins and slab lift).
             // The day sprite in the low 16 bits, the night one in the high 16 bits, blended by the shader.
             var stairsSprite = catalog.Find("transport/stairs/day");
@@ -373,7 +373,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual((uint)stairsNight.Index, stairsQuad.Sprite >> QuadInstance.NightSpriteShift, "stairs night sprite");
             Assert.AreNotEqual(0u, stairsQuad.Flags & QuadInstance.NightSprite, "stairs blend day and night");
             Assert.AreEqual(3f, stairsQuad.Origin.X, 1e-5f);
-            Assert.AreEqual(WorldMap.FloorY(2) + 0.375f, stairsQuad.Origin.Y, 1e-5f);
+            Assert.AreEqual(WorldMap.FloorY(2) + 5f / 12f, stairsQuad.Origin.Y, 1e-5f);
             Assert.AreEqual(5f, stairsQuad.Size.Y, 1e-5f);
 
             // Escalator: frame 1 of its sprite over its footprint, 8 columns and two floors.

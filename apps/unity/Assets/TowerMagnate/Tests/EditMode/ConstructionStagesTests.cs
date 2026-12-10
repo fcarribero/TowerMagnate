@@ -92,12 +92,12 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(site.X, wall[0].Quad.Origin.X, tolerance);
             Assert.AreEqual(floorY, wall[0].Quad.Origin.Y, tolerance);
             Assert.AreEqual(site.Width, wall[0].Quad.Size.X, tolerance);
-            // Stage 12 is 48% built: round(32 * 0.48) = 15 pixels.
-            Assert.AreEqual(15 * WorldMap.ArtPixel, wall[0].Quad.Size.Y, tolerance);
+            // Stage 12 is 48% built: round(48 * 0.48) = 23 pixels.
+            Assert.AreEqual(23 * WorldMap.ArtPixel, wall[0].Quad.Size.Y, tolerance);
             Assert.AreNotEqual(0u, wall[0].Quad.Flags & QuadInstance.Cropped, "the sprite is cut, not squeezed");
 
             var rects = new List<SiteRect>();
-            ConstructionStages.SiteRects(ConstructionStages.BuildStageFor(50)!.Value, site.X * 8, 0, site.Width * 8, 32, rects);
+            ConstructionStages.SiteRects(ConstructionStages.BuildStageFor(50)!.Value, site.X * Metrics.TileWidth, 0, site.Width * Metrics.TileWidth, Metrics.FloorHeight, rects);
             var scaffold = quads.Where(q => q.Quad.Origin.Z == SiteGeometry.RectZ).ToList();
             Assert.AreEqual(rects.Count, scaffold.Count, "a quad per site rect");
             // The web draws people over the units: the crew inside (z = 1, PeopleCommon.hlsl Z_INSIDE) stays in front of the scaffold.
@@ -108,7 +108,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 var quad = scaffold[i].Quad;
                 Assert.AreNotEqual(0u, quad.Flags & QuadInstance.Flat);
                 Assert.AreEqual(rects[i].X * WorldMap.ArtPixel, quad.Origin.X, tolerance, "rect " + i + " x");
-                Assert.AreEqual(floorY + (32 - rects[i].Y - rects[i].H) * WorldMap.ArtPixel, quad.Origin.Y, tolerance, "rect " + i + " y");
+                Assert.AreEqual(floorY + (Metrics.FloorHeight - rects[i].Y - rects[i].H) * WorldMap.ArtPixel, quad.Origin.Y, tolerance, "rect " + i + " y");
                 Assert.AreEqual(rects[i].W * WorldMap.ArtPixel, quad.Size.X, tolerance);
                 Assert.AreEqual(rects[i].H * WorldMap.ArtPixel, quad.Size.Y, tolerance);
                 var c = rects[i].Color;

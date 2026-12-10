@@ -1,17 +1,22 @@
 // The marks that hang over people (PersonMarkRenderer): the people buffer drawn a second time, one
-// quad per record. A record without the followed bit (14) or the requester bit (15) collapses to a
-// point outside the view, so the draw costs a vertex shader run per person and nothing else. A
-// marked record is placed with PlacePerson of PeopleCommon.hlsl, the same lerp and inside walk as
-// People.shader, and its quad covers the art pixels from 2 to 14 over the head, 5 to the left of the
-// head's middle and 6 to the right. The fragment shader draws, in art pixels:
-//   - followed: the 3 x 2 lamp mark (#f2d36b, followedMarker.ts) 2 pixels over the head;
-//   - requester: the 11 x 8 balloon of requestBalloons.ts, its tail 3 pixels over the head, white
-//     inside a #1b1b2a edge, with a #e0452b exclamation mark.
-// Everything else is clipped. The marks are in the overlay plane (z = -1) with the world markers and,
+// quad per record. A record without the followed bit (14), the requester bit (15) or the very
+// stressed level (bits 4-5 at 2) collapses to a point outside the view, so the draw costs a vertex
+// shader run per person and nothing else. A marked record is placed with PlacePerson of
+// PeopleCommon.hlsl, the same lerp and inside walk as People.shader, and its quad covers the art
+// pixels from 2 to 21 over the head, 8 to the left of the head's middle and 9 to the right. The
+// fragment shader draws, in art pixels:
+//   - followed: the 5 x 3 lamp mark (#f2d36b, followedMarker.ts) 3 pixels over the head;
+//   - requester: the 17 x 12 balloon of requestBalloons.ts, its tail 6 pixels over the head, white
+//     inside a #1b1b2a edge, with a #e0452b exclamation mark;
+//   - very stressed: the stress icon (Resources/Marks/StressIcon.png, PersonMarkRenderer gives it as
+//     _StressIcon), 10.5 art pixels wide, centred over the head, its bottom 3 pixels over it; it
+//     covers the lamp.
+// The balloon covers the stress icon where they meet.
+// Everything else is clipped. The icon's soft edge blends over what is behind it. The marks are in the overlay plane (z = -1) with the world markers and,
 // like them, blend after the other transparents and write depth, so they stay in focus over the sky
 // (Marker.shader). Queue Transparent+111 draws them after the markers (Transparent+110): a balloon
-// covers the selection arrow, as the web's balloon layer is over its selection marker. The people
-// draw at AlphaTest, long before.
+// covers the tool markers. The selection arrow is at MarkerBuilder.ArrowZ, a hair in front, so its
+// depth keeps it over every mark here. The people draw at AlphaTest, long before.
 Shader "Hidden/TowerMagnate/PersonMark"
 {
     SubShader
@@ -25,7 +30,7 @@ Shader "Hidden/TowerMagnate/PersonMark"
             Cull Off
             ZWrite On
             ZTest LEqual
-            Blend Off
+            Blend SrcAlpha OneMinusSrcAlpha
 
             HLSLPROGRAM
             #pragma target 4.5
@@ -37,20 +42,28 @@ Shader "Hidden/TowerMagnate/PersonMark"
 
             #define BIT_FOLLOWED 16384u
             #define BIT_REQUESTER 32768u
+            // Not a record bit: the very stressed level (bits 4-5 at 2), carried with the marks.
+            #define MARK_STRESS 1u
 
             // MarkerBuilder.Z: the overlay plane.
             #define MARK_Z -1.0
             // The quad in art pixels from the head's middle (x) and top (y, upward).
-            #define MARK_LEFT -5.0
-            #define MARK_RIGHT 6.0
+            #define MARK_LEFT -8.0
+            #define MARK_RIGHT 9.0
             #define MARK_LOW 2.0
-            #define MARK_HIGH 14.0
+            #define MARK_HIGH 21.0
 
             // LAMP #f2d36b (followedMarker.ts), BALLOON_FILL #ffffff, BALLOON_EDGE #1b1b2a and MARK_COLOR #e0452b (requestBalloons.ts), sRGB.
             static const float3 Lamp = float3(242.0, 211.0, 107.0) / 255.0;
             static const float3 BalloonFill = float3(255.0, 255.0, 255.0) / 255.0;
             static const float3 BalloonEdge = float3(27.0, 27.0, 42.0) / 255.0;
             static const float3 BalloonMark = float3(224.0, 69.0, 43.0) / 255.0;
+            // The stress icon's box in art pixels from the head's middle and top: left, bottom, width,
+            // height. StressIcon.png is 132 x 118 with a 2-texel clear border.
+            static const float4 StressBox = float4(-5.25, 3.0, 10.5, 10.5 * 118.0 / 132.0);
+
+            TEXTURE2D(_StressIcon);
+            SAMPLER(sampler_StressIcon);
 
             StructuredBuffer<PersonRecord> _People;
             StructuredBuffer<PersonLook> _Looks;
@@ -85,6 +98,7 @@ Shader "Hidden/TowerMagnate/PersonMark"
             {
                 PersonRecord person = _People[input.instanceID];
                 uint marks = person.bits & (BIT_FOLLOWED | BIT_REQUESTER);
+                if (((person.bits >> 4) & 3u) == 2u) marks |= MARK_STRESS;
                 if (marks == 0u) return Collapsed();
 
                 PersonLook look = _Looks[person.look];
@@ -114,32 +128,49 @@ Shader "Hidden/TowerMagnate/PersonMark"
                 bool hit = false;
                 if ((input.marks & BIT_REQUESTER) != 0u)
                 {
-                    // Rows counted up from the head: the balloon's body is rows 6 to 13, its tail rows 4 and 5.
-                    if (cell.x == 0 && ((cell.y >= 9 && cell.y <= 11) || cell.y == 7))
+                    // Rows counted up from the head: the balloon's body is rows 9 to 20 with a 2 pixel
+                    // edge, its tail rows 6 to 8. The mark is a bar on rows 14 to 17 and a dot on 11 and 12.
+                    if (cell.x == 0 && ((cell.y >= 14 && cell.y <= 17) || (cell.y >= 11 && cell.y <= 12)))
                     {
                         color = BalloonMark;
                         hit = true;
                     }
-                    else if (cell.x >= -4 && cell.x <= 4 && cell.y >= 7 && cell.y <= 12)
+                    else if (cell.x >= -6 && cell.x <= 6 && cell.y >= 11 && cell.y <= 18)
                     {
                         color = BalloonFill;
                         hit = true;
                     }
-                    else if ((cell.x >= -5 && cell.x <= 5 && cell.y >= 6 && cell.y <= 13)
-                        || (cell.y == 5 && cell.x >= -1 && cell.x <= 1)
-                        || (cell.y == 4 && cell.x == 0))
+                    else if ((cell.x >= -8 && cell.x <= 8 && cell.y >= 9 && cell.y <= 20)
+                        || (cell.y == 8 && cell.x >= -2 && cell.x <= 2)
+                        || (cell.y == 7 && cell.x >= -1 && cell.x <= 1)
+                        || (cell.y == 6 && cell.x == 0))
                     {
                         color = BalloonEdge;
                         hit = true;
                     }
                 }
-                if (!hit && (input.marks & BIT_FOLLOWED) != 0u && cell.y >= 2 && cell.y <= 3 && cell.x >= -1 && cell.x <= 1)
+                // Sampled outside the branches, so the mip level sees every pixel.
+                float2 iconUv = (input.local - StressBox.xy) / StressBox.zw;
+                float4 icon = SAMPLE_TEXTURE2D(_StressIcon, sampler_StressIcon, iconUv);
+                float alpha = hit ? 1.0 : 0.0;
+                // Linear, ready to return; the other marks fill `color` in sRGB.
+                float3 linearColor = 0.0;
+                bool linearSet = false;
+                if (!hit && (input.marks & MARK_STRESS) != 0u && all(iconUv >= 0.0) && all(iconUv <= 1.0) && icon.a > 0.002)
                 {
-                    color = Lamp;
+                    linearColor = icon.rgb;
+                    linearSet = true;
+                    alpha = icon.a;
                     hit = true;
                 }
-                clip(hit ? 1.0 : -1.0);
-                return float4(SRGBToLinear(color), 1.0);
+                if (!hit && (input.marks & BIT_FOLLOWED) != 0u && cell.y >= 3 && cell.y <= 5 && cell.x >= -2 && cell.x <= 2)
+                {
+                    color = Lamp;
+                    alpha = 1.0;
+                    hit = true;
+                }
+                clip(hit && alpha > 0.002 ? 1.0 : -1.0);
+                return float4(linearSet ? linearColor : SRGBToLinear(color), alpha);
             }
             ENDHLSL
         }

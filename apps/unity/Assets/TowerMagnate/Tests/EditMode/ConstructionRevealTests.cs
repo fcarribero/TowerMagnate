@@ -13,9 +13,9 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(700, ConstructionReveal.BuildMs);
             Assert.AreEqual(24, ConstructionReveal.BuildStaggerMs);
             Assert.AreEqual(500, ConstructionReveal.MaxStaggerMs);
-            Assert.AreEqual(2, ConstructionReveal.RevealStep);
+            Assert.AreEqual(3, ConstructionReveal.RevealStep);
             Assert.AreEqual(0xffd400u, ConstructionReveal.BuildEdgeColor);
-            Assert.AreEqual(2, ConstructionReveal.BuildEdgeHeight);
+            Assert.AreEqual(3, ConstructionReveal.BuildEdgeHeight);
         }
 
         [Test]
@@ -29,12 +29,12 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
-        public void RevealedHeightGrowsInStepsOfTwo()
+        public void RevealedHeightGrowsInStepsOfThree()
         {
-            Assert.AreEqual(0, ConstructionReveal.RevealedHeight(32, 0));
-            Assert.AreEqual(16, ConstructionReveal.RevealedHeight(32, 0.51));
-            Assert.AreEqual(30, ConstructionReveal.RevealedHeight(32, 0.99));
-            Assert.AreEqual(32, ConstructionReveal.RevealedHeight(32, 1));
+            Assert.AreEqual(0, ConstructionReveal.RevealedHeight(48, 0));
+            Assert.AreEqual(24, ConstructionReveal.RevealedHeight(48, 0.51));
+            Assert.AreEqual(45, ConstructionReveal.RevealedHeight(48, 0.99));
+            Assert.AreEqual(48, ConstructionReveal.RevealedHeight(48, 1));
         }
 
         [Test]

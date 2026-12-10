@@ -11,8 +11,8 @@ namespace TowerMagnate.Client.Core.Ui
     public static class PersonPlace
     {
         /// <summary>FRAME_WIDTH_PX and FRAME_HEIGHT_PX of PeopleCommon.hlsl.</summary>
-        const float FrameWidthPx = 8f;
-        const float FrameHeightPx = 16f;
+        public const float FrameWidthPx = 12f;
+        public const float FrameHeightPx = 24f;
         /// <summary>INSIDE_PERSON_COLUMNS of PeopleCommon.hlsl.</summary>
         const double InsidePersonColumns = 2.0;
 

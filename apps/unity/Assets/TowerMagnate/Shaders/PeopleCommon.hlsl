@@ -3,14 +3,14 @@
 
 // What every people shader shares, moved out of People.shader: the record and look layouts, where a
 // person stands and which frame shows (PlacePerson), the five tinted layers (StackLayers) and the
-// wedding guest or stress tint (PersonTint). People.shader draws the crowd with them,
+// wedding guest tint (PersonTint). People.shader draws the crowd with them,
 // PortraitBlit.shader bakes the portraits with the layer code, and the person marks use the place.
 // Include TowerCommon.hlsl first.
 
 #include "InsideMotion.hlsl"
 #include "PeopleFrames.hlsl"
 
-// Matches PersonRecord in Core/Frames/PersonRecord.cs: 32 bytes.
+// Matches PersonRecord in Core/Frames/PersonRecord.cs: 36 bytes.
 struct PersonRecord
 {
     float fromX;
@@ -21,6 +21,8 @@ struct PersonRecord
     uint look;
     uint bits;
     uint span;
+    // The stress score 0 to 10 as 0 to 255 (the stress view's silhouettes).
+    uint stress;
 };
 
 // Matches PersonLookGpu in Core/Looks/PersonLookGpu.cs: 48 bytes.
@@ -57,18 +59,14 @@ struct PersonLook
 #define Z_INSIDE 1.0
 #define Z_RIDE 1.5
 
-#define FRAME_WIDTH_PX 8.0
-#define FRAME_HEIGHT_PX 16.0
+#define FRAME_WIDTH_PX 12.0
+#define FRAME_HEIGHT_PX 24.0
 // Columns a person takes inside a unit (INSIDE_PERSON_COLUMNS in peopleLayer.ts).
 #define INSIDE_PERSON_COLUMNS 2.0
 
-// GUEST_TINT #ffe9a8 (peopleLayer.ts), and STRESS_PINK #f07aa8 and STRESS_RED #d81e2a, the same as
-// PersonWindowModel.StressPink and StressRed. sRGB.
+// GUEST_TINT #ffe9a8 (peopleLayer.ts). sRGB. Stress does not tint a person: PersonMark.shader hangs
+// a stress mark over a very stressed one.
 static const float3 GuestTint = float3(255.0, 233.0, 168.0) / 255.0;
-static const float3 StressPink = float3(240.0, 122.0, 168.0) / 255.0;
-static const float3 StressRed = float3(216.0, 30.0, 42.0) / 255.0;
-// How far a stressed person's color moves toward the stress color.
-#define STRESS_MIX 0.35
 
 // Where a person's frame is drawn this frame. positionOS and uv are the unit quad's corner. Returns
 // false for a person drawn nowhere (inside, with no unit holding them). Otherwise gives the corner's
@@ -188,20 +186,10 @@ float4 StackLayers(PersonLook look, uint frame, float2 artPixels)
     return color;
 }
 
-// The wedding guest tint, or the stress tint of a stressed person (record bits 4-5), on a linear color.
+// The wedding guest tint, on a linear color.
 float3 PersonTint(float3 color, uint bits)
 {
-    uint stress = (bits >> 4) & 3u;
-    if ((bits & BIT_GUEST) != 0u)
-    {
-        color *= SRGBToLinear(GuestTint);
-    }
-    else if (stress > 0u)
-    {
-        // Mixed in sRGB: a linear mix would lift dark hair, trousers and outlines toward the stress color.
-        float3 stressColor = stress == 1u ? StressPink : StressRed;
-        color = SRGBToLinear(lerp(LinearToSRGB(color), stressColor, STRESS_MIX));
-    }
+    if ((bits & BIT_GUEST) != 0u) color *= SRGBToLinear(GuestTint);
     return color;
 }
 

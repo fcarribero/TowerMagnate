@@ -14,8 +14,8 @@ namespace TowerMagnate.Client.Core
         public const float SkyTopY = WorldMap.HighestLevel * WorldMap.FloorHeight;
 
         /// <summary>WORLD_WIDTH and SKY_HEIGHT in web pixels.</summary>
-        public const double WorldWidthPixels = WorldMap.Columns * 8;
-        public const double SkyHeightPixels = SkyTopY * 8;
+        public const double WorldWidthPixels = WorldMap.Columns * Metrics.TileWidth;
+        public const double SkyHeightPixels = SkyTopY * Metrics.TileWidth;
 
         public const int StarCount = 700;
         public const int CloudCount = 46;
@@ -132,7 +132,7 @@ namespace TowerMagnate.Client.Core
                 var altitude = 0.2 + Next() * 0.8;
                 var x = Math.Floor(Next() * WorldWidthPixels);
                 var y = Math.Floor((1 - altitude) * SkyHeightPixels);
-                stars[i] = new Star(x, y, altitude, Next() < 0.12 ? 2 : 1);
+                stars[i] = new Star(x, y, altitude, Next() < 0.12 ? 3 : 2);
             }
             return stars;
         }

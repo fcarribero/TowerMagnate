@@ -6,7 +6,7 @@ namespace TowerMagnate.Client.Core
     /// <summary>
     /// Turns the structure pieces of one level row (StructurePlan.PlanRow) into boxes and quads.
     /// Back walls (floor, basement, ruins, lobby walls, the subway tunnel) are flat boxes at z = 3 with
-    /// their sprite facing the camera. Each built run gets a closed slab box 3 art pixels thick from
+    /// their sprite facing the camera. Each built run gets a closed slab box 5 art pixels thick from
     /// z = 0 to 3, and its edge walls, roof and parapets are closed boxes over the same depth with their
     /// sprite on the front face. Lobby doors are quads at the tower front (z = 0). Below ground the
     /// soil is a flat face at z = 0 around the basement runs, so they show as a cut-away, and bedrock
@@ -213,7 +213,7 @@ namespace TowerMagnate.Client.Core
                 Add(new Vec3(minX, minY, FrontZ), new Vec3(maxX, maxY, BackZ), day, night, side);
             }
 
-            /// <summary>The slab under a built run: the bottom 3 art pixels of the row, showing the bottom of the sprite.</summary>
+            /// <summary>The slab under a built run: the bottom 5 art pixels of the row, showing the bottom of the sprite.</summary>
             public void Slab(float fromX, float toX, string subject)
             {
                 var (day, night) = Sprites(subject);

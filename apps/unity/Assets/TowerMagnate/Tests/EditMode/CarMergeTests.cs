@@ -200,14 +200,14 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void RiderStandsOnTheCarFloorAtItsPlace()
         {
             // elevatorLayer.ts places a rider's frame at riderPlace in the car, so the feet are at
-            // riderPlace.x + 4 pixels from the car's left and 28 rows below its top.
+            // riderPlace.x + 6 pixels from the car's left and 42 rows below its top.
             for (var slot = 0; slot < 7; slot++)
             {
                 var standard = PeopleFrameBuilder.RiderOffset(0, slot);
-                Assert.AreEqual((3 + (slot % 5) * 5 + 4) / 8f - 0.5f, standard.X, 1e-6, "standard slot " + slot);
+                Assert.AreEqual((5 + (slot % 5) * 7 + 6) / 12f - 0.5f, standard.X, 1e-6, "standard slot " + slot);
                 Assert.AreEqual(0f, standard.Y, 1e-6, "on the floor where people stand");
                 var express = PeopleFrameBuilder.RiderOffset(2, slot);
-                Assert.AreEqual((3 + (slot % 8) * 5 + 4) / 8f - 0.5f, express.X, 1e-6, "express slot " + slot);
+                Assert.AreEqual((5 + (slot % 8) * 7 + 6) / 12f - 0.5f, express.X, 1e-6, "express slot " + slot);
             }
         }
 

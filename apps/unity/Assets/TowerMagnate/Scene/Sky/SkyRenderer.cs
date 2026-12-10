@@ -12,9 +12,9 @@ namespace TowerMagnate.Client.Scene
     /// the phase's STAR_FLOOR, the sun and the moon at z = 2000, and the 46 clouds of makeClouds at
     /// z = 1500 to 2000, drifting as driftClouds does on the animation clock and tinted by CLOUD_TINT.
     /// Every object has its place on the tower front (web pixels mapped to world units) and the shader
-    /// puts it on its far plane scaled by CityLayout.PlaneScale: sideways at a fixed place measured from
-    /// AnchorX, so it pans less than the city; up and down on the camera's ray, so it keeps its altitude
-    /// over the gradient. Buffer order is far first. The sun crosses the sky from 06:00 to 20:00 and the
+    /// puts it on its far plane scaled by CityLayout.PlaneScale about (AnchorX, AnchorY): it stands
+    /// still on its plane, so a pan either way moves it 1 / scale as far as the tower, as the city and
+    /// the hills move (they stand on y = 0 on their planes). Buffer order is far first. The sun crosses the sky from 06:00 to 20:00 and the
     /// moon from 20:00 to 06:00, each on a low arc, crossfading by the night share of the phase
     /// (SkyBodies). The weather (WeatherLook) lays the overcast color over the gradient at its alpha,
     /// hides the stars and the moon behind it (the sun stays, as on the web), fades the clouds by the cloud cover and tints them as
@@ -35,10 +35,13 @@ namespace TowerMagnate.Client.Scene
         /// <summary>The world x the sky objects' places are measured from: with the camera here they show at their front place.</summary>
         public const float AnchorX = WorldMap.Columns / 2f;
 
-        /// <summary>CLOUD_SPEED of skyRows.ts: web pixels per second at scale 1.</summary>
-        const double CloudSpeed = 3;
-        /// <summary>driftClouds wraps a cloud past this many pixels beyond either side of the world.</summary>
-        const double CloudMargin = 200;
+        /// <summary>The world y the sky objects' places are measured from: the ground, where the city planes stand.</summary>
+        public const float AnchorY = 0f;
+
+        /// <summary>CLOUD_SPEED of skyRows.ts: art pixels per second at scale 1 (3 at 8 art pixels per tile).</summary>
+        const double CloudSpeed = 4.5;
+        /// <summary>driftClouds wraps a cloud past this many art pixels beyond either side of the world.</summary>
+        const double CloudMargin = 300;
 
         const uint FlipX = 1u;
         const uint Flat = 2u;
@@ -234,11 +237,10 @@ namespace TowerMagnate.Client.Scene
             var center = towerCamera.Center;
             var visible = towerCamera.Visible;
             skyMaterial.SetVector(SkyFrontId, new Vector4(center.X, center.Y, visible.X / 2f, visible.Y / 2f));
-            // Sideways the sky objects stand on their planes at fixed places (measured from AnchorX), so a
-            // pan moves them 1 / PlaneScale as far as the tower, less than the city in front of them. Up
-            // and down they keep their altitude on the camera's ray, as the gradient behind them is by
-            // world altitude on the tower front.
-            objectsMaterial.SetVector(SkyCameraId, new Vector4(AnchorX, center.Y, towerCamera.FocusDistance, 0f));
+            // The sky objects stand on their planes at fixed places (measured from AnchorX and AnchorY), so
+            // a pan either way moves them 1 / PlaneScale as far as the tower, less than the city in front
+            // of them. Up and down this matches the city and the hills, which stand on y = 0.
+            objectsMaterial.SetVector(SkyCameraId, new Vector4(AnchorX, AnchorY, towerCamera.FocusDistance, 0f));
             var overcast = weather?.Overcast ?? 0f;
             var gray = WeatherLook.OvercastColor;
             skyMaterial.SetVector(SkyOvercastId, new Vector4((float)(gray.R / 255.0), (float)(gray.G / 255.0), (float)(gray.B / 255.0), overcast));
