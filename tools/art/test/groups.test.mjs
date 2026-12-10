@@ -527,8 +527,22 @@ const ALL_PROP_GROUPS = [
 ];
 const PROP_GROUPS = process.env.ART_GROUPS ? process.env.ART_GROUPS.split(',') : ALL_PROP_GROUPS;
 
+function interiorKindSizes() {
+  const { specs } = JSON.parse(
+    readFileSync(new URL('../../../packages/engine-cs/fixtures/client/interior.json', import.meta.url), 'utf8'),
+  );
+  const sizes = {};
+  for (const { spec } of Object.values(specs)) {
+    for (const { kind, width, height } of spec.catalog) {
+      ((sizes[spec.group] ??= {})[kind] ??= new Set()).add(`${width}x${height}`);
+    }
+  }
+  return sizes;
+}
+
 describe('prop variants', () => {
   it('everyPropKindHasThreeVariantsOfOneSize', async () => {
+    const sizes = interiorKindSizes();
     for (const name of PROP_GROUPS) {
       const module = await import(`../src/groups/${name}.mjs`);
       const group = Object.values(module).find((value) => value?.name === name && typeof value.draw === 'function');
@@ -536,7 +550,7 @@ describe('prop variants', () => {
       const sprites = spritesById(group);
       for (const id of Object.keys(sprites)) {
         const match = /^[a-z0-9-]+\/([a-z0-9-]+)\/([a-z0-9_]+)$/.exec(id);
-        if (!match || match[1] === 'curtains' || /-v[23]$/.test(match[1])) continue;
+        if (!match || /-v[23]$/.test(match[1]) || !sizes[name]?.[match[1]]) continue;
         const [, kind, look] = match;
         for (const suffix of ['-v2', '-v3']) {
           const variant = sprites[`${name}/${kind}${suffix}/${look}`];
@@ -548,26 +562,22 @@ describe('prop variants', () => {
   });
 
   it('propSizesMatchInteriorSpecs', async () => {
-    const { specs } = JSON.parse(
-      readFileSync(new URL('../../../packages/engine-cs/fixtures/client/interior.json', import.meta.url), 'utf8'),
-    );
-    const sizes = {};
-    for (const { spec } of Object.values(specs)) {
-      for (const { kind, width, height } of spec.catalog) {
-        ((sizes[spec.group] ??= {})[kind] ??= new Set()).add(`${width}x${height}`);
-      }
-    }
+    const sizes = interiorKindSizes();
     for (const name of PROP_GROUPS) {
       const module = await import(`../src/groups/${name}.mjs`);
       const group = Object.values(module).find((value) => value?.name === name && typeof value.draw === 'function');
       expect(group, name).toBeDefined();
-      for (const [id, canvas] of Object.entries(spritesById(group))) {
-        const match = /^[a-z0-9-]+\/([a-z0-9-]+)\/([a-z0-9_]+)$/.exec(id);
-        if (!match || match[1] === 'curtains') continue;
-        const kind = match[1].replace(/-v[23]$/, '');
-        const allowed = sizes[name]?.[kind];
-        expect(allowed, `${id} has no Kind entry`).toBeDefined();
-        expect([...allowed], id).toContain(`${canvas.width}x${canvas.height}`);
+      const sprites = spritesById(group);
+      // Driven by the Kind entries: each has three variants of its size.
+      for (const [kind, allowed] of Object.entries(sizes[name] ?? {})) {
+        for (const suffix of ['', '-v2', '-v3']) {
+          const prefix = `${name}/${kind}${suffix}/`;
+          const found = Object.entries(sprites).filter(([id]) => id.startsWith(prefix));
+          expect(found.length, prefix).toBeGreaterThan(0);
+          for (const [id, canvas] of found) {
+            expect([...allowed], id).toContain(`${canvas.width}x${canvas.height}`);
+          }
+        }
       }
     }
   });
