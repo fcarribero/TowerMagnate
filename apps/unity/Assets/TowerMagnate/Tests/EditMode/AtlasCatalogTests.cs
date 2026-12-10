@@ -60,15 +60,15 @@ namespace TowerMagnate.Client.Tests.EditMode
         [Test]
         public void UvRectIsInsetHalfATexelAndFlipped()
         {
-            // units.png is 1023 x 1245; units/cathedral/empty_day is the frame at (1, 1) of size 224 x 128.
+            // units.png is 1020 x 2875; units/cathedral/empty_day is the frame at (1, 1) of size 336 x 192.
             var sprite = catalog.Find("units/cathedral/empty_day");
             var pixels = catalog.PixelsOf(sprite);
-            Assert.AreEqual((1, 1, 224, 128), (pixels.X, pixels.Y, pixels.W, pixels.H));
+            Assert.AreEqual((1, 1, 336, 192), (pixels.X, pixels.Y, pixels.W, pixels.H));
             var uv = catalog.UvRect(sprite);
-            Assert.AreEqual(1.5f / 1023f, uv.U0, 1e-6f);
-            Assert.AreEqual(224.5f / 1023f, uv.U1, 1e-6f);
-            Assert.AreEqual(1f - 128.5f / 1245f, uv.V0, 1e-6f);
-            Assert.AreEqual(1f - 1.5f / 1245f, uv.V1, 1e-6f);
+            Assert.AreEqual(1.5f / 1020f, uv.U0, 1e-6f);
+            Assert.AreEqual(336.5f / 1020f, uv.U1, 1e-6f);
+            Assert.AreEqual(1f - 192.5f / 2875f, uv.V0, 1e-6f);
+            Assert.AreEqual(1f - 1.5f / 2875f, uv.V1, 1e-6f);
         }
 
         [Test]

@@ -162,6 +162,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                         var id = (string)want[i]["id"]!;
                         if (PersonArt.ShowsAPerson(id)) id = id.Substring(0, id.LastIndexOf('/')) + "/idle";
                         var placement = got[i];
+                        id = WithVariant(id, layout, placement, spec.Room.Height);
                         Assert.AreEqual(id, catalog.IdOf(placement.Sprite), context + " sprite " + i);
                         var size = catalog.PixelsOf(placement.Sprite);
                         var flip = (bool)want[i]["flip"]!;
@@ -174,6 +175,19 @@ namespace TowerMagnate.Client.Tests.EditMode
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// interior.json predates the prop variants: it names the first drawing of each prop. The
+        /// client draws the variant VariantOf picks for the layout prop at the placement's position.
+        /// </summary>
+        static string WithVariant(string id, InteriorLayout layout, PropPlacement placement, int roomHeight)
+        {
+            if (placement.DepthClass == PropDepth.Curtain || placement.DepthClass == PropDepth.Overlay) return id;
+            var parts = id.Split('/');
+            var prop = layout.Props.First(p => p.Kind == parts[1] && p.X == placement.X && roomHeight - p.Y - p.Height == placement.Y);
+            var variant = Interior.VariantOf(prop);
+            return variant > 1 ? parts[0] + "/" + parts[1] + "-v" + variant + "/" + parts[2] : id;
         }
 
         // The its of interior.test.ts, for every spec.
@@ -310,7 +324,9 @@ namespace TowerMagnate.Client.Tests.EditMode
                         if (kind != "curtains" && kind != "overlay") drawn.Add(kind);
                     }
                 }
-                Assert.AreEqual(kinds.ToArray(), drawn.ToArray(), group.Key);
+                // Every kind is drawn three times: kind, kind-v2 and kind-v3.
+                var variants = new SortedSet<string>(kinds.SelectMany(kind => new[] { kind, kind + "-v2", kind + "-v3" }), StringComparer.Ordinal);
+                Assert.AreEqual(variants.ToArray(), drawn.ToArray(), group.Key);
             }
         }
 
