@@ -40,6 +40,20 @@
     { "id": "obra-red", "hex": "#ff3b2f", "use": "UI icon alert" },
     { "id": "obra-blue", "hex": "#2f6bff", "use": "UI icon blue parts" },
     { "id": "obra-green", "hex": "#18c46a", "use": "UI icon green parts" },
-    { "id": "obra-muted", "hex": "#777777", "use": "UI icon gray parts" }
+    { "id": "obra-muted", "hex": "#777777", "use": "UI icon gray parts" },
+    { "id": "eye", "hex": "#5a3a2e", "use": "eyes" },
+    { "id": "cheek", "hex": "#ea8a7e", "use": "cheeks" },
+    { "id": "mustard-light", "hex": "#ecbe55", "use": "mustard highlight" },
+    { "id": "mustard", "hex": "#cf9a33", "use": "mustard base" },
+    { "id": "mustard-dark", "hex": "#b3822a", "use": "mustard shadow" },
+    { "id": "navy-light", "hex": "#4a4a72", "use": "navy highlight" },
+    { "id": "navy", "hex": "#2f2f4e", "use": "navy base" },
+    { "id": "cloth-red-light", "hex": "#cf5a5e", "use": "red cloth highlight" },
+    { "id": "cloth-red-dark", "hex": "#8a2429", "use": "red cloth shadow" },
+    { "id": "cloth-blue-light", "hex": "#5577bd", "use": "blue cloth highlight" },
+    { "id": "cloth-blue-dark", "hex": "#1f3770", "use": "blue cloth shadow" },
+    { "id": "leaf-light", "hex": "#7bb35e", "use": "plant highlight" },
+    { "id": "gray-light", "hex": "#9a99a5", "use": "metal base highlight" },
+    { "id": "gray-dark", "hex": "#5f5e6c", "use": "metal base shadow" }
   ]
 }

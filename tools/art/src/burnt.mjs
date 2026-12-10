@@ -1,6 +1,25 @@
 import { metrics } from './metrics.mjs';
 import { pixelNoise } from './noise.mjs';
 
+// Where each color from the 12 px palette ends up in a burnt sprite. Slabs use
+// SLAB_STEP_DOWN; everything else is charcoal or ink.
+export const BURNT_STEP = {
+  eye: 'ink',
+  cheek: 'charcoal',
+  'mustard-light': 'charcoal',
+  mustard: 'charcoal',
+  'mustard-dark': 'ink',
+  'navy-light': 'charcoal',
+  navy: 'ink',
+  'cloth-red-light': 'charcoal',
+  'cloth-red-dark': 'ink',
+  'cloth-blue-light': 'charcoal',
+  'cloth-blue-dark': 'ink',
+  'leaf-light': 'charcoal',
+  'gray-light': 'charcoal',
+  'gray-dark': 'ink',
+};
+
 const SLAB_STEP_DOWN = {
   'concrete-light': 'concrete-dark',
   concrete: 'concrete-dark',

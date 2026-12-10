@@ -1,13 +1,13 @@
 {
-  "tileWidth": 8,
-  "floorHeight": 32,
-  "slabHeight": 3,
+  "tileWidth": 12,
+  "floorHeight": 48,
+  "slabHeight": 5,
   "towerWidthTiles": 375,
-  "person": { "frameWidth": 8, "frameHeight": 16, "bodyWidth": 5, "bodyHeight": 14 },
+  "person": { "frameWidth": 12, "frameHeight": 24, "bodyWidth": 8, "bodyHeight": 21 },
   "elevatorCar": {
-    "standard": { "width": 32, "height": 32 },
-    "service": { "width": 32, "height": 32 },
-    "express": { "width": 48, "height": 32 }
+    "standard": { "width": 48, "height": 48 },
+    "service": { "width": 48, "height": 48 },
+    "express": { "width": 72, "height": 48 }
   },
   "uiIcon": 16,
   "zoomLevels": [1, 2, 3, 4]

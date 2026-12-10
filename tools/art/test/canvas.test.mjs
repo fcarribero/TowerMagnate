@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PixelCanvas } from '../src/canvas.mjs';
+import { scalePx } from '../src/scale.mjs';
 import { colorIndex, colorRgba } from '../src/palette.mjs';
 
 describe('PixelCanvas', () => {
@@ -22,7 +23,7 @@ describe('PixelCanvas', () => {
   it('rejects colors outside the palette', () => {
     const canvas = new PixelCanvas(2, 2);
     expect(() => canvas.set(0, 0, 'magenta')).toThrow(/Unknown palette color/);
-    expect(() => canvas.set(0, 0, 40)).toThrow(/Not a palette color/);
+    expect(() => canvas.set(0, 0, 99)).toThrow(/Not a palette color/);
   });
 
   it('strokes only the border with strokeRect', () => {
@@ -61,5 +62,47 @@ describe('PixelCanvas', () => {
     const canvas = new PixelCanvas(2, 1);
     canvas.set(1, 0, 'lamp');
     expect([...canvas.toRgba()]).toEqual([0, 0, 0, 0, ...colorRgba('lamp')]);
+  });
+
+  it('fills a disc with fillEllipse and leaves the corners clear', () => {
+    const canvas = new PixelCanvas(5, 5);
+    canvas.fillEllipse(0, 0, 5, 5, 'ink');
+    expect(canvas.pixels.filter((index) => index !== 0)).toHaveLength(21);
+    for (const [x, y] of [[0, 0], [4, 0], [0, 4], [4, 4]]) {
+      expect(canvas.get(x, y)).toBe(0);
+    }
+    expect(canvas.get(2, 2)).toBe(colorIndex('ink'));
+  });
+
+  it('rounds only the four corner pixels with fillRoundRect(0, 0, 6, 4, 2)', () => {
+    const canvas = new PixelCanvas(6, 4);
+    canvas.fillRoundRect(0, 0, 6, 4, 2, 'wood');
+    const clear = [];
+    for (let y = 0; y < 4; y++) {
+      for (let x = 0; x < 6; x++) {
+        if (canvas.get(x, y) === 0) {
+          clear.push([x, y]);
+        }
+      }
+    }
+    expect(clear).toEqual([[0, 0], [5, 0], [0, 3], [5, 3]]);
+  });
+
+  it('fills a polygon by pixel centers', () => {
+    const canvas = new PixelCanvas(4, 4);
+    canvas.fillPolygon([[0, 0], [4, 0], [4, 4], [0, 4]], 'leaf');
+    expect(canvas.pixels.filter((index) => index !== 0)).toHaveLength(16);
+    const triangle = new PixelCanvas(4, 4);
+    triangle.fillPolygon([[0, 0], [4, 0], [0, 4]], 'leaf');
+    expect(triangle.pixels.filter((index) => index !== 0)).toHaveLength(6);
+    expect(triangle.get(3, 3)).toBe(0);
+  });
+});
+
+describe('scalePx', () => {
+  it('multiplies by 1.5 and rounds half up', () => {
+    expect(scalePx(7)).toBe(11);
+    expect(scalePx(3)).toBe(5);
+    expect(scalePx(8)).toBe(12);
   });
 });

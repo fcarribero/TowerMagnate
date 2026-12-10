@@ -12,6 +12,18 @@ function toIndex(color) {
   return color;
 }
 
+function insidePolygon(points, px, py) {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [xi, yi] = points[i];
+    const [xj, yj] = points[j];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
 // A sprite drawn with palette indices, so it can never use an off-palette color.
 export class PixelCanvas {
   constructor(width, height) {
@@ -45,6 +57,60 @@ export class PixelCanvas {
     for (let y = top; y < top + height; y++) {
       for (let x = left; x < left + width; x++) {
         this.set(x, y, index);
+      }
+    }
+  }
+
+  // Fills the ellipse that fits the box. A pixel is set when its center is inside.
+  fillEllipse(left, top, width, height, color) {
+    const index = toIndex(color);
+    const radiusX = width / 2;
+    const radiusY = height / 2;
+    for (let y = top; y < top + height; y++) {
+      for (let x = left; x < left + width; x++) {
+        const dx = (x + 0.5 - (left + radiusX)) / radiusX;
+        const dy = (y + 0.5 - (top + radiusY)) / radiusY;
+        if (dx * dx + dy * dy <= 1) {
+          this.set(x, y, index);
+        }
+      }
+    }
+  }
+
+  // Fills a rectangle with quarter-circle corners. A pixel is set when its center is inside.
+  fillRoundRect(left, top, width, height, radius, color) {
+    const index = toIndex(color);
+    const corner = Math.min(radius, width / 2, height / 2);
+    for (let y = top; y < top + height; y++) {
+      for (let x = left; x < left + width; x++) {
+        const px = x + 0.5;
+        const py = y + 0.5;
+        const cx = Math.min(Math.max(px, left + corner), left + width - corner);
+        const cy = Math.min(Math.max(py, top + corner), top + height - corner);
+        const dx = px - cx;
+        const dy = py - cy;
+        if (dx * dx + dy * dy <= corner * corner) {
+          this.set(x, y, index);
+        }
+      }
+    }
+  }
+
+  // Fills a polygon given as [x, y] points in pixel coordinates (even-odd rule).
+  // A pixel is set when its center is inside.
+  fillPolygon(points, color) {
+    const index = toIndex(color);
+    const ys = points.map((point) => point[1]);
+    const first = Math.floor(Math.min(...ys));
+    const last = Math.ceil(Math.max(...ys));
+    const xs = points.map((point) => point[0]);
+    const firstX = Math.floor(Math.min(...xs));
+    const lastX = Math.ceil(Math.max(...xs));
+    for (let y = first; y < last; y++) {
+      for (let x = firstX; x < lastX; x++) {
+        if (insidePolygon(points, x + 0.5, y + 0.5)) {
+          this.set(x, y, index);
+        }
       }
     }
   }
