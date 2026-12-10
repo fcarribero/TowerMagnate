@@ -73,9 +73,10 @@ Shader "Hidden/TowerMagnate/PortraitBlit"
                 {
                     PersonLook look = _PortraitLook[0];
                     uint frame = (uint)round(_PortraitFrame);
+                    // The same order as StackLayers in PeopleCommon.hlsl: skin under the clothes.
+                    StackTexel(color, SpriteTexel(look.skinFrame + frame, source), UnpackRgb(look.skin));
                     StackTexel(color, SpriteTexel(look.pantsFrame + frame, source), UnpackRgb(look.pants));
                     StackTexel(color, SpriteTexel(look.shirtFrame + frame, source), UnpackRgb(look.shirt));
-                    StackTexel(color, SpriteTexel(look.skinFrame + frame, source), UnpackRgb(look.skin));
                     StackTexel(color, SpriteTexel(look.hairFrame + frame, source), UnpackRgb(look.hair));
                     StackTexel(color, SpriteTexel(look.fixedFrame + frame, source), 1.0);
                 }

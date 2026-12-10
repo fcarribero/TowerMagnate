@@ -58,6 +58,66 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void PersonLookPicksAllHairStyles()
+        {
+            var expected = new[]
+            {
+                "people/hair-man-short", "people/hair-man-curly", "people/hair-man-bald",
+                "people/hair-woman-bob", "people/hair-woman-long", "people/hair-woman-bun",
+                "people/shirt-man-tee", "people/shirt-man-jacket", "people/shirt-man-sweater",
+                "people/shirt-woman-tee", "people/shirt-woman-jacket", "people/shirt-woman-sweater",
+                "people/pants-trousers", "people/pants-shorts", "people/pants-skirt",
+            };
+            var seen = new System.Collections.Generic.HashSet<string>();
+            for (var number = 1; number <= 200; number++)
+            {
+                var look = PersonLook.Compute("p" + number, "resident", false, false);
+                seen.Add(look.HairSubject);
+                seen.Add(look.ShirtSubject);
+                seen.Add(look.PantsSubject);
+            }
+            foreach (var subject in expected)
+            {
+                Assert.IsTrue(seen.Contains(subject), subject);
+            }
+        }
+
+        [Test]
+        public void UniformsKeepTheirClothes()
+        {
+            for (var number = 1; number <= 50; number++)
+            {
+                var id = "p" + number;
+                var guard = PersonLook.Compute(id, "police", false, true);
+                Assert.AreEqual("people/shirt-" + guard.Model + "-jacket", guard.ShirtSubject, id);
+                Assert.AreEqual("people/pants-trousers", guard.PantsSubject, id);
+                var maid = PersonLook.Compute(id, "maid", false, true);
+                Assert.AreEqual("people/shirt-woman-tee", maid.ShirtSubject, id);
+                Assert.AreEqual("people/pants-skirt", maid.PantsSubject, id);
+                foreach (var kind in new[] { "staff", "builder" })
+                {
+                    var crew = PersonLook.Compute(id, kind, false, true);
+                    Assert.AreEqual("people/shirt-" + crew.Model + "-tee", crew.ShirtSubject, kind + " " + id);
+                    Assert.AreEqual("people/pants-trousers", crew.PantsSubject, kind + " " + id);
+                }
+            }
+        }
+
+        [Test]
+        public void HeightPixelsScaleWithTheFrame()
+        {
+            // A grown-up was 14 to 18 whole pixels tall on the 16 pixel frame. On the 24 pixel frame
+            // the same person is that height times 1.5, so ScaleY * 24 equals the old ScaleY * 16 * 1.5.
+            for (var number = 1; number <= 500; number++)
+            {
+                var look = PersonLook.Compute("p" + number, "resident", false, false);
+                var oldHeight = look.ScaleY * PersonLook.FrameHeight / 1.5;
+                Assert.AreEqual(System.Math.Round(oldHeight), oldHeight, 0.01, "p" + number);
+                Assert.That(System.Math.Round(oldHeight), Is.InRange(14.0, 18.0), "p" + number);
+            }
+        }
+
+        [Test]
         public void MaidsAndCleanersAreAlwaysWomen()
         {
             for (var number = 1; number <= 500; number++)

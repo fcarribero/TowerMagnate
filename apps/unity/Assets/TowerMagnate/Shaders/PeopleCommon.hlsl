@@ -174,13 +174,14 @@ void Stack(inout float4 color, uint sprite, float3 tint, float2 artPixels)
     StackTexel(color, layer, tint);
 }
 
-// The five layers of a frame (pants, shirt, skin, hair, fixed), the first four tinted with the look's colors.
+// The five layers of a frame (skin, pants, shirt, hair, fixed), the first four tinted with the look's
+// colors. Skin is at the bottom: it holds the bare arms and legs, and the clothes cover them.
 float4 StackLayers(PersonLook look, uint frame, float2 artPixels)
 {
     float4 color = 0.0;
+    Stack(color, look.skinFrame + frame, UnpackRgb(look.skin), artPixels);
     Stack(color, look.pantsFrame + frame, UnpackRgb(look.pants), artPixels);
     Stack(color, look.shirtFrame + frame, UnpackRgb(look.shirt), artPixels);
-    Stack(color, look.skinFrame + frame, UnpackRgb(look.skin), artPixels);
     Stack(color, look.hairFrame + frame, UnpackRgb(look.hair), artPixels);
     Stack(color, look.fixedFrame + frame, 1.0, artPixels);
     return color;

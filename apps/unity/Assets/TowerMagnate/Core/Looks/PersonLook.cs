@@ -100,7 +100,7 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>An independent number in 0 to 1 for each trait.</summary>
-        static double Unit(uint hash, int trait)
+        internal static double Unit(uint hash, int trait)
         {
             unchecked
             {
@@ -113,10 +113,66 @@ namespace TowerMagnate.Client.Core
         /// <summary>JavaScript Math.round for the positive values used here.</summary>
         static double JsRound(double value) => Math.Floor(value + 0.5);
 
-        static int HeightPixels(double value, bool woman)
+        /// <summary>
+        /// A grown-up's height in art pixels: the old 8 pixel height (14 to 18, a woman 0.4 shorter,
+        /// rounded) times 1.5, so a person keeps the same size on screen. It can end in a half pixel.
+        /// </summary>
+        internal static double HeightPixels(double value, bool woman)
         {
-            var centred = 21 + value * 6;
-            return (int)JsRound(woman ? centred - 0.6 : centred);
+            var centred = 14 + value * 4;
+            return JsRound(woman ? centred - 0.4 : centred) * 1.5;
+        }
+
+        /// <summary>The hair styles of each model, as the people atlas names them.</summary>
+        public static readonly string[] ManHairStyles = { "short", "curly", "bald" };
+        public static readonly string[] WomanHairStyles = { "bob", "long", "bun" };
+        public static readonly string[] ShirtStyles = { "tee", "jacket", "sweater" };
+        static readonly string[] ManLowers = { "trousers", "shorts" };
+        static readonly string[] WomanLowers = { "skirt", "trousers" };
+
+        /// <summary>The shirt style of a uniform, or null for a free pick.</summary>
+        static string? UniformShirt(string name)
+        {
+            switch (name)
+            {
+                case "maid":
+                case "staff":
+                case "staffbag":
+                case "builder":
+                case "bride":
+                    return "tee";
+                case "security":
+                case "groom":
+                    return "jacket";
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>
+        /// The lower body: a uniform's own, a free pick for residents and guests, otherwise trousers
+        /// for a man and a skirt for a woman.
+        /// </summary>
+        static string LowerOf(string name, bool woman, uint hash)
+        {
+            switch (name)
+            {
+                case "maid":
+                    return "skirt";
+                case "security":
+                case "staff":
+                case "staffbag":
+                case "builder":
+                case "groom":
+                    return "trousers";
+                case "bride":
+                    return "gown";
+                case "resident":
+                case "guest":
+                    return Pick(woman ? WomanLowers : ManLowers, Unit(hash, 10));
+                default:
+                    return woman ? "skirt" : "trousers";
+            }
         }
 
         static void ClothesOf(string name, bool man, uint hash, out uint shirt, out uint pants)
@@ -215,7 +271,7 @@ namespace TowerMagnate.Client.Core
                 ClothesOf(name, !woman, hash, out shirt, out pants);
             }
             var child = kind == "child";
-            var height = child ? Pick(ChildHeights, Unit(hash, 6)) : HeightPixels(Unit(hash, 6), woman);
+            double height = child ? Pick(ChildHeights, Unit(hash, 6)) : HeightPixels(Unit(hash, 6), woman);
             var width = child ? Pick(ChildWidths, Unit(hash, 7)) : Pick(WidthSteps, Unit(hash, 7));
             return new LookData
             {
@@ -224,12 +280,12 @@ namespace TowerMagnate.Client.Core
                 Hair = Pick(HairColors, Unit(hash, 2)),
                 Shirt = shirt,
                 Pants = pants,
-                ScaleY = height / (float)FrameHeight,
+                ScaleY = (float)(height / FrameHeight),
                 ScaleX = width / (float)FrameWidth,
-                PantsSubject = "people/pants-" + (woman ? "skirt" : "trousers"),
-                ShirtSubject = "people/shirt-" + model,
+                PantsSubject = "people/pants-" + LowerOf(name, woman, hash),
+                ShirtSubject = "people/shirt-" + model + "-" + (UniformShirt(name) ?? Pick(ShirtStyles, Unit(hash, 9))),
                 SkinSubject = "people/skin-" + model,
-                HairSubject = "people/hair-" + model,
+                HairSubject = "people/hair-" + model + "-" + Pick(woman ? WomanHairStyles : ManHairStyles, Unit(hash, 8)),
                 FixedSubject = "people/fixed-" + name + "-" + model,
             };
         }

@@ -35,17 +35,17 @@ namespace TowerMagnate.Client.Tests.EditMode
         {
             Assert.AreEqual(32, catalog.AtlasCount);
             var people = Enumerable.Range(0, catalog.AtlasCount).Single(a => catalog.AtlasName(a) == "people");
-            Assert.AreEqual(160, catalog.FrameCount(people));
+            Assert.AreEqual(205, catalog.FrameCount(people));
         }
 
         [Test]
         public void FindsAPeopleFrame()
         {
-            Assert.IsTrue(catalog.TryFind("people/shirt-man/walk_01", out var sprite));
+            Assert.IsTrue(catalog.TryFind("people/shirt-man-tee/walk_01", out var sprite));
             Assert.IsFalse(sprite.IsNone);
-            Assert.AreEqual("people/shirt-man/walk_01", catalog.IdOf(sprite));
+            Assert.AreEqual("people/shirt-man-tee/walk_01", catalog.IdOf(sprite));
             Assert.AreEqual("people", catalog.AtlasName(sprite.Atlas));
-            Assert.AreEqual("people", AtlasCatalog.AtlasOf("people/shirt-man/walk_01"));
+            Assert.AreEqual("people", AtlasCatalog.AtlasOf("people/shirt-man-tee/walk_01"));
         }
 
         [Test]
@@ -82,7 +82,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 var id = catalog.IdOf(new SpriteRef((ushort)people, (ushort)i));
                 subjects.Add(id.Substring(0, id.LastIndexOf('/')));
             }
-            Assert.AreEqual(32, subjects.Count);
+            Assert.AreEqual(41, subjects.Count);
             foreach (var subject in subjects)
             {
                 var stand = catalog.PeopleFrames(subject);
