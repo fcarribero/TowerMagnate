@@ -4,15 +4,15 @@ import { propSprites } from './office.mjs';
 
 // The vehicles a parking space can hold, seen from the front (the nose toward the camera),
 // placed by the client on the bare space (units/parking-space/empty_day). Each one is a prop
-// kind `car-00` to `car-99` with one look; the space rolls one when someone takes it. The
+// kind `car-00` to `car-99` with one look and three variants (`-v2`, `-v3`: other body, paint and lights); the space rolls one when someone takes it. The
 // vehicles' own lights are off. Every sprite is VEHICLE_WIDTH by VEHICLE_HEIGHT with the
 // vehicle centered at the bottom, so the client puts all of them at the same spot.
 // The sizes here must match InteriorSpecs.ParkingSpace in
 // apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
 
 export const VEHICLE_COUNT = 100;
-export const VEHICLE_WIDTH = 22;
-export const VEHICLE_HEIGHT = 16;
+export const VEHICLE_WIDTH = 33;
+export const VEHICLE_HEIGHT = 24;
 
 /** Paint jobs: body, shade (edges) and light (the hood highlight). */
 const PAINTS = [
@@ -38,48 +38,20 @@ const PAINTS = [
 
 /**
  * Body shapes, rows from the top: roof, windshield, hood, face (lights and grille), bumper
- * and wheels. `cabinInset` narrows the cabin against the body.
+ * and wheels. `cabinInset` narrows the cabin against the body. Widths are odd so the vehicle
+ * is centered on the sprite.
  */
 const CARS = {
-  compact: { width: 14, roof: 1, glass: 3, hood: 1, face: 3, bumper: 1, wheels: 2, cabinInset: 1 },
-  hatchback: {
-    width: 14,
-    roof: 1,
-    glass: 4,
-    hood: 1,
-    face: 3,
-    bumper: 1,
-    wheels: 2,
-    cabinInset: 1,
-  },
-  sedan: { width: 16, roof: 1, glass: 3, hood: 1, face: 3, bumper: 1, wheels: 2, cabinInset: 2 },
-  coupe: { width: 16, roof: 1, glass: 2, hood: 1, face: 3, bumper: 1, wheels: 2, cabinInset: 3 },
-  suv: { width: 18, roof: 1, glass: 4, hood: 1, face: 4, bumper: 1, wheels: 2, cabinInset: 1 },
-  jeep: { width: 18, roof: 1, glass: 3, hood: 1, face: 4, bumper: 1, wheels: 3, cabinInset: 1 },
-  pickup: { width: 18, roof: 1, glass: 3, hood: 1, face: 4, bumper: 2, wheels: 2, cabinInset: 2 },
-  van: { width: 18, roof: 2, glass: 5, hood: 1, face: 3, bumper: 1, wheels: 2, cabinInset: 0 },
-  truck: {
-    width: 20,
-    roof: 1,
-    glass: 3,
-    hood: 0,
-    face: 4,
-    bumper: 1,
-    wheels: 2,
-    cabinInset: 0,
-    box: 4,
-  },
-  taxi: {
-    width: 16,
-    roof: 1,
-    glass: 3,
-    hood: 1,
-    face: 3,
-    bumper: 1,
-    wheels: 2,
-    cabinInset: 2,
-    sign: true,
-  },
+  compact: { width: 21, roof: 2, glass: 5, hood: 2, face: 5, bumper: 2, wheels: 3, cabinInset: 2 },
+  hatchback: { width: 21, roof: 2, glass: 6, hood: 2, face: 5, bumper: 2, wheels: 3, cabinInset: 2 },
+  sedan: { width: 25, roof: 2, glass: 5, hood: 2, face: 5, bumper: 2, wheels: 3, cabinInset: 3 },
+  coupe: { width: 25, roof: 2, glass: 3, hood: 2, face: 5, bumper: 2, wheels: 3, cabinInset: 5 },
+  suv: { width: 27, roof: 2, glass: 6, hood: 2, face: 6, bumper: 2, wheels: 3, cabinInset: 2 },
+  jeep: { width: 27, roof: 2, glass: 5, hood: 2, face: 6, bumper: 2, wheels: 4, cabinInset: 2 },
+  pickup: { width: 27, roof: 2, glass: 5, hood: 2, face: 6, bumper: 3, wheels: 3, cabinInset: 3 },
+  van: { width: 27, roof: 3, glass: 8, hood: 2, face: 5, bumper: 2, wheels: 3, cabinInset: 0 },
+  truck: { width: 31, roof: 2, glass: 5, hood: 0, face: 6, bumper: 2, wheels: 3, cabinInset: 0, box: 6 },
+  taxi: { width: 25, roof: 2, glass: 5, hood: 2, face: 5, bumper: 2, wheels: 3, cabinInset: 3, sign: true },
 };
 const TYPES = [...Object.keys(CARS), 'motorbike', 'scooter'];
 const LIGHTS = ['round', 'rect', 'slim', 'twin'];
@@ -100,41 +72,38 @@ function seeded(seed) {
 
 const pick = (random, list) => list[Math.floor(random() * list.length)];
 
-/** The headlight on one side, unlit, `x` its outer column. */
+/** The headlight on one side, unlit, `x` its outer column and `y` the top of the face. */
 function headlight(canvas, x, y, style, side) {
-  const step = side === 'left' ? 1 : -1;
-  const put = (dx, dy, color) => canvas.set(x + dx * step, y + dy, color);
+  const left = side === 'left' ? x + 1 : x - 5;
   if (style === 'round') {
-    put(1, 0, 'cloud');
-    put(2, 0, 'cloud');
-    put(1, 1, 'silver');
-    put(2, 1, 'cloud');
+    canvas.fillEllipse(left, y + 1, 4, 4, 'cloud');
+    canvas.fillEllipse(left, y + 1, 2, 2, 'white');
   } else if (style === 'rect') {
-    put(1, 0, 'white');
-    put(2, 0, 'cloud');
-    put(3, 0, 'cloud');
+    canvas.fillRoundRect(left - 1, y + 1, 6, 3, 1, 'cloud');
+    canvas.hline(left, y + 1, 4, 'white');
   } else if (style === 'slim') {
-    for (let dx = 1; dx <= 4; dx++) put(dx, 0, dx === 1 ? 'white' : 'silver');
+    canvas.fillRoundRect(left - 1, y + 1, 7, 2, 1, 'cloud');
+    canvas.hline(left, y + 1, 3, 'white');
   } else {
-    put(1, 0, 'cloud');
-    put(3, 0, 'cloud');
-    put(1, 1, 'dusk');
+    canvas.fillRect(left, y + 1, 2, 2, 'white');
+    canvas.fillRect(left + 3, y + 1, 2, 2, 'cloud');
+    canvas.hline(left, y + 3, 5, 'dusk');
   }
 }
 
 function grille(canvas, left, top, width, height, style) {
+  canvas.fillRoundRect(left, top, width, height, 1, 'charcoal');
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      let color = 'charcoal';
-      if (style === 'bars') color = y % 2 === 0 ? 'charcoal' : 'slate';
-      if (style === 'mesh') color = (x + y) % 2 === 0 ? 'charcoal' : 'gray';
-      if (style === 'slot' && y > 0) continue;
-      if (style === 'split' && x === Math.floor(width / 2) - 1) color = 'silver';
-      if (style === 'split' && x === Math.floor(width / 2)) color = 'silver';
-      canvas.set(left + x, top + y, color);
+      if (style === 'bars' && y % 2 === 1) canvas.set(left + x, top + y, 'slate');
+      if (style === 'mesh' && (x + y) % 2 === 0) canvas.set(left + x, top + y, 'gray-dark');
+      if (style === 'split' && (x === Math.floor(width / 2) || x === Math.floor(width / 2) - 1)) {
+        canvas.set(left + x, top + y, 'silver');
+      }
     }
   }
-  canvas.set(left + Math.floor(width / 2), top, 'silver');
+  if (style === 'slot') canvas.hline(left + 1, top + Math.floor(height / 2), width - 2, 'gray');
+  canvas.hline(left + 1, top, width - 2, 'slate');
 }
 
 function drawCar(look) {
@@ -143,73 +112,100 @@ function drawCar(look) {
   const canvas = new PixelCanvas(VEHICLE_WIDTH, VEHICLE_HEIGHT);
   const left = (VEHICLE_WIDTH - shape.width) / 2;
   const right = left + shape.width - 1;
+  const mid = left + (shape.width - 1) / 2;
   let y = VEHICLE_HEIGHT - 1;
 
   // Wheels and the dark underbody between them.
-  for (let row = 0; row < shape.wheels; row++, y--) {
-    canvas.hline(left, y, 3, 'ink');
-    canvas.hline(right - 2, y, 3, 'ink');
-    if (row === shape.wheels - 1) canvas.hline(left + 3, y, shape.width - 6, 'charcoal');
+  canvas.hline(left + 4, y - shape.wheels + 1, shape.width - 8, 'charcoal');
+  for (const x of [left, right - 4]) {
+    canvas.fillRoundRect(x, y - shape.wheels + 1, 5, shape.wheels, 1, 'ink');
+    canvas.hline(x + 1, y - shape.wheels + 1, 2, 'slate');
   }
-  // Bumper.
-  const bumper = look.bumper === 'body' ? shade : look.bumper;
-  for (let row = 0; row < shape.bumper; row++, y--) canvas.hline(left, y, shape.width, bumper);
+  y -= shape.wheels;
+  // Bumper: a lighter top row over a darker one.
+  const bumper = {
+    charcoal: ['slate', 'charcoal'],
+    silver: ['white', 'silver'],
+    body: [body, shade],
+  }[look.bumper];
+  canvas.fillRoundRect(left, y - shape.bumper + 1, shape.width, shape.bumper, 1, bumper[1]);
+  canvas.hline(left + 1, y - shape.bumper + 1, shape.width - 2, bumper[0]);
+  y -= shape.bumper;
   // Face: lights at the top, grille in the middle, the plate below it.
   const faceTop = y - shape.face + 1;
-  canvas.fillRect(left, faceTop, shape.width, shape.face, body);
-  canvas.vline(left, faceTop, shape.face, shade);
-  canvas.vline(right, faceTop, shape.face, shade);
+  canvas.fillRoundRect(left, faceTop, shape.width, shape.face, 2, body);
+  canvas.vline(right, faceTop + 1, shape.face - 2, shade);
+  canvas.hline(left + 2, faceTop, shape.width - 4, light);
   headlight(canvas, left, faceTop, look.lights, 'left');
-  headlight(canvas, right, faceTop, look.lights, 'right');
-  const grilleWidth = shape.width - 10;
-  grille(canvas, left + 5, faceTop, grilleWidth, shape.face - 1, look.grille);
-  const plateLeft = left + shape.width / 2 - 2;
-  canvas.hline(plateLeft, y, 4, 'white');
-  canvas.set(plateLeft + 1, y, 'ink');
+  headlight(canvas, right + 1, faceTop, look.lights, 'right');
+  const grilleWidth = Math.max(7, shape.width - 14);
+  const grilleLeft = Math.floor(mid - grilleWidth / 2) + 1;
+  grille(canvas, grilleLeft, faceTop + 1, grilleWidth, Math.max(2, shape.face - 3), look.grille);
+  canvas.fillRect(Math.floor(mid) - 2, y - 1, 5, 2, 'white');
+  canvas.set(Math.floor(mid) - 1, y, 'ink');
+  canvas.set(Math.floor(mid) + 1, y, 'ink');
   y = faceTop - 1;
   // Hood.
   for (let row = 0; row < shape.hood; row++, y--) {
-    canvas.hline(left + 1, y, shape.width - 2, light);
-    canvas.set(left, y, shade);
-    canvas.set(right, y, shade);
+    canvas.hline(left + 1, y, shape.width - 2, row === shape.hood - 1 ? light : body);
+    canvas.set(right - 1, y, shade);
   }
-  // Cabin: pillars around the windshield, mirrors at its foot.
+  // Cabin: body pillars around the glass, mirrors at its foot.
   const cabinLeft = left + shape.cabinInset;
-  const cabinWidth = shape.width - shape.cabinInset * 2;
-  for (let row = 0; row < shape.glass; row++, y--) {
-    const narrow = row === shape.glass - 1 && shape.cabinInset > 0 ? 1 : 0;
-    canvas.hline(cabinLeft + narrow, y, cabinWidth - narrow * 2, body);
-    canvas.hline(cabinLeft + 1 + narrow, y, cabinWidth - 2 - narrow * 2, 'glass');
-    if (row === 0) {
-      canvas.set(cabinLeft - 1, y, shade);
-      canvas.set(cabinLeft + cabinWidth, y, shade);
-    }
-  }
-  const glassTop = y + 1;
-  canvas.set(cabinLeft + 2, glassTop + 1, 'sky-light');
-  canvas.set(cabinLeft + 3, glassTop + 1, 'sky-light');
-  // Roof.
-  for (let row = 0; row < shape.roof; row++, y--) {
-    canvas.hline(cabinLeft + 1, y, cabinWidth - 2, row === shape.roof - 1 ? light : body);
-  }
+  const cabinRight = right - shape.cabinInset;
+  const glassTop = y - shape.glass + 1;
+  const squeeze = shape.cabinInset > 0 ? 1 : 0;
+  canvas.fillPolygon(
+    [
+      [cabinLeft + squeeze + 1, glassTop - shape.roof],
+      [cabinRight - squeeze, glassTop - shape.roof],
+      [cabinRight + 1, y + 1],
+      [cabinLeft, y + 1],
+    ],
+    body,
+  );
+  canvas.fillPolygon(
+    [
+      [cabinLeft + squeeze + 2, glassTop],
+      [cabinRight - squeeze - 1, glassTop],
+      [cabinRight - 1, y + 1],
+      [cabinLeft + 2, y + 1],
+    ],
+    'glass',
+  );
+  canvas.hline(cabinLeft + squeeze + 2, glassTop, cabinRight - cabinLeft - squeeze * 2 - 3, 'sky-light');
+  canvas.fillPolygon(
+    [
+      [cabinLeft + 4, glassTop + 1],
+      [cabinLeft + 6, glassTop + 1],
+      [cabinLeft + 4, y + 1],
+      [cabinLeft + 3, y + 1],
+    ],
+    'sky-light',
+  );
+  canvas.hline(cabinLeft + squeeze + 1, glassTop - shape.roof, cabinRight - cabinLeft - squeeze * 2, light);
+  canvas.fillRect(cabinLeft - 1, y - 1, 2, 2, shade);
+  canvas.fillRect(cabinRight, y - 1, 2, 2, shade);
+  y = glassTop - shape.roof - 1;
   if (shape.box) {
     // A cargo box over the cab, as wide as the truck.
     const top = y - shape.box + 1;
-    canvas.fillRect(left, top, shape.width, shape.box, 'white');
-    canvas.hline(left, top, shape.width, 'cloud');
-    canvas.vline(left, top, shape.box, 'cloud');
-    canvas.vline(right, top, shape.box, 'silver');
-    canvas.hline(left + 3, top + 2, shape.width - 6, body);
+    canvas.fillRoundRect(left, top, shape.width, shape.box + 1, 1, 'cloud');
+    canvas.fillRect(left + 1, top + 1, shape.width - 2, shape.box - 1, 'white');
+    canvas.vline(right, top + 1, shape.box, 'silver');
+    canvas.hline(left + 3, top + 3, shape.width - 6, body);
     y = top - 1;
   }
   if (shape.sign) {
-    canvas.hline(left + shape.width / 2 - 2, y, 4, 'lamp-glow');
-    canvas.hline(left + shape.width / 2 - 2, y - 1, 4, 'ink');
-    canvas.set(left + shape.width / 2 - 1, y - 1, 'lamp');
+    canvas.fillRoundRect(Math.floor(mid) - 3, y - 2, 7, 3, 1, 'lamp-glow');
+    canvas.hline(Math.floor(mid) - 2, y - 2, 5, 'lamp');
+    canvas.hline(Math.floor(mid) - 3, y, 7, 'charcoal');
   } else if (look.extra === 'rack' && !shape.box) {
-    canvas.hline(cabinLeft + 1, y, cabinWidth - 2, 'charcoal');
+    canvas.hline(cabinLeft + 1, y, cabinRight - cabinLeft - 1, 'charcoal');
+    canvas.hline(cabinLeft + 2, y - 1, cabinRight - cabinLeft - 3, 'slate');
   } else if (look.extra === 'antenna' && !shape.box) {
-    canvas.vline(cabinLeft + cabinWidth - 2, y - 2, 3, 'slate');
+    canvas.vline(cabinRight - 2, y - 4, 5, 'slate');
+    canvas.set(cabinRight - 2, y - 5, 'cloth-red');
   }
   return canvas;
 }
@@ -218,46 +214,50 @@ function drawCar(look) {
 function drawBike(look) {
   const [body, shade, light] = look.paint;
   const canvas = new PixelCanvas(VEHICLE_WIDTH, VEHICLE_HEIGHT);
-  const center = VEHICLE_WIDTH / 2;
+  const mid = (VEHICLE_WIDTH - 1) / 2;
+  const lamp = look.lights === 'slim' ? 'silver' : 'cloud';
   if (look.type === 'motorbike') {
-    canvas.fillRect(center - 1, 11, 2, 5, 'ink');
-    canvas.hline(center - 2, 10, 4, body);
-    canvas.vline(center - 2, 7, 3, 'silver');
-    canvas.vline(center + 1, 7, 3, 'silver');
-    canvas.fillRect(center - 3, 3, 6, 4, body);
-    canvas.vline(center - 3, 3, 4, shade);
-    canvas.hline(center - 2, 2, 4, light);
-    canvas.fillRect(center - 2, 0, 4, 2, 'glass');
-    canvas.fillRect(center - 1, 4, 2, 2, look.lights === 'slim' ? 'silver' : 'cloud');
-    canvas.hline(center - 5, 5, 10, 'charcoal');
-    canvas.set(center - 5, 3, 'ink');
-    canvas.set(center - 5, 4, 'charcoal');
-    canvas.set(center + 4, 3, 'ink');
-    canvas.set(center + 4, 4, 'charcoal');
+    canvas.fillRoundRect(mid - 1, 14, 3, 10, 1, 'ink');
+    canvas.hline(mid - 1, 14, 2, 'slate');
+    canvas.fillRect(mid - 3, 12, 7, 2, shade);
+    canvas.vline(mid - 3, 6, 6, 'silver');
+    canvas.vline(mid + 3, 6, 6, 'gray');
+    canvas.fillRoundRect(mid - 4, 4, 9, 7, 2, body);
+    canvas.hline(mid - 3, 4, 7, light);
+    canvas.vline(mid + 4, 5, 5, shade);
+    canvas.fillEllipse(mid - 2, 6, 5, 5, lamp);
+    canvas.fillEllipse(mid - 1, 7, 2, 2, 'white');
+    canvas.fillRoundRect(mid - 3, 0, 7, 4, 1, 'glass');
+    canvas.hline(mid - 2, 0, 5, 'sky-light');
+    canvas.hline(mid - 8, 3, 17, 'charcoal');
+    canvas.fillRect(mid - 9, 1, 2, 3, 'ink');
+    canvas.fillRect(mid + 8, 1, 2, 3, 'ink');
+    canvas.hline(mid - 7, 3, 3, 'slate');
   } else {
-    canvas.fillRect(center - 1, 13, 2, 3, 'ink');
-    canvas.fillRect(center - 3, 6, 6, 7, body);
-    canvas.vline(center - 3, 6, 7, shade);
-    canvas.vline(center + 2, 6, 7, shade);
-    canvas.hline(center - 2, 6, 4, light);
-    canvas.hline(center - 4, 4, 8, 'charcoal');
-    canvas.fillRect(center - 1, 3, 2, 2, look.lights === 'slim' ? 'silver' : 'cloud');
-    canvas.set(center - 4, 2, 'ink');
-    canvas.set(center - 4, 3, 'charcoal');
-    canvas.set(center + 3, 2, 'ink');
-    canvas.set(center + 3, 3, 'charcoal');
-    canvas.hline(center - 1, 11, 2, 'white');
+    canvas.fillRoundRect(mid - 1, 18, 3, 6, 1, 'ink');
+    canvas.hline(mid - 1, 18, 2, 'slate');
+    canvas.fillRoundRect(mid - 5, 9, 11, 11, 4, body);
+    canvas.fillRoundRect(mid - 5, 9, 11, 3, 2, light);
+    canvas.vline(mid + 5, 12, 6, shade);
+    canvas.hline(mid - 3, 19, 7, shade);
+    canvas.fillRect(mid - 2, 15, 5, 2, 'white');
+    canvas.hline(mid - 6, 6, 13, 'charcoal');
+    canvas.fillEllipse(mid - 2, 3, 5, 5, lamp);
+    canvas.fillEllipse(mid - 1, 4, 2, 2, 'white');
+    canvas.fillRect(mid - 7, 3, 2, 4, 'ink');
+    canvas.fillRect(mid + 6, 3, 2, 4, 'ink');
+    canvas.vline(mid, 7, 2, 'gray');
   }
   return canvas;
 }
 
 /** The hundred vehicles, every one different, the types taken in turn. */
-export function vehicleLooks() {
-  const random = seeded(20261119);
+export function vehicleLooks(variant = 0) {
+  const random = seeded(20261119 + variant * 7919);
   const looks = [];
   const keys = new Set();
   for (let index = 0; looks.length < VEHICLE_COUNT; index++) {
-    const type = TYPES[index % TYPES.length];
+    const type = TYPES[(index + variant * 4) % TYPES.length];
     const look = {
       type,
       paint: type === 'taxi' ? PAINTS[12] : pick(random, PAINTS),
@@ -282,11 +282,16 @@ export function vehicleKind(index) {
 }
 
 export function parkingProps() {
+  const variants = [0, 1, 2].map((variant) => vehicleLooks(variant));
   return Object.fromEntries(
-    vehicleLooks().map((look, index) => {
-      const bike = look.type === 'motorbike' || look.type === 'scooter';
-      return [vehicleKind(index), { idle: bike ? drawBike(look) : drawCar(look) }];
-    }),
+    Array.from({ length: VEHICLE_COUNT }, (_, index) => [
+      vehicleKind(index),
+      variants.map((looks) => {
+        const look = looks[index];
+        const bike = look.type === 'motorbike' || look.type === 'scooter';
+        return { idle: bike ? drawBike(look) : drawCar(look) };
+      }),
+    ]),
   );
 }
 
