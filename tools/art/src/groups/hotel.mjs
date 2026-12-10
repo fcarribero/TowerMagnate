@@ -1,249 +1,332 @@
 import { PixelCanvas } from '../canvas.mjs';
 import { metrics } from '../metrics.mjs';
-import { dresser, floorLamp, mirror, plantSmall } from './condo.mjs';
-import {
-  clock,
-  legend as officeLegend,
-  pictureSmall,
-  pictureWide,
-  plantMedium,
-  propSprites,
-} from './office.mjs';
+import { scalePx } from '../scale.mjs';
+import { TONES, screen, solid } from '../units/fittings.mjs';
+import { bedFrame, condoDrawers } from './condo.mjs';
+import { propSprites, sharedProps, sofaDrawer, three } from './office.mjs';
 
 // Hotel room props, shared by the single room, the double room and the suite, placed by the
 // client on top of the bare room (units/<room>/empty_day). Looks: `idle` is the clean room
 // waiting for a guest, lights off; `busy` is a guest awake inside (lamps lit, TV on); `sleep`
-// is the bed slept in (the guest walks in as a person, never as part of a prop); `dirty` is the room after checkout (bed unmade, tray left out).
+// is the bed slept in (the guest walks in as a person, never as part of a prop); `dirty` is the
+// room after checkout (bed unmade, tray left out). Every kind has three variants of one size.
 // Overlays `hotel/overlay/<room>-grime` and `-roaches` go over a dirty and an infested room.
-// The sizes here must match InteriorSpecs.SingleRoom, DoubleRoom and Suite in
-// apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs.
+// The sizes match packages/engine-cs/fixtures/client/interior.json.
 
-const legend = { ...officeLegend, n: 'night' };
+const { wood: WOOD, metal: METAL, steel: STEEL, paper: PAPER, blue: BLUE, red: RED, mustard: MUSTARD, navy: NAVY, dark: DARK } = TONES;
 const FLOOR_ROW = metrics.floorHeight - metrics.slabHeight - 1;
-
-function map(rows) {
-  const width = Math.max(...rows.map((row) => row.length));
-  const canvas = new PixelCanvas(width, rows.length);
-  canvas.drawMap(0, 0, rows, legend);
-  return canvas;
-}
 
 function blank(width, height) {
   return new PixelCanvas(width, height);
 }
 
-function idle(canvas) {
-  return { idle: canvas };
+// A crumpled towel left on a piece of furniture: `left`, `top` is its top-left corner.
+function towel(c, left, top) {
+  c.fillRoundRect(left, top, 4, 2, 1, 'white');
+  c.hline(left + 1, top + 1, 3, 'cloud');
 }
 
-// A lamp shade, lit or not, in the hotel's warm colors.
-function lampShade(canvas, left, top, lit) {
-  canvas.drawMap(left, top, ['.ooo.', 'ooooo', 'ooooo'], {
-    o: lit ? 'lamp-glow' : 'concrete-light',
-  });
-  canvas.hline(left + 1, top + 2, 3, lit ? 'lamp' : 'concrete');
-}
-
-// A bed seen from the side with the headboard on the right, `width` wide and 8 tall. A made
-// bed has a white fold over a blue spread; a used one has the spread pulled back.
-function drawBed(width, pillows, { made, inUse }) {
-  const canvas = blank(width, 8);
-  const right = width - 1;
-  canvas.fillRect(right - 1, 0, 2, 6, 'wood');
-  canvas.vline(right, 1, 5, 'wood-light');
-  for (let pillow = 0; pillow < pillows; pillow++) {
-    canvas.hline(right - 6 - pillow * 5, 2, 4, made ? 'white' : 'cloud');
-  }
-  canvas.hline(0, 3, width - 2, 'white');
-  canvas.hline(0, 4, width - 2, 'cloth-blue');
-  canvas.hline(0, 5, width - 1, 'wood-light');
-  canvas.hline(0, 6, width - 1, 'wood');
-  canvas.set(1, 7, 'wood-dark');
-  canvas.set(right - 2, 7, 'wood-dark');
-  if (!made) {
-    for (let x = 0; x < width - 2; x++) {
-      if (x % 3 === 0) {
-        canvas.set(x, 2, 'white');
-        canvas.set(x, 3, 'cloud');
-      }
-      if (x % 4 === 1) canvas.set(x, 4, 'white');
+// A bed in the hotel's colors. `dirty` is the slept-in bed with a towel at the foot.
+function hotelBed(style, tones, blanket) {
+  const draw = bedFrame(style, tones, blanket);
+  return (c, w, h, look) => {
+    draw(c, w, h, look === 'dirty' ? 'sleep' : look);
+    if (look === 'dirty') {
+      towel(c, 1, 3);
+      c.fillRect(Math.floor(w / 2), 8, 2, 1, 'wood-dark');
     }
-    canvas.fillRect(0, 4, 3, 2, 'cloth-blue');
-  }
-  if (inUse) {
-    // Slept in: the spread pulled up to dented pillows. People are never drawn into props.
-    canvas.hline(0, 3, width - 2, 'cloth-blue');
-    for (let pillow = 0; pillow < pillows; pillow++) {
-      canvas.hline(right - 6 - pillow * 5, 2, 4, 'cloud');
-    }
-  }
-  return canvas;
-}
-
-function bed(width, pillows) {
-  return {
-    idle: drawBed(width, pillows, { made: true, inUse: false }),
-    sleep: drawBed(width, pillows, { made: true, inUse: true }),
-    dirty: drawBed(width, pillows, { made: false, inUse: false }),
   };
 }
 
-function nightstand() {
-  const draw = (lit) => {
-    const canvas = blank(6, 12);
-    lampShade(canvas, 0, 0, lit);
-    canvas.drawMap(1, 3, ['.c..', 'ccc.'], legend);
-    canvas.drawMap(0, 6, ['llllll', 'oooooo', 'od..do', 'oooooo', 'oooooo', 'd....d'], legend);
-    return canvas;
-  };
-  return { idle: draw(false), busy: draw(true) };
-}
-
-// A reading lamp on an arm fixed to the wall.
-function wallLamp() {
-  const draw = (lit) => {
-    const canvas = blank(5, 5);
-    lampShade(canvas, 0, 0, lit);
-    canvas.drawMap(2, 3, ['.c', 'cc'], legend);
-    return canvas;
-  };
-  return { idle: draw(false), busy: draw(true) };
-}
-
-function suitcase() {
-  return idle(map(['..ss..', 'gggggg', 'gvvvvg', 'gvggvg', 'gvvvvg', 'gggggg', 'k....k']));
-}
-
-function towels() {
-  return idle(map(['wwwC.', 'CwwwC']));
-}
-
-function armchair() {
-  const draw = (dirty) => {
-    const canvas = map([
-      'bb......',
-      'bb......',
-      'bb......',
-      'bb......',
-      'bbbbbbbb',
-      'bnnnnnnb',
-      'oooooooo',
-      'd......d',
-    ]);
-    if (dirty) canvas.drawMap(2, 3, ['ww', 'Cw'], legend);
-    return canvas;
-  };
-  return { idle: draw(false), dirty: draw(true) };
-}
-
-function coffeeTable() {
-  const draw = (look) => {
-    const canvas = blank(8, 7);
-    canvas.drawMap(0, 3, ['llllllll', 'oooooooo', '.d....d.', '.d....d.'], legend);
-    if (look === 'busy') canvas.drawMap(1, 2, ['.rw'], legend);
-    if (look === 'dirty') canvas.drawMap(2, 0, ['.vvv.', 'wwrww', 'vvvvv'], legend);
-    return canvas;
-  };
-  return { idle: draw('idle'), busy: draw('busy'), dirty: draw('dirty') };
-}
-
-function tvCabinet() {
-  const draw = (on) => {
-    const canvas = map([
-      'cccccccccc',
-      'c........c',
-      'c........c',
-      'c........c',
-      'cccccccccc',
-      '....cc....',
-      'llllllllll',
-      'oooooooooo',
-      'o.d....d.o',
-      'o.d....d.o',
-      'dddddddddd',
-    ]);
-    canvas.fillRect(1, 1, 8, 3, on ? 'sky' : 'slate');
-    if (on) canvas.hline(2, 2, 3, 'sky-light');
-    return canvas;
-  };
-  return { idle: draw(false), busy: draw(true) };
-}
-
-// A desk with a chair tucked in front, for a guest who works.
-function writingDesk() {
-  const draw = (busy) => {
-    const canvas = map([
-      '..............',
-      '..............',
-      '..............',
-      'llllllllllllll',
-      'oooooooooooooo',
-      'd.....ssss...d',
-      'd....sggggs..d',
-      'd....sggggs..d',
-      'd.....ssss...d',
-      'd......cc....d',
-      'd.....c..c...d',
-    ]);
-    canvas.drawMap(10, 1, ['.y.', 'ccc'], legend);
-    if (busy) {
-      canvas.drawMap(2, 1, ['cccc.', 'ccccc'], legend);
-      canvas.hline(3, 1, 2, 'sky-light');
+function suitcase(style) {
+  return (c, w, h) => {
+    const base = h - 1;
+    if (style === 0) {
+      c.fillRect(3, 0, 3, 3, 'slate');
+      c.fillRect(4, 1, 1, 2, 'sky-light');
+      solid(c, 0, 2, w, 8, STEEL, 2);
+      c.vline(3, 3, 6, 'gray-dark');
+      c.vline(6, 3, 6, 'gray-dark');
+    } else if (style === 1) {
+      c.hline(3, 0, 3, 'charcoal');
+      c.vline(3, 0, 3, 'charcoal');
+      c.vline(5, 0, 3, 'charcoal');
+      solid(c, 0, 2, w, 8, BLUE, 2);
+      c.hline(1, 6, w - 2, 'cloth-blue-dark');
+      c.fillRect(4, 5, 2, 3, 'mustard');
     } else {
-      canvas.drawMap(2, 2, ['CCw'], legend);
+      solid(c, 0, 2, w, 8, WOOD, 1);
+      c.fillRect(0, 5, w, 1, 'mustard');
+      c.fillRect(4, 4, 1, 3, 'mustard-light');
+      c.hline(0, 2, 2, 'mustard');
+      c.hline(w - 2, 2, 2, 'mustard');
     }
-    return canvas;
+    c.fillRect(1, base, 2, 1, 'ink');
+    c.fillRect(w - 3, base, 2, 1, 'ink');
   };
-  return { idle: draw(false), busy: draw(true) };
 }
 
-// A folding rack for a suitcase.
-function luggageRack() {
-  return idle(map(['oooooooo', 'd.d..d.d', '.d....d.', '.d....d.', 'd.d..d.d']));
+function towels(style) {
+  return (c, w, h) => {
+    if (style === 0) {
+      solid(c, 0, 0, w, 3, PAPER, 1);
+      c.hline(1, 1, w - 2, 'cloud');
+    } else if (style === 1) {
+      solid(c, 0, 1, w, 2, BLUE, 1);
+      solid(c, 1, 0, w - 2, 2, PAPER, 1);
+    } else {
+      c.fillRoundRect(0, 0, 4, 3, 1, 'white');
+      c.fillRoundRect(4, 0, 4, 3, 1, 'cloud');
+      c.set(1, 1, 'silver');
+      c.set(5, 1, 'silver');
+    }
+  };
 }
 
-function minibar() {
-  const canvas = map(['cccccc', 'cssssc', 'csgssc', 'cssssc', 'cccccc', 'c....c']);
-  canvas.set(4, 2, 'lamp');
-  return idle(canvas);
+function minibar(style) {
+  return (c, w, h) => {
+    if (style === 0) {
+      solid(c, 0, 0, w, h, STEEL, 1);
+      c.fillRect(1, 1, 7, 4, 'glass');
+      c.fillRect(2, 2, 2, 2, 'cloth-red');
+      c.fillRect(5, 2, 2, 2, 'leaf');
+      c.set(7, 7, 'lamp');
+    } else if (style === 1) {
+      solid(c, 0, 0, w, 2, WOOD, 0);
+      solid(c, 0, 2, w, h - 2, PAPER, 1);
+      c.vline(7, 4, 3, 'silver');
+      c.fillRect(2, 4, 2, 3, 'cloud');
+    } else {
+      solid(c, 0, 0, w, h, DARK, 2);
+      c.fillRect(1, 1, 7, 2, 'charcoal');
+      c.set(6, 2, 'lamp');
+      c.hline(2, 5, 5, 'gray');
+    }
+  };
 }
 
-// The wall between the suite's sitting room and bedroom, from the ceiling to the floor.
-function partition() {
-  const canvas = blank(3, 26);
-  canvas.fillRect(0, 0, 3, 26, 'concrete-light');
-  canvas.vline(0, 0, 25, 'white');
-  canvas.vline(2, 0, 25, 'concrete');
-  return idle(canvas);
+function luggageRack(style) {
+  return (c, w, h) => {
+    const base = h - 1;
+    if (style === 0) {
+      c.hline(0, 0, w, 'wood-light');
+      c.hline(0, 1, w, 'wood');
+      c.fillPolygon([[1, 2], [3, 2], [9, base + 1], [7, base + 1]], 'wood-dark');
+      c.fillPolygon([[8, 2], [10, 2], [4, base + 1], [2, base + 1]], 'wood');
+    } else if (style === 1) {
+      c.hline(0, 0, w, 'silver');
+      c.hline(0, 1, w, 'gray');
+      c.fillRect(2, 2, 1, h - 2, 'slate');
+      c.fillRect(w - 3, 2, 1, h - 2, 'slate');
+      c.hline(2, 4, w - 4, 'cloth-red');
+      c.hline(1, base, 3, 'charcoal');
+      c.hline(w - 4, base, 3, 'charcoal');
+    } else {
+      solid(c, 0, 0, w, 3, WOOD, 1);
+      for (const x of [2, 5, 8]) c.vline(x, 1, 1, 'wood-dark');
+      c.fillRect(1, 3, 2, h - 3, 'wood-dark');
+      c.fillRect(w - 3, 3, 2, h - 3, 'wood-dark');
+      c.hline(3, 5, w - 6, 'wood-dark');
+    }
+  };
 }
+
+function wallLamp(style) {
+  return (c, w, h, look) => {
+    const lit = look === 'busy';
+    if (style === 0) {
+      c.fillPolygon([[1, 0], [6, 0], [7, 4], [0, 4]], lit ? 'lamp-glow' : 'cloud');
+      c.hline(0, 4, 8, lit ? 'lamp' : 'silver');
+      c.fillRect(3, 5, 2, 2, 'charcoal');
+      c.hline(2, 7, 4, 'charcoal');
+    } else if (style === 1) {
+      c.fillPolygon([[0, 0], [7, 0], [5, 4], [2, 4]], lit ? 'lamp-glow' : 'silver');
+      c.hline(1, 0, 6, lit ? 'lamp' : 'white');
+      c.fillRect(3, 4, 2, 3, 'slate');
+      c.hline(1, 7, 6, 'slate');
+    } else {
+      c.fillRoundRect(3, 0, 5, 4, 2, lit ? 'lamp-glow' : 'cloud');
+      c.set(4, 1, lit ? 'white' : 'silver');
+      c.hline(0, 4, 5, 'gray');
+      c.vline(0, 4, 4, 'gray');
+      c.fillRect(0, 7, 2, 1, 'charcoal');
+    }
+  };
+}
+
+function writingDesk(style) {
+  return (c, w, h, look) => {
+    const busy = look === 'busy';
+    const base = h - 1;
+    if (style === 0) {
+      solid(c, 0, 5, w, 3, WOOD, 1);
+      c.fillRect(1, 8, 2, 9, 'wood-dark');
+      c.fillRect(w - 3, 8, 2, 9, 'wood-dark');
+      c.fillPolygon([[2, 2], [6, 2], [7, 5], [1, 5]], busy ? 'lamp-glow' : 'cloud');
+      c.vline(4, 5, 0, 'charcoal');
+      if (!busy) c.fillRect(12, 3, 5, 2, 'white');
+      else c.fillRect(12, 3, 5, 2, 'cloud');
+    } else if (style === 1) {
+      solid(c, 0, 5, w, 3, WOOD, 1);
+      solid(c, w - 8, 8, 7, 9, WOOD, 1);
+      c.hline(w - 7, 12, 5, 'wood-dark');
+      pull(c, w - 5, 10, 2);
+      pull(c, w - 5, 14, 2);
+      c.fillRect(1, 8, 2, 9, 'wood-dark');
+      screen(c, 4, 0, 9, 5, busy);
+      c.hline(3, 5, 11, 'gray');
+    } else {
+      solid(c, 0, 0, w, 8, WOOD, 1);
+      c.fillRect(2, 1, w - 4, 3, 'wood-dark');
+      c.fillRect(3, 2, 4, 2, 'cloth-red');
+      c.fillRect(9, 2, 4, 2, 'cloth-blue');
+      c.fillRect(15, 2, 3, 2, 'cloud');
+      c.hline(1, 4, w - 2, 'wood-light');
+      c.hline(1, 5, w - 2, 'wood-light');
+      c.fillRect(1, 8, 2, 9, 'wood-dark');
+      c.fillRect(w - 3, 8, 2, 9, 'wood-dark');
+      if (busy) c.fillRect(7, 6, 6, 1, 'white');
+    }
+    const chairX = style === 1 ? 9 : 11;
+    if (style !== 2) {
+      solid(c, chairX - 3, base - 7, 6, 5, [DARK, NAVY][style], 2);
+      c.fillRect(chairX - 3, base - 2, 6, 1, 'charcoal');
+      c.vline(chairX - 3, base - 1, 2, 'charcoal');
+      c.vline(chairX + 2, base - 1, 2, 'charcoal');
+    }
+  };
+}
+
+function pull(c, x, y, w = 2) {
+  c.hline(x, y, w, 'silver');
+}
+
+function coffeeTable(style) {
+  return (c, w, h, look) => {
+    const base = h - 1;
+    if (style === 0) {
+      solid(c, 0, 6, w, 2, WOOD, 1);
+      c.fillRect(1, 8, 2, 3, 'wood-dark');
+      c.fillRect(w - 3, 8, 2, 3, 'wood-dark');
+    } else if (style === 1) {
+      c.fillEllipse(0, 6, w, 3, 'sky');
+      c.fillEllipse(0, 6, w, 2, 'sky-light');
+      c.fillRect(5, 9, 2, 2, 'gray');
+      c.hline(3, base, 6, 'slate');
+    } else {
+      solid(c, 0, 5, w, 6, MUSTARD, 3);
+      c.hline(2, 5, w - 4, 'mustard-light');
+      c.fillRect(2, base, 2, 1, 'wood-dark');
+      c.fillRect(w - 4, base, 2, 1, 'wood-dark');
+    }
+    if (look === 'busy') {
+      c.fillRect(2, 4, 4, 2, 'cloth-red');
+      c.fillRect(7, 4, 3, 2, 'white');
+    }
+    if (look === 'dirty') {
+      c.fillRect(1, 5, 7, 1, 'silver');
+      c.fillRect(2, 3, 3, 2, 'white');
+      c.set(3, 3, 'cloth-red');
+      c.fillRect(8, 3, 2, 2, 'cloud');
+      c.set(9, 3, 'wood-dark');
+    }
+  };
+}
+
+function tvCabinet(style) {
+  return (c, w, h, look) => {
+    const lit = look === 'busy';
+    const base = h - 1;
+    if (style === 0) {
+      screen(c, 0, 0, w, 10, lit);
+      c.fillRect(6, 10, 3, 1, 'charcoal');
+      solid(c, 0, 11, w, 6, WOOD, 1);
+      c.hline(1, 13, w - 2, 'wood-dark');
+      pull(c, 6, 14, 3);
+    } else if (style === 1) {
+      solid(c, 0, 0, w, 11, DARK, 3);
+      c.fillRect(2, 2, w - 4, 7, lit ? 'sky-light' : 'charcoal');
+      if (lit) c.hline(2, 5, w - 4, 'white');
+      solid(c, 1, 11, w - 2, 6, METAL, 1);
+      c.fillRect(3, 13, 4, 3, 'slate');
+      c.fillRect(8, 13, 4, 3, 'slate');
+    } else {
+      screen(c, 1, 0, w - 2, 9, lit);
+      c.fillRect(1, 9, w - 2, 1, 'wood-light');
+      solid(c, 0, 10, w, 2, WOOD, 0);
+      c.fillRect(2, 12, 2, 5, 'wood-dark');
+      c.fillRect(w - 4, 12, 2, 5, 'wood-dark');
+      c.fillRect(5, 13, 5, 2, 'cloth-blue');
+    }
+    c.hline(1, base, 2, 'wood-dark');
+    c.hline(w - 3, base, 2, 'wood-dark');
+  };
+}
+
+function partition(style) {
+  return (c, w, h) => {
+    const base = h - 1;
+    if (style === 0) {
+      c.fillRect(0, 0, w, h, 'concrete-light');
+      c.vline(0, 0, h, 'white');
+      c.vline(w - 1, 0, h, 'concrete');
+      c.hline(0, base, w, 'wood-dark');
+      c.hline(0, base - 1, w, 'wood');
+    } else if (style === 1) {
+      c.fillRect(0, 0, w, h, 'gray');
+      c.fillRect(1, 1, w - 2, h - 4, 'sky-light');
+      c.vline(1, 2, 12, 'white');
+      c.fillRect(0, base - 1, w, 2, 'slate');
+    } else {
+      c.fillRect(0, 0, w, h, 'wood');
+      for (let y = 2; y < h; y += 3) c.hline(0, y, w, 'wood-dark');
+      c.vline(0, 0, h, 'wood-light');
+    }
+  };
+}
+
+const set = (draw) => [draw(0), draw(1), draw(2)];
 
 export function hotelProps() {
+  const bedLooks = ['idle', 'sleep', 'dirty'];
+  const beds = () => [hotelBed(0, WOOD, BLUE), hotelBed(1, DARK, RED), hotelBed(2, METAL, NAVY)];
   return {
-    'bed-single': bed(15, 1),
-    'bed-double': bed(22, 2),
-    nightstand: nightstand(),
-    'wall-lamp': wallLamp(),
-    suitcase: suitcase(),
-    towels: towels(),
-    armchair: armchair(),
-    'coffee-table': coffeeTable(),
-    'tv-cabinet': tvCabinet(),
-    'writing-desk': writingDesk(),
-    'luggage-rack': luggageRack(),
-    minibar: minibar(),
-    partition: partition(),
-    'plant-small': plantSmall(),
-    'plant-medium': idle(plantMedium()),
-    'floor-lamp': floorLamp(),
-    dresser: dresser(),
-    mirror: mirror(),
-    clock: idle(clock()),
-    'picture-small': idle(pictureSmall()),
-    'picture-wide': idle(pictureWide()),
+    'bed-single': three(23, 12, beds(), bedLooks),
+    'bed-double': three(33, 12, beds(), bedLooks),
+    nightstand: three(9, 18, set(condoDrawers.nightstand), ['idle', 'busy']),
+    'wall-lamp': three(8, 8, set(wallLamp), ['idle', 'busy']),
+    suitcase: three(9, 11, set(suitcase)),
+    towels: three(8, 3, set(towels)),
+    armchair: three(
+      12,
+      12,
+      [sofaDrawer(0, TONES.mustard, null), sofaDrawer(1, TONES.red, null), sofaDrawer(2, TONES.navy, null)].map(
+        (draw) => (c, w, h, look) => {
+          draw(c, w, h);
+          if (look === 'dirty') towel(c, 4, 4);
+        },
+      ),
+      ['idle', 'dirty'],
+    ),
+    'coffee-table': three(12, 11, set(coffeeTable), ['idle', 'busy', 'dirty']),
+    'tv-cabinet': three(15, 17, set(tvCabinet), ['idle', 'busy']),
+    'writing-desk': three(21, 17, set(writingDesk), ['idle', 'busy']),
+    'luggage-rack': three(12, 8, set(luggageRack)),
+    minibar: three(9, 9, set(minibar)),
+    partition: three(5, 39, set(partition)),
+    'plant-small': sharedProps['plant-small'](),
+    'plant-medium': sharedProps['plant-medium'](),
+    'floor-lamp': three(8, 20, set(condoDrawers.floorLamp), ['idle', 'busy']),
+    dresser: three(21, 15, set(condoDrawers.dresser)),
+    mirror: sharedProps.mirror(),
+    clock: sharedProps.clock(),
+    'picture-small': sharedProps['picture-small'](),
+    'picture-wide': sharedProps['picture-wide'](),
   };
 }
 
-// Grime and roaches over a whole room, at the spots the fixed sprites had them.
+// Grime and roaches over a whole room, at the spots the fixed sprites had them. The spots and
+// widths below are in the old 8 px tile art and are scaled to 12 px when drawn.
 const ROOMS = {
   'single-room': {
     width: 32,
@@ -316,12 +399,17 @@ const ROOMS = {
 
 function overlays() {
   return Object.entries(ROOMS).flatMap(([room, { width, grime, roaches }]) => {
-    const dirt = blank(width, FLOOR_ROW + 1);
-    grime.forEach(([x, y], index) =>
-      dirt.set(x, y, index % 2 === 0 ? 'leaf-dark' : 'concrete-dark'),
-    );
-    const bugs = blank(width, FLOOR_ROW + 1);
-    roaches.forEach(([x, y]) => bugs.hline(x, y, 2, 'wood-dark'));
+    const dirt = blank(scalePx(width), FLOOR_ROW + 1);
+    grime.forEach(([x, y], index) => {
+      const color = index % 2 === 0 ? 'leaf-dark' : 'concrete-dark';
+      dirt.hline(scalePx(x), scalePx(y), 2, color);
+      dirt.set(scalePx(x) + 1, scalePx(y) + 1, color);
+    });
+    const bugs = blank(scalePx(width), FLOOR_ROW + 1);
+    roaches.forEach(([x, y]) => {
+      bugs.hline(scalePx(x), scalePx(y), 3, 'wood-dark');
+      bugs.set(scalePx(x) + 1, scalePx(y) - 1, 'wood-dark');
+    });
     return [
       { id: `hotel/overlay/${room}-grime`, canvas: dirt },
       { id: `hotel/overlay/${room}-roaches`, canvas: bugs },
@@ -336,8 +424,8 @@ export const hotelGroup = {
       'hotel',
       hotelProps(),
       [
-        [9, 7],
-        [14, 7],
+        [14, 11],
+        [21, 11],
       ],
       overlays(),
     );
