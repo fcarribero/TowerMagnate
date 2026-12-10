@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { drawGroups } from '../src/build.mjs';
 import { colorIndex } from '../src/palette.mjs';
@@ -517,16 +518,17 @@ describe('lobby group', () => {
   });
 });
 
-// Groups that draw interior props. Task 6 gives each kind three variants; the test stays
-// skipped until then (Task 8 removes the skip).
-const PROP_GROUPS = [
+// Groups that draw interior props. Every kind has three variants of one size.
+// Set ART_GROUPS=office,condo to check only some of them while others are being redrawn.
+const ALL_PROP_GROUPS = [
   'office', 'condo', 'hotel', 'housekeeping', 'cleaning', 'fast-food', 'security', 'medical',
   'restaurant', 'retail', 'parking', 'obrador', 'library', 'lounge', 'coworking', 'gym', 'spa',
   'daycare', 'viewpoint', 'terrace', 'helipad', 'pool',
 ];
+const PROP_GROUPS = process.env.ART_GROUPS ? process.env.ART_GROUPS.split(',') : ALL_PROP_GROUPS;
 
 describe('prop variants', () => {
-  it.skip('everyPropKindHasThreeVariantsOfOneSize', async () => {
+  it('everyPropKindHasThreeVariantsOfOneSize', async () => {
     for (const name of PROP_GROUPS) {
       const module = await import(`../src/groups/${name}.mjs`);
       const group = Object.values(module).find((value) => value?.name === name && typeof value.draw === 'function');
@@ -541,6 +543,31 @@ describe('prop variants', () => {
           expect(variant, `${name}/${kind}${suffix}/${look}`).toBeDefined();
           expect([variant.width, variant.height], id).toEqual([sprites[id].width, sprites[id].height]);
         }
+      }
+    }
+  });
+
+  it('propSizesMatchInteriorSpecs', async () => {
+    const { specs } = JSON.parse(
+      readFileSync(new URL('../../../packages/engine-cs/fixtures/client/interior.json', import.meta.url), 'utf8'),
+    );
+    const sizes = {};
+    for (const { spec } of Object.values(specs)) {
+      for (const { kind, width, height } of spec.catalog) {
+        ((sizes[spec.group] ??= {})[kind] ??= new Set()).add(`${width}x${height}`);
+      }
+    }
+    for (const name of PROP_GROUPS) {
+      const module = await import(`../src/groups/${name}.mjs`);
+      const group = Object.values(module).find((value) => value?.name === name && typeof value.draw === 'function');
+      expect(group, name).toBeDefined();
+      for (const [id, canvas] of Object.entries(spritesById(group))) {
+        const match = /^[a-z0-9-]+\/([a-z0-9-]+)\/([a-z0-9_]+)$/.exec(id);
+        if (!match || match[1] === 'curtains') continue;
+        const kind = match[1].replace(/-v[23]$/, '');
+        const allowed = sizes[name]?.[kind];
+        expect(allowed, `${id} has no Kind entry`).toBeDefined();
+        expect([...allowed], id).toContain(`${canvas.width}x${canvas.height}`);
       }
     }
   });
