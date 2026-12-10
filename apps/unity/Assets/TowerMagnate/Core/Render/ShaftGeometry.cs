@@ -46,7 +46,7 @@ namespace TowerMagnate.Client.Core
                 atlas = sprite.Atlas;
                 var size = catalog.PixelsOf(sprite);
                 // The piece hangs from Y art pixels below the top of its level's row. Art pixels are
-                // divided by 12 rather than multiplied by WorldMap.ArtPixel: 1/12 has no exact float, and a pit
+                // divided by 12, not multiplied by WorldMap.ArtPixel: 1/12 has no exact float, and a pit
                 // 48 px tall would otherwise end a hair below its floor line.
                 var rowTop = WorldMap.FloorYOfIndex(piece.Index) + WorldMap.FloorHeight;
                 var maxY = rowTop - piece.Y / PixelsPerUnit;

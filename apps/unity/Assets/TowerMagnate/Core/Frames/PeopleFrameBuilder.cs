@@ -11,7 +11,7 @@ namespace TowerMagnate.Client.Core
     public static class PeopleFrameBuilder
     {
         const int FirstCapacity = 256;
-        /// <summary>A floor's y plus this is the feet row: row 28 of the 32-pixel floor (FEET_ROW in peopleLayer.ts).</summary>
+        /// <summary>A floor's y plus this is the feet row: row 42 of the 48-pixel floor (FEET_ROW in peopleLayer.ts).</summary>
         const float FeetAboveFloor = 0.5f;
         /// <summary>The feet are half a column right of a person's column.</summary>
         const float FeetRightOfColumn = 0.5f;
