@@ -1,5 +1,5 @@
 {
-  "name": "tower-magnate-32",
+  "name": "tower-magnate",
   "colors": [
     { "id": "clear", "hex": null, "use": "transparent pixel, always index 0" },
     { "id": "ink", "hex": "#141218", "use": "outlines, darkest shadow" },

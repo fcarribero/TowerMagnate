@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BURNT_STEP } from '../src/burnt.mjs';
+import { PixelCanvas } from '../src/canvas.mjs';
+import { toBurnt } from '../src/burnt.mjs';
 import { oneStepDarker } from '../src/night.mjs';
 import { colorIndex, colorRgba, colors } from '../src/palette.mjs';
 
@@ -32,12 +33,31 @@ describe('palette', () => {
     expect(() => colorRgba(99)).toThrow(/out of range/);
   });
 
-  it('gives every color from slot 40 up a night step and a burnt step', () => {
-    for (const color of colors.slice(40)) {
+  // These keep their color at night on purpose: nothing, sky and sun colors, light sources,
+  // skin and stress tones, the darkest ink and the UI icon colors.
+  const NO_NIGHT_STEP = new Set([
+    'clear', 'ink', 'sky-deep', 'sky', 'sky-light', 'night-deep', 'night', 'dusk',
+    'lamp', 'lamp-glow', 'skin-dark', 'skin-mid', 'skin-light', 'stress-pink', 'stress-red',
+  ]);
+
+  it('gives every color a night step unless it is exempt', () => {
+    for (const color of colors) {
+      if (NO_NIGHT_STEP.has(color.id) || color.id.startsWith('obra-')) {
+        continue;
+      }
       expect(oneStepDarker[color.id], `night ${color.id}`).toBeDefined();
-      expect(BURNT_STEP[color.id], `burnt ${color.id}`).toBeDefined();
       colorIndex(oneStepDarker[color.id]);
-      colorIndex(BURNT_STEP[color.id]);
+    }
+    expect(oneStepDarker.eye).not.toBe('ink');
+  });
+
+  it('burns every color into charcoal, ink or a slab or ember color', () => {
+    const allowed = new Set(['ink', 'charcoal', 'slate', 'dusk', 'lamp'].map(colorIndex));
+    const sprite = new PixelCanvas(colors.length + 2, 48);
+    colors.slice(1).forEach((color) => sprite.fillRect(color.index, 1, 1, 47, color.index));
+    const burnt = toBurnt(sprite);
+    for (const pixel of burnt.pixels) {
+      expect(pixel === 0 || allowed.has(pixel)).toBe(true);
     }
   });
 });

@@ -30,7 +30,7 @@ export const oneStepDarker = {
   'mustard-dark': 'charcoal',
   'navy-light': 'navy',
   navy: 'ink',
-  eye: 'ink',
+  eye: 'wood-dark',
   cheek: 'skin-mid',
 };
 
