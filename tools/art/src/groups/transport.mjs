@@ -1,17 +1,20 @@
 import { PixelCanvas } from '../canvas.mjs';
 import { metrics } from '../metrics.mjs';
 import { toNight } from '../night.mjs';
+import { scalePx } from '../scale.mjs';
 import { drawEscalator, drawStairs, ESCALATOR_FRAMES } from '../transport/walkways.mjs';
 
 const { tileWidth, floorHeight, elevatorCar } = metrics;
 const SHAFT_TILES = { standard: 4, service: 4, express: 6 };
-const WALL_WIDTH = 2;
-const RAIL_WIDTH = 2;
+const WALL_WIDTH = scalePx(2);
+const RAIL_WIDTH = scalePx(2);
+const CABLE_WIDTH = 2;
 const BEAM_ROW = floorHeight - metrics.slabHeight;
 const TOP_CAP_HEIGHT = floorHeight;
 const BOTTOM_CAP_HEIGHT = floorHeight;
-const SHEAVE_TOP = 10;
-const PIT_SHEAVE_TOP = 11;
+const SHEAVE_SIZE = scalePx(6);
+const SHEAVE_TOP = scalePx(10);
+const PIT_SHEAVE_TOP = scalePx(11);
 
 // Each elevator type has its own ramp for the car frame and its own pattern on
 // the beam that crosses the shaft at every slab.
@@ -24,12 +27,12 @@ const STYLES = {
   service: {
     frame: { light: 'concrete-light', base: 'concrete', dark: 'concrete-dark' },
     backWall: 'concrete-light',
-    beam: ['lamp', 'lamp', 'ink', 'ink'],
+    beam: ['lamp', 'lamp', 'lamp', 'ink', 'ink', 'ink'],
   },
   express: {
     frame: { light: 'wood-light', base: 'wood', dark: 'wood-dark' },
     backWall: 'wood-light',
-    beam: ['cloth-blue', 'cloth-blue', 'cloth-blue', 'silver'],
+    beam: ['cloth-blue', 'cloth-blue', 'cloth-blue', 'cloth-blue', 'silver', 'silver'],
   },
 };
 
@@ -37,46 +40,51 @@ function shaftWidth(type) {
   return SHAFT_TILES[type] * tileWidth;
 }
 
+// Left edge of each of the two cables, symmetric around the middle of the shaft.
 function cableColumns(width) {
-  return [width / 2 - 3, width / 2 + 2];
+  return [width / 2 - 5, width / 2 + 3];
 }
 
 function drawShaftWalls(tile) {
   const right = tile.width - WALL_WIDTH;
   tile.vline(0, 0, tile.height, 'gray');
-  tile.vline(1, 0, tile.height, 'slate');
-  tile.vline(right, 0, tile.height, 'slate');
-  tile.vline(right + 1, 0, tile.height, 'charcoal');
+  tile.fillRect(1, 0, WALL_WIDTH - 1, tile.height, 'slate');
+  tile.fillRect(right, 0, 1, tile.height, 'slate');
+  tile.fillRect(right + 1, 0, WALL_WIDTH - 1, tile.height, 'charcoal');
 }
 
+// A guide rail is 3 columns: 2 of the lit tone and 1 of shade, with a bracket every 12 rows.
 function drawGuideRails(tile, top, height) {
   const leftRail = WALL_WIDTH;
   const rightRail = tile.width - WALL_WIDTH - RAIL_WIDTH;
   for (const x of [leftRail, rightRail]) {
-    tile.vline(x, top, height, 'gray');
-    tile.vline(x + 1, top, height, 'slate');
-    for (let y = top + 3; y < top + height; y += 8) {
-      tile.hline(x, y, RAIL_WIDTH, 'silver');
+    tile.fillRect(x, top, RAIL_WIDTH - 1, height, 'gray');
+    tile.vline(x + RAIL_WIDTH - 1, top, height, 'slate');
+    for (let y = top + 4; y < top + height; y += 12) {
+      tile.fillRect(x, y, RAIL_WIDTH, 2, 'silver');
     }
   }
 }
 
 function drawCables(tile, top, height) {
   for (const x of cableColumns(tile.width)) {
-    tile.vline(x, top, height, 'gray');
+    tile.fillRect(x, top, CABLE_WIDTH - 1, height, 'gray');
+    tile.vline(x + 1, top, height, 'slate');
   }
 }
 
 function drawBeam(tile, type) {
   const pattern = STYLES[type].beam;
   for (let x = WALL_WIDTH; x < tile.width - WALL_WIDTH; x++) {
-    tile.set(x, BEAM_ROW, pattern[(x - WALL_WIDTH) % pattern.length]);
+    const color = pattern[(x - WALL_WIDTH) % pattern.length];
+    tile.set(x, BEAM_ROW, color);
+    tile.set(x, BEAM_ROW + 1, color);
   }
-  tile.hline(WALL_WIDTH, BEAM_ROW + 1, tile.width - 2 * WALL_WIDTH, 'ink');
+  tile.fillRect(WALL_WIDTH, BEAM_ROW + 2, tile.width - 2 * WALL_WIDTH, 2, 'ink');
 }
 
-const BRICK_HEIGHT = 4;
-const BRICK_LENGTH = 8;
+const BRICK_HEIGHT = scalePx(4);
+const BRICK_LENGTH = scalePx(8);
 
 // Brick wall behind the shaft on a level with no structure. Rows
 // of bricks offset by half a brick, with a mortar line under each row.
@@ -114,12 +122,12 @@ function shaftBody(type, backdrop) {
   return tile;
 }
 
+// A round sheave 9 px wide: a gray rim, a slate groove and a silver hub lit from the upper left.
 function drawSheave(tile, centreX, top) {
-  tile.drawMap(centreX - 3, top, ['.GGGG.', 'GSWWSG', 'GWSSWG', 'GWSSWG', 'GSWWSG', '.GGGG.'], {
-    G: 'gray',
-    S: 'slate',
-    W: 'silver',
-  });
+  const size = SHEAVE_SIZE;
+  tile.fillEllipse(centreX - Math.floor(size / 2), top, size, size, 'gray');
+  tile.fillEllipse(centreX - Math.floor(size / 2) + 2, top + 2, size - 4, size - 4, 'slate');
+  tile.fillEllipse(centreX - 1, top + Math.floor(size / 2) - 1, 2, 2, 'silver');
 }
 
 // The machine room above the top level, one full floor tall: the hoist sheave hangs from a
@@ -131,59 +139,62 @@ function shaftTop(type) {
   const [cableLeft, cableRight] = cableColumns(tile.width);
   tile.fillRect(0, 0, tile.width, tile.height, 'charcoal');
   drawShaftWalls(tile);
-  tile.hline(0, 0, tile.width, 'silver');
-  tile.hline(0, 1, tile.width, 'gray');
-  tile.set(tile.width - 1, 0, 'gray');
+  tile.fillRect(0, 0, tile.width, 2, 'silver');
+  tile.hline(0, 2, tile.width, 'gray');
 
-  const beamTop = 4;
-  tile.hline(WALL_WIDTH, beamTop, tile.width - 2 * WALL_WIDTH, 'silver');
-  tile.hline(WALL_WIDTH, beamTop + 1, tile.width - 2 * WALL_WIDTH, 'slate');
-  tile.vline(centreX - 1, beamTop + 2, 6, 'gray');
-  tile.vline(centreX, beamTop + 2, 6, 'slate');
+  const beamTop = 6;
+  tile.fillRect(WALL_WIDTH, beamTop, tile.width - 2 * WALL_WIDTH, 2, 'silver');
+  tile.fillRect(WALL_WIDTH, beamTop + 2, tile.width - 2 * WALL_WIDTH, 1, 'slate');
+  tile.fillRect(centreX - 2, beamTop + 3, 2, 9, 'gray');
+  tile.fillRect(centreX, beamTop + 3, 2, 9, 'slate');
   drawSheave(tile, centreX, SHEAVE_TOP);
 
-  const platformTop = 24;
-  const motorLeft = centreX + 5;
-  tile.fillRect(motorLeft, 13, 7, platformTop - 13, 'gray');
-  tile.hline(motorLeft, 13, 7, 'silver');
-  tile.vline(motorLeft + 6, 14, platformTop - 14, 'slate');
-  for (let y = 16; y < platformTop - 2; y += 3) {
-    tile.hline(motorLeft + 1, y, 4, 'slate');
+  const platformTop = 36;
+  const motorLeft = centreX + 7;
+  const motorTop = 19;
+  tile.fillRoundRect(motorLeft, motorTop, 11, platformTop - motorTop, 2, 'gray');
+  tile.fillRect(motorLeft + 1, motorTop, 9, 2, 'silver');
+  tile.fillRect(motorLeft + 9, motorTop + 2, 2, platformTop - motorTop - 2, 'slate');
+  for (let y = motorTop + 4; y < platformTop - 3; y += 4) {
+    tile.fillRect(motorLeft + 2, y, 6, 2, 'slate');
   }
-  tile.set(motorLeft + 3, 15, 'lamp');
-  tile.hline(centreX + 3, SHEAVE_TOP + 2, 2, 'slate');
+  tile.fillRect(motorLeft + 4, motorTop + 2, 2, 2, 'lamp');
+  tile.fillRect(centreX + 4, SHEAVE_TOP + 3, 3, 2, 'slate');
 
-  const cabinetLeft = centreX - 11;
-  tile.fillRect(cabinetLeft, 12, 6, platformTop - 12, 'gray');
-  tile.hline(cabinetLeft, 12, 6, 'silver');
-  tile.vline(cabinetLeft + 5, 13, platformTop - 13, 'slate');
-  tile.vline(cabinetLeft + 2, 14, platformTop - 14, 'slate');
-  tile.set(cabinetLeft + 1, 15, 'lamp');
-  tile.set(cabinetLeft + 1, 17, 'cloth-red');
-  tile.set(cabinetLeft + 4, 15, 'lamp-glow');
+  const cabinetLeft = centreX - 17;
+  const cabinetTop = 18;
+  tile.fillRoundRect(cabinetLeft, cabinetTop, 10, platformTop - cabinetTop, 2, 'gray');
+  tile.fillRect(cabinetLeft + 1, cabinetTop, 8, 2, 'silver');
+  tile.fillRect(cabinetLeft + 8, cabinetTop + 2, 2, platformTop - cabinetTop - 2, 'slate');
+  tile.vline(cabinetLeft + 4, cabinetTop + 4, platformTop - cabinetTop - 5, 'slate');
+  tile.fillRect(cabinetLeft + 1, cabinetTop + 5, 2, 2, 'lamp');
+  tile.fillRect(cabinetLeft + 1, cabinetTop + 9, 2, 2, 'cloth-red');
+  tile.fillRect(cabinetLeft + 6, cabinetTop + 5, 2, 2, 'lamp-glow');
 
-  tile.hline(WALL_WIDTH, platformTop, tile.width - 2 * WALL_WIDTH, 'silver');
-  tile.hline(WALL_WIDTH, platformTop + 1, tile.width - 2 * WALL_WIDTH, 'slate');
-  tile.hline(WALL_WIDTH, platformTop + 2, tile.width - 2 * WALL_WIDTH, 'ink');
-  drawGuideRails(tile, platformTop + 3, tile.height - platformTop - 3);
+  tile.fillRect(WALL_WIDTH, platformTop, tile.width - 2 * WALL_WIDTH, 2, 'silver');
+  tile.fillRect(WALL_WIDTH, platformTop + 2, tile.width - 2 * WALL_WIDTH, 2, 'slate');
+  tile.fillRect(WALL_WIDTH, platformTop + 4, tile.width - 2 * WALL_WIDTH, 1, 'ink');
+  drawGuideRails(tile, platformTop + 5, tile.height - platformTop - 5);
   for (const x of [cableLeft, cableRight]) {
-    tile.vline(x, SHEAVE_TOP + 1, tile.height - SHEAVE_TOP - 1, 'gray');
+    tile.fillRect(x, SHEAVE_TOP + 2, CABLE_WIDTH - 1, tile.height - SHEAVE_TOP - 2, 'gray');
+    tile.vline(x + 1, SHEAVE_TOP + 2, tile.height - SHEAVE_TOP - 2, 'slate');
   }
   drawBeam(tile, type);
   return tile;
 }
 
+// A spring buffer: a silver cap, a coil drawn as alternating bands and a base plate.
 function drawBuffer(tile, centre, topRow, baseRow) {
-  tile.hline(centre - 3, topRow, 7, 'silver');
-  tile.hline(centre - 3, topRow + 1, 7, 'slate');
-  for (let y = topRow + 2; y < baseRow; y++) {
-    const turn = (y - topRow) % 3 === 0;
-    tile.hline(centre - 2, y, 5, turn ? 'silver' : 'slate');
-    tile.set(centre - 2, y, 'gray');
+  tile.fillRect(centre - 5, topRow, 10, 2, 'silver');
+  tile.fillRect(centre - 5, topRow + 2, 10, 1, 'slate');
+  for (let y = topRow + 3; y < baseRow; y++) {
+    const turn = (y - topRow) % 4 < 2;
+    tile.fillRect(centre - 3, y, 6, 1, turn ? 'silver' : 'slate');
+    tile.set(centre - 3, y, 'gray');
     tile.set(centre + 2, y, 'gray');
   }
-  tile.hline(centre - 3, baseRow, 7, 'gray');
-  tile.hline(centre - 3, baseRow + 1, 7, 'slate');
+  tile.fillRect(centre - 5, baseRow, 10, 2, 'gray');
+  tile.fillRect(centre - 5, baseRow + 2, 10, 1, 'slate');
 }
 
 // The pit under the lowest level, one full floor tall: the tension sheave the cables wrap
@@ -192,54 +203,57 @@ function shaftBottom(type) {
   const tile = new PixelCanvas(shaftWidth(type), BOTTOM_CAP_HEIGHT);
   const centreX = tile.width / 2;
   const [cableLeft, cableRight] = cableColumns(tile.width);
-  const baseTop = 22;
+  const baseTop = 33;
   tile.fillRect(0, 0, tile.width, tile.height, 'charcoal');
   drawShaftWalls(tile);
   drawGuideRails(tile, 0, baseTop);
   for (const x of [cableLeft, cableRight]) {
-    tile.vline(x, 0, PIT_SHEAVE_TOP + 1, 'gray');
+    tile.fillRect(x, 0, CABLE_WIDTH - 1, PIT_SHEAVE_TOP + 2, 'gray');
+    tile.vline(x + 1, 0, PIT_SHEAVE_TOP + 2, 'slate');
   }
   drawSheave(tile, centreX, PIT_SHEAVE_TOP);
-  tile.vline(centreX - 1, PIT_SHEAVE_TOP + 6, baseTop - PIT_SHEAVE_TOP - 6, 'gray');
-  tile.vline(centreX, PIT_SHEAVE_TOP + 6, baseTop - PIT_SHEAVE_TOP - 6, 'slate');
-  tile.hline(centreX - 3, baseTop - 1, 6, 'slate');
+  tile.fillRect(centreX - 2, PIT_SHEAVE_TOP + 9, 2, baseTop - PIT_SHEAVE_TOP - 9, 'gray');
+  tile.fillRect(centreX, PIT_SHEAVE_TOP + 9, 2, baseTop - PIT_SHEAVE_TOP - 9, 'slate');
+  tile.fillRect(centreX - 5, baseTop - 2, 10, 2, 'slate');
   const spread = Math.floor(tile.width / 4);
-  drawBuffer(tile, spread, 8, baseTop - 2);
-  drawBuffer(tile, tile.width - spread, 8, baseTop - 2);
+  drawBuffer(tile, spread, 12, baseTop - 3);
+  drawBuffer(tile, tile.width - spread, 12, baseTop - 3);
 
   tile.fillRect(0, baseTop, tile.width, tile.height - baseTop, 'concrete');
-  tile.hline(0, baseTop, tile.width, 'concrete-light');
-  tile.hline(0, tile.height - 1, tile.width, 'concrete-dark');
-  for (let x = 7; x < tile.width; x += 8) {
-    tile.vline(x, baseTop + 1, tile.height - baseTop - 2, 'concrete-dark');
+  tile.fillRect(0, baseTop, tile.width, 2, 'concrete-light');
+  tile.fillRect(0, tile.height - 2, tile.width, 2, 'concrete-dark');
+  for (let x = 11; x < tile.width; x += 12) {
+    tile.vline(x, baseTop + 2, tile.height - baseTop - 4, 'concrete-dark');
   }
-  tile.hline(0, baseTop + 5, tile.width, 'concrete-dark');
+  tile.fillRect(0, baseTop + 8, tile.width, 1, 'concrete-dark');
   return tile;
 }
 
-const DOOR_TOP = 4;
-const DOOR_BOTTOM = 28;
+const DOOR_TOP = scalePx(4);
+const DOOR_BOTTOM = floorHeight - metrics.slabHeight - 1;
+const DOOR_INSET = scalePx(3);
 
 function doorOpening(car) {
-  return { left: 3, right: car.width - 4, top: DOOR_TOP, bottom: DOOR_BOTTOM };
+  return { left: DOOR_INSET, right: car.width - DOOR_INSET - 1, top: DOOR_TOP, bottom: DOOR_BOTTOM };
 }
 
 function drawCarFrame(car, type) {
   const { light, base, dark } = STYLES[type].frame;
   car.fillRect(0, 0, car.width, car.height, base);
-  car.hline(1, 1, car.width - 2, light);
-  car.vline(1, 1, car.height - 2, light);
-  car.vline(car.width - 2, 2, car.height - 3, dark);
-  car.hline(1, car.height - 2, car.width - 2, dark);
-  car.set(car.width / 2 - 1, 2, 'lamp');
-  car.set(car.width / 2, 2, 'lamp-glow');
+  car.fillRect(1, 1, car.width - 2, 2, light);
+  car.fillRect(1, 1, 2, car.height - 2, light);
+  car.fillRect(car.width - 3, 3, 2, car.height - 4, dark);
+  car.fillRect(1, car.height - 3, car.width - 2, 2, dark);
+  car.fillRect(car.width / 2 - 3, 3, 3, 2, 'lamp');
+  car.fillRect(car.width / 2, 3, 3, 2, 'lamp-glow');
   if (type === 'service') {
-    for (let x = 2; x < car.width - 2; x++) {
-      car.set(x, car.height - 3, Math.floor(x / 2) % 2 === 0 ? 'lamp' : 'ink');
+    for (let x = 3; x < car.width - 3; x++) {
+      const color = Math.floor(x / 3) % 2 === 0 ? 'lamp' : 'ink';
+      car.fillRect(x, car.height - 5, 1, 2, color);
     }
   }
   if (type === 'express') {
-    car.hline(2, 3, car.width - 4, 'lamp');
+    car.fillRect(3, 5, car.width - 6, 1, 'lamp');
   }
   car.strokeRect(0, 0, car.width, car.height, 'ink');
 }
@@ -248,7 +262,7 @@ function drawDoorLeaf(car, left, width, top, height) {
   car.fillRect(left, top, width, height, 'silver');
   car.vline(left, top, height, 'white');
   car.vline(left + width - 1, top, height, 'gray');
-  car.hline(left + 1, top + height - 4, width - 2, 'gray');
+  car.fillRect(left + 1, top + height - 6, width - 2, 2, 'gray');
 }
 
 function drawClosedDoors(car, opening) {
@@ -265,16 +279,16 @@ function drawInterior(car, type, opening) {
   const width = right - left + 1;
   const { base, dark } = STYLES[type].frame;
   car.fillRect(left, top, width, bottom - top + 1, STYLES[type].backWall);
-  car.hline(left, top, width, dark);
-  const lampLeft = car.width / 2 - 2;
-  car.hline(lampLeft, top + 1, 4, 'lamp-glow');
-  car.hline(left, top + 11, width, 'silver');
-  car.hline(left, top + 12, width, 'gray');
-  car.hline(left, bottom - 1, width, base);
-  car.hline(left, bottom, width, dark);
+  car.fillRect(left, top, width, 2, dark);
+  const lampLeft = car.width / 2 - 3;
+  car.fillRoundRect(lampLeft, top + 2, 6, 2, 1, 'lamp-glow');
+  car.fillRect(left, top + 17, width, 2, 'silver');
+  car.fillRect(left, top + 19, width, 2, 'gray');
+  car.fillRect(left, bottom - 3, width, 2, base);
+  car.fillRect(left, bottom - 1, width, 2, dark);
   if (type === 'express') {
-    for (let x = left + 3; x < right - 1; x += 5) {
-      car.vline(x, top + 2, 8, 'wood');
+    for (let x = left + 5; x < right - 2; x += 8) {
+      car.fillRect(x, top + 4, 2, 12, 'wood');
     }
   }
 }
@@ -283,8 +297,9 @@ function drawOpenDoors(car, type, opening) {
   drawInterior(car, type, opening);
   const { left, right, top, bottom } = opening;
   const height = bottom - top + 1;
-  drawDoorLeaf(car, left, 2, top, height);
-  drawDoorLeaf(car, right - 1, 2, top, height);
+  const leaf = scalePx(2);
+  drawDoorLeaf(car, left, leaf, top, height);
+  drawDoorLeaf(car, right - leaf + 1, leaf, top, height);
 }
 
 // An elevator car, stopped at a floor, with its doors open or closed.
@@ -302,7 +317,7 @@ function car(type, doors) {
 }
 
 const JAMB_LEFT = WALL_WIDTH;
-const HEADER_HEIGHT = 2;
+const HEADER_HEIGHT = 4;
 
 // The hall door frame around the car on every level where the elevator stops.
 // It is drawn over the shaft body and under the car. The opening has no doors, so the
@@ -310,22 +325,21 @@ const HEADER_HEIGHT = 2;
 function landingFrame(type) {
   const { light, base, dark } = STYLES[type].frame;
   const frame = new PixelCanvas(shaftWidth(type), floorHeight);
-  const jambRight = frame.width - WALL_WIDTH - 2;
+  const jambRight = frame.width - WALL_WIDTH - 3;
   const jambHeight = BEAM_ROW;
-  frame.hline(JAMB_LEFT, 0, frame.width - 2 * WALL_WIDTH, light);
-  frame.hline(JAMB_LEFT, 1, frame.width - 2 * WALL_WIDTH, base);
+  frame.fillRect(JAMB_LEFT, 0, frame.width - 2 * WALL_WIDTH, 2, light);
+  frame.fillRect(JAMB_LEFT, 2, frame.width - 2 * WALL_WIDTH, 2, base);
   frame.vline(JAMB_LEFT, 0, jambHeight, light);
-  frame.vline(JAMB_LEFT + 1, HEADER_HEIGHT, jambHeight - HEADER_HEIGHT, base);
-  frame.vline(jambRight, HEADER_HEIGHT, jambHeight - HEADER_HEIGHT, base);
-  frame.vline(jambRight + 1, 1, jambHeight - 1, dark);
+  frame.fillRect(JAMB_LEFT + 1, HEADER_HEIGHT, 2, jambHeight - HEADER_HEIGHT, base);
+  frame.fillRect(jambRight, HEADER_HEIGHT, 2, jambHeight - HEADER_HEIGHT, base);
+  frame.vline(jambRight + 2, 2, jambHeight - 2, dark);
   const middle = frame.width / 2;
-  frame.set(middle - 1, 0, 'lamp');
-  frame.set(middle, 0, 'lamp');
-  drawCables(frame, 0, BEAM_ROW);
+  frame.fillRect(middle - 3, 1, 6, 2, 'lamp');
+  drawCables(frame, HEADER_HEIGHT, BEAM_ROW - HEADER_HEIGHT);
   return frame;
 }
 
-export const CALL_PANEL_TOP = 12;
+export const CALL_PANEL_TOP = scalePx(12);
 const CALL_LIGHTS = {
   idle: { up: false, down: false },
   up: { up: true, down: false },
@@ -333,28 +347,30 @@ const CALL_LIGHTS = {
   both: { up: true, down: true },
 };
 
-// A 3 x 7 call panel with an up and a down button, placed at the right edge of
+// A 5 x 11 call panel with an up and a down button, placed at the right edge of
 // the shaft at row CALL_PANEL_TOP. A lit button means a call is waiting.
 function callButtons({ up, down }) {
-  const panel = new PixelCanvas(3, 7);
-  panel.fillRect(0, 0, 3, 7, 'gray');
-  panel.strokeRect(0, 0, 3, 7, 'slate');
-  panel.set(1, 2, up ? 'lamp-glow' : 'charcoal');
-  panel.set(1, 4, down ? 'lamp' : 'charcoal');
+  const panel = new PixelCanvas(5, 11);
+  panel.fillRect(0, 0, 5, 11, 'gray');
+  panel.strokeRect(0, 0, 5, 11, 'slate');
+  panel.fillRect(1, 2, 3, 3, up ? 'lamp-glow' : 'charcoal');
+  panel.fillRect(1, 6, 3, 3, down ? 'lamp' : 'charcoal');
   return panel;
 }
 
 // Maintenance hatch for the wall of a service shaft: a gray door with hazard stripes.
 function serviceHatch() {
-  const hatch = new PixelCanvas(10, 14);
-  hatch.fillRect(0, 0, 10, 14, 'gray');
-  hatch.strokeRect(0, 0, 10, 14, 'ink');
-  hatch.vline(1, 1, 12, 'silver');
-  for (let y = 2; y < 12; y += 4) {
-    hatch.hline(2, y, 7, 'lamp');
-    hatch.hline(2, y + 1, 7, 'ink');
+  const width = scalePx(10);
+  const height = scalePx(14);
+  const hatch = new PixelCanvas(width, height);
+  hatch.fillRect(0, 0, width, height, 'gray');
+  hatch.strokeRect(0, 0, width, height, 'ink');
+  hatch.fillRect(1, 1, 2, height - 2, 'silver');
+  for (let y = 3; y < height - 4; y += 6) {
+    hatch.fillRect(4, y, width - 6, 2, 'lamp');
+    hatch.fillRect(4, y + 2, width - 6, 2, 'ink');
   }
-  hatch.set(8, 7, 'cloth-red');
+  hatch.fillRect(width - 3, 10, 2, 2, 'cloth-red');
   return hatch;
 }
 

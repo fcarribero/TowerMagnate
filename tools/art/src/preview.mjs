@@ -2,6 +2,7 @@ import { PixelCanvas } from './canvas.mjs';
 import { drawStyledPerson } from './groups/people.mjs';
 import { metrics } from './metrics.mjs';
 import { CALL_PANEL_TOP } from './groups/transport.mjs';
+import { scalePx } from './scale.mjs';
 import { STAIRS_TOP_MARGIN } from './transport/walkways.mjs';
 
 const SCENE_TILES = 24;
@@ -14,6 +15,8 @@ const TUNNEL_LAMP_EVERY = 4;
 // Soil subject for basement levels S1 to S9; S10 is the subway tunnel.
 const SOIL_BY_BASEMENT = Array.from({ length: 9 }, (_, index) => `soil-${index + 1}`);
 const GAP = 4;
+const EDGE_WIDTH = scalePx(3);
+const ROOF_HEIGHT = scalePx(4);
 const RULER_PLATE = { x: 1, y: 9 };
 const RULER_TILES = 3;
 
@@ -58,9 +61,9 @@ export function drawStructureScene(sprites, time) {
     tileAcross(scene, sprite(`sky/${skyTime}/horizon`), row * floor);
   }
   const body = time === 'night' ? 'sky/moon/night' : 'sky/sun/day';
-  scene.stamp(sprite(body), 20, 10);
-  scene.stamp(sprite(`sky/cloud-a/${skyTime}`), 140, 24);
-  scene.stamp(sprite(`sky/cloud-b/${skyTime}`), 60, 46);
+  scene.stamp(sprite(body), scalePx(20), scalePx(10));
+  scene.stamp(sprite(`sky/cloud-a/${skyTime}`), scalePx(140), scalePx(24));
+  scene.stamp(sprite(`sky/cloud-b/${skyTime}`), scalePx(60), scalePx(46));
   const hills = sprite(`sky/hills/${skyTime}`);
   const skyline = sprite(`sky/skyline/${skyTime}`);
   tileAcross(scene, hills, groundY - hills.height);
@@ -78,9 +81,9 @@ export function drawStructureScene(sprites, time) {
     );
   }
 
-  scene.stamp(sprite(`structure/roof-left/${unitTime}`), towerLeft - 3, 3 * floor - 4);
-  eachTowerTile((tile, x) => scene.stamp(sprite(`structure/roof/${unitTime}`), x, 3 * floor - 4));
-  scene.stamp(sprite(`structure/roof-right/${unitTime}`), towerRight, 3 * floor - 4);
+  scene.stamp(sprite(`structure/roof-left/${unitTime}`), towerLeft - EDGE_WIDTH, 3 * floor - ROOF_HEIGHT);
+  eachTowerTile((tile, x) => scene.stamp(sprite(`structure/roof/${unitTime}`), x, 3 * floor - ROOF_HEIGHT));
+  scene.stamp(sprite(`structure/roof-right/${unitTime}`), towerRight, 3 * floor - ROOF_HEIGHT);
 
   eachTowerTile((_tile, x) => {
     scene.stamp(sprite(`structure/sky-lobby/${unitTime}`), x, 3 * floor);
@@ -90,12 +93,12 @@ export function drawStructureScene(sprites, time) {
     scene.stamp(sprite(`structure/basement/${unitTime}`), x, 8 * floor);
   });
   for (let row = 3; row < 7; row++) {
-    scene.stamp(sprite(`structure/edge-left/${unitTime}`), towerLeft - 3, row * floor);
+    scene.stamp(sprite(`structure/edge-left/${unitTime}`), towerLeft - EDGE_WIDTH, row * floor);
     scene.stamp(sprite(`structure/edge-right/${unitTime}`), towerRight, row * floor);
   }
 
   for (let row = 7; row < 9; row++) {
-    scene.stamp(sprite(`structure/basement-edge-left/${unitTime}`), towerLeft - 3, row * floor);
+    scene.stamp(sprite(`structure/basement-edge-left/${unitTime}`), towerLeft - EDGE_WIDTH, row * floor);
     scene.stamp(sprite(`structure/basement-edge-right/${unitTime}`), towerRight, row * floor);
   }
 

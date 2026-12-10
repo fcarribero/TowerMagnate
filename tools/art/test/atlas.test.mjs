@@ -18,16 +18,16 @@ function overlaps(a, b) {
 }
 
 const sample = [
-  solidSprite('units/office/occupied_day', 72, 32),
-  solidSprite('people/worker-a/walk_02', 8, 16),
-  solidSprite('people/worker-a/walk_01', 8, 16),
-  solidSprite('units/cinema/occupied_day', 248, 64),
+  solidSprite('units/office/occupied_day', 108, 48),
+  solidSprite('people/worker-a/walk_02', 12, 24),
+  solidSprite('people/worker-a/walk_01', 12, 24),
+  solidSprite('units/cinema/occupied_day', 372, 96),
   solidSprite('ui/tool-bulldozer', 16, 16),
 ];
 
 describe('atlas packer', () => {
   it('places every sprite inside the atlas without overlaps', () => {
-    const packed = packSprites(sample, { maxWidth: 256, padding: 1 });
+    const packed = packSprites(sample, { maxWidth: 400, padding: 1 });
     expect(packed.placements).toHaveLength(sample.length);
     for (const placement of packed.placements) {
       expect(placement.x).toBeGreaterThanOrEqual(1);
@@ -43,8 +43,8 @@ describe('atlas packer', () => {
   });
 
   it('gives the same result for any input order', () => {
-    const forward = atlasJson(packSprites(sample, { maxWidth: 256 }), 'units.png');
-    const reversed = atlasJson(packSprites([...sample].reverse(), { maxWidth: 256 }), 'units.png');
+    const forward = atlasJson(packSprites(sample, { maxWidth: 400 }), 'units.png');
+    const reversed = atlasJson(packSprites([...sample].reverse(), { maxWidth: 400 }), 'units.png');
     expect(JSON.stringify(forward)).toBe(JSON.stringify(reversed));
   });
 
@@ -68,7 +68,7 @@ describe('atlas packer', () => {
   });
 
   it('writes json in the PixiJS spritesheet hash format', () => {
-    const json = atlasJson(packSprites(sample, { maxWidth: 256 }), 'units.png');
+    const json = atlasJson(packSprites(sample, { maxWidth: 400 }), 'units.png');
     const office = json.frames['units/office/occupied_day'];
     expect(Object.keys(office).sort()).toEqual([
       'frame',
@@ -77,7 +77,7 @@ describe('atlas packer', () => {
       'spriteSourceSize',
       'trimmed',
     ]);
-    expect(office.sourceSize).toEqual({ w: 72, h: 32 });
+    expect(office.sourceSize).toEqual({ w: 108, h: 48 });
     expect(json.meta.image).toBe('units.png');
     expect(json.meta.scale).toBe(1);
     expect(json.animations).toEqual({

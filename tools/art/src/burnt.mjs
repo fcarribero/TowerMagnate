@@ -1,6 +1,9 @@
 import { metrics } from './metrics.mjs';
 import { pixelNoise } from './noise.mjs';
+import { colors } from './palette.mjs';
+import { scalePx } from './scale.mjs';
 
+// A burnt slab steps down its own ramp; any other slab color turns charcoal.
 const SLAB_STEP_DOWN = {
   'concrete-light': 'concrete-dark',
   concrete: 'concrete-dark',
@@ -10,7 +13,9 @@ const SOOT_SEED = 7;
 const EMBER_CHANCE = 0.03;
 const CEILING_SOOT = 0.3;
 const WALL_SOOT = 0.08;
-const RUBBLE_ROWS = 3;
+const RUBBLE_ROWS = scalePx(3);
+// Soot and rubble are laid in 2 x 2 blocks so they read as patches at 12 px per tile.
+const BLOCK = 2;
 
 function isInkFrame(canvas, x, y) {
   return x === 0 || x === canvas.width - 1 || y === 0;
@@ -21,13 +26,13 @@ function isSlabRow(canvas, y) {
 }
 
 function breakWindow(canvas, { left, top, width, height }) {
-  canvas.fillRect(left - 1, top - 1, width + 2, height + 2, 'charcoal');
+  canvas.fillRect(left - 2, top - 2, width + 4, height + 4, 'charcoal');
   canvas.fillRect(left, top, width, height, 0);
-  canvas.set(left - 1, top - 1, 'ink');
-  canvas.set(left + width, top + height, 'ink');
-  for (let x = left; x < left + width; x += 3) {
-    canvas.set(x, top, 'slate');
-    canvas.set(x + 1, top + 1, 'slate');
+  canvas.fillRect(left - 2, top - 2, 2, 2, 'ink');
+  canvas.fillRect(left + width, top + height, 2, 2, 'ink');
+  for (let x = left; x < left + width; x += 4) {
+    canvas.fillRect(x, top, 2, 2, 'slate');
+    canvas.fillRect(x + 2, top + 2, 2, 2, 'slate');
   }
 }
 
@@ -38,15 +43,23 @@ function sootChance(y) {
   return CEILING_SOOT - (CEILING_SOOT - WALL_SOOT) * Math.min(rowInFloor / height, 1);
 }
 
+function blockNoise(x, y, seed) {
+  return pixelNoise(Math.floor(x / BLOCK), Math.floor(y / BLOCK), seed);
+}
+
 function scatterRubble(canvas, y) {
   for (let x = 1; x < canvas.width - 1; x++) {
-    const noise = pixelNoise(x, y, SOOT_SEED);
+    const noise = blockNoise(x, y, SOOT_SEED);
     if (noise < 0.3) {
       canvas.set(x, y, 'ink');
     } else if (noise < 0.45) {
       canvas.set(x, y, 'slate');
     }
   }
+}
+
+function slabStep(daySprite, x, y) {
+  return SLAB_STEP_DOWN[colors[daySprite.get(x, y)].id] ?? 'charcoal';
 }
 
 // Generic burnt look for any unit sprite: the ink frame and slabs stay, every
@@ -60,10 +73,10 @@ export function toBurnt(daySprite, { windows = [] } = {}) {
         continue;
       }
       if (isSlabRow(burnt, y)) {
-        burnt.set(x, y, SLAB_STEP_DOWN[daySprite.get(x, y)] ?? 'charcoal');
+        burnt.set(x, y, slabStep(daySprite, x, y));
         continue;
       }
-      const soot = pixelNoise(x, y, SOOT_SEED);
+      const soot = blockNoise(x, y, SOOT_SEED);
       burnt.set(x, y, soot < sootChance(y) ? 'ink' : 'charcoal');
     }
   }
@@ -74,10 +87,10 @@ export function toBurnt(daySprite, { windows = [] } = {}) {
     for (let row = 0; row < RUBBLE_ROWS; row++) {
       scatterRubble(burnt, floorRow - row);
     }
-    for (let x = 1; x < burnt.width - 1; x++) {
-      if (pixelNoise(x, floorRow, SOOT_SEED + 1) < EMBER_CHANCE) {
-        burnt.set(x, floorRow - 1, 'dusk');
-        burnt.set(x, floorRow, 'lamp');
+    for (let x = 1; x < burnt.width - 2; x += BLOCK) {
+      if (pixelNoise(x, floorRow, SOOT_SEED + 1) < EMBER_CHANCE * BLOCK) {
+        burnt.fillRect(x, floorRow - 2, BLOCK, 1, 'dusk');
+        burnt.fillRect(x, floorRow - 1, BLOCK, 2, 'lamp');
       }
     }
   }

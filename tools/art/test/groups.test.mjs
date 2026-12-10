@@ -8,6 +8,7 @@ import { structureGroup } from '../src/groups/structure.mjs';
 import { transportGroup } from '../src/groups/transport.mjs';
 import { uiGroup } from '../src/groups/ui.mjs';
 import { metrics } from '../src/metrics.mjs';
+import { scalePx } from '../src/scale.mjs';
 import { escalatorDeckRow, ESCALATOR_FLOOR_ROW } from '../src/transport/walkways.mjs';
 
 function spritesById(group) {
@@ -63,15 +64,16 @@ describe('structure group', () => {
   it('leaves lobby glass transparent and turns the lamps on at night', () => {
     const day = sprites['structure/lobby-2/day'];
     const night = sprites['structure/lobby-2/night'];
-    expect(day.get(3, 20)).toBe(0);
-    expect(night.get(3, 20)).toBe(0);
-    expect(night.get(3, 4)).toBe(colorIndex('lamp-glow'));
+    expect(day.get(4, 20)).toBe(0);
+    expect(night.get(4, 20)).toBe(0);
+    expect(night.get(5, 9)).toBe(colorIndex('lamp-glow'));
+    expect(day.get(5, 9)).toBe(colorIndex('lamp'));
   });
 
   it('draws the soil as nine wide tiles one level tall that blend from level to level', () => {
     for (let level = 1; level <= 9; level += 1) {
       const sprite = sprites[`structure/soil-${level}/day`];
-      expect(sprite.width, `soil-${level}`).toBe(512);
+      expect(sprite.width, `soil-${level}`).toBe(scalePx(512));
       expect(sprite.height, `soil-${level}`).toBe(metrics.floorHeight);
     }
     const share = (level, color) => {
@@ -87,8 +89,8 @@ describe('structure group', () => {
       expect(sprites[`structure/${subject}/day`].width).toBe(metrics.tileWidth);
       expect(sprites[`structure/${subject}/day`].height).toBe(metrics.floorHeight);
     }
-    expect(sprites['structure/subway-tunnel/day'].get(0, 24)).toBe(colorIndex('silver'));
-    expect(sprites['structure/subway-tunnel-lamp/night'].get(3, 5)).toBe(colorIndex('lamp'));
+    expect(sprites['structure/subway-tunnel/day'].get(0, 36)).toBe(colorIndex('silver'));
+    expect(sprites['structure/subway-tunnel-lamp/night'].get(4, 8)).toBe(colorIndex('lamp'));
     expect(sprites['structure/subway-tunnel/day'].pixels.includes(colorIndex('lamp'))).toBe(false);
   });
 
@@ -98,7 +100,7 @@ describe('structure group', () => {
     expect(left.width).toBe(metrics.tileWidth);
     expect(left.get(0, 10)).toBe(colorIndex('concrete-light'));
     expect(right.get(metrics.tileWidth - 1, 10)).toBe(colorIndex('concrete-dark'));
-    expect(right.get(0, 24)).toBe(colorIndex('silver'));
+    expect(right.get(0, 36)).toBe(colorIndex('silver'));
   });
 
   it('fills the whole tile on every opaque structure sprite', () => {
@@ -135,11 +137,11 @@ describe('sky group', () => {
       const top = sprites[`sky/${time}/top`];
       const middle = sprites[`sky/${time}/middle`];
       const bottom = metrics.floorHeight - 1;
-      expect(top.width % 4, time).toBe(0);
+      expect(top.width % scalePx(8), time).toBe(0);
       for (let x = 0; x < top.width; x++) {
         expect(top.get(x, bottom), `${time} at ${x}`).toBe(middle.get(0, 0));
         expect(top.get(x, bottom - 3), `${time} at ${x}`).toBe(
-          top.get((x + 4) % top.width, bottom - 3),
+          top.get((x + scalePx(8)) % top.width, bottom - 3),
         );
       }
     }
@@ -151,8 +153,8 @@ describe('sky group', () => {
       const tiled = (x, y) => middle.get(x % middle.width, y % middle.height);
       for (let y = 0; y < middle.height; y++) {
         for (let x = 0; x < middle.width; x++) {
-          const crossesRight = tiled(x + 8, y) === middle.get(x, y);
-          const crossesDown = tiled(x, y + 16) === middle.get(x, y);
+          const crossesRight = tiled(x + scalePx(8), y) === middle.get(x, y);
+          const crossesDown = tiled(x, y + scalePx(16)) === middle.get(x, y);
           if (time !== 'night') {
             expect(crossesRight && crossesDown, `${time} at ${x},${y}`).toBe(true);
           }
@@ -188,7 +190,7 @@ describe('sky group', () => {
 
   it('keeps the skyline seamless when repeated sideways', () => {
     const skyline = sprites['sky/skyline/day'];
-    expect(skyline.width % 8).toBe(0);
+    expect(skyline.width % scalePx(8)).toBe(0);
     const bottom = skyline.height - 1;
     expect(skyline.get(0, bottom)).not.toBe(0);
     expect(skyline.get(skyline.width - 1, bottom)).not.toBe(0);
@@ -242,11 +244,11 @@ describe('transport walkways and landings', () => {
   const sprites = spritesById(transportGroup);
   const types = ['standard', 'service', 'express'];
 
-  it('draws stairs on a 48x40 canvas around a 32x32 box and escalators 8 tiles wide and two levels tall, day and night', () => {
+  it('draws stairs on a 72x60 canvas around a 48x48 box and escalators 8 tiles wide and two levels tall, day and night', () => {
     for (const time of ['day', 'night']) {
       const stairs = sprites[`transport/stairs/${time}`];
-      expect(stairs.width).toBe(32 + 16);
-      expect(stairs.height).toBe(40);
+      expect(stairs.width).toBe(48 + 24);
+      expect(stairs.height).toBe(60);
       for (let frame = 1; frame <= 4; frame++) {
         const id = `transport/escalator/${time}_0${frame}`;
         expect(sprites[id].width, id).toBe(8 * metrics.tileWidth);
@@ -258,14 +260,15 @@ describe('transport walkways and landings', () => {
   it('rises the stairs from the floor at the left to the slab above at the right, one step per step', () => {
     const stairs = sprites['transport/stairs/day'];
     const last = stairs.height - 1;
-    const margin = 8;
-    const top = 8;
-    // The first step is on the bottom row and sticks out 4 pixels left of the 32x32 box.
-    expect(stairs.get(margin - 4, last)).not.toBe(0);
-    expect(stairs.get(margin - 5, last)).toBe(0);
-    // The last step is on row 3, one rise under the floor above.
-    expect(stairs.get(margin + 24, top + 3)).not.toBe(0);
-    expect(stairs.get(margin + 24, top + 2)).toBe(0);
+    const margin = 12;
+    const top = 12;
+    // The first step is on the bottom row and sticks out 6 pixels left of the 48x48 box.
+    expect(stairs.get(margin - 6, last)).not.toBe(0);
+    expect(stairs.get(margin - 7, last)).toBe(0);
+    // The last step is 2 rows thick and ends on row 5, one rise under the floor above.
+    expect(stairs.get(margin + 36, top + 5)).not.toBe(0);
+    expect(stairs.get(margin + 36, top + 4)).not.toBe(0);
+    expect(stairs.get(margin + 36, top + 3)).toBe(0);
   });
 
   it('rises the escalator exactly one floor over its central 4 tiles, flat on both landings', () => {
@@ -283,12 +286,12 @@ describe('transport walkways and landings', () => {
     }
     // The drawn deck follows it: slate truss under the deck row on both landings.
     const sprite = sprites['transport/escalator/day_01'];
-    expect(sprite.get(8, left + 0)).not.toBe(0);
-    expect(sprite.get(8, left - 8)).not.toBe(0);
-    expect(sprite.get(8, right)).toBe(0);
-    expect(sprite.get(56, right)).not.toBe(0);
-    expect(sprite.get(56, right - 3)).not.toBe(0);
-    expect(sprite.get(56, right + 8)).toBe(0);
+    expect(sprite.get(12, left + 0)).not.toBe(0);
+    expect(sprite.get(12, left - 8)).not.toBe(0);
+    expect(sprite.get(12, right)).toBe(0);
+    expect(sprite.get(84, right)).not.toBe(0);
+    expect(sprite.get(84, right - 3)).not.toBe(0);
+    expect(sprite.get(84, right + 12)).toBe(0);
   });
 
   it('animates the escalator steps over four distinct frames that loop', () => {
@@ -313,7 +316,7 @@ describe('transport walkways and landings', () => {
       expect(landing.height, type).toBe(metrics.floorHeight);
       expect(landing.get(landing.width / 4, 14), type).toBe(0);
       expect(landing.get(landing.width / 2, 14), type).toBe(0);
-      expect(landing.get(2, 14), type).not.toBe(0);
+      expect(landing.get(scalePx(2), 14), type).not.toBe(0);
       const open = sprites[`transport/${type}-shaft/body-open`];
       expect(open.get(open.width / 2, 20), type).toBe(0);
       expect(shaft.get(shaft.width / 2, 20), type).not.toBe(0);
@@ -336,12 +339,12 @@ describe('transport walkways and landings', () => {
   it('lights the call buttons for each waiting direction', () => {
     const lit = (state, row) =>
       [colorIndex('lamp'), colorIndex('lamp-glow')].includes(
-        sprites[`transport/call-button/${state}`].get(1, row),
+        sprites[`transport/call-button/${state}`].get(2, row),
       );
-    expect([lit('idle', 2), lit('idle', 4)]).toEqual([false, false]);
-    expect([lit('up', 2), lit('up', 4)]).toEqual([true, false]);
-    expect([lit('down', 2), lit('down', 4)]).toEqual([false, true]);
-    expect([lit('both', 2), lit('both', 4)]).toEqual([true, true]);
+    expect([lit('idle', 3), lit('idle', 7)]).toEqual([false, false]);
+    expect([lit('up', 3), lit('up', 7)]).toEqual([true, false]);
+    expect([lit('down', 3), lit('down', 7)]).toEqual([false, true]);
+    expect([lit('both', 3), lit('both', 7)]).toEqual([true, true]);
   });
 });
 

@@ -1,32 +1,41 @@
 import { PixelCanvas } from '../canvas.mjs';
 import { metrics } from '../metrics.mjs';
 import { pixelNoise } from '../noise.mjs';
+import { scalePx } from '../scale.mjs';
 import { drawCalmPerson } from './people.mjs';
 
-const BELL_FRAME = { width: 32, height: 26 };
-const BELL_PIVOT = { x: 16, y: 1 };
+const BELL_FRAME = { width: scalePx(32), height: scalePx(26) };
+const BELL_CENTER = BELL_FRAME.width / 2;
+const BELL_PIVOT = { x: BELL_CENTER, y: scalePx(1) };
 const BELL_SWING_DEGREES = [-26, -6, 26, 6];
 
-// Half width of the bell body for each row, from the crown down to the lip.
-const BELL_HALF_WIDTHS = [2, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7];
-const BELL_TOP_ROW = 4;
-const BELL_CENTER = 16;
+// Half width of the old 8 px bell for each row, from the crown down to the lip. The bell is
+// drawn at 1.5 times that, so each old row becomes 1.5 rows.
+const OLD_HALF_WIDTHS = [2, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7];
+const BELL_ROWS = scalePx(OLD_HALF_WIDTHS.length);
+const BELL_TOP_ROW = scalePx(4);
 
+function halfWidthOf(row) {
+  const old = OLD_HALF_WIDTHS[Math.min(Math.floor(row / 1.5), OLD_HALF_WIDTHS.length - 1)];
+  return scalePx(old);
+}
+
+// A gold bell in three tones: light on the upper left, shade on the right.
 function bellAtRest() {
   const canvas = new PixelCanvas(BELL_FRAME.width, BELL_FRAME.height);
-  canvas.fillRect(BELL_CENTER - 4, 0, 9, 2, 'wood-dark');
-  canvas.vline(BELL_CENTER, 2, 2, 'wood-dark');
-  BELL_HALF_WIDTHS.forEach((half, row) => {
+  canvas.fillRect(BELL_CENTER - 6, 0, 13, 3, 'wood-dark');
+  canvas.fillRect(BELL_CENTER - 1, 3, 3, 3, 'wood-dark');
+  for (let row = 0; row < BELL_ROWS; row++) {
+    const half = halfWidthOf(row);
     const y = BELL_TOP_ROW + row;
-    canvas.hline(BELL_CENTER - half, y, half * 2 + 1, 'lamp');
-    canvas.set(BELL_CENTER - half + 1, y, 'lamp-glow');
-    canvas.set(BELL_CENTER + half - 1, y, 'wood-light');
-    canvas.set(BELL_CENTER + half, y, 'wood-light');
-  });
-  const lipY = BELL_TOP_ROW + BELL_HALF_WIDTHS.length;
-  canvas.hline(BELL_CENTER - 8, lipY, 17, 'wood-light');
-  canvas.hline(BELL_CENTER - 8, lipY + 1, 17, 'wood');
-  canvas.fillRect(BELL_CENTER - 1, lipY + 2, 3, 2, 'wood-dark');
+    canvas.hline(BELL_CENTER - half, y, half * 2 + 1, 'mustard');
+    canvas.fillRect(BELL_CENTER - half + 1, y, 3, 1, 'mustard-light');
+    canvas.fillRect(BELL_CENTER + half - 2, y, 3, 1, 'mustard-dark');
+  }
+  const lipY = BELL_TOP_ROW + BELL_ROWS;
+  canvas.fillRect(BELL_CENTER - 12, lipY, 25, 2, 'mustard-light');
+  canvas.fillRect(BELL_CENTER - 12, lipY + 2, 25, 2, 'mustard-dark');
+  canvas.fillEllipse(BELL_CENTER - 2, lipY + 3, 4, 4, 'wood-dark');
   return canvas;
 }
 
@@ -82,20 +91,24 @@ function bellSprites() {
 }
 
 const PETAL_FRAME_SIZE = metrics.floorHeight;
-const PETAL_ORIGIN = { x: PETAL_FRAME_SIZE / 2, y: PETAL_FRAME_SIZE - metrics.slabHeight - 4 };
+const PETAL_ORIGIN = {
+  x: PETAL_FRAME_SIZE / 2,
+  y: PETAL_FRAME_SIZE - metrics.slabHeight - scalePx(4),
+};
 const PETAL_COUNT = 16;
 const PETAL_SEED = 182;
-const PETAL_COLORS = ['white', 'cloud', 'lamp-glow', 'cloth-red', 'white', 'cloud'];
+const PETAL_COLORS = ['white', 'cloud', 'lamp-glow', 'cloth-red', 'white', 'cloth-red-light'];
 
 // How far the petals have flown, how far gravity has pulled them down and
 // how big each one is, for each frame.
 const PETAL_FRAMES = [
-  { reach: 3, fall: 0, size: 2 },
-  { reach: 9, fall: 1, size: 2 },
-  { reach: 14, fall: 4, size: 2 },
-  { reach: 17, fall: 9, size: 1 },
+  { reach: 4, fall: 0, size: 3 },
+  { reach: 14, fall: 2, size: 3 },
+  { reach: 21, fall: 6, size: 3 },
+  { reach: 26, fall: 14, size: 2 },
 ];
 
+// Petals are small ellipses; every other one is a little flatter.
 function petalBurst({ reach, fall, size }) {
   const canvas = new PixelCanvas(PETAL_FRAME_SIZE, PETAL_FRAME_SIZE);
   for (let petal = 0; petal < PETAL_COUNT; petal++) {
@@ -104,8 +117,8 @@ function petalBurst({ reach, fall, size }) {
     const speed = 0.6 + 0.4 * pixelNoise(petal, 1, PETAL_SEED);
     const x = Math.round(PETAL_ORIGIN.x + Math.cos(angle) * reach * speed);
     const y = Math.round(PETAL_ORIGIN.y + Math.sin(angle) * reach * speed + fall * speed);
-    const height = size === 2 && petal % 2 === 0 ? 1 : size;
-    canvas.fillRect(x, y, size, height, PETAL_COLORS[petal % PETAL_COLORS.length]);
+    const height = size === 3 && petal % 2 === 0 ? 2 : size;
+    canvas.fillEllipse(x, y, size, height, PETAL_COLORS[petal % PETAL_COLORS.length]);
   }
   return canvas;
 }
@@ -114,8 +127,8 @@ function petalSprites() {
   return numbered('events/wedding-petals/burst', PETAL_FRAMES.map(petalBurst));
 }
 
-const COUPLE_WIDTH = 16;
-const GROOM_LEFT = 7;
+const COUPLE_WIDTH = scalePx(16);
+const GROOM_LEFT = scalePx(7);
 
 function weddingCouple(pose) {
   const frameHeight = metrics.person.frameHeight;

@@ -1,19 +1,22 @@
 import { PixelCanvas } from '../canvas.mjs';
 import { metrics } from '../metrics.mjs';
 import { pixelNoise } from '../noise.mjs';
+import { scalePx } from '../scale.mjs';
 
-const BAND_WIDTH = 64;
-const DITHER_ROWS = 4;
-const SCATTER_CELL = 8;
-const BACKDROP_WIDTH = 128;
-const SKYLINE_HEIGHT = 48;
-const HILLS_HEIGHT = 16;
+const BAND_WIDTH = scalePx(64);
+// The pattern of a band repeats every 12 px sideways, one tile.
+const BAND_PERIOD = scalePx(8);
+const FADE_LAYER_ROWS = 3;
+const FADE_LAYERS = 4;
+const SCATTER_CELL = BAND_PERIOD;
+const BACKDROP_WIDTH = scalePx(128);
+const SKYLINE_HEIGHT = scalePx(48);
+const HILLS_HEIGHT = scalePx(16);
 
-// The top band fades into the color below it through ordered dithering that
-// gets denser each row and ends on a solid row, so it meets the middle band
-// without a hard edge. The middle band covers many floors in a row, so it mixes its two colors evenly
-// instead and repeats without a seam in both directions.
-// Dusk is shared by sunrise and sunset.
+// The top band meets the color below it in 4 layers of 3 rows. Each layer covers more of the
+// row with hard-edged blocks and the last one is solid, so the band ends without a seam. The
+// middle band covers many floors in a row, so it mixes its two colors evenly instead and
+// repeats without a seam in both directions. Dusk is shared by sunrise and sunset.
 const bands = {
   day: {
     top: ['sky-deep', 'sky'],
@@ -32,32 +35,26 @@ const bands = {
   },
 };
 
-const FADE_THRESHOLDS = [
-  [0, 8, 2, 10],
-  [12, 4, 14, 6],
-  [3, 11, 1, 9],
-  [15, 7, 13, 5],
-];
-
 const starredBands = new Set(['night/top', 'night/middle']);
+const FADE_ROWS = FADE_LAYER_ROWS * FADE_LAYERS;
 
 function skyBand(color, nextColor) {
   const height = metrics.floorHeight;
   const tile = new PixelCanvas(BAND_WIDTH, height);
   tile.fillRect(0, 0, BAND_WIDTH, height, color);
-  for (let row = 0; row < DITHER_ROWS; row++) {
-    const y = height - DITHER_ROWS + row;
-    const coverage = ((row + 1) * 16) / DITHER_ROWS;
+  for (let layer = 0; layer < FADE_LAYERS; layer++) {
+    const top = height - FADE_ROWS + layer * FADE_LAYER_ROWS;
+    const covered = ((layer + 1) * BAND_PERIOD) / FADE_LAYERS;
     for (let x = 0; x < BAND_WIDTH; x++) {
-      if (FADE_THRESHOLDS[y % 4][x % 4] < coverage) {
-        tile.set(x, y, nextColor);
+      if (x % BAND_PERIOD < covered) {
+        tile.fillRect(x, top, 1, FADE_LAYER_ROWS, nextColor);
       }
     }
   }
   return tile;
 }
 
-// One 2 x 2 fleck per 8 x 8 cell, shifted half a cell on every other row of
+// One 3 x 3 fleck per 12 x 12 cell, shifted half a cell on every other row of
 // cells, so the pattern stays even and wraps cleanly on all four edges.
 function scatterBand(color, fleckColor) {
   const height = metrics.floorHeight;
@@ -69,20 +66,21 @@ function scatterBand(color, fleckColor) {
   for (let cellY = 0; cellY < height; cellY += SCATTER_CELL) {
     const shift = (cellY / SCATTER_CELL) % 2 === 0 ? 0 : SCATTER_CELL / 2;
     for (let cellX = 0; cellX < BAND_WIDTH; cellX += SCATTER_CELL) {
-      tile.fillRect(cellX + shift, cellY + 2, 2, 2, fleckColor);
+      tile.fillRect(cellX + shift, cellY + 3, 3, 3, fleckColor);
     }
   }
   return tile;
 }
 
+// Stars are 2 x 2 squares on a 2 px grid: a few warm ones and more pale ones.
 function addStars(tile, seed, starlessBottomRows) {
-  for (let y = 0; y < tile.height - starlessBottomRows; y++) {
-    for (let x = 0; x < tile.width; x++) {
-      const chance = pixelNoise(x, y, seed);
+  for (let y = 0; y < tile.height - starlessBottomRows; y += 2) {
+    for (let x = 0; x < tile.width; x += 2) {
+      const chance = pixelNoise(x / 2, y / 2, seed);
       if (chance < 0.003) {
-        tile.set(x, y, 'lamp-glow');
-      } else if (chance < 0.009) {
-        tile.set(x, y, 'cloud');
+        tile.fillRect(x, y, 2, 2, 'lamp-glow');
+      } else if (chance < 0.012) {
+        tile.fillRect(x, y, 2, 2, 'cloud');
       }
     }
   }
@@ -96,7 +94,7 @@ function bandSprites() {
       const isRepeatedBand = band === 'middle';
       const tile = isRepeatedBand ? scatterBand(color, nextColor) : skyBand(color, nextColor);
       if (starredBands.has(id)) {
-        addStars(tile, sprites.length, isRepeatedBand ? 0 : DITHER_ROWS);
+        addStars(tile, sprites.length, isRepeatedBand ? 0 : FADE_ROWS);
       }
       sprites.push({ id: `sky/${id}`, canvas: tile });
     }
@@ -116,12 +114,12 @@ function skylineBuildings() {
   let left = 0;
   let index = 0;
   while (left < BACKDROP_WIDTH) {
-    const width = 6 + Math.floor(pixelNoise(index, 0, 41) * 10);
-    const height = 14 + Math.floor(pixelNoise(index, 1, 41) * 30);
-    const hasSetback = width >= 10 && pixelNoise(index, 2, 41) < 0.5;
-    const hasAntenna = height >= 36;
+    const width = 9 + Math.floor(pixelNoise(index, 0, 41) * 15);
+    const height = 21 + Math.floor(pixelNoise(index, 1, 41) * 45);
+    const hasSetback = width >= 15 && pixelNoise(index, 2, 41) < 0.5;
+    const hasAntenna = height >= 54;
     buildings.push({ left, width, height, hasSetback, hasAntenna });
-    left += width + Math.floor(pixelNoise(index, 3, 41) * 3);
+    left += width + Math.floor(pixelNoise(index, 3, 41) * 4);
     index++;
   }
   return buildings;
@@ -137,22 +135,27 @@ function drawBuilding(canvas, building, look) {
   const bottom = canvas.height;
   const top = bottom - height;
   for (let y = top; y < bottom; y++) {
-    const inset = hasSetback && y < top + 4 ? 2 : 0;
+    const inset = hasSetback && y < top + 6 ? 3 : 0;
     for (let x = left + inset; x < left + width - inset; x++) {
-      const isRightEdge = x === left + width - inset - 1;
+      const isRightEdge = x >= left + width - inset - 2;
       setWrapped(canvas, x, y, isRightEdge ? look.shade : look.body);
     }
   }
-  for (let y = top + 6; y < bottom - 2; y += 3) {
-    for (let x = left + 2; x < left + width - 2; x += 2) {
+  for (let y = top + 9; y < bottom - 3; y += 6) {
+    for (let x = left + 3; x < left + width - 5; x += 4) {
       if (pixelNoise(x, y, 42) < look.windowChance) {
-        setWrapped(canvas, x, y, look.window);
+        for (let dy = 0; dy < 3; dy++) {
+          setWrapped(canvas, x, y + dy, look.window);
+          setWrapped(canvas, x + 1, y + dy, look.window);
+        }
       }
     }
   }
   if (hasAntenna) {
-    for (let y = top - 4; y < top; y++) {
-      setWrapped(canvas, left + Math.floor(width / 2), y, look.shade);
+    const x = left + Math.floor(width / 2);
+    for (let y = top - 6; y < top; y++) {
+      setWrapped(canvas, x, y, look.shade);
+      setWrapped(canvas, x + 1, y, look.shade);
     }
   }
 }
@@ -171,31 +174,41 @@ function hills(color) {
   const canvas = new PixelCanvas(BACKDROP_WIDTH, HILLS_HEIGHT);
   for (let x = 0; x < BACKDROP_WIDTH; x++) {
     const turn = (2 * Math.PI * x) / BACKDROP_WIDTH;
-    const height = Math.round(8 + 4 * Math.sin(2 * turn) + 2 * Math.sin(5 * turn + 1));
+    const height = Math.round(12 + 6 * Math.sin(2 * turn) + 3 * Math.sin(5 * turn + 1));
     canvas.vline(x, HILLS_HEIGHT - height, height, color);
   }
   return canvas;
 }
 
+// Each cloud is round blobs, a flat shaded underside and light patches at the upper left.
+// Blobs are [left, top, width, height]; patches are lit tops of the blobs.
 const cloudShapes = {
-  'cloud-a': [
-    '.......WWWW.............',
-    '.....WWCCCCWW...WWW.....',
-    '...WWCCCCCCCCWWWCCCWW...',
-    '.WWCCCCCCCCCCCCCCCCCCWW.',
-    'WCCCCCCCCCCCCCCCCCCCCCCW',
-    'CCCCCCCCCCCCCCCCCCCCCCCC',
-    '.SSSSCCCCCCCCCCCCCCSSSS.',
-    '.....SSSSSSSSSSSSSS.....',
-  ],
-  'cloud-b': [
-    '.....WWW........',
-    '...WWCCCWWWW....',
-    '.WWCCCCCCCCCWW..',
-    'WCCCCCCCCCCCCCCW',
-    '.SSCCCCCCCCCCSS.',
-    '...SSSSSSSSSS...',
-  ],
+  'cloud-a': {
+    size: [36, 12],
+    blobs: [
+      [0, 6, 14, 6],
+      [5, 3, 14, 9],
+      [14, 0, 12, 12],
+      [22, 4, 14, 8],
+    ],
+    patches: [
+      [7, 4, 6, 3],
+      [16, 1, 6, 3],
+      [24, 5, 6, 2],
+    ],
+  },
+  'cloud-b': {
+    size: [24, 9],
+    blobs: [
+      [0, 4, 10, 5],
+      [5, 1, 10, 8],
+      [13, 3, 11, 6],
+    ],
+    patches: [
+      [6, 2, 5, 3],
+      [14, 4, 5, 2],
+    ],
+  },
 };
 
 const cloudLooks = {
@@ -204,55 +217,39 @@ const cloudLooks = {
   night: { W: 'gray', C: 'slate', S: 'night' },
 };
 
-function cloud(rows, legend) {
-  const canvas = new PixelCanvas(rows[0].length, rows.length);
-  canvas.drawMap(0, 0, rows, legend);
+function cloud({ size, blobs, patches }, legend) {
+  const canvas = new PixelCanvas(size[0], size[1]);
+  for (const [left, top, width, height] of blobs) {
+    canvas.fillEllipse(left, top, width, height, legend.C);
+  }
+  // The underside is flat: the last 2 rows of the shape take the shade.
+  for (let y = size[1] - 2; y < size[1]; y++) {
+    for (let x = 0; x < size[0]; x++) {
+      if (canvas.get(x, y) !== 0) {
+        canvas.set(x, y, legend.S);
+      }
+    }
+  }
+  for (const [left, top, width, height] of patches) {
+    canvas.fillEllipse(left, top, width, height, legend.W);
+  }
   return canvas;
 }
 
 function sun() {
-  const canvas = new PixelCanvas(12, 12);
-  canvas.drawMap(
-    0,
-    0,
-    [
-      '....GGGG....',
-      '..GGGGGGGG..',
-      '.GGGGGGGGGL.',
-      '.GGGGGGGGGL.',
-      'GGGGGGGGGGLL',
-      'GGGGGGGGGGLL',
-      'GGGGGGGGGGLL',
-      'GGGGGGGGGGLL',
-      '.GGGGGGGGLL.',
-      '.GGGGGGGLLL.',
-      '..LLLLLLLL..',
-      '....LLLL....',
-    ],
-    { G: 'lamp-glow', L: 'lamp' },
-  );
+  const canvas = new PixelCanvas(18, 18);
+  canvas.fillEllipse(0, 0, 18, 18, 'lamp');
+  canvas.fillEllipse(0, 0, 15, 15, 'lamp-glow');
   return canvas;
 }
 
 function moon() {
-  const canvas = new PixelCanvas(10, 10);
-  canvas.drawMap(
-    0,
-    0,
-    [
-      '...WWWW...',
-      '.WWWWWWWW.',
-      '.WWCWWWWS.',
-      'WWCCWWWWWS',
-      'WWWWWWCWWS',
-      'WWWWWCCWWS',
-      'WWWWWWWWWS',
-      '.WWCWWWWS.',
-      '.SWWWWWSS.',
-      '...SSSS...',
-    ],
-    { W: 'white', C: 'cloud', S: 'silver' },
-  );
+  const canvas = new PixelCanvas(15, 15);
+  canvas.fillEllipse(0, 0, 15, 15, 'silver');
+  canvas.fillEllipse(0, 0, 13, 13, 'white');
+  canvas.fillEllipse(3, 3, 3, 3, 'cloud');
+  canvas.fillEllipse(7, 7, 4, 3, 'cloud');
+  canvas.fillEllipse(3, 9, 3, 2, 'cloud');
   return canvas;
 }
 
@@ -261,8 +258,8 @@ function backdropSprites() {
   for (const time of Object.keys(skylineLooks)) {
     sprites.push({ id: `sky/skyline/${time}`, canvas: skyline(skylineLooks[time]) });
     sprites.push({ id: `sky/hills/${time}`, canvas: hills(hillColors[time]) });
-    for (const [subject, rows] of Object.entries(cloudShapes)) {
-      sprites.push({ id: `sky/${subject}/${time}`, canvas: cloud(rows, cloudLooks[time]) });
+    for (const [subject, shape] of Object.entries(cloudShapes)) {
+      sprites.push({ id: `sky/${subject}/${time}`, canvas: cloud(shape, cloudLooks[time]) });
     }
   }
   sprites.push({ id: 'sky/sun/day', canvas: sun() });

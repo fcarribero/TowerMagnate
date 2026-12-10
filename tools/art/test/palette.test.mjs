@@ -52,12 +52,23 @@ describe('palette', () => {
   });
 
   it('burns every color into charcoal, ink or a slab or ember color', () => {
-    const allowed = new Set(['ink', 'charcoal', 'slate', 'dusk', 'lamp'].map(colorIndex));
+    const allowed = new Set(
+      ['ink', 'charcoal', 'slate', 'dusk', 'lamp', 'concrete-dark'].map(colorIndex),
+    );
     const sprite = new PixelCanvas(colors.length + 2, 48);
     colors.slice(1).forEach((color) => sprite.fillRect(color.index, 1, 1, 47, color.index));
     const burnt = toBurnt(sprite);
     for (const pixel of burnt.pixels) {
       expect(pixel === 0 || allowed.has(pixel)).toBe(true);
     }
+  });
+
+  it('steps a burnt slab down its own ramp', () => {
+    const sprite = new PixelCanvas(4, 48);
+    sprite.fillRect(1, 43, 1, 5, 'concrete');
+    sprite.fillRect(2, 43, 1, 5, 'concrete-dark');
+    const burnt = toBurnt(sprite);
+    expect(burnt.get(1, 45)).toBe(colorIndex('concrete-dark'));
+    expect(burnt.get(2, 45)).toBe(colorIndex('charcoal'));
   });
 });

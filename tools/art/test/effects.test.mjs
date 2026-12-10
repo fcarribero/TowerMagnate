@@ -3,6 +3,7 @@ import { drawGroups } from '../src/build.mjs';
 import { colorIndex } from '../src/palette.mjs';
 import { effectsGroup } from '../src/groups/effects.mjs';
 import { metrics } from '../src/metrics.mjs';
+import { scalePx } from '../src/scale.mjs';
 
 const [{ sprites }] = drawGroups([effectsGroup]);
 const byId = Object.fromEntries(sprites.map((sprite) => [sprite.id, sprite.canvas]));
@@ -71,8 +72,8 @@ describe('effects group', () => {
   it('lights flames from the bottom with the fire core colors', () => {
     const flame = byId['effects/fire/flame_01'];
     const bottom = flame.height - 1;
-    expect(flame.get(3, bottom)).toBe(colorIndex('lamp-glow'));
-    expect(flame.get(3, 0)).toBe(0);
+    expect(flame.get(4, bottom)).toBe(colorIndex('lamp-glow'));
+    expect(flame.get(4, 0)).toBe(0);
   });
 
   it('keeps the burnt overlay open so the sprite below shows through', () => {
@@ -90,7 +91,7 @@ describe('availability tape', () => {
       expect(tape, id).toBeDefined();
       const count = (color) => tape.pixels.filter((index) => index === colorIndex(color)).length;
       expect(count('cloth-red')).toBeGreaterThan(count('white'));
-      expect(count('white')).toBeGreaterThan(40);
+      expect(count('white')).toBeGreaterThan(scalePx(40) * 2);
       expect(tape.get(0, 0)).toBe(0);
     }
     expect(byId['effects/for-rent/sticker'].pixels).not.toEqual(
@@ -124,8 +125,8 @@ describe('availability tape', () => {
           }
         }
       }
-      // The lettering is 94 px long, drawn on a slant, and the tape runs past it at both ends.
-      expect(whiteLast - whiteFirst, id).toBeGreaterThan(85);
+      // The lettering is 141 px long, drawn on a slant, and the tape runs past it at both ends.
+      expect(whiteLast - whiteFirst, id).toBeGreaterThan(scalePx(85));
       expect(whiteFirst - first, `${id} red before the first letter`).toBeGreaterThanOrEqual(4);
       expect(last - whiteLast, `${id} red after the last letter`).toBeGreaterThanOrEqual(4);
     }
@@ -138,7 +139,7 @@ describe('garbage pile', () => {
     for (let bags = 1; bags <= 10; bags++) {
       const pile = byId[`effects/garbage/pile_${bags}`];
       expect(pile, `pile_${bags}`).toBeDefined();
-      expect(pile.width).toBeLessThanOrEqual(32);
+      expect(pile.width).toBeLessThanOrEqual(scalePx(32));
       const bottomRow = pile.pixels.subarray((pile.height - 1) * pile.width);
       expect(bottomRow.some((index) => index !== 0)).toBe(true);
       const filled = pile.pixels.filter((index) => index !== 0).length;

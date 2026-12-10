@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { drawGroups } from '../src/build.mjs';
 import { metrics } from '../src/metrics.mjs';
+import { scalePx } from '../src/scale.mjs';
 import { eventsGroup } from '../src/groups/events.mjs';
 
 const [{ sprites }] = drawGroups([eventsGroup]);
@@ -47,8 +48,8 @@ describe('events group', () => {
     expect(byId['events/wedding-couple/stand']).toBeDefined();
     for (const frame of [...walk, byId['events/wedding-couple/stand']]) {
       expect(frame.height).toBe(metrics.person.frameHeight);
-      expect(frame.width).toBe(16);
-      expect(paintedPixels(frame)).toBeGreaterThan(40);
+      expect(frame.width).toBe(scalePx(16));
+      expect(paintedPixels(frame)).toBeGreaterThan(scalePx(40));
     }
     expect([...walk[0].pixels]).not.toEqual([...walk[1].pixels]);
   });
@@ -56,7 +57,8 @@ describe('events group', () => {
   it('keeps the bell hanging from the same top pixel in every frame', () => {
     const [first, ...rest] = frames('events/wedding-bell/swing');
     for (const frame of rest) {
-      expect(frame.get(16, 0)).toBe(first.get(16, 0));
+      const center = scalePx(16);
+      expect(frame.get(center, 0)).toBe(first.get(center, 0));
     }
   });
 });
