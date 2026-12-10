@@ -1,188 +1,89 @@
-import { FLOOR_ROW, SLEEPING_STATES, drawWindow, rentalSprites, roomShell } from './shell.mjs';
+import {
+  TONES,
+  bed,
+  ceilingLight,
+  counter,
+  feetOf,
+  floorLamp,
+  nightstand,
+  plant,
+  solid,
+  sofa,
+  tableLamp,
+  tvStand,
+  wallCabinet,
+} from './fittings.mjs';
+import { SLEEPING_STATES, drawWindow, rentalSprites, roomShell } from './shell.mjs';
 
 const WIDTH_TILES = 16;
-const WINDOWS = [
-  { left: 35, top: 4, width: 14, height: 8 },
-  { left: 93, top: 4, width: 14, height: 8 },
+export const CONDO_WINDOWS = [
+  { left: 53, top: 6, width: 21, height: 12 },
+  { left: 140, top: 6, width: 21, height: 12 },
 ];
-const PARTITION_LEFT = 84;
+const PARTITION_LEFT = 126;
+const BASE = feetOf();
 
 const look = {
   wall: 'concrete-light',
   wallLight: 'cloud',
   wallDark: 'concrete',
-  floor: ['wood-light', 'wood', 'wood-dark'],
+  floor: ['wood-light', 'wood', 'wood', 'wood-dark'],
+  floorSeam: 'wood-dark',
 };
 
-const legend = {
-  k: 'ink',
-  c: 'charcoal',
-  s: 'slate',
-  g: 'gray',
-  v: 'silver',
-  C: 'cloud',
-  w: 'white',
-  d: 'wood-dark',
-  o: 'wood',
-  l: 'wood-light',
-  b: 'cloth-blue',
-  r: 'cloth-red',
-  y: 'lamp',
-  Y: 'lamp-glow',
-  L: 'leaf',
-  D: 'leaf-dark',
-  n: 'night',
-  p: 'skin-mid',
-};
+function fridge(room, left) {
+  solid(room, left, BASE - 29, 12, 30, TONES.paper, 2);
+  room.hline(left + 1, BASE - 19, 10, 'silver');
+  room.vline(left + 9, BASE - 26, 4, 'gray');
+  room.vline(left + 9, BASE - 16, 6, 'gray');
+}
 
-const kitchen = {
-  upper: ['dddddddddddddddddd', 'ollllllllollllllll', 'oooooooooooooooooo', 'dddddddddddddddddd'],
-  lower: [
-    'vvvvvvvvvvvvvvvvvv',
-    'olllllllolllllllll',
-    'oooooooooooooooooo',
-    'oo.ooooooo.ooooooo',
-    'oooooooooooooooooo',
-    'oooooooooooooooooo',
-    'oooooooooooooooooo',
-    'dddddddddddddddddd',
-  ],
-};
-
-const sofa = [
-  '..bbbbbbbbbbbbbbb..',
-  '..bbbbbbbbbbbbbbb..',
-  '..bbbbbbbbbbbbbbb..',
-  'bbbbbbbbbbbbbbbbbbb',
-  'bbnnnnnnnnnnnnnnnbb',
-  'bbbbbbbbbbbbbbbbbbb',
-  'nnnnnnnnnnnnnnnnnnn',
-  '.d...............d.',
-];
-
-const tv = [
-  'cccccccccccc',
-  'c..........c',
-  'c..........c',
-  'c..........c',
-  'c..........c',
-  'cccccccccccc',
-  '.....cc.....',
-  'llllllllllll',
-  'oooooooooooo',
-  'o.d......d.o',
-  'o.d......d.o',
-  'dddddddddddd',
-];
-
-const floorLamp = [
-  '.....',
-  '.....',
-  '.....',
-  '..c..',
-  '..c..',
-  '..c..',
-  '..c..',
-  '..c..',
-  '..c..',
-  '..c..',
-  '.ccc.',
-];
-
-const nightstand = ['llllll', 'oooooo', 'od..do', 'oooooo', 'oooooo', 'd....d'];
-
-const bed = [
-  '.......................oo',
-  '.......................ol',
-  '.......................ol',
-  'wwwwwwwwwwwwwwwwwwwwwwwol',
-  'CCCCCCCCCCCCCCCCCCCCCCCol',
-  'llllllllllllllllllllllllo',
-  'oooooooooooooooooooooooo',
-  'd.d..................d.d',
-];
-
-const plant = ['.L.L.', 'LDLLD', '.LDL.', '..D..', '.oCo.', '.ooo.'];
-
-function drawLampShade(room, left, top, lit) {
-  room.drawMap(left, top, ['.ooo.', 'ooooo', 'ooooo'], { o: lit ? 'lamp-glow' : 'cloud' });
-  if (lit) {
-    room.hline(left + 1, top + 2, 3, 'lamp');
-  }
+function picture(room, left, top, width, height) {
+  solid(room, left, top, width, height, TONES.wood, 1);
+  room.fillRect(left + 2, top + 2, width - 4, height - 4, 'sky-light');
+  room.fillEllipse(left + 2, top + height - 6, width - 4, 8, 'leaf');
+  room.fillRect(left + 2, top + height - 3, width - 4, 1, 'leaf-dark');
 }
 
 function drawLivingRoom(room, occupied) {
-  room.drawMap(13, 3, kitchen.upper, legend);
-  room.drawMap(13, FLOOR_ROW - kitchen.lower.length + 1, kitchen.lower, legend);
-  if (occupied) {
-    room.drawMap(16, FLOOR_ROW - kitchen.lower.length, ['rr..ww'], legend);
-  }
-
-  room.drawMap(37, FLOOR_ROW - sofa.length + 1, sofa, legend);
-  if (occupied) {
-    room.drawMap(40, FLOOR_ROW - sofa.length + 2, ['rrr', 'rrr'], legend);
-  }
-
-  const lampLeft = 58;
-  room.drawMap(lampLeft, FLOOR_ROW - floorLamp.length + 1, floorLamp, legend);
-  drawLampShade(room, lampLeft, FLOOR_ROW - floorLamp.length - 1, occupied);
-
-  const tvLeft = 67;
-  room.drawMap(tvLeft, FLOOR_ROW - tv.length + 1, tv, legend);
-  const screenTop = FLOOR_ROW - tv.length + 2;
-  room.fillRect(tvLeft + 1, screenTop, 10, 4, occupied ? 'sky' : 'slate');
-  if (occupied) {
-    room.hline(tvLeft + 2, screenTop + 1, 4, 'sky-light');
-    room.drawMap(tvLeft + 6, screenTop + 2, ['LL', 'LD'], legend);
-  }
-
-  room.drawMap(32, FLOOR_ROW - plant.length + 1, plant, legend);
+  fridge(room, 3);
+  wallCabinet(room, 17, 8, 24);
+  counter(room, 17, BASE, 24);
+  // A pot and a kettle on the counter.
+  solid(room, 21, BASE - 20, 6, 5, TONES.red, 1);
+  solid(room, 29, BASE - 20, 5, 5, TONES.paper, 1);
+  plant(room, 43, BASE, 18);
+  sofa(room, 58, BASE, 36);
+  picture(room, 80, 8, 14, 10);
+  floorLamp(room, 97, BASE, occupied);
+  tvStand(room, 108, BASE, 17, occupied);
+  // A rug under the sofa.
+  room.fillRoundRect(54, BASE - 1, 46, 2, 1, 'cloth-red-dark');
+  room.hline(56, BASE - 1, 42, 'cloth-red');
 }
 
 function drawPartition(room) {
-  room.fillRect(PARTITION_LEFT, 1, 3, FLOOR_ROW - 3, 'concrete');
-  room.vline(PARTITION_LEFT, 1, FLOOR_ROW - 3, 'cloud');
-  room.vline(PARTITION_LEFT + 2, 1, FLOOR_ROW - 3, 'concrete-dark');
+  room.fillRect(PARTITION_LEFT, 1, 4, BASE - 1, 'concrete');
+  room.vline(PARTITION_LEFT, 1, BASE - 1, 'cloud');
+  room.vline(PARTITION_LEFT + 3, 1, BASE - 1, 'concrete-dark');
 }
 
-// Someone asleep: a hump of blanket over the body and a head on the pillow.
-const sleeperBody = ['....rrrrrrrr....', '..rrrrrrrrrrrr..', '.rrrrrrrrrrrrrrr'];
-const sleeperHead = ['dddd', 'pppp'];
-
-function drawSleeper(room, bedLeft, bedTop) {
-  room.drawMap(bedLeft + 1, bedTop, sleeperBody, legend);
-  room.drawMap(bedLeft + 18, bedTop, sleeperHead, legend);
-  room.set(bedLeft + 17, bedTop + 2, legend.r);
-}
-
-function drawBedroom(room, occupied, sleeping) {
-  const standLeft = 90;
-  room.drawMap(standLeft, FLOOR_ROW - nightstand.length + 1, nightstand, legend);
-  room.drawMap(standLeft + 1, FLOOR_ROW - nightstand.length - 3, ['.c..', 'ccc.'], legend);
-  drawLampShade(room, standLeft, FLOOR_ROW - nightstand.length - 6, occupied);
-
-  const bedLeft = 100;
-  const bedTop = FLOOR_ROW - bed.length + 1;
-  room.drawMap(bedLeft, bedTop, bed, legend);
-  if (sleeping) {
-    drawSleeper(room, bedLeft, bedTop);
-  }
-  if (occupied || sleeping) {
-    room.drawMap(bedLeft + 1, bedTop + 3, ['rrrrrrrrrrrrrrr', 'rrrrrrrrrrrrrrrr'], legend);
-    room.drawMap(bedLeft + 18, bedTop + 2, ['wwww'], legend);
-  } else {
-    room.drawMap(bedLeft + 18, bedTop + 2, ['CCCC'], legend);
-  }
+function drawBedroom(room, occupied, slept) {
+  nightstand(room, 133, BASE, 14);
+  tableLamp(room, 135, BASE - 24, occupied);
+  bed(room, 150, BASE, 38, { rumpled: slept });
 }
 
 function drawCondo(state) {
   const occupied = state === 'occupied';
   const room = roomShell(WIDTH_TILES, look);
-  WINDOWS.forEach((window) => drawWindow(room, window));
+  CONDO_WINDOWS.forEach((window) => drawWindow(room, window));
   drawPartition(room);
   // A vacant condo is a bare room; the furniture arrives with the owner. A closed
-  // one has it with the lamps and the TV off; an occupied one is in use.
+  // one has it with the lamps and the TV off; an occupied one is in use. A sleeping one has
+  // the bed slept in.
   if (state !== 'empty') {
+    [26, 76, 150].forEach((left) => ceilingLight(room, left, 16, occupied));
     drawLivingRoom(room, occupied);
     drawBedroom(room, occupied, state === 'sleeping');
   }
@@ -191,7 +92,7 @@ function drawCondo(state) {
 
 export function condoSprites() {
   return rentalSprites('condo', {
-    windows: WINDOWS,
+    windows: CONDO_WINDOWS,
     drawDay: drawCondo,
     states: SLEEPING_STATES,
   });

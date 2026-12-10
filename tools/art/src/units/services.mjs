@@ -1,45 +1,22 @@
 import { toBurnt } from '../burnt.mjs';
 import { PixelCanvas } from '../canvas.mjs';
 import { metrics } from '../metrics.mjs';
+import { TONES, ceilingLight, feetOf, solid } from './fittings.mjs';
 import { FLOOR_ROW, drawWindow, nightVersion, rentalSprites, roomShell } from './shell.mjs';
 
 const { floorHeight, slabHeight } = metrics;
 const STATES = ['closed', 'occupied'];
-
-const legend = {
-  k: 'ink',
-  c: 'charcoal',
-  s: 'slate',
-  g: 'gray',
-  v: 'silver',
-  C: 'cloud',
-  w: 'white',
-  d: 'wood-dark',
-  o: 'wood',
-  l: 'wood-light',
-  r: 'cloth-red',
-  b: 'cloth-blue',
-  y: 'lamp',
-  Y: 'lamp-glow',
-  L: 'leaf',
-  G: 'glass',
-  1: 'skin-light',
-  2: 'skin-mid',
-  3: 'skin-dark',
-};
+const BASE = feetOf();
 
 function floorRowOf(level) {
   return level * floorHeight + FLOOR_ROW;
-}
-
-function standOnFloor(room, left, map, level = 0) {
-  room.drawMap(left, floorRowOf(level) - map.length + 1, map, legend);
 }
 
 // Every service unit has a closed and an occupied sprite for day and night, and
 // one burnt sprite that is the same at any hour.
 // A unit with seeded furniture also has a bare `empty` room, the base the client puts the
 // furniture on (apps/unity/Assets/TowerMagnate/Core/Plans/Interior/InteriorSpecs.cs).
+// None of these sprites has a person in it; people are drawn separately.
 function serviceSprites(subject, { windows = [], drawDay, bare }) {
   const sprites = rentalSprites(subject, {
     windows,
@@ -53,130 +30,128 @@ function serviceSprites(subject, { windows = [], drawDay, bare }) {
   return sprites;
 }
 
-function guard(skin) {
-  return [
-    '.kkk.',
-    `.${skin}${skin}${skin}.`,
-    `.${skin}${skin}${skin}.`,
-    '.bbb.',
-    'bbybb',
-    `${skin}bbb${skin}`,
-    '.bbb.',
-    '.kkk.',
-    '.bbb.',
-    '.bbb.',
-    '.k.k.',
-    '.k.k.',
-  ];
-}
-
-function nurse(skin) {
-  return [
-    '.ddd.',
-    `.${skin}${skin}${skin}.`,
-    `.${skin}${skin}${skin}.`,
-    '.CCC.',
-    'CCrCC',
-    `${skin}CCC${skin}`,
-    '.CCC.',
-    '.CCC.',
-    '.CCC.',
-    '.CCC.',
-    '.k.k.',
-    '.k.k.',
-  ];
-}
-
-function worker(skin) {
-  return [
-    '.yyy.',
-    `.${skin}${skin}${skin}.`,
-    `.${skin}${skin}${skin}.`,
-    '.LLL.',
-    'LLLLL',
-    `${skin}LLL${skin}`,
-    '.LLL.',
-    '.bbb.',
-    '.bbb.',
-    '.bbb.',
-    '.k.k.',
-    '.k.k.',
-  ];
-}
-
-const carMap = [
-  '.....kkkkkkkkkk.....',
-  '....kGGGkGGGGGGk....',
-  '...kGGGGkGGGGGGGk...',
-  '.kkBBBBBBBBBBBBBBkk.',
-  'kBBBBBBBBBBBBBBBBBBk',
-  'kBBBBBBBBBBBBBBBBBBk',
-  'kkkkkkkkkkkkkkkkkkkk',
-  '..kkkk........kkkk..',
-  '..kkkk........kkkk..',
-];
-const CAR_HEIGHT = carMap.length;
-
-function drawCar(room, left, top, bodyColor) {
-  room.drawMap(left, top, carMap, { ...legend, B: bodyColor });
-  room.set(left + 18, top + 4, 'lamp-glow');
-  room.set(left + 1, top + 4, 'cloth-red');
+// A car in side view, 30 wide and 14 tall, facing right. `top` is the row of the roof.
+function drawCar(room, left, top, tones) {
+  const [hi, mid, lo] = tones;
+  room.fillEllipse(left + 3, top + 11, 6, 6, 'ink');
+  room.fillEllipse(left + 21, top + 11, 6, 6, 'ink');
+  room.fillPolygon(
+    [
+      [left + 6, top + 5],
+      [left + 10, top],
+      [left + 21, top],
+      [left + 25, top + 5],
+    ],
+    mid,
+  );
+  room.fillPolygon(
+    [
+      [left + 8, top + 5],
+      [left + 11, top + 1],
+      [left + 15, top + 1],
+      [left + 15, top + 5],
+    ],
+    'glass',
+  );
+  room.fillPolygon(
+    [
+      [left + 16, top + 5],
+      [left + 16, top + 1],
+      [left + 20, top + 1],
+      [left + 23, top + 5],
+    ],
+    'glass',
+  );
+  solid(room, left, top + 5, 30, 7, [hi, mid, lo], 2);
+  room.hline(left + 2, top + 8, 26, lo);
+  room.fillEllipse(left + 4, top + 12, 4, 4, 'charcoal');
+  room.fillEllipse(left + 22, top + 12, 4, 4, 'charcoal');
+  room.fillEllipse(left + 5, top + 13, 2, 2, 'silver');
+  room.fillEllipse(left + 23, top + 13, 2, 2, 'silver');
+  room.fillRect(left + 27, top + 6, 3, 2, 'lamp-glow');
+  room.fillRect(left, top + 6, 2, 2, 'cloth-red-light');
 }
 
 function parkingSign(room, left, top) {
-  room.fillRect(left, top, 9, 9, 'cloth-blue');
-  room.strokeRect(left, top, 9, 9, 'white');
-  room.vline(left + 3, top + 2, 5, 'white');
-  room.hline(left + 3, top + 2, 3, 'white');
-  room.hline(left + 3, top + 4, 3, 'white');
-  room.set(left + 5, top + 3, 'white');
+  room.fillRoundRect(left, top, 13, 13, 2, 'white');
+  room.fillRoundRect(left + 1, top + 1, 11, 11, 2, 'cloth-blue');
+  room.vline(left + 4, top + 3, 7, 'white');
+  room.hline(left + 4, top + 3, 4, 'white');
+  room.hline(left + 4, top + 6, 4, 'white');
+  room.vline(left + 8, top + 4, 2, 'white');
 }
 
-function ceilingLamp(room, left) {
-  room.hline(left, 2, 5, 'slate');
-  room.hline(left + 1, 3, 3, 'lamp');
-}
-
-export const SECURITY_WINDOWS = [{ left: 6, top: 4, width: 12, height: 7 }];
+export const SECURITY_WINDOWS = [{ left: 9, top: 6, width: 18, height: 11 }];
 const securityLook = {
   wall: 'concrete-light',
   wallLight: 'cloud',
   wallDark: 'concrete',
-  floor: ['gray', 'slate', 'charcoal'],
+  floor: ['gray', 'slate', 'slate', 'charcoal'],
 };
 
-const shield = [
-  'kkkkkkkkk',
-  'kbbbkbbbk',
-  'kbbbkbbbk',
-  'kbbyyybbk',
-  'kbbbybbbk',
-  '.kbbybbk.',
-  '..kbbbk..',
-  '...kbk...',
-];
+function shield(room, left, top) {
+  const points = [
+    [left, top],
+    [left + 13, top],
+    [left + 13, top + 7],
+    [left + 6.5, top + 14],
+    [left, top + 7],
+  ];
+  room.fillPolygon(points, 'ink');
+  room.fillPolygon(
+    [
+      [left + 1, top + 1],
+      [left + 12, top + 1],
+      [left + 12, top + 7],
+      [left + 6.5, top + 12.5],
+      [left + 1, top + 7],
+    ],
+    'cloth-blue',
+  );
+  room.fillPolygon(
+    [
+      [left + 1, top + 1],
+      [left + 6, top + 1],
+      [left + 6, top + 11],
+      [left + 1, top + 7],
+    ],
+    'cloth-blue-light',
+  );
+  room.fillEllipse(left + 4, top + 4, 5, 5, 'lamp');
+}
 
 function drawMonitorWall(room, occupied) {
-  const screenColors = ['leaf', 'lamp-glow', 'glass'];
-  room.fillRect(36, 4, 52, 14, 'slate');
-  room.strokeRect(36, 4, 52, 14, 'ink');
-  screenColors.forEach((color, index) => {
-    const left = 39 + index * 16;
-    room.fillRect(left, 7, 14, 8, 'ink');
-    room.fillRect(left + 1, 8, 12, 6, occupied ? color : 'charcoal');
+  solid(room, 54, 6, 78, 22, TONES.dark, 2);
+  const screens = ['leaf', 'lamp-glow', 'glass'];
+  screens.forEach((color, index) => {
+    const left = 58 + index * 24;
+    room.fillRoundRect(left, 9, 20, 15, 1, 'ink');
+    room.fillRect(left + 1, 10, 18, 13, occupied ? color : 'charcoal');
     if (occupied) {
-      room.hline(left + 2, 10, 5, 'white');
-      room.hline(left + 5, 12, 6, 'white');
+      room.hline(left + 3, 13, 7, 'white');
+      room.hline(left + 7, 17, 9, 'white');
+      room.hline(left + 3, 20, 5, 'white');
+    } else {
+      room.fillPolygon(
+        [
+          [left + 3, 10],
+          [left + 7, 10],
+          [left + 3, 18],
+          [left + 1, 18],
+        ],
+        'slate',
+      );
     }
   });
 }
 
 function drawLocker(room, left) {
-  room.fillRect(left, 8, 7, 20, 'slate');
-  room.strokeRect(left, 8, 7, 20, 'ink');
-  room.vline(left + 1, 9, 18, 'gray');
-  room.hline(left + 2, 10, 3, 'charcoal');
-  room.set(left + 5, 17, 'lamp');
+  solid(room, left, BASE - 30, 11, 31, TONES.metal, 1);
+  room.vline(left + 1, BASE - 28, 27, 'gray-light');
+  room.hline(left + 3, BASE - 26, 6, 'slate');
+  room.hline(left + 3, BASE - 24, 6, 'slate');
+  room.fillRect(left + 8, BASE - 14, 2, 3, 'lamp');
+  room.hline(left, BASE - 15, 11, 'slate');
 }
 
 function bareSecurity() {
@@ -187,57 +162,55 @@ function bareSecurity() {
 
 function drawSecurity(occupied) {
   const room = bareSecurity();
-  room.drawMap(22, 5, shield, legend);
+  ceilingLight(room, 40, 24, occupied);
+  ceilingLight(room, 110, 24, occupied);
+  shield(room, 34, 8);
   drawMonitorWall(room, occupied);
 
-  room.fillRect(34, 20, 56, 2, 'wood-light');
-  room.fillRect(34, 22, 56, 4, 'wood');
-  room.vline(35, 22, 6, 'wood-dark');
-  room.vline(88, 22, 6, 'wood-dark');
-  room.hline(42, 19, 6, 'silver');
-  room.hline(70, 19, 4, 'cloud');
+  // The desk with a radio and a stack of forms.
+  solid(room, 51, BASE - 14, 84, 4, TONES.wood, 1);
+  solid(room, 53, BASE - 10, 80, 11, TONES.wood, 1);
+  room.vline(54, BASE - 9, 10, 'wood-dark');
+  room.vline(131, BASE - 9, 10, 'wood-dark');
+  room.fillRect(80, BASE - 8, 26, 7, 'wood-dark');
+  solid(room, 62, BASE - 19, 9, 5, TONES.metal, 1);
+  room.set(65, BASE - 17, 'lamp');
+  solid(room, 100, BASE - 17, 8, 3, TONES.paper, 1);
+  solid(room, 116, BASE - 18, 5, 4, TONES.red, 1);
 
-  [92, 100, 108].forEach((left) => drawLocker(room, left));
-  if (occupied) {
-    standOnFloor(room, 46, guard('1'));
-    standOnFloor(room, 64, guard('2'));
-  }
+  [138, 150, 162].forEach((left) => drawLocker(room, left));
   return room;
 }
 
 export const MEDICAL_WINDOWS = [
-  { left: 10, top: 4, width: 14, height: 8 },
-  { left: 56, top: 4, width: 14, height: 8 },
-  { left: 150, top: 4, width: 14, height: 8 },
+  { left: 15, top: 6, width: 21, height: 12 },
+  { left: 84, top: 6, width: 21, height: 12 },
+  { left: 225, top: 6, width: 21, height: 12 },
 ];
 const medicalLook = {
   wall: 'white',
   wallLight: 'white',
   wallDark: 'cloud',
-  floor: ['cloud', 'silver', 'gray'],
+  floor: ['cloud', 'silver', 'silver', 'gray'],
 };
 
 function drawRedCross(room, left, top) {
-  room.fillRect(left, top, 12, 12, 'white');
-  room.strokeRect(left, top, 12, 12, 'silver');
-  room.fillRect(left + 5, top + 2, 2, 8, 'cloth-red');
-  room.fillRect(left + 2, top + 5, 8, 2, 'cloth-red');
+  solid(room, left, top, 18, 18, TONES.paper, 3);
+  room.fillRoundRect(left + 7, top + 3, 4, 12, 1, 'cloth-red');
+  room.fillRoundRect(left + 3, top + 7, 12, 4, 1, 'cloth-red');
 }
 
-function drawBed(room, left, patientSkin) {
-  const top = 16;
-  room.fillRect(left, top + 4, 30, 2, 'silver');
-  room.fillRect(left, top + 6, 30, 6, 'white');
-  room.fillRect(left + 8, top + 6, 22, 6, 'cloth-blue');
-  room.hline(left + 8, top + 11, 22, 'night');
-  room.fillRect(left + 1, top + 4, 7, 2, 'cloud');
-  room.vline(left, top, 14, 'silver');
-  room.vline(left + 29, top + 2, 12, 'silver');
-  room.vline(left + 1, top + 12, 2, 'gray');
-  room.vline(left + 28, top + 12, 2, 'gray');
-  if (patientSkin) {
-    room.fillRect(left + 2, top + 1, 5, 4, patientSkin);
-  }
+// A hospital bed with rails, a blue blanket and a pillow. The head is at the left.
+function drawBed(room, left) {
+  const top = BASE - 22;
+  room.fillRect(left + 2, BASE - 3, 3, 4, 'gray');
+  room.fillRect(left + 40, BASE - 3, 3, 4, 'gray');
+  solid(room, left, top + 10, 45, 5, TONES.metal, 2);
+  solid(room, left + 1, top + 4, 43, 7, TONES.paper, 2);
+  solid(room, left + 14, top + 3, 30, 9, TONES.blue, 3);
+  solid(room, left + 2, top, 11, 6, TONES.paper, 3);
+  solid(room, left, top - 4, 3, 19, TONES.metal, 1);
+  solid(room, left + 42, top, 3, 15, TONES.metal, 1);
 }
 
 function bareMedical() {
@@ -248,27 +221,35 @@ function bareMedical() {
 
 function drawMedical(occupied) {
   const room = bareMedical();
-  drawRedCross(room, 100, 5);
+  [30, 110, 200, 260].forEach((left) => ceilingLight(room, left, 20, occupied));
+  drawRedCross(room, 150, 8);
 
-  drawBed(room, 14, occupied ? 'skin-light' : null);
-  drawBed(room, 60, occupied ? 'skin-dark' : null);
-  room.fillRect(46, 12, 5, 13, 'glass');
-  room.hline(44, 12, 9, 'gray');
+  drawBed(room, 21);
+  drawBed(room, 90);
+  // A glass privacy screen between the beds on a steel rail.
+  room.fillRect(69, BASE - 24, 8, 25, 'glass');
+  room.vline(70, BASE - 24, 25, 'white');
+  room.hline(66, BASE - 25, 14, 'gray');
+  room.fillRect(72, BASE - 1, 2, 3, 'gray');
 
-  room.fillRect(108, 14, 18, 14, 'cloud');
-  room.strokeRect(108, 14, 18, 14, 'silver');
-  room.hline(109, 21, 16, 'silver');
-  room.set(116, 17, 'cloth-red');
-  room.set(116, 24, 'cloth-red');
+  // A medicine cabinet with a red cross.
+  solid(room, 162, 20, 27, 21, TONES.paper, 2);
+  room.hline(163, 30, 25, 'silver');
+  room.fillRect(174, 23, 2, 5, 'cloth-red');
+  room.fillRect(172, 25, 6, 2, 'cloth-red');
+  room.fillRect(174, 33, 2, 5, 'cloth-red');
+  room.fillRect(172, 35, 6, 2, 'cloth-red');
 
-  room.fillRect(134, 14, 8, 14, 'silver');
-  room.fillRect(135, 15, 6, 4, 'night');
-  room.fillRect(168, 20, 20, 2, 'wood-light');
-  room.fillRect(168, 22, 20, 6, 'wood');
-  if (occupied) {
-    standOnFloor(room, 92, nurse('2'));
-    standOnFloor(room, 178, nurse('1'));
-  }
+  // A monitor on a stand.
+  solid(room, 201, 20, 12, 21, TONES.metal, 1);
+  room.fillRect(203, 22, 8, 6, 'charcoal');
+  room.hline(204, 25, 6, occupied ? 'leaf' : 'slate');
+  room.fillRect(202, BASE, 10, 1, 'gray');
+
+  // The reception counter.
+  solid(room, 252, BASE - 14, 40, 3, TONES.wood, 1);
+  solid(room, 253, BASE - 11, 38, 12, TONES.wood, 1);
+  room.vline(272, BASE - 10, 10, 'wood-dark');
   return room;
 }
 
@@ -276,14 +257,14 @@ const garageLook = {
   wall: 'concrete-dark',
   wallLight: 'concrete',
   wallDark: 'charcoal',
-  floor: ['concrete', 'concrete-dark', 'charcoal'],
+  floor: ['concrete', 'concrete-dark', 'concrete-dark', 'charcoal'],
 };
 
-const RAMP_LEFT = 4;
-const RAMP_RIGHT = 118;
-const RAMP_TOP_START = 8;
-const RAMP_TOP_END = 22;
-const RAMP_CAR_LEFT = 48;
+const RAMP_LEFT = 6;
+const RAMP_RIGHT = 177;
+const RAMP_TOP_START = 12;
+const RAMP_TOP_END = 33;
+const RAMP_CAR_LEFT = 72;
 
 function rampTop(x) {
   const progress = (x - RAMP_LEFT) / (RAMP_RIGHT - RAMP_LEFT);
@@ -295,47 +276,50 @@ function drawRamp(room) {
     const top = rampTop(x);
     room.vline(x, top, FLOOR_ROW - top + 1, 'concrete');
     room.set(x, top, 'concrete-light');
-    room.set(x, top + 1, x % 8 < 4 ? 'lamp' : 'concrete');
-    room.set(x, top + 2, 'concrete-dark');
+    room.set(x, top + 1, 'concrete-light');
+    room.set(x, top + 2, x % 12 < 6 ? 'lamp' : 'concrete');
+    room.set(x, top + 3, x % 12 < 6 ? 'lamp' : 'concrete');
+    room.set(x, top + 4, 'concrete-dark');
+    room.set(x, top + 5, 'concrete-dark');
   }
 }
 
 function drawBarrier(room, left) {
-  room.fillRect(left, 14, 4, 14, 'gray');
-  room.strokeRect(left, 14, 4, 14, 'ink');
-  room.fillRect(left - 22, 16, 22, 3, 'white');
-  for (let x = left - 22; x < left; x += 4) {
-    room.fillRect(x, 16, 2, 3, 'cloth-red');
+  solid(room, left, 21, 6, 21, TONES.steel, 1);
+  room.fillRect(left + 1, 25, 2, 2, 'ink');
+  room.fillRect(left - 33, 24, 33, 4, 'white');
+  for (let x = left - 33; x < left; x += 6) {
+    room.fillRect(x, 24, 3, 4, 'cloth-red');
   }
-  room.set(left + 1, 17, 'cloth-red');
+  room.set(left + 3, 26, 'cloth-red');
 }
 
 function drawParkingRamp(occupied) {
   const room = roomShell(16, garageLook);
-  parkingSign(room, 96, 5);
-  [30, 70, 110].forEach((left) => ceilingLamp(room, left));
+  parkingSign(room, 144, 8);
+  [45, 105, 165].forEach((left) => ceilingLight(room, left - 8, 16, true));
   drawRamp(room);
-  drawBarrier(room, 120);
+  drawBarrier(room, 180);
   if (occupied) {
-    const surface = rampTop(RAMP_CAR_LEFT + 10);
-    drawCar(room, RAMP_CAR_LEFT, surface - CAR_HEIGHT, 'cloth-red');
+    const surface = rampTop(RAMP_CAR_LEFT + 15);
+    drawCar(room, RAMP_CAR_LEFT, surface - 13, TONES.red);
   }
   return room;
 }
 
 function drawParkingSpace(occupied) {
   const room = roomShell(4, garageLook);
-  parkingSign(room, 4, 5);
-  ceilingLamp(room, 14);
-  room.vline(2, 22, 4, 'lamp');
-  room.vline(29, 22, 4, 'lamp');
-  room.fillRect(26, 14, 4, 12, 'gray');
-  room.hline(26, 14, 4, 'silver');
-  for (let y = 15; y < 26; y += 4) {
-    room.hline(26, y, 4, 'lamp');
+  parkingSign(room, 6, 8);
+  ceilingLight(room, 20, 10, true);
+  room.vline(3, 33, 6, 'lamp');
+  room.vline(44, 33, 6, 'lamp');
+  // A charging post.
+  solid(room, 38, 21, 6, 20, TONES.steel, 1);
+  for (let y = 24; y < 38; y += 5) {
+    room.hline(39, y, 4, 'lamp');
   }
   if (occupied) {
-    drawCar(room, 4, FLOOR_ROW - CAR_HEIGHT + 1, 'cloth-blue');
+    drawCar(room, 6, 29, TONES.blue);
   }
   return room;
 }
@@ -343,15 +327,17 @@ function drawParkingSpace(occupied) {
 // A parking space with no road link: the lamps are dead and a red cross covers the sign.
 function drawDisconnectedParkingSpace() {
   const room = drawParkingSpace(false);
-  room.fillRect(2, 22, 1, 4, 'slate');
-  room.fillRect(29, 22, 1, 4, 'slate');
-  for (let y = 15; y < 26; y += 4) {
-    room.hline(26, y, 4, 'slate');
+  room.fillRect(3, 33, 1, 6, 'slate');
+  room.fillRect(44, 33, 1, 6, 'slate');
+  for (let y = 24; y < 38; y += 5) {
+    room.hline(39, y, 4, 'slate');
   }
-  room.hline(14, 3, 3, 'slate');
-  for (let i = 0; i < 9; i++) {
-    room.set(4 + i, 5 + i, 'cloth-red');
-    room.set(12 - i, 5 + i, 'cloth-red');
+  room.hline(20, 3, 10, 'gray');
+  for (let i = 0; i < 13; i++) {
+    for (const dx of [0, 1]) {
+      room.set(6 + i + dx, 8 + i, 'cloth-red');
+      room.set(18 - i + dx, 8 + i, 'cloth-red');
+    }
   }
   return room;
 }
@@ -377,135 +363,116 @@ const recyclingLook = {
   wall: 'concrete-light',
   wallLight: 'cloud',
   wallDark: 'concrete',
-  floor: ['silver', 'gray', 'slate'],
+  floor: ['silver', 'gray', 'gray', 'slate'],
 };
-const CONVEYOR = { left: 44, width: 116 };
+const CONVEYOR = { left: 66, width: 174 };
 
-function drawBin(room, left, top, color) {
-  room.fillRect(left, top, 14, 14, color);
-  room.hline(left, top, 14, 'white');
-  room.fillRect(left + 1, top + 14, 12, 2, 'slate');
-  room.strokeRect(left, top, 14, 14, 'ink');
-  room.fillRect(left + 4, top + 4, 6, 6, 'white');
-  room.fillRect(left + 5, top + 5, 4, 4, color);
+function drawBin(room, left, top, tones) {
+  solid(room, left, top, 21, 21, tones, 2);
+  room.fillRect(left + 2, top + 21, 17, 2, 'slate');
+  room.fillRoundRect(left + 6, top + 6, 9, 9, 2, 'white');
+  room.fillRoundRect(left + 7, top + 7, 7, 7, 2, tones[1]);
 }
 
 function drawConveyor(room, top, loaded) {
-  room.fillRect(CONVEYOR.left, top, CONVEYOR.width, 4, 'charcoal');
-  room.hline(CONVEYOR.left, top, CONVEYOR.width, 'slate');
-  for (let x = CONVEYOR.left + 2; x < CONVEYOR.left + CONVEYOR.width; x += 6) {
-    room.set(x, top + 2, loaded ? 'gray' : 'slate');
+  solid(room, CONVEYOR.left, top, CONVEYOR.width, 6, TONES.dark, 2);
+  for (let x = CONVEYOR.left + 3; x < CONVEYOR.left + CONVEYOR.width - 2; x += 9) {
+    room.fillRect(x, top + 3, 3, 1, loaded ? 'gray' : 'slate');
   }
-  for (let x = CONVEYOR.left + 8; x < CONVEYOR.left + CONVEYOR.width; x += 24) {
-    room.vline(x, top + 4, FLOOR_ROW - top - 3, 'slate');
+  for (let x = CONVEYOR.left + 12; x < CONVEYOR.left + CONVEYOR.width; x += 36) {
+    room.fillRect(x, top + 6, 2, FLOOR_ROW + floorHeight - top - 6 - (FLOOR_ROW - 42), 'slate');
   }
   if (loaded) {
     const items = [
-      { x: 48, color: 'cloth-blue' },
-      { x: 62, color: 'leaf' },
-      { x: 128, color: 'lamp' },
-      { x: 144, color: 'wood-light' },
+      { x: 72, color: TONES.blue },
+      { x: 93, color: TONES.leaf },
+      { x: 192, color: TONES.mustard },
+      { x: 216, color: TONES.wood },
     ];
-    items.forEach(({ x, color }) => {
-      room.fillRect(x, top - 5, 6, 5, color);
-      room.strokeRect(x, top - 5, 6, 5, 'ink');
-    });
+    items.forEach(({ x, color }) => solid(room, x, top - 8, 9, 8, color, 1));
   }
 }
 
 function drawSorter(room, top, running) {
-  const lampColor = (color) => (running ? color : 'charcoal');
-  room.fillRect(80, top, 42, 28, 'gray');
-  room.hline(80, top, 42, 'silver');
-  room.vline(80, top, 28, 'silver');
-  room.hline(80, top + 27, 42, 'slate');
-  room.strokeRect(80, top, 42, 28, 'ink');
-  room.fillRect(86, top + 4, 12, 8, 'ink');
-  room.fillRect(87, top + 5, 10, 6, lampColor('lamp-glow'));
-  room.set(106, top + 6, lampColor('leaf'));
-  room.set(110, top + 6, lampColor('lamp'));
-  room.set(114, top + 6, lampColor('cloth-red'));
-  room.hline(86, top + 18, 30, 'slate');
-  room.hline(86, top + 21, 30, 'slate');
+  const glow = (color) => (running ? color : 'charcoal');
+  solid(room, 120, top, 63, 42, TONES.metal, 3);
+  room.fillRoundRect(129, top + 6, 18, 12, 2, 'ink');
+  room.fillRect(131, top + 8, 14, 8, glow('lamp-glow'));
+  room.set(159, top + 9, glow('leaf'));
+  room.set(165, top + 9, glow('lamp'));
+  room.set(171, top + 9, glow('cloth-red'));
+  room.hline(129, top + 27, 45, 'slate');
+  room.hline(129, top + 32, 45, 'slate');
 }
 
 function drawCompactor(room, top, running) {
-  room.fillRect(166, top, 18, 24, 'silver');
-  room.strokeRect(166, top, 18, 24, 'ink');
-  room.fillRect(168, top + 2, 14, 8, 'slate');
-  room.fillRect(173, top + 10, 4, running ? 4 : 8, 'gray');
-  room.fillRect(168, top + 20, 14, 2, 'cloth-red');
+  solid(room, 249, top, 27, 36, TONES.metal, 2);
+  room.fillRoundRect(252, top + 3, 21, 12, 2, 'slate');
+  room.fillRect(259, top + 15, 7, running ? 6 : 12, 'gray');
+  room.fillRect(252, top + 30, 21, 3, 'cloth-red');
 }
 
 function drawRecyclingSign(room, left, top) {
-  room.fillRect(left, top, 14, 14, 'leaf-dark');
-  room.strokeRect(left, top, 14, 14, 'leaf');
-  room.hline(left + 4, top + 3, 6, 'white');
-  room.set(left + 9, top + 4, 'white');
-  room.set(left + 10, top + 5, 'white');
-  room.vline(left + 3, top + 4, 5, 'white');
-  room.set(left + 4, top + 9, 'white');
-  room.hline(left + 5, top + 10, 5, 'white');
-  room.set(left + 10, top + 9, 'white');
+  solid(room, left, top, 21, 21, [ 'leaf', 'leaf-dark', 'ink' ], 3);
+  room.fillRoundRect(left + 1, top + 1, 19, 19, 3, 'leaf-dark');
+  room.hline(left + 6, top + 5, 9, 'white');
+  room.fillRect(left + 14, top + 6, 2, 3, 'white');
+  room.vline(left + 5, top + 6, 8, 'white');
+  room.fillRect(left + 6, top + 13, 2, 2, 'white');
+  room.hline(left + 8, top + 15, 7, 'white');
+  room.fillRect(left + 15, top + 13, 2, 2, 'white');
 }
 
 // The chute drops from the upper floor through the slab to the lower floor.
 function drawChute(room) {
-  const left = 8;
-  room.fillRect(left, 6, 6, 52, 'gray');
-  room.vline(left, 6, 52, 'silver');
-  room.vline(left + 5, 6, 52, 'slate');
-  room.strokeRect(left, 6, 6, 52, 'ink');
-  room.fillRect(left - 3, 6, 12, 3, 'silver');
-  room.strokeRect(left - 3, 6, 12, 3, 'ink');
+  const left = 12;
+  solid(room, left, 9, 9, 78, TONES.steel, 1);
+  room.vline(left + 7, 10, 76, 'gray-dark');
+  solid(room, left - 4, 9, 17, 5, TONES.metal, 1);
 }
 
 function drawHopper(room) {
-  room.fillRect(86, 20, 30, 8, 'gray');
-  room.strokeRect(86, 20, 30, 8, 'ink');
-  room.hline(87, 21, 28, 'silver');
-  room.fillRect(99, 28, 4, 5, 'slate');
+  solid(room, 129, 30, 45, 12, TONES.steel, 2);
+  room.hline(131, 32, 41, 'silver');
+  room.fillRect(148, 42, 7, 7, 'slate');
 }
 
 function drawRecycling(occupied) {
   const room = roomShell(25, recyclingLook, RECYCLING_FLOORS);
   RECYCLING_WINDOWS.forEach((window) => drawWindow(room, window));
-  drawRecyclingSign(room, 150, 6);
+  [30, 120, 220].forEach((left) => ceilingLight(room, left, 20, occupied));
+  drawRecyclingSign(room, 190, 9);
   drawHopper(room);
-  drawBin(room, 160, floorRowOf(0) - 15, 'leaf');
-  drawBin(room, 176, floorRowOf(0) - 15, 'cloth-blue');
+  drawBin(room, 240, floorRowOf(0) - 22, TONES.leaf);
+  drawBin(room, 264, floorRowOf(0) - 22, TONES.blue);
 
   const lowerFloor = floorRowOf(1);
-  drawConveyor(room, lowerFloor - 12, occupied);
-  drawSorter(room, lowerFloor - 28, occupied);
-  drawCompactor(room, lowerFloor - 24, occupied);
-  drawBin(room, 24, lowerFloor - 15, 'cloth-blue');
+  drawConveyor(room, lowerFloor - 18, occupied);
+  drawSorter(room, lowerFloor - 42, occupied);
+  drawCompactor(room, lowerFloor - 36, occupied);
+  drawBin(room, 36, lowerFloor - 22, TONES.blue);
   drawChute(room);
-  if (occupied) {
-    standOnFloor(room, 130, worker('2'), 1);
-    standOnFloor(room, 130, worker('1'), 0);
-  }
   return room;
 }
 
 const SUBWAY_FLOORS = 3;
 const PLATFORM_LEVEL = SUBWAY_FLOORS - 1;
 const SUBWAY_WINDOWS = [];
-const ESCALATOR_LENGTH = 56;
-const TRAIN = { left: 70, width: 156, cars: 3 };
+const ESCALATOR_LENGTH = 84;
+const TRAIN = { left: 105, width: 234, cars: 3 };
 const subwayLook = {
   wall: 'concrete',
   wallLight: 'concrete-light',
   wallDark: 'concrete-dark',
-  floor: ['concrete-light', 'concrete', 'concrete-dark'],
+  floor: ['concrete-light', 'concrete', 'concrete', 'concrete-dark'],
 };
 
 function drawSubwaySign(room, left, top) {
-  room.fillRect(left, top, 24, 9, 'cloth-blue');
-  room.strokeRect(left, top, 24, 9, 'white');
-  room.fillRect(left + 3, top + 2, 5, 5, 'white');
-  room.fillRect(left + 4, top + 3, 3, 3, 'cloth-blue');
-  room.hline(left + 10, top + 4, 11, 'white');
+  solid(room, left, top, 36, 13, TONES.blue, 2);
+  room.fillRoundRect(left + 4, top + 3, 8, 8, 4, 'white');
+  room.fillRoundRect(left + 6, top + 5, 4, 4, 2, 'cloth-blue');
+  room.hline(left + 15, top + 5, 17, 'white');
+  room.hline(left + 15, top + 8, 12, 'white');
 }
 
 // Opens the slab under `level` so an escalator can pass through.
@@ -516,53 +483,54 @@ function drawEscalatorRun(room, left, level) {
   for (let step = 0; step < ESCALATOR_LENGTH; step++) {
     const y = topRow + Math.round((step * (bottomRow - topRow)) / ESCALATOR_LENGTH);
     room.set(left + step, y, 'silver');
-    room.set(left + step, y + 1, 'slate');
-    room.set(left + step, y - 8, 'gray');
-    if (step % 4 === 0) {
-      room.vline(left + step, y + 2, bottomRow - y - 2, 'charcoal');
+    room.set(left + step, y + 1, 'silver');
+    room.set(left + step, y + 2, 'slate');
+    room.set(left + step, y - 12, 'gray-light');
+    room.set(left + step, y - 11, 'gray');
+    if (step % 6 === 0) {
+      room.vline(left + step, y + 3, bottomRow - y - 3, 'charcoal');
     }
   }
 }
 
 function drawTicketGates(room, left) {
-  const top = floorRowOf(1) - 9;
-  [0, 14, 28].forEach((offset) => {
-    room.fillRect(left + offset, top, 6, 10, 'silver');
-    room.strokeRect(left + offset, top, 6, 10, 'ink');
-    room.set(left + offset + 2, top + 2, 'lamp');
+  const top = floorRowOf(1) - 14;
+  [0, 21, 42].forEach((offset) => {
+    solid(room, left + offset, top, 9, 15, TONES.metal, 2);
+    room.fillRect(left + offset + 3, top + 3, 3, 2, 'lamp');
   });
 }
 
 function drawTrain(room) {
-  const top = floorRowOf(PLATFORM_LEVEL) - 21;
+  const top = floorRowOf(PLATFORM_LEVEL) - 32;
   const carWidth = TRAIN.width / TRAIN.cars;
-  room.fillRect(TRAIN.left, top, TRAIN.width, 22, 'cloud');
-  room.hline(TRAIN.left, top, TRAIN.width, 'white');
-  room.fillRect(TRAIN.left, top + 14, TRAIN.width, 6, 'cloth-blue');
-  room.hline(TRAIN.left, top + 20, TRAIN.width, 'night');
-  room.strokeRect(TRAIN.left, top, TRAIN.width, 22, 'ink');
+  solid(room, TRAIN.left, top, TRAIN.width, 33, TONES.paper, 3);
+  room.fillRect(TRAIN.left, top + 21, TRAIN.width, 9, 'cloth-blue');
+  room.hline(TRAIN.left, top + 21, TRAIN.width, 'cloth-blue-light');
+  room.hline(TRAIN.left, top + 30, TRAIN.width, 'cloth-blue-dark');
   for (let car = 0; car < TRAIN.cars; car++) {
     const left = TRAIN.left + car * carWidth;
-    room.vline(left, top, 22, 'ink');
+    room.vline(left, top + 1, 31, 'silver');
     for (let window = 0; window < 3; window++) {
-      room.fillRect(left + 6 + window * 14, top + 4, 8, 7, 'lamp');
-      room.fillRect(left + 8 + window * 14, top + 6, 4, 3, 'lamp-glow');
+      room.fillRoundRect(left + 9 + window * 21, top + 6, 12, 10, 2, 'lamp');
+      room.fillRoundRect(left + 12 + window * 21, top + 8, 6, 5, 1, 'lamp-glow');
     }
-    room.fillRect(left + carWidth - 10, top + 3, 4, 17, 'lamp-glow');
-    room.vline(left + carWidth - 8, top + 3, 17, 'ink');
+    room.fillRoundRect(left + carWidth - 15, top + 4, 6, 26, 2, 'lamp-glow');
+    room.vline(left + carWidth - 12, top + 5, 24, 'silver');
   }
 }
 
 function drawPlatform(room) {
   const row = floorRowOf(PLATFORM_LEVEL);
   const top = PLATFORM_LEVEL * floorHeight;
-  room.fillRect(1, top + 6, room.width - 2, 20, 'charcoal');
-  for (let x = 6; x < room.width - 6; x += 40) {
-    room.hline(x, top + 3, 12, 'lamp');
+  room.fillRect(1, top + 9, room.width - 2, 30, 'charcoal');
+  for (let x = 9; x < room.width - 9; x += 60) {
+    room.fillRoundRect(x, top + 5, 18, 3, 1, 'lamp');
   }
-  room.fillRect(1, row - 2, room.width - 2, 3, 'lamp');
-  for (let x = 1; x < room.width - 1; x += 6) {
-    room.hline(x, row - 2, 3, 'ink');
+  room.fillRect(1, row - 3, room.width - 2, 4, 'lamp');
+  for (let x = 1; x < room.width - 1; x += 9) {
+    room.hline(x, row - 3, 4, 'ink');
+    room.hline(x, row - 2, 4, 'ink');
   }
   room.hline(1, row + 1, room.width - 2, 'silver');
   room.hline(1, row + 2, room.width - 2, 'slate');
@@ -571,17 +539,15 @@ function drawPlatform(room) {
 function drawSubwayStation(occupied) {
   const room = roomShell(30, subwayLook, SUBWAY_FLOORS);
   SUBWAY_WINDOWS.forEach((window) => drawWindow(room, window));
-  drawSubwaySign(room, 108, 16);
-  drawSubwaySign(room, 36, floorHeight + 6);
-  drawTicketGates(room, 150);
-  drawTicketGates(room, 192);
+  drawSubwaySign(room, 162, 24);
+  drawSubwaySign(room, 54, floorHeight + 9);
+  drawTicketGates(room, 225);
+  drawTicketGates(room, 288);
   drawPlatform(room);
-  drawEscalatorRun(room, 76, 0);
-  drawEscalatorRun(room, 8, 1);
+  drawEscalatorRun(room, 114, 0);
+  drawEscalatorRun(room, 12, 1);
   if (occupied) {
     drawTrain(room);
-    standOnFloor(room, 66, worker('3'), 1);
-    standOnFloor(room, 140, worker('1'), 1);
   }
   return room;
 }

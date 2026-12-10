@@ -6,6 +6,7 @@ import { transportGroup } from '../src/groups/transport.mjs';
 import { unitsGroup } from '../src/groups/units.mjs';
 import { metrics } from '../src/metrics.mjs';
 import { colorIndex } from '../src/palette.mjs';
+import { scalePx } from '../src/scale.mjs';
 
 const [{ sprites }] = drawGroups([unitsGroup]);
 const byId = Object.fromEntries(sprites.map((sprite) => [sprite.id, sprite.canvas]));
@@ -42,7 +43,7 @@ describe('service facility sprites', () => {
   });
 
   it('walls over the windows of the underground copy of a unit that can be built below ground', () => {
-    const { left, top } = { left: 6, top: 4 };
+    const { left, top } = { left: 9, top: 6 };
     for (const variant of ['empty_day', 'closed_night', 'occupied_day']) {
       const [state, time] = variant.split('_');
       expect(byId[`units/security/${variant}`].get(left + 2, top + 3)).not.toBe(
@@ -83,8 +84,8 @@ describe('service facility sprites', () => {
 
   it('keeps the glass clear and lights it at night only when occupied', () => {
     const windowCentres = {
-      security: [9, 8],
-      'medical-center': [13, 8],
+      security: [15, 15],
+      'medical-center': [28, 10],
     };
     for (const [subject, [x, y]] of Object.entries(windowCentres)) {
       // Closed units have their curtains drawn; occupied ones have clear glass.
@@ -97,8 +98,8 @@ describe('service facility sprites', () => {
 
   it('draws the units that are always underground with no windows', () => {
     for (const [subject, [x, y]] of Object.entries({
-      'recycling-center': [43, 8],
-      'subway-station': [24, 8],
+      'recycling-center': [64, 12],
+      'subway-station': [36, 12],
     })) {
       for (const variant of variants.filter((name) => name !== 'burnt')) {
         expect(byId[`units/${subject}/${variant}`].get(x, y), variant).not.toBe(0);
@@ -106,13 +107,16 @@ describe('service facility sprites', () => {
     }
   });
 
-  it('shows people, cars and the train only in the occupied sprites', () => {
-    const skin = (subject, state) =>
-      countColor(byId[`units/${subject}/${state}_day`], 'skin-light');
-    expect(skin('security', 'occupied')).toBeGreaterThan(skin('security', 'closed'));
-    expect(skin('recycling-center', 'occupied')).toBeGreaterThan(
-      skin('recycling-center', 'closed'),
-    );
+  it('shows cars and the train only in the occupied sprites and no one in any unit', () => {
+    const skin = ['skin-light', 'skin-mid', 'skin-dark'].map(colorIndex);
+    for (const subject of Object.keys(catalog)) {
+      for (const variant of variants) {
+        const canvas = byId[`units/${subject}/${variant}`];
+        expect(canvas.pixels.some((index) => skin.includes(index)), `${subject} ${variant}`).toBe(
+          false,
+        );
+      }
+    }
     const glass = (subject, state) => countColor(byId[`units/${subject}/${state}_day`], 'glass');
     expect(glass('parking-space', 'occupied')).toBeGreaterThan(glass('parking-space', 'closed'));
     expect(glass('parking-ramp', 'occupied')).toBeGreaterThan(glass('parking-ramp', 'closed'));
@@ -135,7 +139,7 @@ describe('burnt overlay', () => {
   it('leaves some embers and breaks the windows', () => {
     const burnt = byId['units/security/burnt'];
     expect(countColor(burnt, 'dusk')).toBeGreaterThan(0);
-    expect(burnt.get(9, 8)).toBe(0);
+    expect(burnt.get(14, 12)).toBe(0);
   });
 
   it('works on any sprite and never changes clear pixels', () => {
@@ -157,7 +161,7 @@ describe('service shaft details', () => {
   it('draws a maintenance hatch', () => {
     const [{ sprites: transport }] = drawGroups([transportGroup]);
     const hatch = transport.find((sprite) => sprite.id === 'transport/service-shaft/hatch');
-    expect(hatch.canvas.width).toBe(10);
+    expect(hatch.canvas.width).toBe(scalePx(10));
     expect(hatch.canvas.get(0, 0)).toBe(colorIndex('ink'));
     expect(countColor(hatch.canvas, 'lamp')).toBeGreaterThan(0);
   });

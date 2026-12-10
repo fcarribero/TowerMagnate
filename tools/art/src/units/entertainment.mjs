@@ -1,53 +1,28 @@
+import { PixelCanvas } from '../canvas.mjs';
 import { metrics } from '../metrics.mjs';
 import { lightsOff, toNight } from '../night.mjs';
-import { FLOOR_ROW, drawWindow, nightVersion, roomShell } from './shell.mjs';
+import { FLOOR_BAND, FLOOR_ROW, drawWindow, nightVersion, roomShell } from './shell.mjs';
+import { TONES, feetOf, solid } from './fittings.mjs';
 
 const { floorHeight, slabHeight, tileWidth } = metrics;
 const FLOORS = 2;
 const HEIGHT = FLOORS * floorHeight;
 
-const legend = {
-  k: 'ink',
-  c: 'charcoal',
-  s: 'slate',
-  g: 'gray',
-  v: 'silver',
-  C: 'cloud',
-  w: 'white',
-  d: 'wood-dark',
-  o: 'wood',
-  l: 'wood-light',
-  r: 'cloth-red',
-  b: 'cloth-blue',
-  y: 'lamp',
-  Y: 'lamp-glow',
-  L: 'leaf',
-  D: 'leaf-dark',
-  S: 'sky',
-  F: 'sky-light',
-  G: 'glass',
-  1: 'skin-light',
-  2: 'skin-mid',
-  3: 'skin-dark',
-};
-
 function floorRow(level) {
   return level * floorHeight + FLOOR_ROW;
 }
 
-// Both rooms are one tall space, so the slab between the two floors is replaced by wall.
-function openMidFloor(canvas, { wall, wallLight, wallDark, floor }) {
-  const top = floorRow(0) - floor.length + 1;
+// Both rooms are one tall space, so the slab between the two floors is replaced by wall,
+// and the baseboard of the lower floor goes with it.
+function openMidFloor(canvas, { wall, wallLight, wallDark }) {
+  const top = FLOOR_ROW - FLOOR_BAND + 1;
   const width = canvas.width;
-  canvas.fillRect(2, top, width - 4, floorHeight - top, wall);
-  canvas.vline(1, top, floorHeight - top, wallLight);
-  canvas.vline(width - 2, top, floorHeight - top, wallDark);
-  canvas.fillRect(0, top, 1, floorHeight - top, 'ink');
-  canvas.fillRect(width - 1, top, 1, floorHeight - top, 'ink');
-}
-
-function standOnFloor(canvas, left, map, level = 1) {
-  canvas.drawMap(left, floorRow(level) - map.length + 1, map, legend);
+  const from = top - 3;
+  canvas.fillRect(2, from, width - 4, floorHeight - from, wall);
+  canvas.vline(1, from, floorHeight - from, wallLight);
+  canvas.vline(width - 2, from, floorHeight - from, wallDark);
+  canvas.fillRect(0, from, 1, floorHeight - from, 'ink');
+  canvas.fillRect(width - 1, from, 1, floorHeight - from, 'ink');
 }
 
 // An empty and an active state, each drawn for day and for night.
@@ -69,97 +44,116 @@ function stateSprites(subject, activeState, { drawDay, drawNight }) {
 
 const CINEMA_WIDTH = 31 * tileWidth;
 const LOBBY_WIDTH = 9 * tileWidth;
-const HALL_LEFT = LOBBY_WIDTH + 4;
-const SCREEN = { left: HALL_LEFT + 24, top: 8, width: 140, height: 38 };
+const HALL_LEFT = LOBBY_WIDTH + 6;
+const SCREEN = { left: HALL_LEFT + 36, top: 12, width: 204, height: 57 };
 const SEAT_ROWS = [
-  { top: 49, left: HALL_LEFT + 26, count: 18 },
-  { top: floorRow(1) - 3, left: HALL_LEFT + 20, count: 20 },
+  { top: 74, left: HALL_LEFT + 39, count: 18 },
+  { top: floorRow(1) - 5, left: HALL_LEFT + 30, count: 20 },
 ];
-const SEAT_PITCH = 6;
-const PROJECTOR = { x: HALL_LEFT + 6, y: 20 };
+const SEAT_PITCH = 9;
+const PROJECTOR = { x: HALL_LEFT + 9, y: 30 };
 
 const cinemaPalette = {
   wall: 'charcoal',
   wallLight: 'slate',
   wallDark: 'ink',
-  floor: ['wood-dark', 'wood-dark'],
+  floor: ['wood-dark', 'wood-dark', 'wood-dark', 'charcoal'],
 };
 
-const ticketBooth = [
-  '.yyyyyyyyyyyy.',
-  '.rrrrrrrrrrrr.',
-  '.dddddddddddd.',
-  '.dllllllllllld',
-  '.dllGGGGGGllld',
-  '.dllGGGGGGllld',
-  '.doooooooooood',
-  '.doooooooooood',
-  '.dddddddddddd.',
-];
-const poster = ['kkkkkk', 'kSSFFk', 'kSwwFk', 'kSwrFk', 'kyyyyk', 'kkkkkk'];
-const popcorn = ['.w.w.', 'wywyw', 'rwrwr', '.rwr.', '.rwr.'];
-const seat = ['.rr.', 'rrrr', 'rrrr', 'rddr'];
-const viewers = [
-  ['.2.', '222'],
-  ['.1.', '111'],
-  ['.3.', '333'],
-];
-const exitLamp = ['.yy.', 'yYYy', '.yy.', '.dd.'];
+function ticketBooth(room, left) {
+  const base = feetOf(1);
+  solid(room, left, base - 22, 22, 4, TONES.red, 1);
+  room.fillRect(left + 1, base - 24, 20, 2, 'lamp');
+  solid(room, left + 1, base - 18, 20, 19, TONES.wood, 1);
+  room.fillRect(left + 4, base - 15, 14, 7, 'wood-dark');
+  room.fillRect(left + 5, base - 14, 12, 5, 'glass');
+  room.hline(left + 3, base - 7, 16, 'wood-light');
+}
+
+function poster(room, left, top) {
+  room.fillRoundRect(left, top, 10, 14, 1, 'ink');
+  room.fillRect(left + 1, top + 1, 8, 12, 'sky');
+  room.fillRect(left + 1, top + 1, 8, 4, 'sky-light');
+  room.fillEllipse(left + 2, top + 7, 6, 6, 'cloth-red');
+  room.fillRect(left + 1, top + 11, 8, 2, 'lamp');
+}
+
+function popcorn(room, left) {
+  const base = feetOf(1);
+  room.fillEllipse(left + 1, base - 16, 5, 5, 'white');
+  room.fillEllipse(left + 5, base - 17, 5, 5, 'lamp-glow');
+  room.fillEllipse(left + 8, base - 15, 4, 4, 'white');
+  solid(room, left + 1, base - 12, 10, 12, TONES.red, 1);
+  room.fillRect(left + 4, base - 11, 4, 10, 'white');
+}
 
 function drawScreen(canvas, showing) {
   const { left, top, width, height } = SCREEN;
-  canvas.fillRect(left - 2, top - 2, width + 4, height + 4, 'ink');
-  canvas.hline(left - 2, top - 2, width + 4, 'silver');
-  canvas.fillRect(left - 6, top, 4, height, 'cloth-red');
-  canvas.fillRect(left + width + 2, top, 4, height, 'cloth-red');
+  canvas.fillRoundRect(left - 3, top - 3, width + 6, height + 6, 2, 'ink');
+  canvas.hline(left - 2, top - 3, width + 4, 'silver');
+  solid(canvas, left - 9, top - 3, 6, height + 6, TONES.red, 2);
+  solid(canvas, left + width + 3, top - 3, 6, height + 6, TONES.red, 2);
   if (!showing) {
     canvas.fillRect(left, top, width, height, 'charcoal');
-    canvas.hline(left, top, width, 'slate');
+    canvas.fillPolygon(
+      [
+        [left + 10, top],
+        [left + 22, top],
+        [left + 6, top + height],
+        [left, top + height],
+        [left, top + height - 6],
+      ],
+      'slate',
+    );
     return;
   }
-  canvas.fillRect(left, top, width, height, 'sky');
-  canvas.fillRect(left, top, width, 12, 'sky-light');
-  canvas.fillRect(left, top + height - 9, width, 9, 'leaf');
-  canvas.hline(left, top + height - 9, width, 'leaf-dark');
-  canvas.drawMap(left + 104, top + 4, ['..yyy.', '.yYYYy', '.yYYYy', '..yyy.'], legend);
-  canvas.drawMap(left + 18, top + 8, ['...www....', '.wwwwwww..', 'wwwwwwwwww'], legend);
-  canvas.drawMap(left + 60, top + 17, ['..rr..', '.rrrr.', 'rrwwrr', 'rrrrrr', '.k..k.'], legend);
-  canvas.strokeRect(left, top, width, height, 'white');
+  const picture = new PixelCanvas(width, height);
+  picture.fillRect(0, 0, width, height, 'sky');
+  picture.fillRect(0, 0, width, 18, 'sky-light');
+  picture.fillEllipse(-20, height - 22, 120, 60, 'leaf-dark');
+  picture.fillEllipse(50, height - 18, 190, 60, 'leaf');
+  picture.fillEllipse(156, 6, 18, 18, 'lamp');
+  picture.fillEllipse(159, 9, 12, 12, 'lamp-glow');
+  picture.fillEllipse(27, 12, 20, 8, 'white');
+  picture.fillEllipse(40, 8, 20, 9, 'white');
+  picture.fillEllipse(90, 20, 18, 7, 'white');
+  picture.fillRoundRect(100, 24, 10, 14, 3, 'cloth-red');
+  picture.fillRect(102, 28, 6, 3, 'white');
+  canvas.stamp(picture, left, top);
 }
 
 function drawProjectorBeam(canvas) {
   const { left, top, height } = SCREEN;
   const length = left - PROJECTOR.x;
-  for (let x = PROJECTOR.x + 4; x < left; x += 2) {
+  for (let x = PROJECTOR.x + 6; x < left; x += 3) {
     const spread = Math.round(((x - PROJECTOR.x) * height) / length / 2);
     canvas.set(x, PROJECTOR.y - spread, 'lamp-glow');
     canvas.set(x, PROJECTOR.y + spread, 'lamp-glow');
   }
-  canvas.fillRect(PROJECTOR.x - 3, PROJECTOR.y - 2, 6, 5, 'gray');
-  canvas.set(PROJECTOR.x + 3, PROJECTOR.y, 'lamp-glow');
-  canvas.set(left, top + height / 2, 'lamp-glow');
+  solid(canvas, PROJECTOR.x - 5, PROJECTOR.y - 3, 10, 7, TONES.metal, 1);
+  canvas.fillRect(PROJECTOR.x + 5, PROJECTOR.y - 1, 2, 3, 'lamp-glow');
+  canvas.set(left, top + Math.floor(height / 2), 'lamp-glow');
 }
 
-function drawSeats(canvas, showing) {
-  SEAT_ROWS.forEach(({ top, left, count }, rowIndex) => {
+// A cinema seat: a rounded back and a cushion in red, no one in it.
+function drawSeats(canvas) {
+  SEAT_ROWS.forEach(({ top, left, count }) => {
     for (let index = 0; index < count; index++) {
       const x = left + index * SEAT_PITCH;
-      const isTaken = (index * 5 + rowIndex * 3) % 7 !== 0;
-      if (showing && isTaken) {
-        canvas.drawMap(x, top - 2, viewers[(index + rowIndex) % viewers.length], legend);
-      }
-      canvas.drawMap(x, top, seat, legend);
+      solid(canvas, x + 1, top, 6, 4, TONES.red, 2);
+      solid(canvas, x, top + 3, 8, 3, TONES.red, 1);
     }
   });
 }
 
 function drawLobby(canvas) {
   const wallHeight = HEIGHT - slabHeight;
-  canvas.fillRect(LOBBY_WIDTH, 0, 4, wallHeight, 'slate');
+  canvas.fillRect(LOBBY_WIDTH, 0, 6, wallHeight, 'slate');
   canvas.vline(LOBBY_WIDTH, 0, wallHeight, 'ink');
-  [10, 26, 42].forEach((x) => canvas.drawMap(x, 40, poster, legend));
-  standOnFloor(canvas, 8, ticketBooth);
-  standOnFloor(canvas, 56, popcorn);
+  canvas.vline(LOBBY_WIDTH + 1, 1, wallHeight - 1, 'gray');
+  [40, 56, 72].forEach((x) => poster(canvas, x, 56));
+  ticketBooth(canvas, 12);
+  popcorn(canvas, 84);
 }
 
 function drawCinema(showing) {
@@ -170,8 +164,10 @@ function drawCinema(showing) {
   if (showing) {
     drawProjectorBeam(canvas);
   }
-  drawSeats(canvas, showing);
-  canvas.drawMap(CINEMA_WIDTH - 12, 6, exitLamp, legend);
+  drawSeats(canvas);
+  // The exit lamp over the door.
+  canvas.fillRoundRect(CINEMA_WIDTH - 20, 8, 12, 6, 2, 'lamp');
+  canvas.fillRect(CINEMA_WIDTH - 17, 10, 6, 2, 'lamp-glow');
   return canvas;
 }
 
@@ -185,58 +181,70 @@ export function cinemaSprites() {
 }
 
 // Party hall, 24 x 2 tiles: a double-height room with tall windows, a dance floor
-// and a bar. The party state adds a lit disco ball, streamers, balloons and guests.
+// and a bar. The party state adds streamers, balloons and confetti and a lit floor.
 
 const PARTY_WIDTH = 24 * tileWidth;
 export const PARTY_WINDOWS = [
-  { left: 14, top: 10, width: 14, height: 40 },
-  { left: PARTY_WIDTH - 28, top: 10, width: 14, height: 40 },
+  { left: 21, top: 15, width: 21, height: 60 },
+  { left: PARTY_WIDTH - 42, top: 15, width: 21, height: 60 },
 ];
-const DANCE_FLOOR = { left: 52, width: 88 };
-const DISCO_BALL = { x: 93, y: 9 };
+const DANCE_FLOOR = { left: 72, width: 120 };
+const DISCO_BALL = { x: 140, y: 14 };
 
 const partyPalette = {
   wall: 'cloud',
   wallLight: 'white',
   wallDark: 'silver',
-  floor: ['wood-light', 'wood'],
+  floor: ['wood-light', 'wood', 'wood', 'wood-dark'],
 };
 
-const bar = [
-  'ddddddddddddddd',
-  'dlllllllllllllo',
-  'doooooooooooooo',
-  'dododododododod',
-  'doooooooooooooo',
-  'doooooooooooooo',
-];
-const bottles = ['.L.y.r.', 'LLyyrr.', 'DLyyrb.'];
-const table = ['wwwwww', '.cccc.', '..cc..', '..cc..', '.cccc.'];
-const balloons = {
-  red: ['.rr.', 'rrrr', 'rrrr', '.rr.', '..d.'],
-  blue: ['.bb.', 'bbbb', 'bbbb', '.bb.', '..d.'],
-  gold: ['.yy.', 'yyYy', 'yyyy', '.yy.', '..d.'],
+const BALLOONS = {
+  red: TONES.red,
+  blue: TONES.blue,
+  gold: TONES.mustard,
 };
-const discoBall = ['..vv..', '.vwvv.', 'vvwvvg', 'vvvvgg', '.vggg.', '..gg..'];
-const dancers = [
-  ['.2.', '222', 'rrr', 'r.r', '2.2'],
-  ['.1.', '111', 'bbb', 'b.b', '1.1'],
-  ['.3.', '333', 'yyy', 'y.y', '3.3'],
-];
 const confetti = [
-  [20, 30, 'cloth-red'],
-  [34, 22, 'lamp'],
-  [47, 34, 'cloth-blue'],
-  [66, 18, 'leaf'],
-  [88, 36, 'cloth-red'],
-  [104, 24, 'lamp'],
-  [121, 32, 'cloth-blue'],
-  [140, 20, 'leaf'],
-  [152, 38, 'cloth-red'],
-  [30, 44, 'leaf'],
-  [96, 46, 'lamp'],
-  [150, 28, 'white'],
+  [30, 45, 'cloth-red'],
+  [51, 33, 'lamp'],
+  [70, 51, 'cloth-blue'],
+  [99, 27, 'leaf'],
+  [132, 54, 'cloth-red'],
+  [156, 36, 'lamp'],
+  [181, 48, 'cloth-blue'],
+  [210, 30, 'leaf'],
+  [228, 57, 'cloth-red'],
+  [45, 66, 'leaf'],
+  [144, 69, 'lamp'],
+  [225, 42, 'white'],
 ];
+
+function balloon(canvas, left, top, name) {
+  solid(canvas, left, top, 7, 9, BALLOONS[name], 3);
+  canvas.fillRect(left + 3, top + 9, 1, 5, 'wood-dark');
+}
+
+function drawBar(canvas) {
+  const base = feetOf(1);
+  const left = 200;
+  solid(canvas, left, base - 15, 40, 4, TONES.wood, 1);
+  solid(canvas, left + 1, base - 11, 38, 12, TONES.wood, 1);
+  for (let x = left + 4; x < left + 36; x += 8) {
+    canvas.fillRect(x, base - 8, 5, 6, 'wood-dark');
+    canvas.hline(x + 1, base - 8, 3, 'wood');
+  }
+  const bottles = [
+    ['leaf', 8],
+    ['lamp', 10],
+    ['cloth-red', 9],
+    ['cloth-blue', 10],
+    ['leaf', 8],
+  ];
+  bottles.forEach(([color, height], index) => {
+    const x = left + 4 + index * 7;
+    canvas.fillRoundRect(x, base - 15 - height, 4, height, 1, color);
+    canvas.fillRect(x + 1, base - 15 - height - 2, 2, 2, 'silver');
+  });
+}
 
 function drawDanceFloor(canvas, partying) {
   const top = floorRow(1);
@@ -249,20 +257,37 @@ function drawDanceFloor(canvas, partying) {
         ['silver', 'gray'],
         ['gray', 'silver'],
       ];
-  for (let x = DANCE_FLOOR.left; x < DANCE_FLOOR.left + DANCE_FLOOR.width; x += 4) {
-    const [upper, lower] = checkers[((x - DANCE_FLOOR.left) / 4) % 2];
-    canvas.fillRect(x, top - 1, 4, 1, upper);
-    canvas.fillRect(x, top, 4, 1, lower);
+  for (let x = DANCE_FLOOR.left; x < DANCE_FLOOR.left + DANCE_FLOOR.width; x += 6) {
+    const [upper, lower] = checkers[((x - DANCE_FLOOR.left) / 6) % 2];
+    canvas.fillRect(x, top - 2, 6, 2, upper);
+    canvas.fillRect(x, top, 6, 1, lower);
   }
 }
 
 function drawStreamers(canvas) {
   const colors = ['cloth-red', 'lamp', 'cloth-blue', 'leaf'];
-  const span = 38;
-  for (let x = 40; x < PARTY_WIDTH - 40; x++) {
-    const sag = Math.round(5 * Math.sin((Math.PI * ((x - 40) % span)) / span));
-    canvas.set(x, 3 + sag, colors[Math.floor((x - 40) / span) % colors.length]);
+  const span = 57;
+  for (let x = 60; x < PARTY_WIDTH - 60; x++) {
+    const sag = Math.round(8 * Math.sin((Math.PI * ((x - 60) % span)) / span));
+    const color = colors[Math.floor((x - 60) / span) % colors.length];
+    canvas.fillRect(x, 5 + sag, 1, 2, color);
   }
+}
+
+function drawDiscoBall(canvas) {
+  const { x, y } = DISCO_BALL;
+  canvas.vline(x + 4, 0, y + 2, 'slate');
+  canvas.fillEllipse(x, y, 10, 10, 'silver');
+  canvas.fillEllipse(x + 1, y + 1, 5, 5, 'white');
+  canvas.fillEllipse(x + 5, y + 5, 5, 5, 'gray');
+}
+
+function drawTable(canvas) {
+  const base = feetOf(1);
+  canvas.fillEllipse(45, base - 16, 18, 4, 'white');
+  canvas.hline(47, base - 14, 14, 'silver');
+  canvas.fillRect(53, base - 13, 2, 13, 'charcoal');
+  canvas.fillRoundRect(48, base - 1, 12, 2, 1, 'charcoal');
 }
 
 function drawPartyHall(partying) {
@@ -270,24 +295,18 @@ function drawPartyHall(partying) {
   openMidFloor(canvas, partyPalette);
   PARTY_WINDOWS.forEach((window) => drawWindow(canvas, window));
   drawDanceFloor(canvas, partying);
-  standOnFloor(canvas, 150, bar);
-  canvas.drawMap(152, floorRow(1) - bar.length - bottles.length + 1, bottles, legend);
-  standOnFloor(canvas, 30, table);
-  canvas.drawMap(36, 6, balloons.blue, legend);
-  canvas.drawMap(PARTY_WIDTH - 40, 6, balloons.red, legend);
-  canvas.vline(DISCO_BALL.x + 3, 0, DISCO_BALL.y, 'slate');
-  canvas.drawMap(DISCO_BALL.x, DISCO_BALL.y, discoBall, legend);
+  drawBar(canvas);
+  drawTable(canvas);
+  balloon(canvas, 54, 9, 'blue');
+  balloon(canvas, PARTY_WIDTH - 60, 9, 'red');
+  drawDiscoBall(canvas);
   if (!partying) {
     return canvas;
   }
   drawStreamers(canvas);
-  canvas.drawMap(30, 8, balloons.red, legend);
-  canvas.drawMap(150, 8, balloons.gold, legend);
-  [60, 84, 108, 126].forEach((x, index) => {
-    standOnFloor(canvas, x, dancers[index % dancers.length]);
-  });
-  standOnFloor(canvas, 72, dancers[2]);
-  confetti.forEach(([x, y, color]) => canvas.set(x, y, color));
+  balloon(canvas, 45, 12, 'red');
+  balloon(canvas, 232, 12, 'gold');
+  confetti.forEach(([x, y, color]) => canvas.fillRect(x, y, 2, 2, color));
   return canvas;
 }
 

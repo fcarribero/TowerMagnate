@@ -72,14 +72,13 @@ describe('food and shop sprites', () => {
     }
   });
 
-  it('adds customers only when busy', () => {
+  it('has no customers in any state', () => {
+    const skin = ['skin-light', 'skin-mid', 'skin-dark'].map(colorIndex);
     for (const subject of Object.keys(catalogWidthTiles)) {
-      const skin = (variant) =>
-        ['skin-light', 'skin-mid', 'skin-dark'].reduce(
-          (sum, color) => sum + countColor(sprite(subject, variant), color),
-          0,
-        );
-      expect(skin('busy_day')).toBeGreaterThan(skin('open_day'));
+      for (const variant of variants) {
+        const canvas = sprite(subject, variant);
+        expect(canvas.pixels.some((index) => skin.includes(index))).toBe(false);
+      }
     }
   });
 });

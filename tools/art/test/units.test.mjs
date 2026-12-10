@@ -1,8 +1,22 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { drawGroups } from '../src/build.mjs';
 import { unitsGroup } from '../src/groups/units.mjs';
 import { metrics } from '../src/metrics.mjs';
 import { colorIndex } from '../src/palette.mjs';
+
+const interior = JSON.parse(
+  readFileSync(
+    new URL('../../../packages/engine-cs/fixtures/client/interior.json', import.meta.url),
+    'utf8',
+  ),
+);
+const windowsOf = (subject) => interior.specs[subject].spec.windows;
+// A glass pixel in the left pane, below the reflection streak and clear of the gathered curtains.
+const glassPoint = ({ left, top, width, height }) => [
+  left + Math.floor(width / 2) - 3,
+  top + height - 2,
+];
 
 const [{ sprites }] = drawGroups([unitsGroup]);
 const byId = Object.fromEntries(sprites.map((sprite) => [sprite.id, sprite.canvas]));
@@ -36,18 +50,46 @@ const states = (subject) => {
 };
 const variantsOf = (subject) =>
   states(subject).flatMap((state) => [`${state}_day`, `${state}_night`]);
-const windowCentre = {
-  office: [11, 8],
-  condo: [41, 8],
-  'single-room': [20, 7],
-  'double-room': [21, 7],
-  suite: [19, 7],
-  housekeeping: [52, 7],
-};
+const windowCentre = Object.fromEntries(
+  Object.keys(catalogWidthTiles).map((subject) => [subject, glassPoint(windowsOf(subject)[0])]),
+);
 const countColor = (canvas, color) =>
   canvas.pixels.filter((index) => index === colorIndex(color)).length;
 
 describe('units group', () => {
+  it('draws the windows at the rects of the interior specs', () => {
+    const specs = Object.values(interior.specs)
+      .map(({ spec }) => spec)
+      .filter((spec) => spec.windows.length > 0);
+    expect(specs.length).toBeGreaterThan(10);
+    for (const spec of specs) {
+      const sprite = byId[spec.baseSprite];
+      expect(sprite, spec.baseSprite).toBeDefined();
+      expect(sprite.width).toBe(spec.room.width);
+      expect(sprite.height).toBe(spec.room.height);
+      for (const window of spec.windows) {
+        const [x, y] = glassPoint(window);
+        expect(sprite.get(x, y), `${spec.baseSprite} glass`).toBe(0);
+        expect(sprite.get(window.left - 1, window.top - 1), `${spec.baseSprite} frame`).toBe(
+          colorIndex('silver'),
+        );
+        expect(sprite.get(window.left + window.width, window.top + window.height)).toBe(
+          colorIndex('gray'),
+        );
+      }
+    }
+  });
+
+  it('draws no person in any unit sprite', () => {
+    const skin = ['skin-light', 'skin-mid', 'skin-dark'].map(colorIndex);
+    for (const [id, canvas] of Object.entries(byId)) {
+      expect(
+        canvas.pixels.some((index) => skin.includes(index)),
+        id,
+      ).toBe(false);
+    }
+  });
+
   it('draws every state at day and night, hotel rooms also dirty and infested', () => {
     const expected = Object.keys(catalogWidthTiles).flatMap((subject) =>
       variantsOf(subject).map((variant) => `units/${subject}/${variant}`),
@@ -100,25 +142,24 @@ describe('units group', () => {
     }
   });
 
-  it('adds 4 to 8 roaches to the dirty room when infested', () => {
+  it('adds 4 to 8 roaches of 3 pixels each to the dirty room when infested', () => {
     for (const room of hotelRooms) {
       const roachPixels =
         countColor(byId[`units/${room}/infested_day`], 'wood-dark') -
         countColor(byId[`units/${room}/dirty_day`], 'wood-dark');
-      expect(roachPixels).toBeGreaterThanOrEqual(8);
-      expect(roachPixels).toBeLessThanOrEqual(16);
+      expect(roachPixels).toBeGreaterThanOrEqual(12);
+      expect(roachPixels).toBeLessThanOrEqual(24);
     }
   });
 
-  it('shows the maids in housekeeping only while occupied', () => {
-    const apronBlue = (variant) => countColor(byId[`units/housekeeping/${variant}`], 'cloth-blue');
-    expect(apronBlue('occupied_day')).toBeGreaterThan(apronBlue('closed_day'));
-    expect(countColor(byId['units/housekeeping/closed_day'], 'skin-mid')).toBe(0);
+  it('lights the washers in housekeeping only while occupied', () => {
+    const lit = (variant) => countColor(byId[`units/housekeeping/${variant}`], 'cloth-blue');
+    expect(lit('occupied_day')).toBeGreaterThan(lit('closed_day'));
   });
 });
 
 describe('cathedral', () => {
-  const lancetPane = [66, 80];
+  const lancetPane = [99, 112];
 
   it('draws empty and wedding, day and night, 28 tiles by 4 floors', () => {
     for (const variant of cathedralVariants) {
@@ -179,20 +220,18 @@ describe('entertainment units', () => {
     }
   });
 
-  it('shows the film, the beam and an audience only during a show', () => {
+  it('shows the film and the beam only during a show', () => {
     const empty = byId['units/cinema/empty_day'];
     const show = byId['units/cinema/show_day'];
     expect(countColor(show, 'lamp-glow')).toBeGreaterThan(countColor(empty, 'lamp-glow') + 20);
-    expect(countColor(show, 'skin-mid')).toBeGreaterThan(countColor(empty, 'skin-mid'));
     expect(countColor(byId['units/cinema/show_night'], 'sky')).toBe(countColor(show, 'sky'));
   });
 
-  it('adds guests and confetti only during a party, and lights the windows at night', () => {
+  it('adds streamers and confetti only during a party, and lights the windows at night', () => {
     const empty = byId['units/party-hall/empty_day'];
     const party = byId['units/party-hall/party_day'];
-    expect(countColor(party, 'skin-mid')).toBeGreaterThan(countColor(empty, 'skin-mid'));
     expect(countColor(party, 'lamp')).toBeGreaterThan(countColor(empty, 'lamp'));
-    const [x, y] = [16, 12];
+    const [x, y] = [28, 40];
     expect(byId['units/party-hall/empty_night'].get(x, y)).toBe(0);
     expect(byId['units/party-hall/party_night'].get(x, y)).toBe(0);
   });
