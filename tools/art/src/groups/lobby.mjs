@@ -1,6 +1,7 @@
 import { PixelCanvas } from '../canvas.mjs';
 import { metrics } from '../metrics.mjs';
 import { toNight } from '../night.mjs';
+import { TONES, solid } from '../units/fittings.mjs';
 
 const { tileWidth } = metrics;
 
@@ -8,385 +9,304 @@ const { tileWidth } = metrics;
 // number of tiles wide, lower than the lobby ceiling, and its bottom row rests
 // on the floor. The client picks and places them (see lobbyPlan.ts).
 
-// An ink-outlined box with a light top edge and a dark right side and bottom.
-function box(tile, left, top, width, height, { fill, light, dark }) {
-  tile.fillRect(left, top, width, height, fill);
-  tile.hline(left + 1, top + 1, width - 2, light);
-  tile.vline(left + width - 2, top + 1, height - 2, dark);
-  tile.hline(left + 1, top + height - 2, width - 2, dark);
-  tile.strokeRect(left, top, width, height, 'ink');
-}
-
-const wood = { fill: 'wood', light: 'wood-light', dark: 'wood-dark' };
-const red = { fill: 'cloth-red', light: 'cloth-red', dark: 'wood-dark' };
-const blue = { fill: 'cloth-blue', light: 'cloth-blue', dark: 'ink' };
+// Flat tones, light from the upper left, no outlines. The lamps are drawn off; the night
+// version lights them in the top rows.
 
 function sideTable() {
-  const tile = new PixelCanvas(tileWidth, 14);
-  // lamp
-  tile.hline(2, 0, 4, 'ink');
-  tile.hline(1, 1, 6, 'ink');
-  tile.hline(2, 1, 4, 'cloud');
-  tile.hline(1, 3, 6, 'ink');
-  tile.hline(2, 2, 4, 'cloud');
-  tile.vline(3, 4, 2, 'gray');
-  tile.vline(4, 4, 2, 'slate');
-  // table
-  tile.hline(0, 6, 8, 'ink');
-  tile.hline(0, 7, 8, 'wood-light');
-  tile.hline(0, 8, 8, 'ink');
-  tile.fillRect(1, 9, 6, 4, 'wood');
-  tile.vline(6, 9, 4, 'wood-dark');
-  tile.vline(0, 9, 5, 'ink');
-  tile.vline(7, 9, 5, 'ink');
-  tile.hline(0, 13, 8, 'ink');
-  tile.hline(2, 11, 4, 'wood-dark');
+  const tile = new PixelCanvas(tileWidth, 21);
+  tile.fillPolygon([[3, 0], [9, 0], [11, 5], [1, 5]], 'cloud');
+  tile.fillPolygon([[3, 0], [6, 0], [5, 5], [1, 5]], 'white');
+  tile.hline(1, 5, 10, 'silver');
+  tile.fillRect(5, 6, 2, 3, 'slate');
+  solid(tile, 0, 9, 12, 3, TONES.wood, 1);
+  solid(tile, 1, 12, 10, 9, TONES.wood, 1);
+  tile.hline(2, 15, 8, 'wood-dark');
+  tile.fillRect(5, 13, 2, 1, 'silver');
+  tile.fillRect(5, 17, 2, 1, 'silver');
+  tile.fillRect(1, 20, 2, 1, 'wood-dark');
+  tile.fillRect(9, 20, 2, 1, 'wood-dark');
   return tile;
 }
 
 function lightSideTable(tile) {
-  tile.hline(2, 2, 4, 'lamp-glow');
-  tile.hline(2, 1, 4, 'lamp');
+  tile.hline(3, 2, 6, 'lamp-glow');
+  tile.hline(2, 3, 8, 'lamp');
+  tile.hline(4, 1, 4, 'lamp-glow');
 }
 
 function coffeeTable() {
-  const tile = new PixelCanvas(2 * tileWidth, 7);
-  tile.hline(0, 0, 16, 'ink');
-  tile.hline(0, 1, 16, 'wood-light');
-  tile.hline(0, 2, 16, 'wood');
-  tile.hline(0, 3, 16, 'ink');
-  tile.vline(1, 3, 4, 'wood-dark');
-  tile.vline(14, 3, 4, 'wood-dark');
-  tile.vline(0, 3, 4, 'ink');
-  tile.vline(2, 3, 4, 'ink');
-  tile.vline(13, 3, 4, 'ink');
-  tile.vline(15, 3, 4, 'ink');
-  // magazine
-  tile.hline(5, 0, 4, 'cloud');
-  tile.hline(6, 0, 2, 'cloth-blue');
+  const tile = new PixelCanvas(2 * tileWidth, 11);
+  solid(tile, 0, 2, 24, 4, TONES.wood, 1);
+  tile.fillRect(2, 6, 2, 5, 'wood-dark');
+  tile.fillRect(20, 6, 2, 5, 'wood-dark');
+  tile.hline(4, 9, 16, 'wood-dark');
+  tile.fillRect(8, 0, 7, 2, 'cloud');
+  tile.fillRect(9, 0, 3, 1, 'cloth-blue');
+  tile.fillRect(16, 0, 3, 2, 'leaf');
   return tile;
 }
 
 function armchair() {
-  const tile = new PixelCanvas(tileWidth, 10);
-  box(tile, 1, 0, 6, 7, red);
-  tile.fillRect(0, 4, 8, 4, 'cloth-red');
-  tile.strokeRect(0, 4, 8, 4, 'ink');
-  tile.hline(1, 5, 6, 'cloth-red');
-  tile.vline(6, 5, 2, 'wood-dark');
-  tile.vline(2, 8, 2, 'wood-dark');
-  tile.vline(5, 8, 2, 'wood-dark');
-  tile.hline(1, 9, 2, 'ink');
-  tile.hline(5, 9, 2, 'ink');
+  const tile = new PixelCanvas(tileWidth, 15);
+  solid(tile, 1, 0, 10, 11, TONES.red, 3);
+  solid(tile, 0, 6, 12, 7, TONES.red, 2);
+  tile.fillRoundRect(2, 7, 8, 3, 1, 'cloth-red-light');
+  tile.hline(4, 6, 4, 'cloth-red-light');
+  tile.fillRect(1, 13, 2, 2, 'wood-dark');
+  tile.fillRect(9, 13, 2, 2, 'wood-dark');
   return tile;
 }
 
 // A sofa `tiles` wide: backrest over a seat with an armrest at each end.
-function sofa(tiles, style) {
+function sofa(tiles, tones) {
   const width = tiles * tileWidth;
-  const tile = new PixelCanvas(width, 10);
-  box(tile, 1, 0, width - 2, 6, style);
-  box(tile, 0, 3, width, 5, style);
-  tile.hline(1, 4, width - 2, style.light);
-  tile.vline(3, 1, 3, 'ink');
-  tile.vline(width - 4, 1, 3, 'ink');
-  if (tiles === 3) {
-    tile.vline(11, 4, 3, 'ink');
-    tile.vline(18, 4, 3, 'ink');
-  } else {
-    tile.vline(8, 4, 3, 'ink');
+  const tile = new PixelCanvas(width, 15);
+  solid(tile, 2, 0, width - 4, 9, tones, 3);
+  const seats = tiles === 3 ? 3 : 2;
+  const seat = Math.floor((width - 14) / seats);
+  for (let index = 0; index < seats; index++) {
+    solid(tile, 7 + index * seat, 6, seat, 6, tones, 2);
   }
-  tile.vline(2, 8, 2, 'ink');
-  tile.vline(width - 3, 8, 2, 'ink');
-  tile.hline(2, 9, 1, 'ink');
-  tile.hline(width - 3, 9, 1, 'ink');
+  solid(tile, 1, 11, width - 2, 2, tones, 1);
+  solid(tile, 0, 5, 7, 9, tones, 3);
+  solid(tile, width - 7, 5, 7, 9, tones, 3);
+  tile.fillRect(2, 14, 2, 1, 'wood-dark');
+  tile.fillRect(width - 4, 14, 2, 1, 'wood-dark');
   return tile;
 }
 
 function plantSmall() {
-  const tile = new PixelCanvas(tileWidth, 11);
-  tile.drawMap(
-    0,
-    0,
-    ['..i..i..', '.ilgilg.', '.igglgi.', '..iggi..', '.igigli.', '..iggi..', '...ii...'],
-    { i: 'ink', g: 'leaf', l: 'leaf-dark' },
-  );
-  tile.drawMap(0, 7, ['.iiiiii.', '.iwwwwi.', '..iwwi..', '..iiii..'], { i: 'ink', w: 'wood' });
-  tile.hline(2, 8, 2, 'wood-light');
+  const tile = new PixelCanvas(tileWidth, 17);
+  tile.fillEllipse(1, 4, 5, 8, 'leaf-dark');
+  tile.fillEllipse(6, 4, 5, 8, 'leaf-dark');
+  tile.fillEllipse(2, 0, 5, 9, 'leaf');
+  tile.fillEllipse(5, 1, 5, 8, 'leaf');
+  tile.fillEllipse(3, 1, 3, 4, 'leaf-light');
+  solid(tile, 2, 10, 8, 7, TONES.wood, 1);
+  tile.hline(1, 10, 10, 'wood-light');
+  tile.hline(3, 13, 6, 'wood-dark');
   return tile;
 }
 
 function plantTall() {
-  const tile = new PixelCanvas(tileWidth, 20);
-  tile.drawMap(
-    0,
-    0,
-    [
-      '...ii...',
-      '..iggi..',
-      '.ilgggi.',
-      '.igggli.',
-      'iggliggi',
-      'iglgggli',
-      '.iggggi.',
-      '.igligi.',
-      '..iggi..',
-      '...ii...',
-    ],
-    { i: 'ink', g: 'leaf', l: 'leaf-dark' },
-  );
-  tile.vline(3, 10, 4, 'wood-dark');
-  tile.vline(4, 10, 4, 'wood-dark');
-  tile.drawMap(
-    0,
-    13,
-    ['.iiiiii.', '.iwwwwi.', '.iwwwwi.', '.iwwwdi.', '..iwwdi.', '..iwwdi.', '..iiiii.'],
-    { i: 'ink', w: 'wood-light', d: 'wood' },
-  );
+  const tile = new PixelCanvas(tileWidth, 30);
+  tile.fillEllipse(0, 6, 7, 12, 'leaf-dark');
+  tile.fillEllipse(5, 6, 7, 12, 'leaf-dark');
+  tile.fillEllipse(1, 0, 6, 14, 'leaf');
+  tile.fillEllipse(5, 1, 6, 13, 'leaf');
+  tile.fillEllipse(3, 7, 6, 9, 'leaf');
+  tile.fillEllipse(2, 1, 3, 6, 'leaf-light');
+  tile.fillRect(5, 15, 2, 5, 'wood-dark');
+  solid(tile, 1, 19, 10, 11, TONES.wood, 1);
+  tile.hline(0, 19, 12, 'wood-light');
+  tile.hline(2, 24, 8, 'wood-dark');
   return tile;
 }
 
 function flowerVase() {
-  const tile = new PixelCanvas(tileWidth, 14);
-  // stems and blooms
-  tile.set(2, 0, 'cloth-red');
-  tile.set(5, 1, 'dusk');
-  tile.set(3, 1, 'cloth-red');
-  tile.set(4, 0, 'lamp');
-  tile.vline(3, 2, 3, 'leaf');
-  tile.vline(4, 2, 3, 'leaf-dark');
-  tile.set(2, 3, 'leaf');
-  tile.set(5, 3, 'leaf');
-  // vase
-  tile.drawMap(0, 4, ['..iiii..', '..igci..', '.iggcdi.', '.iggcdi.', '..iccdi.', '..iiiii.'], {
-    i: 'ink',
-    g: 'glass',
-    c: 'cloud',
-    d: 'silver',
-  });
-  // pedestal
-  box(tile, 1, 10, 6, 4, { fill: 'concrete-light', light: 'cloud', dark: 'concrete' });
+  const tile = new PixelCanvas(tileWidth, 21);
+  tile.fillRect(5, 4, 1, 5, 'leaf');
+  tile.fillRect(7, 5, 1, 4, 'leaf-dark');
+  tile.fillRect(3, 3, 1, 5, 'leaf');
+  tile.fillEllipse(2, 1, 3, 3, 'cloth-red');
+  tile.fillEllipse(4, 0, 3, 3, 'lamp');
+  tile.fillEllipse(7, 2, 3, 3, 'dusk');
+  tile.fillRoundRect(3, 8, 6, 5, 2, 'glass');
+  tile.fillRect(4, 9, 1, 3, 'sky-light');
+  tile.hline(4, 12, 4, 'silver');
+  solid(tile, 1, 13, 10, 8, TONES.stone, 1);
+  tile.hline(0, 13, 12, 'cloud');
+  tile.hline(2, 17, 8, 'concrete-dark');
   return tile;
 }
 
 function flowerPot() {
-  const tile = new PixelCanvas(tileWidth, 11);
-  tile.drawMap(
-    0,
-    0,
-    ['.c..r..d', 'rcr.rrr.', '.l.dcd.c', '.lg.l.cr', '..gllg.c', '...gg...', '...gl...'],
-    { c: 'cloud', r: 'cloth-red', d: 'dusk', l: 'leaf', g: 'leaf-dark' },
-  );
-  tile.drawMap(0, 7, ['.iiiiii.', '.iccccdi', '..icccdi', '..iccdi.'], {
-    i: 'ink',
-    c: 'wood-light',
-    d: 'wood',
-  });
+  const tile = new PixelCanvas(tileWidth, 17);
+  tile.fillRect(4, 5, 1, 5, 'leaf-dark');
+  tile.fillRect(7, 4, 1, 6, 'leaf');
+  tile.fillEllipse(2, 1, 4, 4, 'cloth-red');
+  tile.fillEllipse(6, 0, 4, 4, 'cloud');
+  tile.fillEllipse(0, 4, 4, 3, 'dusk');
+  tile.fillEllipse(8, 5, 4, 3, 'stress-pink');
+  tile.fillEllipse(2, 7, 4, 3, 'leaf');
+  tile.fillEllipse(6, 7, 4, 3, 'leaf-dark');
+  solid(tile, 2, 10, 8, 7, ['dusk', 'wood-light', 'wood'], 1);
+  tile.hline(1, 10, 10, 'dusk');
+  tile.hline(3, 13, 6, 'wood');
   return tile;
 }
 
 function receptionDesk() {
-  const tile = new PixelCanvas(3 * tileWidth, 13);
-  // counter top
-  tile.hline(0, 4, 24, 'ink');
-  tile.hline(0, 5, 24, 'wood-light');
-  tile.hline(0, 6, 24, 'wood');
-  tile.hline(0, 7, 24, 'ink');
-  // body
-  tile.fillRect(0, 8, 24, 5, 'wood');
-  tile.hline(1, 8, 22, 'wood-dark');
-  tile.vline(22, 8, 5, 'wood-dark');
-  tile.strokeRect(0, 7, 24, 6, 'ink');
-  for (const x of [5, 11, 17]) {
-    tile.vline(x, 9, 3, 'wood-dark');
+  const tile = new PixelCanvas(3 * tileWidth, 20);
+  solid(tile, 0, 6, 36, 4, TONES.wood, 1);
+  solid(tile, 1, 10, 34, 10, TONES.wood, 1);
+  for (const x of [8, 17, 26]) {
+    tile.vline(x, 11, 8, 'wood-dark');
+    tile.vline(x + 1, 11, 8, 'wood-light');
   }
-  // bell and papers
-  tile.hline(4, 3, 3, 'silver');
-  tile.set(5, 2, 'gray');
-  tile.hline(15, 3, 5, 'cloud');
-  tile.hline(16, 2, 3, 'white');
-  // sign
-  tile.fillRect(9, 0, 6, 4, 'cloud');
-  tile.strokeRect(9, 0, 6, 4, 'ink');
-  tile.hline(10, 1, 4, 'cloth-blue');
+  tile.hline(2, 19, 32, 'wood-dark');
+  tile.fillEllipse(5, 3, 5, 3, 'silver');
+  tile.fillRect(7, 2, 1, 1, 'gray');
+  tile.fillRect(23, 4, 8, 2, 'cloud');
+  tile.fillRect(24, 3, 5, 1, 'white');
+  solid(tile, 13, 0, 10, 6, TONES.paper, 1);
+  tile.fillRect(15, 2, 6, 1, 'cloth-blue');
   return tile;
 }
 
 function bench() {
-  const tile = new PixelCanvas(2 * tileWidth, 8);
-  tile.hline(0, 0, 16, 'ink');
-  tile.hline(0, 1, 16, 'wood-light');
-  tile.hline(0, 2, 16, 'wood');
-  tile.hline(0, 3, 16, 'ink');
-  tile.hline(0, 4, 16, 'wood-light');
-  tile.hline(0, 5, 16, 'wood-dark');
-  tile.vline(1, 5, 3, 'ink');
-  tile.vline(2, 5, 3, 'wood-dark');
-  tile.vline(13, 5, 3, 'wood-dark');
-  tile.vline(14, 5, 3, 'ink');
-  tile.hline(0, 7, 4, 'ink');
-  tile.hline(12, 7, 4, 'ink');
-  tile.vline(0, 3, 2, 'ink');
-  tile.vline(15, 3, 2, 'ink');
-  tile.hline(0, 6, 1, 'ink');
-  tile.hline(15, 6, 1, 'ink');
+  const tile = new PixelCanvas(2 * tileWidth, 12);
+  solid(tile, 0, 0, 24, 3, TONES.wood, 1);
+  solid(tile, 0, 4, 24, 3, TONES.wood, 1);
+  tile.hline(1, 3, 22, 'wood-dark');
+  tile.fillRect(2, 7, 3, 5, 'wood-dark');
+  tile.fillRect(19, 7, 3, 5, 'wood-dark');
+  tile.vline(2, 7, 5, 'wood');
+  tile.hline(5, 9, 14, 'wood-dark');
   return tile;
 }
 
 function floorLamp() {
-  const tile = new PixelCanvas(tileWidth, 20);
-  tile.drawMap(0, 0, ['..iiii..', '.icccci.', '.iccwci.', 'iccccwci', 'iiiiiiii'], {
-    i: 'ink',
-    c: 'cloud',
-    w: 'white',
-  });
-  tile.vline(3, 5, 12, 'gray');
-  tile.vline(4, 5, 12, 'slate');
-  tile.hline(1, 17, 6, 'slate');
-  tile.hline(2, 18, 4, 'gray');
-  tile.hline(1, 19, 6, 'ink');
+  const tile = new PixelCanvas(tileWidth, 30);
+  tile.fillPolygon([[3, 0], [9, 0], [12, 8], [0, 8]], 'cloud');
+  tile.fillPolygon([[3, 0], [6, 0], [5, 8], [0, 8]], 'white');
+  tile.hline(0, 7, 12, 'silver');
+  tile.fillRect(5, 8, 2, 18, 'charcoal');
+  tile.vline(5, 8, 18, 'slate');
+  tile.fillEllipse(2, 26, 8, 4, 'charcoal');
+  tile.fillEllipse(3, 26, 6, 2, 'slate');
   return tile;
 }
 
 function lightFloorLamp(tile) {
-  tile.hline(2, 1, 4, 'lamp');
-  tile.hline(2, 2, 4, 'lamp-glow');
-  tile.hline(1, 3, 6, 'lamp');
+  tile.hline(3, 1, 6, 'lamp');
+  tile.hline(2, 2, 8, 'lamp-glow');
+  tile.hline(2, 3, 8, 'lamp-glow');
+  tile.hline(1, 4, 10, 'lamp');
 }
 
 function noticeBoard() {
-  const tile = new PixelCanvas(tileWidth, 18);
-  box(tile, 0, 0, 8, 11, wood);
-  tile.fillRect(1, 1, 6, 9, 'concrete-light');
-  tile.fillRect(1, 1, 3, 3, 'cloud');
-  tile.fillRect(4, 3, 3, 4, 'white');
-  tile.fillRect(2, 6, 3, 3, 'cloud');
-  tile.set(2, 1, 'cloth-red');
-  tile.set(5, 3, 'cloth-blue');
-  tile.set(3, 6, 'cloth-red');
-  tile.strokeRect(0, 0, 8, 11, 'ink');
-  tile.vline(2, 11, 6, 'ink');
-  tile.vline(5, 11, 6, 'ink');
-  tile.vline(3, 11, 6, 'wood-dark');
-  tile.vline(4, 11, 6, 'wood');
-  tile.hline(1, 17, 6, 'ink');
+  const tile = new PixelCanvas(tileWidth, 27);
+  solid(tile, 0, 0, 12, 17, TONES.wood, 1);
+  tile.fillRect(1, 1, 10, 14, 'concrete-light');
+  tile.fillRect(2, 2, 4, 5, 'cloud');
+  tile.fillRect(7, 4, 3, 6, 'white');
+  tile.fillRect(3, 9, 5, 4, 'cloud');
+  tile.fillRect(3, 2, 1, 1, 'cloth-red');
+  tile.fillRect(8, 4, 1, 1, 'cloth-blue');
+  tile.fillRect(4, 9, 1, 1, 'cloth-red');
+  for (const y of [4, 11]) tile.hline(3, y, 2, 'silver');
+  tile.fillRect(3, 17, 2, 10, 'wood-dark');
+  tile.fillRect(7, 17, 2, 10, 'wood');
+  tile.hline(1, 26, 10, 'wood-dark');
   return tile;
 }
 
 function umbrellaStand() {
-  const tile = new PixelCanvas(tileWidth, 12);
-  tile.drawMap(0, 0, ['..i.....', '.ibi.i..', '.ibi.ri.', '..i.irri', '..i..i.i'], {
-    i: 'ink',
-    b: 'cloth-blue',
-    r: 'cloth-red',
-  });
-  tile.vline(3, 5, 2, 'slate');
-  tile.vline(5, 5, 2, 'slate');
-  tile.drawMap(
-    0,
-    6,
-    ['.iiiiii.', '.igggsi.', '.igggsi.', '.igggsi.', '.igggsi.', '.iggssi.', '.iiiiii.'],
-    { i: 'ink', g: 'gray', s: 'slate' },
-  );
+  const tile = new PixelCanvas(tileWidth, 18);
+  tile.fillPolygon([[3, 0], [4, 0], [5, 7], [2, 7]], 'cloth-blue');
+  tile.fillPolygon([[3, 0], [4, 0], [3, 6], [2, 7]], 'cloth-blue-light');
+  tile.fillPolygon([[8, 3], [9, 3], [10, 8], [7, 8]], 'cloth-red');
+  tile.fillRect(5, 7, 1, 3, 'slate');
+  tile.fillRect(7, 8, 1, 2, 'slate');
+  solid(tile, 1, 9, 10, 9, TONES.steel, 2);
+  tile.hline(1, 9, 10, 'white');
+  tile.hline(2, 14, 8, 'gray-dark');
   return tile;
 }
 
 // Framed pictures that hang on the lobby wall, between the wainscot and the ceiling. The
 // canvas is a whole number of tiles wide with the frame centered, and the frame fills the
-// bottom row. The client hangs them (see lobbyPlan.ts).
+// bottom row.
 function frame(width, height, canvasTiles, scene) {
   const tile = new PixelCanvas(canvasTiles * tileWidth, height);
   const left = Math.floor((canvasTiles * tileWidth - width) / 2);
-  tile.fillRect(left, 0, width, height, 'wood');
-  tile.strokeRect(left, 0, width, height, 'ink');
-  tile.hline(left + 1, 1, width - 2, 'wood-light');
-  tile.vline(left + width - 2, 2, height - 3, 'wood-dark');
+  solid(tile, left, 0, width, height, TONES.wood, 1);
   const inner = { x: left + 2, y: 2, width: width - 4, height: height - 4 };
   tile.fillRect(inner.x, inner.y, inner.width, inner.height, 'cloud');
-  scene(tile, inner);
+  const art = new PixelCanvas(inner.width, inner.height);
+  scene(art, { x: 0, y: 0, width: inner.width, height: inner.height });
+  tile.stamp(art, inner.x, inner.y);
   return tile;
 }
 
 function pictureHills() {
-  return frame(14, 10, 2, (tile, r) => {
+  return frame(21, 15, 2, (tile, r) => {
     tile.fillRect(r.x, r.y, r.width, r.height, 'sky-light');
-    tile.set(r.x + r.width - 3, r.y + 1, 'lamp');
-    tile.set(r.x + r.width - 4, r.y + 1, 'lamp');
-    tile.fillRect(r.x, r.y + 4, r.width, r.height - 4, 'leaf');
-    tile.fillRect(r.x + 1, r.y + 3, 5, 2, 'leaf-dark');
-    tile.hline(r.x, r.y + r.height - 1, r.width, 'leaf-dark');
+    tile.fillEllipse(r.x + r.width - 6, r.y + 1, 4, 4, 'lamp');
+    tile.fillEllipse(r.x - 4, r.y + 5, 16, 12, 'leaf-dark');
+    tile.fillEllipse(r.x + 5, r.y + 7, 16, 12, 'leaf');
+    tile.fillEllipse(r.x + 8, r.y + 8, 6, 3, 'leaf-light');
   });
 }
 
 function pictureSea() {
-  return frame(14, 10, 2, (tile, r) => {
-    tile.fillRect(r.x, r.y, r.width, 3, 'sky-light');
-    tile.fillRect(r.x, r.y + 3, r.width, r.height - 3, 'sky');
-    tile.hline(r.x + 1, r.y + 5, 4, 'sky-light');
-    tile.hline(r.x + 7, r.y + 6, 4, 'sky-light');
-    tile.vline(r.x + 6, r.y + 1, 4, 'wood-dark');
-    tile.fillRect(r.x + 7, r.y + 1, 2, 3, 'white');
-    tile.hline(r.x + 4, r.y + 5, 6, 'wood-dark');
+  return frame(21, 15, 2, (tile, r) => {
+    tile.fillRect(r.x, r.y, r.width, 5, 'sky-light');
+    tile.fillRect(r.x, r.y + 5, r.width, r.height - 5, 'sky');
+    tile.hline(r.x + 2, r.y + 8, 5, 'sky-light');
+    tile.hline(r.x + 10, r.y + 9, 5, 'sky-light');
+    tile.fillPolygon([[r.x + 8, r.y + 1], [r.x + 13, r.y + 6], [r.x + 8, r.y + 6]], 'white');
+    tile.fillPolygon([[r.x + 7, r.y + 3], [r.x + 7, r.y + 6], [r.x + 4, r.y + 6]], 'cloud');
+    tile.fillRoundRect(r.x + 4, r.y + 6, 10, 2, 1, 'wood-dark');
   });
 }
 
 function picturePortrait() {
-  return frame(8, 11, 1, (tile, r) => {
+  return frame(12, 17, 1, (tile, r) => {
     tile.fillRect(r.x, r.y, r.width, r.height, 'concrete-light');
-    tile.fillRect(r.x + 1, r.y + 1, 2, 2, 'skin-light');
-    tile.set(r.x + 1, r.y, 'wood-dark');
-    tile.set(r.x + 2, r.y, 'wood-dark');
-    tile.fillRect(r.x, r.y + 3, 4, r.height - 3, 'cloth-blue');
-    tile.vline(r.x + 3, r.y + 3, r.height - 3, 'ink');
+    tile.fillEllipse(r.x + 1, r.y + 2, 6, 6, 'skin-light');
+    tile.fillEllipse(r.x + 1, r.y + 1, 6, 4, 'wood-dark');
+    tile.fillRoundRect(r.x, r.y + 8, 8, r.height - 8, 3, 'cloth-blue');
+    tile.fillRect(r.x + 3, r.y + 8, 2, 2, 'skin-mid');
   });
 }
 
 function pictureAbstract() {
-  return frame(8, 9, 1, (tile, r) => {
+  return frame(12, 14, 1, (tile, r) => {
     tile.fillRect(r.x, r.y, r.width, r.height, 'white');
-    tile.fillRect(r.x, r.y, 2, 3, 'cloth-red');
-    tile.fillRect(r.x + 2, r.y + 2, 2, 3, 'cloth-blue');
-    tile.fillRect(r.x, r.y + 4, 2, 1, 'lamp');
-    tile.hline(r.x + 2, r.y + 1, 2, 'ink');
+    tile.fillRect(r.x, r.y, 3, 5, 'cloth-red');
+    tile.fillRect(r.x + 3, r.y + 3, 4, 4, 'cloth-blue');
+    tile.fillEllipse(r.x, r.y + 6, 3, 3, 'lamp');
+    tile.hline(r.x + 3, r.y + 1, 4, 'ink');
+    tile.hline(r.x, r.y + 8, 7, 'charcoal');
   });
 }
 
 function pictureVase() {
-  return frame(8, 11, 1, (tile, r) => {
+  return frame(12, 17, 1, (tile, r) => {
     tile.fillRect(r.x, r.y, r.width, r.height, 'concrete-light');
-    tile.fillRect(r.x + 1, r.y + 4, 2, 4, 'cloth-red');
-    tile.set(r.x + 1, r.y + 3, 'cloth-red');
-    tile.set(r.x + 2, r.y + 3, 'cloth-red');
-    tile.set(r.x + 1, r.y + 1, 'leaf');
-    tile.set(r.x + 2, r.y + 2, 'leaf');
-    tile.vline(r.x + 1, r.y + 2, 2, 'leaf-dark');
+    tile.fillEllipse(r.x + 1, r.y + 5, 5, 7, 'cloth-red');
+    tile.fillRect(r.x + 2, r.y + 3, 3, 3, 'cloth-red-dark');
+    tile.fillEllipse(r.x, r.y + 1, 3, 3, 'leaf');
+    tile.fillEllipse(r.x + 4, r.y, 3, 4, 'leaf-dark');
     tile.hline(r.x, r.y + r.height - 1, r.width, 'wood-light');
   });
 }
 
 function pictureMountains() {
-  return frame(22, 11, 3, (tile, r) => {
+  return frame(33, 17, 3, (tile, r) => {
     tile.fillRect(r.x, r.y, r.width, r.height, 'sky-light');
-    tile.fillRect(r.x + 2, r.y + 3, 6, r.height - 3, 'slate');
-    tile.fillRect(r.x + 4, r.y + 1, 2, 2, 'white');
-    tile.fillRect(r.x + 10, r.y + 4, 8, r.height - 4, 'gray');
-    tile.fillRect(r.x + 13, r.y + 2, 2, 2, 'white');
-    tile.fillRect(r.x, r.y + r.height - 2, r.width, 2, 'leaf-dark');
-    tile.set(r.x + r.width - 3, r.y + 1, 'lamp');
+    tile.fillPolygon([[r.x + 2, r.y + r.height], [r.x + 8, r.y + 3], [r.x + 14, r.y + r.height]], 'slate');
+    tile.fillPolygon([[r.x + 8, r.y + 3], [r.x + 10, r.y + 6], [r.x + 6, r.y + 6]], 'white');
+    tile.fillPolygon([[r.x + 11, r.y + r.height], [r.x + 20, r.y + 5], [r.x + 28, r.y + r.height]], 'gray');
+    tile.fillPolygon([[r.x + 20, r.y + 5], [r.x + 22, r.y + 8], [r.x + 18, r.y + 8]], 'white');
+    tile.fillRect(r.x, r.y + r.height - 3, r.width, 3, 'leaf-dark');
+    tile.fillEllipse(r.x + r.width - 5, r.y + 1, 3, 3, 'lamp');
   });
 }
 
 function picturePair() {
-  const tile = new PixelCanvas(2 * tileWidth, 8);
+  const tile = new PixelCanvas(2 * tileWidth, 12);
   for (const [left, color] of [
-    [1, 'cloth-blue'],
-    [9, 'leaf'],
+    [2, 'cloth-blue'],
+    [14, 'leaf'],
   ]) {
-    tile.fillRect(left, 0, 6, 8, 'wood');
-    tile.strokeRect(left, 0, 6, 8, 'ink');
-    tile.fillRect(left + 1, 1, 4, 6, 'cloud');
-    tile.fillRect(left + 1, 3, 4, 4, color);
-    tile.hline(left + 1, 1, 4, 'sky-light');
+    solid(tile, left, 0, 8, 12, TONES.wood, 1);
+    tile.fillRect(left + 1, 1, 6, 9, 'cloud');
+    tile.fillRect(left + 1, 5, 6, 5, color);
+    tile.hline(left + 1, 1, 6, 'sky-light');
+    tile.fillEllipse(left + 4, 2, 2, 2, 'lamp');
   }
   return tile;
 }
@@ -405,8 +325,8 @@ export const lobbyProps = [
   { subject: 'side-table', draw: sideTable, lightUp: lightSideTable },
   { subject: 'coffee-table', draw: coffeeTable },
   { subject: 'armchair', draw: armchair },
-  { subject: 'loveseat', draw: () => sofa(2, blue) },
-  { subject: 'sofa', draw: () => sofa(3, red) },
+  { subject: 'loveseat', draw: () => sofa(2, TONES.blue) },
+  { subject: 'sofa', draw: () => sofa(3, TONES.red) },
   { subject: 'plant-small', draw: plantSmall },
   { subject: 'plant-tall', draw: plantTall },
   { subject: 'flower-vase', draw: flowerVase },
