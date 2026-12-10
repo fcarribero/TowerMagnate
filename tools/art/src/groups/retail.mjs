@@ -458,20 +458,42 @@ function breadShelf() {
   });
 }
 
-// A pair of shopping baskets, 9 by 9.
+// Shopping baskets, 9 by 9: a stack of two red plastic ones, a round wire one with a handle
+// and a square wooden crate with fruit in it.
 function baskets() {
   return variants((variant) => {
     const canvas = cv(9, 9);
-    const color = [TONES.red, TONES.blue, TONES.wood][variant];
-    for (const [x, y] of [[0, 3], [2, 0]]) {
-      block(canvas, x, y + 2, 7, 4, color, 1);
-      canvas.fillRect(x + 1, y + 2, 5, 1, color[2]);
-      canvas.hline(x + 1, y + 4, 5, color[2]);
-      canvas.hline(x + 1, y + 1, 5, 'silver');
-      canvas.set(x, y + 2, 'silver');
-      canvas.set(x + 6, y + 2, 'silver');
+    if (variant === 0) {
+      for (const [x, y] of [[0, 3], [2, 0]]) {
+        block(canvas, x, y + 2, 7, 4, TONES.red, 1);
+        canvas.fillRect(x + 1, y + 2, 5, 1, 'cloth-red-dark');
+        canvas.hline(x + 1, y + 4, 5, 'cloth-red-dark');
+        canvas.hline(x + 1, y + 1, 5, 'silver');
+        canvas.set(x, y + 2, 'silver');
+        canvas.set(x + 6, y + 2, 'silver');
+      }
+      canvas.hline(0, 8, 8, 'cloth-red-dark');
+    } else if (variant === 1) {
+      // A round wire basket with an arched handle.
+      canvas.fillRect(1, 1, 1, 3, 'gray');
+      canvas.fillRect(7, 1, 1, 3, 'gray');
+      canvas.hline(2, 0, 5, 'silver');
+      canvas.fillEllipse(0, 3, 9, 6, 'gray');
+      canvas.fillEllipse(1, 4, 7, 4, 'slate');
+      canvas.hline(1, 3, 7, 'silver');
+      for (const x of [2, 4, 6]) canvas.vline(x, 4, 4, 'gray');
+      canvas.hline(2, 6, 5, 'silver');
+    } else {
+      // A square wooden crate of oranges.
+      canvas.fillEllipse(0, 1, 4, 4, 'dusk');
+      canvas.fillEllipse(4, 0, 4, 4, 'mustard');
+      canvas.fillEllipse(2, 2, 4, 4, 'dusk');
+      canvas.set(1, 2, 'white');
+      canvas.set(5, 1, 'white');
+      block(canvas, 0, 4, 9, 5, TONES.wood, 0);
+      canvas.hline(0, 6, 9, 'wood-dark');
+      canvas.vline(4, 4, 5, 'wood-dark');
     }
-    canvas.hline(0, 8, 8, color[2]);
     return canvas;
   });
 }
