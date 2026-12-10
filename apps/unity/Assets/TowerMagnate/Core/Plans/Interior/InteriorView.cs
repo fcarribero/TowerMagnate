@@ -91,7 +91,9 @@ namespace TowerMagnate.Client.Core
                 {
                     var entry = spec.KindOf(prop.Kind);
                     if (entry.HiddenIn != null && Array.IndexOf(entry.HiddenIn, state) >= 0) continue;
-                    var sprite = catalog.Find(PropSpriteId(spec, entry, looks.PropLook));
+                    var variant = VariantOf(prop);
+                    var sprite = variant > 1 ? catalog.Find(PropSpriteId(spec, entry, looks.PropLook, variant)) : SpriteRef.None;
+                    if (sprite.IsNone) sprite = catalog.Find(PropSpriteId(spec, entry, looks.PropLook));
                     if (sprite.IsNone) continue;
                     placements.Add(new PropPlacement
                     {
@@ -137,11 +139,33 @@ namespace TowerMagnate.Client.Core
         /// propSpriteId: the sprite of a prop in a look; a prop without that look shows idle, and so
         /// does a look whose sprite shows a person (PersonArt), such as a bed with a sleeper.
         /// </summary>
-        public static string PropSpriteId(InteriorSpec spec, InteriorKind entry, string look)
+        public static string PropSpriteId(InteriorSpec spec, InteriorKind entry, string look, int variant = 1)
         {
             var drawn = look == "idle" || Array.IndexOf(entry.Looks, look) >= 0 ? look : "idle";
-            var id = spec.Group + "/" + entry.Kind + "/" + drawn;
-            return drawn != "idle" && PersonArt.ShowsAPerson(id) ? spec.Group + "/" + entry.Kind + "/idle" : id;
+            var kind = variant > 1 ? entry.Kind + "-v" + variant : entry.Kind;
+            var id = spec.Group + "/" + kind + "/" + drawn;
+            return drawn != "idle" && PersonArt.ShowsAPerson(id) ? spec.Group + "/" + kind + "/idle" : id;
+        }
+
+        /// <summary>
+        /// Which of the three drawings of a prop kind this prop shows, 1 to 3. It comes from the kind
+        /// and the position, so a prop keeps its drawing from one frame to the next.
+        /// </summary>
+        public static int VariantOf(InteriorProp prop) => 1 + (int)(Fnv1a(prop.Kind, prop.X, prop.Y) % 3u);
+
+        /// <summary>FNV-1a over the UTF-16 units of the text, then over the bytes of each number.</summary>
+        static uint Fnv1a(string text, int x, int y)
+        {
+            unchecked
+            {
+                var value = 2166136261u;
+                foreach (var unit in text) value = (value ^ unit) * 16777619u;
+                foreach (var number in new[] { x, y })
+                {
+                    for (var shift = 0; shift < 32; shift += 8) value = (value ^ (uint)((number >> shift) & 0xff)) * 16777619u;
+                }
+                return value;
+            }
         }
 
         /// <summary>curtainSpriteId: curtains come in the size of the window they hang over.</summary>

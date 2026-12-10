@@ -462,6 +462,63 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.IsFalse(PersonArt.UnitSpriteShowsAPerson("units/cathedral/wedding_day"));
         }
 
+        static AtlasCatalog CatalogOf(params string[] ids)
+        {
+            var json = "{\"frames\":{" + string.Join(",", ids.Select(id => "\"" + id + "\":{\"frame\":{\"x\":0,\"y\":0,\"w\":29,\"h\":12}}")) + "}}";
+            return AtlasCatalog.Parse(new[] { ("condo", json, 29, 12) });
+        }
+
+        /// <summary>A condo sofa at the first x whose variant is the one asked for.</summary>
+        static InteriorProp SofaWithVariant(int variant)
+        {
+            for (var x = 0; ; x++)
+            {
+                var prop = new InteriorProp("sofa", 1, InteriorMount.Floor, x, 0, 29, 12, false, false);
+                if (Interior.VariantOf(prop) == variant) return prop;
+            }
+        }
+
+        static List<PropPlacement> PlaceSofa(InteriorProp sofa, AtlasCatalog catalog)
+        {
+            var spec = InteriorSpecs.ByType["condo"];
+            return Interior.PlaceInState(spec, new InteriorLayout(1u, "test", new[] { sofa }), "closed", catalog);
+        }
+
+        [Test]
+        public void PropVariantPicksTheVariantSprite()
+        {
+            var catalog = CatalogOf("condo/sofa/idle", "condo/sofa-v2/idle", "condo/sofa-v3/idle");
+            var placed = PlaceSofa(SofaWithVariant(2), catalog);
+            Assert.AreEqual(1, placed.Count);
+            Assert.AreEqual("condo/sofa-v2/idle", catalog.IdOf(placed[0].Sprite));
+            Assert.AreEqual("condo/sofa-v3/idle", catalog.IdOf(PlaceSofa(SofaWithVariant(3), catalog)[0].Sprite));
+            Assert.AreEqual("condo/sofa/idle", catalog.IdOf(PlaceSofa(SofaWithVariant(1), catalog)[0].Sprite));
+        }
+
+        [Test]
+        public void PropVariantFallsBackToTheBaseSprite()
+        {
+            var catalog = CatalogOf("condo/sofa/idle", "condo/sofa-v2/idle");
+            var placed = PlaceSofa(SofaWithVariant(3), catalog);
+            Assert.AreEqual(1, placed.Count, "a missing variant draws the base sprite, not nothing");
+            Assert.AreEqual("condo/sofa/idle", catalog.IdOf(placed[0].Sprite));
+        }
+
+        [Test]
+        public void VariantIsStableForAProp()
+        {
+            var counts = new int[4];
+            for (var x = 0; x < 300; x++)
+            {
+                var prop = new InteriorProp("sofa", 1, InteriorMount.Floor, x, 3, 29, 12, false, false);
+                var variant = Interior.VariantOf(prop);
+                Assert.AreEqual(variant, Interior.VariantOf(new InteriorProp("sofa", 1, InteriorMount.Floor, x, 3, 29, 12, false, false)));
+                Assert.That(variant, Is.InRange(1, 3));
+                counts[variant]++;
+            }
+            for (var variant = 1; variant <= 3; variant++) Assert.Greater(counts[variant], 0, "variant " + variant + " is used");
+        }
+
         static string StateJson(string name) => File.ReadAllText(Path.Combine(FixturePaths.Root, "states", "state-" + name + ".json"));
 
         [Test]

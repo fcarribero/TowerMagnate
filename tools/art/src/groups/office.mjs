@@ -618,12 +618,18 @@ export function curtainsOpen(width, height) {
 
 // Curtains closed and open come for each window size, named
 // `<group>/curtains/<closed|open>_<width>x<height>`. Extra sprites (overlays) can be passed in.
+// `props[kind]` is one looks object, or an array of three looks objects: the first is named
+// `<group>/<kind>/<look>`, the others `<group>/<kind>-v2/<look>` and `<group>/<kind>-v3/<look>`.
 export function propSprites(group, props, windowSizes = [[14, 8]], extra = []) {
   const sprites = [];
-  for (const [kind, looks] of Object.entries(props)) {
-    for (const [look, canvas] of Object.entries(looks)) {
-      sprites.push({ id: `${group}/${kind}/${look}`, canvas });
-    }
+  for (const [kind, entry] of Object.entries(props)) {
+    const variants = Array.isArray(entry) ? entry : [entry];
+    variants.forEach((looks, index) => {
+      const name = index === 0 ? kind : `${kind}-v${index + 1}`;
+      for (const [look, canvas] of Object.entries(looks)) {
+        sprites.push({ id: `${group}/${name}/${look}`, canvas });
+      }
+    });
   }
   for (const [width, height] of windowSizes) {
     const size = `${width}x${height}`;

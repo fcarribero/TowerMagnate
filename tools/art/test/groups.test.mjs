@@ -9,6 +9,7 @@ import { transportGroup } from '../src/groups/transport.mjs';
 import { uiGroup } from '../src/groups/ui.mjs';
 import { metrics } from '../src/metrics.mjs';
 import { scalePx } from '../src/scale.mjs';
+import { blank, propSprites } from '../src/groups/office.mjs';
 import { escalatorDeckRow, ESCALATOR_FLOOR_ROW } from '../src/transport/walkways.mjs';
 
 function spritesById(group) {
@@ -513,5 +514,43 @@ describe('lobby group', () => {
       }
       expect(lit, lamp).toBeGreaterThan(0);
     }
+  });
+});
+
+// Groups that draw interior props. Task 6 gives each kind three variants; the test stays
+// skipped until then (Task 8 removes the skip).
+const PROP_GROUPS = [
+  'office', 'condo', 'hotel', 'housekeeping', 'cleaning', 'fast-food', 'security', 'medical',
+  'restaurant', 'retail', 'parking', 'obrador', 'library', 'lounge', 'coworking', 'gym', 'spa',
+  'daycare', 'viewpoint', 'terrace', 'helipad', 'pool',
+];
+
+describe('prop variants', () => {
+  it.skip('everyPropKindHasThreeVariantsOfOneSize', async () => {
+    for (const name of PROP_GROUPS) {
+      const module = await import(`../src/groups/${name}.mjs`);
+      const group = Object.values(module).find((value) => value?.name === name && typeof value.draw === 'function');
+      expect(group, name).toBeDefined();
+      const sprites = spritesById(group);
+      for (const id of Object.keys(sprites)) {
+        const match = /^[a-z0-9-]+\/([a-z0-9-]+)\/([a-z0-9_]+)$/.exec(id);
+        if (!match || match[1] === 'curtains' || /-v[23]$/.test(match[1])) continue;
+        const [, kind, look] = match;
+        for (const suffix of ['-v2', '-v3']) {
+          const variant = sprites[`${name}/${kind}${suffix}/${look}`];
+          expect(variant, `${name}/${kind}${suffix}/${look}`).toBeDefined();
+          expect([variant.width, variant.height], id).toEqual([sprites[id].width, sprites[id].height]);
+        }
+      }
+    }
+  });
+
+  it('propSprites names the variants of a kind', () => {
+    const [{ sprites }] = drawGroups([
+      { name: 'office', draw: () => propSprites('office', { desk: [{ idle: blank(2, 2) }, { idle: blank(2, 2) }, { idle: blank(2, 2) }], lamp: { idle: blank(1, 1) } }, []) },
+    ]);
+    expect(sprites.map((sprite) => sprite.id)).toEqual([
+      'office/desk/idle', 'office/desk-v2/idle', 'office/desk-v3/idle', 'office/lamp/idle',
+    ]);
   });
 });
