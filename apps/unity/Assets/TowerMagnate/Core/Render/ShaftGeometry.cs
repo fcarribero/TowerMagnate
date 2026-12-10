@@ -24,7 +24,8 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public const float LandingZ = 2.9f;
 
-        const float Px = WorldMap.ArtPixel;
+        /// <summary>Art pixels per world unit, the inverse of WorldMap.ArtPixel.</summary>
+        const float PixelsPerUnit = 12f;
         const string Landing = "/landing";
 
         public static readonly uint Gray = BoxInstance.Rgba(0x6f, 0x74, 0x80);
@@ -44,11 +45,14 @@ namespace TowerMagnate.Client.Core
                 if (sprite.IsNone) continue;
                 atlas = sprite.Atlas;
                 var size = catalog.PixelsOf(sprite);
-                // The piece hangs from Y art pixels below the top of its level's row.
-                var maxY = WorldMap.FloorYOfIndex(piece.Index) + WorldMap.FloorHeight - piece.Y * Px;
-                var minY = maxY - size.H * Px;
-                var minX = piece.X * Px;
-                var maxX = minX + size.W * Px;
+                // The piece hangs from Y art pixels below the top of its level's row. Art pixels are
+                // divided by 12 rather than multiplied by WorldMap.ArtPixel: 1/12 has no exact float, and a pit
+                // 48 px tall would otherwise end a hair below its floor line.
+                var rowTop = WorldMap.FloorYOfIndex(piece.Index) + WorldMap.FloorHeight;
+                var maxY = rowTop - piece.Y / PixelsPerUnit;
+                var minY = rowTop - (piece.Y + size.H) / PixelsPerUnit;
+                var minX = piece.X / PixelsPerUnit;
+                var maxX = (piece.X + size.W) / PixelsPerUnit;
                 if (piece.Sprite.EndsWith(Landing, StringComparison.Ordinal))
                 {
                     var quad = new QuadInstance
