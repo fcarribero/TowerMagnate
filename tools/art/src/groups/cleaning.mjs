@@ -311,14 +311,32 @@ function mopBucket(variant) {
 
 function wetFloorSign(variant) {
   const canvas = canvasOf(8, 12);
-  const body = [T.mustard, T.red, T.leaf][variant];
-  canvas.fillPolygon([[2, 0], [6, 0], [8, 12], [0, 12]], body[2]);
-  canvas.fillPolygon([[2, 0], [6, 0], [7, 11], [1, 11]], body[1]);
-  canvas.fillPolygon([[2, 0], [3, 0], [2, 11], [1, 11]], body[0]);
-  canvas.fillRect(3, 2, 2, 5, 'charcoal');
-  canvas.fillRect(3, 8, 2, 2, 'charcoal');
-  canvas.set(3, 2, 'white');
-  if (variant === 1) canvas.fillRect(2, 11, 4, 1, 'cloth-red-dark');
+  if (variant === 0) {
+    // A folding A-frame sign.
+    canvas.fillPolygon([[2, 0], [6, 0], [8, 12], [0, 12]], 'mustard-dark');
+    canvas.fillPolygon([[2, 0], [6, 0], [7, 11], [1, 11]], 'lamp');
+    canvas.fillPolygon([[2, 0], [3, 0], [2, 11], [1, 11]], 'mustard-light');
+    canvas.fillRect(3, 2, 2, 5, 'charcoal');
+    canvas.fillRect(3, 8, 2, 2, 'charcoal');
+    canvas.set(3, 2, 'white');
+  } else if (variant === 1) {
+    // A cone sign with two white bands.
+    canvas.fillPolygon([[3, 0], [5, 0], [7, 10], [1, 10]], 'cloth-red');
+    canvas.fillPolygon([[3, 0], [4, 0], [3, 10], [2, 10]], 'cloth-red-light');
+    canvas.fillRect(3, 3, 2, 1, 'white');
+    canvas.fillRect(2, 6, 4, 2, 'white');
+    block(canvas, 0, 10, 8, 2, T.dark, 1);
+  } else {
+    // A flat plate on a post with a cross foot.
+    canvas.fillRoundRect(0, 0, 8, 7, 1, 'leaf-dark');
+    canvas.fillRoundRect(1, 1, 6, 5, 1, 'leaf');
+    canvas.fillRect(3, 2, 2, 2, 'white');
+    canvas.fillRect(3, 4, 2, 1, 'white');
+    canvas.vline(3, 7, 4, 'gray');
+    canvas.vline(4, 7, 4, 'slate');
+    canvas.fillRect(0, 10, 8, 2, 'charcoal');
+    canvas.hline(1, 10, 6, 'slate');
+  }
   return canvas;
 }
 

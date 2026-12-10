@@ -329,15 +329,37 @@ function paintCans(variant) {
 
 function drill(variant) {
   const canvas = canvasOf(11, 9);
-  const tones = [T.mustard, T.red, T.blue][variant];
-  block(canvas, 1, 0, 8, 4, tones, 2);
-  canvas.fillRect(8, 1, 3, 2, 'silver');
-  canvas.fillRect(10, 1, 1, 2, 'gray');
-  canvas.fillRect(0, 1, 2, 2, 'charcoal');
-  block(canvas, 2, 4, 3, 5, T.dark, 1);
-  block(canvas, 1, 7, 6, 2, T.dark, 1);
-  canvas.fillRect(5, 3, 1, 2, 'silver');
-  canvas.fillRect(3, 1, 3, 1, tones[0]);
+  if (variant === 0) {
+    // A pistol drill: body on top, grip below, chuck at the front.
+    block(canvas, 1, 0, 8, 4, T.mustard, 2);
+    canvas.fillRect(8, 1, 3, 2, 'silver');
+    canvas.fillRect(10, 1, 1, 2, 'gray');
+    canvas.fillRect(0, 1, 2, 2, 'charcoal');
+    block(canvas, 2, 4, 3, 5, T.dark, 1);
+    block(canvas, 1, 7, 6, 2, T.dark, 1);
+    canvas.fillRect(5, 3, 1, 2, 'silver');
+    canvas.fillRect(3, 1, 3, 1, 'mustard-light');
+  } else if (variant === 1) {
+    // A long corded hammer drill with a side handle.
+    block(canvas, 0, 2, 7, 4, T.red, 2);
+    canvas.fillRect(7, 3, 2, 2, 'gray');
+    canvas.fillRect(9, 3, 2, 2, 'silver');
+    canvas.fillRect(10, 4, 1, 1, 'gray-dark');
+    canvas.fillRect(2, 0, 3, 2, 'charcoal');
+    canvas.fillRect(5, 6, 2, 3, 'charcoal');
+    canvas.fillRect(7, 5, 1, 4, 'slate');
+    canvas.fillRect(0, 7, 2, 1, 'slate');
+    canvas.fillRect(1, 3, 4, 1, 'cloth-red-light');
+  } else {
+    // A short impact driver on a wide battery pack.
+    block(canvas, 2, 0, 6, 3, T.blue, 1);
+    canvas.fillRect(8, 1, 3, 1, 'silver');
+    canvas.fillRect(0, 0, 2, 3, 'charcoal');
+    canvas.fillRect(3, 3, 2, 3, 'charcoal');
+    block(canvas, 0, 6, 8, 3, T.dark, 1);
+    canvas.fillRect(1, 7, 6, 1, 'lamp');
+    canvas.fillRect(3, 1, 3, 1, 'cloth-blue-light');
+  }
   return canvas;
 }
 

@@ -169,22 +169,52 @@ export function sink(variant) {
   return canvas;
 }
 
-// A row of three lockers, 23 by 30. `tones` colors the doors.
+// Lockers, 23 by 30. `tones` colors the doors. Variant 0 is three tall doors, variant 1 is
+// six half-height doors in two tiers on a bench base, variant 2 is two wide doors under a
+// sloped cap.
 export function lockers(variant, tones = null) {
   const canvas = canvasOf(23, 30);
   const door = tones ?? [TONES.steel, TONES.blue, TONES.mustard][variant];
-  canvas.fillRoundRect(0, 0, 23, 30, 1, door[2]);
-  canvas.hline(0, 0, 23, door[0]);
-  for (let i = 0; i < 3; i++) {
-    const left = 1 + i * 7;
-    canvas.fillRect(left, 2, 6, 26, door[1]);
-    canvas.vline(left, 2, 26, door[0]);
-    canvas.hline(left, 3, 6, door[2]);
-    for (let slot = 0; slot < 3; slot++) canvas.hline(left + 1, 5 + slot * 2, 4, door[2]);
-    canvas.fillRect(left + 4, 15, 1, 3, variant === 2 ? 'charcoal' : 'silver');
-    canvas.hline(left, 27, 6, door[2]);
+  const handle = variant === 2 ? 'charcoal' : 'silver';
+  const panel = (left, top, width, height, vents) => {
+    canvas.fillRect(left, top, width, height, door[1]);
+    canvas.vline(left, top, height, door[0]);
+    canvas.hline(left, top + height - 1, width, door[2]);
+    for (let slot = 0; slot < vents; slot++) canvas.hline(left + 1, top + 2 + slot * 2, width - 2, door[2]);
+  };
+  if (variant === 0) {
+    canvas.fillRoundRect(0, 0, 23, 30, 1, door[2]);
+    canvas.hline(0, 0, 23, door[0]);
+    for (let i = 0; i < 3; i++) {
+      const left = 1 + i * 7;
+      panel(left, 2, 6, 26, 3);
+      canvas.fillRect(left + 4, 15, 1, 3, handle);
+    }
+    canvas.fillRect(0, 28, 23, 2, door[2]);
+  } else if (variant === 1) {
+    canvas.fillRoundRect(0, 0, 23, 24, 1, door[2]);
+    canvas.hline(0, 0, 23, door[0]);
+    for (let i = 0; i < 3; i++) {
+      const left = 1 + i * 7;
+      panel(left, 2, 6, 10, 2);
+      panel(left, 13, 6, 10, 2);
+      canvas.set(left + 4, 8, handle);
+      canvas.set(left + 4, 19, handle);
+    }
+    block(canvas, 0, 24, 23, 3, [door[0], door[1], door[2]], 1);
+    legs(canvas, [2, 20], 27, 3, door[2]);
+  } else {
+    canvas.fillPolygon([[0, 3], [3, 0], [20, 0], [23, 3]], door[1]);
+    canvas.hline(3, 0, 17, door[0]);
+    canvas.fillRect(0, 3, 23, 26, door[2]);
+    for (let i = 0; i < 2; i++) {
+      const left = 1 + i * 11;
+      panel(left, 4, 10, 23, 5);
+      canvas.fillRect(left + 7, 17, 1, 4, handle);
+      canvas.fillRect(left + 2, 22, 6, 3, door[2]);
+    }
+    canvas.fillRect(0, 29, 23, 1, 'charcoal');
   }
-  canvas.fillRect(0, 28, 23, 2, door[2]);
   return canvas;
 }
 
