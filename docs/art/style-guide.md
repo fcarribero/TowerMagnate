@@ -102,7 +102,7 @@ The 12 px art uses style C of `docs/art/hd-proposal.html`: flat geometric shapes
 
 - Each material has 2 or 3 flat tones from its ramp. No gradients, no partial alpha.
 - Shapes are rounded where the object is round: `fillRoundRect`, `fillEllipse` and `fillPolygon` in `tools/art/src/canvas.mjs` draw them on whole pixels.
-- People face the front, have no outline, and their eyes are `eye`, never `ink`.
+- People face the front when they stand and are seen in profile, facing right, when they walk. They have no outline, and their eyes are `eye`, never `ink`.
 
 ## Outlines
 
@@ -144,13 +144,14 @@ The cinema (31 x 2) has `empty` and `show`: the screen is dark when empty and sh
 ## People
 
 - There is one man model and one woman model. Everyone is drawn from them, and the client varies each person from a hash of the person id: skin tone, hair style and color, shirt style and color, lower body and color, height and build.
-- The frame is 12 x 24 and the body is 8 px wide (columns 2 to 9). The head takes rows 1 to 8, the neck row 9, the torso rows 10 to 16, the legs rows 17 to 21 and the shoes rows 22 and 23. People face the front, with eyes in `eye` and cheeks in `cheek`.
+- The frame is 12 x 24. The head takes rows 1 to 8, the neck row 9, the torso rows 10 to 16, the legs rows 17 to 21 and the shoes rows 22 and 23. Eyes are in `eye` and cheeks in `cheek`.
+- Each person has two views. `stand`, `idle_01` and `idle_02` face the front: the body is 8 px wide (columns 2 to 9), with arms on columns 2 and 9, two eyes and two cheeks. `walk_01` and `walk_02` are in profile facing right, and the client mirrors them for a person walking left: the torso is columns 4 to 7, one arm swings beside it, the head shows a nose, one eye and one cheek, and props hang from the profile hand. There is no front walk and no profile idle.
 - The recolorable layers are drawn in white with cloud as the single shade. The client multiplies each layer by its color, so the palette-only rule applies to the layers and the runtime colors come from `apps/unity/Assets/TowerMagnate/Core/Looks/PersonLook.cs`.
 - The client stacks the layers in this order: skin, pants, shirt, hair, then the fixed layer. Skin is at the bottom so clothes cover the arms and legs and bare skin shows where the clothes leave it.
 - Shoes, eyes, cheeks, uniform parts (caps, apron, badge, tie, vest stripe) and carried things are drawn in their own palette colors in the fixed layer of each type and model.
 - Uniform types keep fixed clothes colors (maid, security, builder, staff, vip) and still vary in skin, hair, height and build. The other types take clothes from a broad free palette.
 - Stress has no sprites: stressed people look like everyone else.
-- Walking uses 2 frames. Standing uses `stand` plus two looping idle frames; `idle_02` lowers the head and shoulders by one pixel.
+- Walking uses 2 profile frames: in `walk_01` the legs are apart and the arm swings back, in `walk_02` the legs pass and the far foot is lifted. Standing uses `stand` plus two looping idle frames from the front; `idle_02` lowers the head and shoulders by one pixel.
 
 People sprites are in `tools/art/src/groups/people.mjs`. The feet are on the bottom row, so the frame's bottom sits on row 42 of the floor.
 

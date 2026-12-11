@@ -188,8 +188,9 @@ describe('people group', () => {
         }
         for (const style of ['jacket', 'sweater']) {
           const shirt = byId[`people/shirt-${model}-${style}/${pose}`];
+          // Rows 11 to 15 hold only arm skin, in front or in profile.
           for (let y = 11; y < 16; y++) {
-            for (const x of [2, 9]) {
+            for (let x = 0; x < frameWidth; x++) {
               if (skin.get(x, y) !== 0) {
                 expect(shirt.get(x, y), `${model} ${style} ${pose} arm ${x},${y}`).not.toBe(0);
               }
@@ -230,14 +231,33 @@ describe('people group', () => {
     );
   });
 
-  it('draws two soft brown dot eyes and cheek dots, never ink eyes', () => {
+  it('draws soft brown dot eyes and cheek dots, two in front and one in profile', () => {
     const eye = colorIndex('eye');
     const cheek = colorIndex('cheek');
     for (const model of PERSON_MODELS) {
       for (const pose of POSE_IDS) {
         const fixed = byId[`people/fixed-resident-${model}/${pose}`];
-        expect(countColor(fixed, eye), `${model} ${pose}`).toBe(2);
-        expect(countColor(fixed, cheek), `${model} ${pose}`).toBe(2);
+        const count = pose.startsWith('walk') ? 1 : 2;
+        expect(countColor(fixed, eye), `${model} ${pose}`).toBe(count);
+        expect(countColor(fixed, cheek), `${model} ${pose}`).toBe(count);
+      }
+    }
+  });
+
+  it('draws the walk frames in profile and the stand and idle frames from the front', () => {
+    for (const model of PERSON_MODELS) {
+      const front = byId[`people/skin-${model}/stand`];
+      for (const pose of ['walk_01', 'walk_02']) {
+        const side = byId[`people/skin-${model}/${pose}`];
+        // The front arms are columns 2 and 9; the profile arm is never on column 9.
+        expect(front.get(9, 12), `${model} front arm`).not.toBe(0);
+        expect(side.get(9, 12), `${model} ${pose} arm`).toBe(0);
+        // The profile face reaches past column 8 with the nose, or past column 7 for the woman.
+        const faceRows = [4, 5, 6, 7];
+        const reach = Math.max(
+          ...faceRows.flatMap((y) => [...Array(frameWidth).keys()].filter((x) => side.get(x, y) !== 0)),
+        );
+        expect(reach, `${model} ${pose} nose`).toBeGreaterThanOrEqual(8);
       }
     }
   });
