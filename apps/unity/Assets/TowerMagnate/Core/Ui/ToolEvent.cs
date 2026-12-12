@@ -43,7 +43,7 @@ namespace TowerMagnate.Client.Core.Ui
     /// </summary>
     public interface IToolInput
     {
-        /// <summary>A drag, a sweep or a held unit run is in progress: Esc cancels it instead of leaving the tool.</summary>
+        /// <summary>A drag (a run, a zone or a shaft) or a sweep is in progress: Esc cancels it instead of leaving the tool.</summary>
         bool Active { get; }
 
         void Press(CellPoint at);

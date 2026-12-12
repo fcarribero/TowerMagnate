@@ -16,14 +16,16 @@ namespace TowerMagnate.Client.Tests.EditMode
             public readonly BuildInput Input;
             public readonly List<Command> Sent = new List<Command>();
             public readonly List<string> Batches = new List<string>();
+            public readonly List<(string Batch, int Count)> Started = new List<(string, int)>();
             readonly Queue<Command> waiting = new Queue<Command>();
             readonly Func<Command, bool>? refuse;
 
             public Harness(string tool, int lobbyHeight = 1, Func<Command, string?>? check = null, Func<Command, bool>? refuse = null,
-                Func<int, int>? lobbyHeightAt = null, Func<Command, double>? cost = null)
+                Func<int, int>? lobbyHeightAt = null, Func<Command, double>? cost = null, Func<double>? money = null)
             {
                 this.refuse = refuse;
-                Input = new BuildInput(tool, check ?? (_ => null), () => lobbyHeight, cost, lobbyHeightAt);
+                Input = new BuildInput(tool, check ?? (_ => null), () => lobbyHeight, cost, lobbyHeightAt, money);
+                Input.BatchStarted += (batch, count) => Started.Add((batch, count));
                 Input.Send += (command, batch) =>
                 {
                     Sent.Add(command);
@@ -50,6 +52,11 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         static int[] OfficeXs(IEnumerable<Command> sent) => sent.Cast<BuildUnitCommand>().Select(command => (int)command.X).ToArray();
+
+        static (int X, int Level)[] OfficeCells(IEnumerable<Command> sent) =>
+            sent.Cast<BuildUnitCommand>().Select(command => ((int)command.X, (int)command.Level)).ToArray();
+
+        static int[] FloorLevels(IEnumerable<Command> sent) => sent.Cast<BuildFloorCommand>().Select(command => (int)command.Level).ToArray();
 
         [Test]
         public void SendsOneBuildFloorForADrag()
@@ -117,10 +124,12 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void IsNotActiveWithoutADragSoEscGoesThrough() => Assert.IsFalse(new Harness("floor").Input.Active);
 
         [Test]
-        public void SendsBuildUnitOnPress()
+        public void SendsBuildUnitOnTheReleaseOfAClick()
         {
             var t = new Harness("office");
             t.Press(7.4f, 4);
+            CollectionAssert.IsEmpty(t.Sent, "nothing goes out on the press");
+            t.Release(7.4f, 4);
             var command = (BuildUnitCommand)t.Sent.Single();
             Assert.AreEqual(("office", 7.0, 4.0), (command.UnitType, command.X, command.Level));
         }
@@ -209,127 +218,151 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
-        public void BuildsAdjacentUnitsToTheRightInOrderInOneBatch()
+        public void ShowsEverySlotOfTheZoneAndSendsThemAllOnRelease()
         {
             var t = new Harness("office");
             t.Press(10, 4);
-            t.Move(30, 4);
-            t.Answer();
-            t.Release(30, 4);
-            t.Answer();
-            CollectionAssert.AreEqual(new[] { 10, 19, 28 }, OfficeXs(t.Sent));
+            t.Move(30, 6);
+            CollectionAssert.IsEmpty(t.Sent, "nothing goes out while dragging");
+            var preview = t.Input.Preview;
+            Assert.AreEqual(9, preview.Slots.Count);
+            Assert.IsTrue(preview.Slots.All(slot => slot.Ok));
+            Assert.AreEqual(new CellRect(10, 4, 27, 3), preview.Footprint);
+            Assert.AreEqual(9 * ((PerUnitCost)Balance.UnitCatalog["office"].Cost).Amount, preview.Cost);
+            t.Release(30, 6);
+            CollectionAssert.AreEqual(new[] { (10, 4), (19, 4), (28, 4), (10, 5), (19, 5), (28, 5), (10, 6), (19, 6), (28, 6) }, OfficeCells(t.Sent));
             Assert.AreEqual(1, t.Batches.Distinct().Count());
             StringAssert.StartsWith("build-run-", t.Batches[0]);
+            CollectionAssert.AreEqual(new[] { (t.Batches[0], 9) }, t.Started);
+            Assert.IsFalse(t.Input.Active);
+            Assert.IsFalse(preview.Dragging);
+            CollectionAssert.IsEmpty(preview.Slots, "the hover ghost is back after the release");
         }
 
         [Test]
-        public void SendsTheNextUnitOnlyAfterTheResultOfThePreviousOne()
-        {
-            var t = new Harness("office");
-            t.Press(10, 4);
-            t.Move(30, 4);
-            Assert.AreEqual(1, t.Sent.Count);
-            t.Answer();
-            Assert.AreEqual(3, t.Sent.Count);
-        }
-
-        [Test]
-        public void BuildsToTheLeftAndDoesNotRebuildWhenDraggedBack()
+        public void CutsTheZoneFromThePressedCellToTheLeftAndDown()
         {
             var t = new Harness("office");
             t.Press(30, 4);
-            t.Move(25, 4);
-            t.Answer();
-            t.Move(35, 4);
+            t.Release(25, 3);
+            CollectionAssert.AreEqual(new[] { (30, 4), (21, 4), (30, 3), (21, 3) }, OfficeCells(t.Sent));
+        }
+
+        [Test]
+        public void SendsOnlyTheGreenSlots()
+        {
+            var t = new Harness("office", check: command => command is BuildUnitCommand unit && unit.X == 19 ? ErrorCodes.CellOccupied : null);
+            t.Press(10, 4);
             t.Move(30, 4);
-            t.Answer();
+            CollectionAssert.AreEqual(new[] { true, false, true }, t.Input.Preview.Slots.Select(slot => slot.Ok).ToArray());
+            Assert.IsTrue(t.Input.Preview.Ok);
             t.Release(30, 4);
-            CollectionAssert.AreEqual(new[] { 30, 21 }, OfficeXs(t.Sent));
+            CollectionAssert.AreEqual(new[] { 10, 28 }, OfficeXs(t.Sent));
         }
 
         [Test]
-        public void BuildsEverySlotBetweenWhenThePointerJumps()
+        public void SendsTheFirstSlotWhenNoneIsGreenSoTheEngineSaysWhy()
         {
-            var t = new Harness("office");
-            t.Press(0, 4);
-            t.Release(30, 4);
-            t.Answer();
-            CollectionAssert.AreEqual(new[] { 0, 9, 18, 27 }, OfficeXs(t.Sent));
-            Assert.IsFalse(t.Input.Active);
-        }
-
-        [Test]
-        public void BuildsOneUnitForAClick()
-        {
-            var t = new Harness("office");
-            t.Press(10, 4);
-            t.Move(12, 4);
-            t.Release(12, 4);
-            t.Answer();
-            CollectionAssert.AreEqual(new[] { 10 }, OfficeXs(t.Sent));
-        }
-
-        [Test]
-        public void IgnoresOtherLevels()
-        {
-            var t = new Harness("office");
-            t.Press(10, 4);
-            t.Move(40, 5);
-            t.Answer();
-            CollectionAssert.AreEqual(new[] { 10 }, OfficeXs(t.Sent));
-        }
-
-        [Test]
-        public void StopsAfterARefusalUntilRelease()
-        {
-            var t = new Harness("office", refuse: command => ((BuildUnitCommand)command).X == 19);
-            t.Press(10, 4);
-            t.Move(50, 4);
-            t.Answer();
-            t.Move(60, 4);
-            t.Answer();
-            CollectionAssert.AreEqual(new[] { 10, 19 }, OfficeXs(t.Sent));
-        }
-
-        [Test]
-        public void StopsAtTheFirstSlotTheCheckShowsRed()
-        {
-            // No floor anywhere: the press goes out as a click, the next slot is red.
             var t = new Harness("office", check: _ => ErrorCodes.NoSupport);
             t.Press(10, 4);
             t.Move(40, 4);
-            t.Answer();
+            Assert.IsFalse(t.Input.Preview.Ok);
+            Assert.AreEqual(ErrorCodes.NoSupport, t.Input.Preview.Error);
+            t.Release(40, 4);
             CollectionAssert.AreEqual(new[] { 10 }, OfficeXs(t.Sent));
         }
 
         [Test]
-        public void KeepsBuiltUnitsOnCancelAndBuildsNoMore()
+        public void TurnsTheSlotsRedOnceTheCashRunsOut()
         {
-            var t = new Harness("office");
+            var price = ((PerUnitCost)Balance.UnitCatalog["office"].Cost).Amount;
+            var t = new Harness("office", money: () => 2.5 * price);
             t.Press(10, 4);
-            t.Move(20, 4);
-            t.Answer();
-            t.Input.Cancel();
-            t.Move(50, 4);
-            t.Answer();
+            t.Move(40, 4);
+            CollectionAssert.AreEqual(new[] { true, true, false, false }, t.Input.Preview.Slots.Select(slot => slot.Ok).ToArray());
+            Assert.AreEqual(2 * price, t.Input.Preview.Cost);
+            t.Release(40, 4);
             CollectionAssert.AreEqual(new[] { 10, 19 }, OfficeXs(t.Sent));
         }
 
         [Test]
-        public void ACancelWhileAResultIsOutstandingSendsNothingMore()
+        public void CancelsAUnitZoneAndSendsNothing()
         {
             var t = new Harness("office");
             t.Press(10, 4);
-            t.Move(40, 4);
+            t.Move(40, 6);
+            Assert.IsTrue(t.Input.Active);
             t.Input.Cancel();
-            t.Answer();
-            CollectionAssert.AreEqual(new[] { 10 }, OfficeXs(t.Sent));
-            // A new run after the stale result still works.
-            t.Press(10, 6);
-            t.Move(20, 6);
-            t.Answer();
-            Assert.AreEqual(3, t.Sent.Count);
-            Assert.AreNotEqual(t.Batches[0], t.Batches[1]);
+            t.Release(40, 6);
+            CollectionAssert.IsEmpty(t.Sent);
+            CollectionAssert.IsEmpty(t.Input.Preview.Slots);
+        }
+
+        [Test]
+        public void HoldsAZoneToMaxSlots()
+        {
+            var t = new Harness("office");
+            t.Press(0, 1);
+            t.Move(370, 100);
+            Assert.AreEqual(BuildInput.MaxSlots, t.Input.Preview.Slots.Count);
+        }
+
+        [Test]
+        public void SendsOneFloorRunPerLevelOfTheBoxFromTheGroundUp()
+        {
+            var t = new Harness("floor");
+            t.Press(2, 5);
+            t.Move(6, 3);
+            Assert.AreEqual(3, t.Input.Preview.Slots.Count);
+            Assert.AreEqual(new CellRect(2, 3, 5, 3), t.Input.Preview.Footprint);
+            t.Release(6, 3);
+            CollectionAssert.AreEqual(new[] { 3, 4, 5 }, FloorLevels(t.Sent));
+            Assert.IsTrue(t.Sent.Cast<BuildFloorCommand>().All(command => command.X0 == 2 && command.X1 == 6));
+            Assert.AreEqual(1, t.Batches.Distinct().Count());
+        }
+
+        [Test]
+        public void SendsBasementFloorRunsDownward()
+        {
+            var t = new Harness("floor");
+            t.Press(2, -3);
+            t.Release(4, -1);
+            CollectionAssert.AreEqual(new[] { -1, -2, -3 }, FloorLevels(t.Sent));
+        }
+
+        [Test]
+        public void AFloorRowHeldUpByTheGreenRowUnderItIsGreen()
+        {
+            // Only level 3 has support now; the rows over it stand on the rows sent before them.
+            var t = new Harness("floor", check: command => command is BuildFloorCommand floor && floor.Level > 3 ? ErrorCodes.NoSupport : null);
+            t.Press(2, 3);
+            t.Move(4, 5);
+            Assert.IsTrue(t.Input.Preview.Slots.All(slot => slot.Ok));
+            t.Release(4, 5);
+            CollectionAssert.AreEqual(new[] { 3, 4, 5 }, FloorLevels(t.Sent));
+        }
+
+        [Test]
+        public void AFloorRowOverARedRowStaysRed()
+        {
+            var t = new Harness("floor", check: command => ((BuildFloorCommand)command).Level == 3 ? ErrorCodes.CellOccupied : ErrorCodes.NoSupport);
+            t.Press(2, 3);
+            t.Move(4, 5);
+            Assert.IsTrue(t.Input.Preview.Slots.All(slot => !slot.Ok));
+            t.Release(4, 5);
+            CollectionAssert.AreEqual(new[] { 3 }, FloorLevels(t.Sent), "with nothing green the first row goes out, for the engine's error");
+        }
+
+        [Test]
+        public void KeepsTheLobbyOnThePressedLevel()
+        {
+            var t = new Harness("lobby");
+            t.Press(2, 1);
+            t.Move(6, 4);
+            CollectionAssert.IsEmpty(t.Input.Preview.Slots);
+            t.Release(6, 4);
+            var command = (BuildLobbyCommand)t.Sent.Single();
+            Assert.AreEqual((1.0, 2.0, 6.0), (command.Level, command.X0, command.X1));
         }
 
         [Test]

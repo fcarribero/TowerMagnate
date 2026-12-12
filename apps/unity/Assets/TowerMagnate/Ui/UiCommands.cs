@@ -38,22 +38,28 @@ namespace TowerMagnate.Client.Ui
             this.floats = floats ?? throw new ArgumentNullException(nameof(floats));
         }
 
+        /// <summary>The commands sent as one gesture, which play one sound between them (AudioDirector reads it).</summary>
+        public SfxGroups Sounds { get; } = new SfxGroups();
+
         /// <summary>
         /// Sends a command. anchor is the top center of the new or removed object, where a floating
         /// amount rises from (CommandAnchor). Without a running host the command is refused at once
-        /// with INVALID_COMMAND, through the same toast.
+        /// with INVALID_COMMAND, through the same toast. A command with a soundGroup plays its sound
+        /// only if no other command of that group has. A quiet command shows no toast and no floating
+        /// amount: the caller reports the gesture's result itself.
         /// </summary>
-        public void Submit(Command command, Vec3? anchor = null, Action<CommandResult>? onResult = null)
+        public void Submit(Command command, Vec3? anchor = null, Action<CommandResult>? onResult = null, string? soundGroup = null, bool quiet = false)
         {
             if (command == null) throw new ArgumentNullException(nameof(command));
+            if (soundGroup != null) Sounds.Join(command, soundGroup);
             var epoch = Epoch();
             var target = host();
             if (target == null)
             {
-                Finish(CommandResult.Rejected("", 0, ErrorCodes.InvalidCommand), anchor, epoch, onResult);
+                Finish(CommandResult.Rejected("", 0, ErrorCodes.InvalidCommand), anchor, epoch, onResult, quiet);
                 return;
             }
-            target.Submit(command, result => Finish(result, anchor, epoch, onResult));
+            target.Submit(command, result => Finish(result, anchor, epoch, onResult, quiet));
         }
 
         /// <summary>A command given as JSON (the dev console's cmd), with the same toast on a refusal and no floating amount.</summary>
@@ -64,10 +70,10 @@ namespace TowerMagnate.Client.Ui
             var target = host();
             if (target == null)
             {
-                Finish(CommandResult.Rejected("", 0, ErrorCodes.InvalidCommand), null, epoch, onResult);
+                Finish(CommandResult.Rejected("", 0, ErrorCodes.InvalidCommand), null, epoch, onResult, false);
                 return;
             }
-            target.SubmitJson(json, result => Finish(result, null, epoch, onResult));
+            target.SubmitJson(json, result => Finish(result, null, epoch, onResult, false));
         }
 
         /// <summary>The feedback of a result: the toast for a refusal, a floating amount for money moved.</summary>
@@ -86,9 +92,9 @@ namespace TowerMagnate.Client.Ui
             else if (refund > 0) floats.Refund(refund, anchor.Value);
         }
 
-        void Finish(CommandResult result, Vec3? anchor, int epoch, Action<CommandResult>? onResult)
+        void Finish(CommandResult result, Vec3? anchor, int epoch, Action<CommandResult>? onResult, bool quiet)
         {
-            if (epoch == Epoch()) Report(result, anchor);
+            if (!quiet && epoch == Epoch()) Report(result, anchor);
             onResult?.Invoke(result);
         }
 

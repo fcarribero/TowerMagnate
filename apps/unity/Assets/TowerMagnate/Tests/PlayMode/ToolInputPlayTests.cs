@@ -245,6 +245,53 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DraggingAZoneBuildsEveryOfficeOnRelease()
+        {
+            yield return Load();
+            var ui = UiRoot.Current!;
+            ui.BuildBar.Select("office");
+            const int Width = 9;
+            Func<int, int, Command> office = (x, l) => new BuildUnitCommand { UnitType = "office", X = x, Level = l };
+            var placement = PlacementInput.From(Frame);
+            Assert.IsTrue(TryFindSpot(Frame, (x, l) =>
+                PlacementCheck.Check(office(x + Width, l), placement) == null && PlacementCheck.Check(office(x + 2 * Width, l), placement) == null
+                    ? office(x, l)
+                    : new BuildUnitCommand { UnitType = "office", X = -100, Level = l },
+                out var column, out var level), "room for three offices side by side");
+            yield return Show(column + Width, level);
+            var before = Frame.LayoutVersion;
+            var floatsBefore = ui.Floats.ActiveCount;
+
+            yield return PointAt(column, level);
+            input.Press(mouse.leftButton);
+            yield return null;
+            for (var step = 1; step <= 2 * Width; step += 3)
+            {
+                input.Set(mouse.position, CellScreen(column + step, level));
+                yield return null;
+            }
+            input.Set(mouse.position, CellScreen(column + 2 * Width + Width / 2, level));
+            yield return null;
+            yield return null;
+            Assert.AreEqual(3, ui.Tools.Input is BuildInput zone ? zone.Preview.Slots.Count : 0, "the zone shows three slots");
+            Assert.AreEqual(before, Frame.LayoutVersion, "nothing is built while dragging");
+            input.Release(mouse.leftButton);
+            yield return null;
+
+            yield return Until(() =>
+                DemolishPlan.TryUnitAt(Frame.Layout!, column + 2 * Width, level, out _) && DemolishPlan.TryUnitAt(Frame.Layout!, column, level, out _),
+                "the offices stand");
+            for (var k = 0; k < 3; k++)
+            {
+                Assert.IsTrue(DemolishPlan.TryUnitAt(Frame.Layout!, column + k * Width, level, out var unit), "office " + k + " stands");
+                Assert.AreEqual("office", unit.Type);
+            }
+            yield return Until(() => ui.Floats.ActiveCount > floatsBefore, "a floating cost rises");
+            Assert.AreEqual(floatsBefore + 1, ui.Floats.ActiveCount, "one floating cost for the whole zone");
+            Assert.IsFalse(ui.Toasts.Visible, "no refusal");
+        }
+
+        [UnityTest]
         public IEnumerator EscCancelsADrag()
         {
             yield return Load();

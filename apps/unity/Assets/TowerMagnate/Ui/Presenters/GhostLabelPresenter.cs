@@ -45,6 +45,7 @@ namespace TowerMagnate.Client.Ui
         bool shownTwoLevels;
         RunKind shownRun;
         readonly List<CellRect> shownCells = new List<CellRect>();
+        readonly List<BuildSlot> shownSlots = new List<BuildSlot>();
         CellPoint? shownHover;
         CellRect? shownInspect;
 
@@ -113,7 +114,7 @@ namespace TowerMagnate.Client.Ui
             if (build != null)
             {
                 return build.Visible != shownVisible || (build.Visible &&
-                    (!build.Footprint.Equals(shownFootprint) || build.Ok != shownOk || build.TwoLevels != shownTwoLevels));
+                    (!build.Footprint.Equals(shownFootprint) || build.Ok != shownOk || build.TwoLevels != shownTwoLevels || SlotsChanged(build.Slots)));
             }
             if (demolish != null)
             {
@@ -127,6 +128,16 @@ namespace TowerMagnate.Client.Ui
             return false;
         }
 
+        bool SlotsChanged(List<BuildSlot> slots)
+        {
+            if (slots.Count != shownSlots.Count) return true;
+            for (var index = 0; index < slots.Count; index++)
+            {
+                if (!slots[index].Equals(shownSlots[index])) return true;
+            }
+            return false;
+        }
+
         void Rebuild()
         {
             dirty = false;
@@ -134,6 +145,7 @@ namespace TowerMagnate.Client.Ui
             var count = 0;
             var truncated = false;
             shownCells.Clear();
+            shownSlots.Clear();
             shownVisible = false;
             shownRun = RunKind.None;
             if (build != null)
@@ -142,6 +154,7 @@ namespace TowerMagnate.Client.Ui
                 shownFootprint = build.Footprint;
                 shownOk = build.Ok;
                 shownTwoLevels = build.TwoLevels;
+                shownSlots.AddRange(build.Slots);
                 count = MarkerBuilder.Ghost(build, quads, 0, out truncated);
             }
             else if (demolish != null)

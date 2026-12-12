@@ -61,12 +61,25 @@ namespace TowerMagnate.Client.Ui
         readonly BuildPreview handPreview = new BuildPreview();
         readonly ResizeShaftCommand resizeScratch = new ResizeShaftCommand();
         readonly Dictionary<Command, Vec3> batchAnchors = new Dictionary<Command, Vec3>();
+        readonly Dictionary<string, BuildBatch> buildBatches = new Dictionary<string, BuildBatch>();
+
+        /// <summary>A build gesture of several commands: its results add up to one floating amount and at most one toast.</summary>
+        sealed class BuildBatch
+        {
+            public int Left;
+            public double Cost;
+            public bool Toasted;
+            public Vec3? Anchor;
+            public bool Anchored;
+        }
 
         string tool = ToolIds.Inspect;
         IToolInput? input;
         BuildInput? build;
         DemolishInput? demolish;
         string? lastBatch;
+        // Goes up with every new set of state machines, whose batch ids start over: it keeps sound groups apart.
+        int machines;
         int epoch = int.MinValue;
 
         bool hovering;
@@ -126,7 +139,7 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The Manito's hold on a shaft.</summary>
         public ShaftGrab Hand => grab;
 
-        /// <summary>A drag, a sweep, a held unit run or a held shaft is in progress (the Esc chain's first step).</summary>
+        /// <summary>A drag, a sweep or a held shaft is in progress (the Esc chain's first step).</summary>
         public bool Active => input?.Active == true || grab.Active;
 
         /// <summary>The Topadora's question being asked, or null.</summary>
@@ -156,6 +169,8 @@ namespace TowerMagnate.Client.Ui
             demolish = null;
             lastBatch = null;
             batchAnchors.Clear();
+            buildBatches.Clear();
+            machines++;
             BuildPreview? buildPreview = null;
             DemolishPreview? demolishPreview = null;
             switch (BuildPlan.ModeOf(toolId))
@@ -163,8 +178,12 @@ namespace TowerMagnate.Client.Ui
                 case BuildMode.Drag:
                 case BuildMode.Shaft:
                 case BuildMode.Click:
-                    var made = new BuildInput(toolId, check, () => buildBar.LobbyHeight, cost, lobbyHeightAt);
-                    made.Send += (command, _) => commands.Submit(command, CommandAnchor.Of(command, runningFrame()?.Layout), made.OnResult);
+                    var made = new BuildInput(toolId, check, () => buildBar.LobbyHeight, cost, lobbyHeightAt, Money);
+                    made.BatchStarted += (batch, count) =>
+                    {
+                        if (count > 1) buildBatches[batch] = new BuildBatch { Left = count };
+                    };
+                    made.Send += (command, batch) => SendBuild(made, command, batch);
                     buildPreview = made.Preview;
                     build = made;
                     input = made;
@@ -571,7 +590,53 @@ namespace TowerMagnate.Client.Ui
                 var anchor = CommandAnchor.Of(command, runningFrame()?.Layout);
                 if (anchor.HasValue) batchAnchors[command] = anchor.Value;
             }
-            commands.Submit(command, null, from.OnResult);
+            commands.Submit(command, null, from.OnResult, SoundGroup(batch));
+        }
+
+        string SoundGroup(string batch) => machines + ":" + batch;
+
+        // ---- The build commands ----
+
+        double Money() => runningFrame()?.Money ?? double.MaxValue;
+
+        /// <summary>
+        /// One command of a build gesture. A lone command shows its own toast or floating amount. The
+        /// commands of a zone go out quiet: the first refusal shows its toast, and once every result is
+        /// back the money they cost rises as one amount over the first command. All of them play one
+        /// sound between them.
+        /// </summary>
+        void SendBuild(BuildInput from, Command command, string batch)
+        {
+            if (!buildBatches.TryGetValue(batch, out var tally))
+            {
+                commands.Submit(command, CommandAnchor.Of(command, runningFrame()?.Layout), from.OnResult, SoundGroup(batch));
+                return;
+            }
+            if (!tally.Anchored)
+            {
+                tally.Anchored = true;
+                tally.Anchor = CommandAnchor.Of(command, runningFrame()?.Layout);
+            }
+            commands.Submit(command, null, result =>
+            {
+                from.OnResult(result);
+                BuildResult(batch, tally, result);
+            }, SoundGroup(batch), quiet: true);
+        }
+
+        void BuildResult(string batch, BuildBatch tally, CommandResult result)
+        {
+            // A result of a tool or tower that is gone shows nothing.
+            if (!buildBatches.TryGetValue(batch, out var current) || current != tally) return;
+            if (!result.Ok)
+            {
+                if (!tally.Toasted) commands.Report(result, null);
+                tally.Toasted = true;
+            }
+            else tally.Cost += result.Cost ?? 0;
+            if (--tally.Left > 0) return;
+            buildBatches.Remove(batch);
+            if (tally.Cost > 0 && tally.Anchor.HasValue) commands.Report(CommandResult.Accepted("", 0, tally.Cost, 0), tally.Anchor);
         }
 
         void Finished(CommandResult result, Command first)
