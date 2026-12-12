@@ -69,6 +69,21 @@ namespace TowerMagnate.Client.Core
             public Zoom(int zoom) { Value = zoom; }
         }
 
+        /// <summary>orbit &lt;yaw&gt; &lt;pitch&gt;: turns the camera to these angles in degrees around the middle of the view (0 0 is straight on).</summary>
+        public sealed class Orbit : ConsoleAction
+        {
+            public float Yaw { get; }
+            public float Pitch { get; }
+            public Orbit(float yaw, float pitch) { Yaw = yaw; Pitch = pitch; }
+        }
+
+        /// <summary>fov &lt;degrees&gt;: the camera's vertical field of view, 6 to 120.</summary>
+        public sealed class Fov : ConsoleAction
+        {
+            public float Degrees { get; }
+            public Fov(float degrees) { Degrees = degrees; }
+        }
+
         public sealed class Hour : ConsoleAction
         {
             public double Value { get; }

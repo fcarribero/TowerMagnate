@@ -43,7 +43,8 @@ namespace TowerMagnate.Client.Core.Ui
 
     /// <summary>
     /// The overlays' order, names and legends (overlayModel.ts): Evaluación, Precios and Hotel list
-    /// 4 labeled colors, Ruido and Suciedad the 3 heat steps Mucho, Medio and Poco.
+    /// 4 labeled colors, Ruido and Suciedad the 3 heat steps Mucho, Medio and Poco, and Estrés the
+    /// same 3 steps from red to black.
     /// </summary>
     public static class OverlayModel
     {
@@ -51,12 +52,13 @@ namespace TowerMagnate.Client.Core.Ui
         public static readonly OverlayKind[] Order =
         {
             OverlayKind.Normal, OverlayKind.Evaluation, OverlayKind.Price, OverlayKind.Hotel, OverlayKind.Noise, OverlayKind.Dirt,
+            OverlayKind.Stress,
         };
 
         static readonly string[] NameKeys =
         {
             StringKeys.OverlayNormal, StringKeys.OverlayEvaluation, StringKeys.OverlayPrice,
-            StringKeys.OverlayHotel, StringKeys.OverlayNoise, StringKeys.OverlayDirt,
+            StringKeys.OverlayHotel, StringKeys.OverlayNoise, StringKeys.OverlayDirt, StringKeys.OverlayStress,
         };
 
         static readonly (string Key, string Color)[] Evaluation =
@@ -80,6 +82,12 @@ namespace TowerMagnate.Client.Core.Ui
         static readonly (string Key, string Color)[] Heat =
         {
             (StringKeys.HeatHigh, "cloth-red"), (StringKeys.HeatMid, "lamp"), (StringKeys.HeatLow, "leaf"),
+        };
+
+        /// <summary>The silhouettes' ramp of the stress view (StressView.shader): red, its half, black.</summary>
+        static readonly (string Key, string Color)[] Stress =
+        {
+            (StringKeys.HeatHigh, "stress-red"), (StringKeys.HeatMid, "stress-mid"), (StringKeys.HeatLow, "black"),
         };
 
         /// <summary>The <c>overlay.*</c> key of the overlay's name.</summary>
@@ -109,7 +117,7 @@ namespace TowerMagnate.Client.Core.Ui
         /// <summary>overlayForKeyCode: the overlay Shift with a digit picks, or null for any other action.</summary>
         public static OverlayKind? ForAction(UiAction action)
         {
-            if (action < UiAction.Overlay1 || action > UiAction.Overlay6) return null;
+            if (action < UiAction.Overlay1 || action > UiAction.Overlay7) return null;
             return Order[action - UiAction.Overlay1];
         }
 
@@ -133,6 +141,8 @@ namespace TowerMagnate.Client.Core.Ui
                 case OverlayKind.Noise:
                 case OverlayKind.Dirt:
                     return Heat;
+                case OverlayKind.Stress:
+                    return Stress;
                 default:
                     return Array.Empty<(string, string)>();
             }
@@ -148,6 +158,9 @@ namespace TowerMagnate.Client.Core.Ui
                 case "gray": return OverlayPalette.GrayHex;
                 case "leaf": return OverlayPalette.LeafHex;
                 case "dusk": return OverlayPalette.DuskHex;
+                case "stress-red": return OverlayPalette.StressRedHex;
+                case "stress-mid": return OverlayPalette.StressMidHex;
+                case "black": return OverlayPalette.BlackHex;
                 default: return OverlayPalette.CharcoalHex;
             }
         }
@@ -162,6 +175,9 @@ namespace TowerMagnate.Client.Core.Ui
                 case "gray": return OverlayPalette.Gray;
                 case "leaf": return OverlayPalette.Leaf;
                 case "dusk": return OverlayPalette.Dusk;
+                case "stress-red": return OverlayPalette.StressRed;
+                case "stress-mid": return OverlayPalette.StressMid;
+                case "black": return OverlayPalette.Black;
                 default: return OverlayPalette.Charcoal;
             }
         }

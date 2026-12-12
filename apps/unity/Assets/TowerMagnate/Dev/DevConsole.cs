@@ -35,6 +35,16 @@ namespace TowerMagnate.Client.Dev
         /// <summary>Raised with true when the console opens and false when it closes.</summary>
         public event System.Action<bool>? OpenChanged;
 
+        /// <summary>
+        /// Raised with +1 or -1 when + or - is typed on an empty input line, to tune the camera's field of
+        /// view while the console is open. The character is typed, so it follows the keyboard layout, and
+        /// a held key repeats. With text on the line the key is typed as usual.
+        /// </summary>
+        public event System.Action<int>? FovStep;
+
+        /// <summary>Raised when 0 is typed on an empty input line: the camera goes back to its default field of view and the straight-on view.</summary>
+        public event System.Action? CameraReset;
+
         void Awake()
         {
             runner = GetComponent<ConsoleRunner>();
@@ -83,6 +93,8 @@ namespace TowerMagnate.Client.Dev
                 return;
             }
 
+            if (current.type == EventType.KeyDown && input.Length == 0 && TakeFovKey(current)) return;
+
             if (textDirty)
             {
                 text.Clear();
@@ -116,6 +128,34 @@ namespace TowerMagnate.Client.Dev
                 GUI.FocusControl(InputControl);
                 focusInput = false;
             }
+        }
+
+        /// <summary>
+        /// Swallows + and - and 0 (and the key events that carry no character for them) on an empty line,
+        /// raising FovStep once per typed character.
+        /// </summary>
+        bool TakeFovKey(Event key)
+        {
+            if (key.character == '0')
+            {
+                key.Use();
+                CameraReset?.Invoke();
+                return true;
+            }
+            var step = key.character == '+' ? 1 : key.character == '-' ? -1 : 0;
+            if (step != 0)
+            {
+                key.Use();
+                FovStep?.Invoke(step);
+                return true;
+            }
+            if (key.character == '\0' && (key.keyCode == KeyCode.KeypadPlus || key.keyCode == KeyCode.KeypadMinus
+                || key.keyCode == KeyCode.Plus || key.keyCode == KeyCode.Minus))
+            {
+                key.Use();
+                return true;
+            }
+            return false;
         }
 
         /// <summary>

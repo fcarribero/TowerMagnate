@@ -117,6 +117,8 @@ namespace TowerMagnate.Client.Scene
         EffectRenderer? effectRenderer;
         MarkerRenderer? markerRenderer;
         PersonMarkRenderer? personMarkRenderer;
+        StressViewRenderer? stressViewRenderer;
+        SelectionFocusRenderer? selectionFocusRenderer;
         PortraitBaker? portraitBaker;
         SkyRenderer? skyRenderer;
         CityRenderer? cityRenderer;
@@ -189,6 +191,11 @@ namespace TowerMagnate.Client.Scene
 
         /// <summary>The marks over followed people and requesters, drawn over the people buffer.</summary>
         public PersonMarkRenderer PersonMarks => personMarkRenderer ?? throw new InvalidOperationException("The person mark renderer is made in TowerBootstrap.Awake");
+
+        public StressViewRenderer StressView => stressViewRenderer ?? throw new InvalidOperationException("The stress view renderer is made in TowerBootstrap.Awake");
+
+        /// <summary>The blur and dim around the selected person or unit; the UI sets its focus.</summary>
+        public SelectionFocusRenderer SelectionFocus => selectionFocusRenderer ?? throw new InvalidOperationException("The selection focus renderer is made in TowerBootstrap.Awake");
 
         /// <summary>The person portraits and the parked vehicle the UI shows, baked on the GPU and cached; made in Awake.</summary>
         public PortraitBaker Portraits => portraitBaker ?? throw new InvalidOperationException("The portrait baker is made in TowerBootstrap.Awake");
@@ -303,6 +310,10 @@ namespace TowerMagnate.Client.Scene
             markerRenderer.Init(towerCamera.GetComponent<Camera>());
             personMarkRenderer = gameObject.AddComponent<PersonMarkRenderer>();
             personMarkRenderer.Init(peopleRenderer, towerCamera.GetComponent<Camera>());
+            stressViewRenderer = gameObject.AddComponent<StressViewRenderer>();
+            stressViewRenderer.Init(peopleRenderer, towerCamera.GetComponent<Camera>());
+            selectionFocusRenderer = gameObject.AddComponent<SelectionFocusRenderer>();
+            selectionFocusRenderer.Init(peopleRenderer, towerCamera.GetComponent<Camera>());
             portraitBaker = gameObject.AddComponent<PortraitBaker>();
             portraitBaker.Init(atlases);
             label = gameObject.AddComponent<StatusLabel>();
@@ -317,6 +328,7 @@ namespace TowerMagnate.Client.Scene
             Cars.Apply(frame);
             Ground.Apply(frame.Layout);
             HeatOverlay.Apply(frame);
+            StressView.Active = frame.Layout != null && frame.Layout.Overlay == OverlayKind.Stress;
             Effects.Apply(frame);
         }
 
@@ -497,6 +509,8 @@ namespace TowerMagnate.Client.Scene
         int Launch(TowerSource source, SaveCoordinator? saves)
         {
             Blocked = false;
+            // Every game, new or resumed, starts from the default view.
+            towerCamera?.ResetView();
             if (!hostStarted)
             {
                 hostStarted = true;
@@ -633,7 +647,7 @@ namespace TowerMagnate.Client.Scene
             Lighting.Apply(phase, weather.Overcast);
             Sky.Advance(phase, TimeOfDay.HourOf(renderClock.RenderStep), nowMs, weather);
             City.Advance(phase, weather.Overcast);
-            Rain.Advance(weather.RainAlpha(TimeOfDay.PhaseWeight(phase, SkyTime.Night)), nowMs);
+            Rain.Advance(weather.RainAlpha(TimeOfDay.PhaseWeight(phase, SkyTime.Night)), Time.unscaledDeltaTime, stepsPerSecond == 0 ? 0 : multiplier);
             Cars.Advance(renderClock.T, Time.unscaledDeltaTime);
             Effects.Advance(animationClock.NowMs);
         }

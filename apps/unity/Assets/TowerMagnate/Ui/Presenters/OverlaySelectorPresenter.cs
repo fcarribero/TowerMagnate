@@ -114,7 +114,7 @@ namespace TowerMagnate.Client.Ui
         /// </summary>
         public void Select(OverlayKind kind)
         {
-            if (kind < OverlayKind.Normal || kind > OverlayKind.Dirt) throw new ArgumentOutOfRangeException(nameof(kind));
+            if (kind < OverlayKind.Normal || kind > OverlayKind.Stress) throw new ArgumentOutOfRangeException(nameof(kind));
             if (kind == Current) return;
             var started = host();
             if (started == null) return;

@@ -5,7 +5,7 @@ namespace TowerMagnate.Client.Core
     /// <summary>The camera's numbers: distance for a zoom stop, visible area, limits, zoom anchoring and clip planes.</summary>
     public static class CameraMath
     {
-        public const float DefaultFovDegrees = 20f;
+        public const float DefaultFovDegrees = 15f;
         /// <summary>The player's zoom stops, screen pixels per eighth of a unit (an art pixel of the old 8 px art): 1 to 4 in quarters, so a wheel notch or a button press is a small step.</summary>
         public static readonly float[] ZoomStops = { 1f, 1.25f, 1.5f, 1.75f, 2f, 2.25f, 2.5f, 2.75f, 3f, 3.25f, 3.5f, 3.75f, 4f };
 

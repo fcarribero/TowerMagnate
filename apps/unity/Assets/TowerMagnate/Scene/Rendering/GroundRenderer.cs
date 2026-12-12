@@ -6,16 +6,16 @@ using UnityEngine;
 namespace TowerMagnate.Client.Scene
 {
     /// <summary>
-    /// The ground: a plane at y = 0 from the sidewalk (z = -8) to the nearest skyline plane (z = 120),
-    /// with a hole over each basement run of level -1 in the tower's depth (z = 0 to 3), so the basement
-    /// shows as a cut-away from above. Past z = 120 the city planes reach below y = 0 (CityRenderer), so
-    /// no grass shows between them. One mesh, rebuilt only when the row of level -1 changes. Unlit, with
+    /// The ground: a grass plane level with the top of the lobby slab (StructureGeometry.SlabThickness)
+    /// from the unit fronts (StructureGeometry.FrontZ, z = 0) to the back of the building (StructureGeometry.BackZ, z = 3),
+    /// with a hole over each run of level -1 or level 1 in the tower's depth, so the basement
+    /// shows as a cut-away from above. One mesh, rebuilt only when the row of level -1 changes. Unlit, with
     /// the light of the sky phase given by SceneLighting as a color multiplier.
     /// </summary>
     public sealed class GroundRenderer : MonoBehaviour
     {
-        public const float SidewalkZ = -8f;
-        public const float FarZ = CityRenderer.NearestPlaneZ;
+        /// <summary>The ground's height: the top of the lobby slab, so the lobby floor is level with the grass.</summary>
+        public static readonly float Y = WorldMap.FloorY(1) + StructureGeometry.SlabThickness;
         /// <summary>Wide enough that the far edge of the plane stays out of view at every zoom.</summary>
         const float MinX = -1000f;
         const float MaxX = WorldMap.Columns + 1000f;
@@ -37,6 +37,7 @@ namespace TowerMagnate.Client.Scene
         Material? sidewalkMaterial;
         Material? grassMaterial;
         string? basementRow;
+        string? lobbyRow;
         bool built;
 
         /// <summary>Test hook: how many times the mesh was built.</summary>
@@ -54,7 +55,7 @@ namespace TowerMagnate.Client.Scene
             meshRenderer.sharedMaterials = new[] { ground.sidewalkMaterial, ground.grassMaterial };
             meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             meshRenderer.receiveShadows = false;
-            ground.Rebuild(null);
+            ground.Rebuild(null, null);
             return ground;
         }
 
@@ -85,38 +86,43 @@ namespace TowerMagnate.Client.Scene
         public void Apply(LayoutSnapshot? layout)
         {
             var row = layout?.Rows[WorldMap.LevelIndex(-1)]?.Cells;
-            // By value: every layout version builds new row strings, and most builds leave this row alone.
-            if (built && string.Equals(row, basementRow, StringComparison.Ordinal)) return;
-            Rebuild(row);
+            var lobby = layout?.Rows[WorldMap.LevelIndex(1)]?.Cells;
+            // By value: every layout version builds new row strings, and most builds leave these rows alone.
+            if (built && string.Equals(row, basementRow, StringComparison.Ordinal) && string.Equals(lobby, lobbyRow, StringComparison.Ordinal)) return;
+            Rebuild(row, lobby);
         }
 
-        void Rebuild(string? row)
+        /// <summary>Whether a column is built in either row: the ground has a hole there.</summary>
+        static bool Built(string? basement, string? lobby, int column) =>
+            (basement != null && column < basement.Length && basement[column] != '.') || (lobby != null && column < lobby.Length && lobby[column] != '.');
+
+        void Rebuild(string? row, string? lobby = null)
         {
             basementRow = row;
+            lobbyRow = lobby;
             built = true;
             BuildCount++;
             holes.Clear();
-            if (row != null)
+            // A hole over each basement run, which shows as a cut-away from above, and under each run of
+            // level 1, whose slab top is level with the ground and would fight it for depth.
+            var length = Math.Max(row?.Length ?? 0, lobby?.Length ?? 0);
+            var column = 0;
+            while (column < length)
             {
-                var column = 0;
-                while (column < row.Length)
+                if (!Built(row, lobby, column))
                 {
-                    if (row[column] == '.')
-                    {
-                        column++;
-                        continue;
-                    }
-                    var end = column;
-                    while (end + 1 < row.Length && row[end + 1] != '.') end++;
-                    holes.Add((column - EdgeWidth, end + 1 + EdgeWidth));
-                    column = end + 1;
+                    column++;
+                    continue;
                 }
+                var end = column;
+                while (end + 1 < length && Built(row, lobby, end + 1)) end++;
+                holes.Add((column - EdgeWidth, end + 1 + EdgeWidth));
+                column = end + 1;
             }
 
             vertices.Clear();
             sidewalk.Clear();
             grass.Clear();
-            Rectangle(MinX, MaxX, SidewalkZ, StructureGeometry.FrontZ, sidewalk);
             var x = MinX;
             foreach (var (from, to) in holes)
             {
@@ -124,7 +130,6 @@ namespace TowerMagnate.Client.Scene
                 x = to;
             }
             Rectangle(x, MaxX, StructureGeometry.FrontZ, StructureGeometry.BackZ, grass);
-            Rectangle(MinX, MaxX, StructureGeometry.BackZ, FarZ, grass);
 
             var target = mesh!;
             target.Clear();
@@ -143,10 +148,10 @@ namespace TowerMagnate.Client.Scene
         {
             if (x1 - x0 < 1e-4f || z1 - z0 < 1e-4f) return;
             var first = vertices.Count;
-            vertices.Add(new Vector3(x0, 0f, z0));
-            vertices.Add(new Vector3(x0, 0f, z1));
-            vertices.Add(new Vector3(x1, 0f, z1));
-            vertices.Add(new Vector3(x1, 0f, z0));
+            vertices.Add(new Vector3(x0, Y, z0));
+            vertices.Add(new Vector3(x0, Y, z1));
+            vertices.Add(new Vector3(x1, Y, z1));
+            vertices.Add(new Vector3(x1, Y, z0));
             triangles.Add(first);
             triangles.Add(first + 1);
             triangles.Add(first + 2);

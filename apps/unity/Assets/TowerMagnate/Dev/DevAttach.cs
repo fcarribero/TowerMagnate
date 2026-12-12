@@ -50,6 +50,15 @@ namespace TowerMagnate.Client.Dev
             overlay.Visible = console.HasFocus;
             console.OpenChanged += open => overlay.Visible = open;
             CameraInput.KeysBlocked = () => console != null && console.HasFocus;
+            // While the console is open, + and - on its empty line tune the field of view (temporary, not saved).
+            console.FovStep += step => bootstrap.TowerCamera.FovDegrees += step;
+            console.CameraReset += () =>
+            {
+                bootstrap.TowerCamera.FovDegrees = CameraMath.DefaultFovDegrees;
+                bootstrap.TowerCamera.ResetOrbit();
+            };
+            // While the console is open, a middle drag turns the camera around the middle of the view instead of panning.
+            CameraInput.OrbitMode = () => console != null && console.HasFocus;
 
             var startup = new List<string>();
             if (args.Hour != null) startup.Add("hour " + args.Hour.Value.ToString(CultureInfo.InvariantCulture));

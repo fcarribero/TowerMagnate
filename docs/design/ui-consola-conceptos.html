@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tower Magnate: consola de operaciones, tres variantes</title>
+<style>
+/* ---------- Página de previsualización (fuera de los conceptos) ---------- */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#2b2b2b;color:#ddd;font:14px/1.5 Segoe UI,Tahoma,sans-serif}
+.page-head{position:sticky;top:0;z-index:50;background:#1e1e1e;border-bottom:1px solid #444;padding:10px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.page-head h1{font-size:16px;margin:0 12px 0 0;font-weight:600}
+.pick{background:#333;color:#ddd;border:1px solid #555;padding:6px 14px;cursor:pointer;font:inherit;border-radius:3px}
+.pick.on{background:#f0f0f0;color:#111;border-color:#fff}
+.pick small{opacity:.7;margin-left:6px}
+.concept{display:none;padding:20px 24px 60px}
+.concept.on{display:block}
+.concept h2{font-size:20px;margin:6px 0 4px;font-weight:600}
+.concept .lead{max-width:900px;color:#bbb;margin:0 0 16px}
+.concept h3{font-size:15px;margin:28px 0 8px;font-weight:600;color:#eee}
+.stage{position:relative;width:100%;max-width:1280px;overflow:hidden;border:1px solid #000;box-shadow:0 6px 24px #0008}
+.stage>.scr{position:absolute;left:0;top:0;transform-origin:0 0}
+.notes{max-width:900px;color:#bbb}
+.notes p{margin:0 0 8px}
+
+/* ---------- Primitivas compartidas: todo color sale de las variables del tema ---------- */
+.scr{width:1280px;height:720px;overflow:hidden;font-family:var(--font);font-size:11px;line-height:1.25;color:var(--text);background:var(--desk);user-select:none;-webkit-font-smoothing:none}
+.sheet{font-family:var(--font);font-size:11px;line-height:1.25;color:var(--text);background:var(--desk);padding:24px;position:relative;min-height:420px}
+.scr *,.sheet *{box-sizing:border-box}
+.raised{background:var(--face);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt)}
+.sunken{background:var(--field);color:var(--field-text);box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh),inset -2px -2px var(--lt),inset 2px 2px var(--dk)}
+.well{box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh)}
+.bump{box-shadow:inset -1px -1px var(--sh),inset 1px 1px var(--hi)}
+.vsep{width:2px;align-self:stretch;margin:2px 4px;box-shadow:inset 1px 0 var(--sh),inset -1px 0 var(--hi)}
+.hsep{height:2px;margin:4px 0;box-shadow:inset 0 1px var(--sh),inset 0 -1px var(--hi)}
+.btn{font:inherit;color:var(--text);border:0;min-width:75px;height:23px;padding:0 8px;background:var(--face);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.btn.sm{min-width:0;height:22px;padding:0 4px}
+.btn:active,.btn.pressed{box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--dk),inset -2px -2px var(--lt),inset 2px 2px var(--sh);padding-top:2px;padding-left:9px}
+.btn.sm:active,.btn.sm.pressed{padding-left:5px}
+.btn.latched{background:repeating-conic-gradient(var(--hi) 0 25%,var(--face) 0 50%) 0 0/2px 2px}
+.btn.default{box-shadow:inset 0 0 0 1px var(--dk),inset -2px -2px var(--dk),inset 2px 2px var(--hi),inset -3px -3px var(--sh),inset 3px 3px var(--lt)}
+.btn:disabled,.btn.dis{color:var(--sh);text-shadow:1px 1px var(--hi);cursor:default}
+.btn.focus .l{outline:1px dotted var(--text);outline-offset:1px}
+.win{position:absolute;padding:3px;display:flex;flex-direction:column;background:var(--face);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--lt),inset -2px -2px var(--sh),inset 2px 2px var(--hi)}
+.tb{height:18px;flex:none;display:flex;align-items:center;gap:3px;padding:0 2px 0 3px;background:var(--title);color:var(--title-text);font-weight:bold;font-family:var(--title-font,var(--font))}
+.win.off .tb{background:var(--title-off);color:var(--title-off-text)}
+.tb .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbtn{width:16px;height:14px;padding:0;border:0;color:var(--text);display:grid;place-items:center;background:var(--face);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt)}
+.tbtn.gap{margin-left:2px}
+.tbtn svg{display:block}
+.menubar{display:flex;height:20px;align-items:center;padding:0 2px;flex:none}
+.menubar>span{padding:2px 7px}
+.menubar>span.on{background:var(--sel);color:var(--sel-text)}
+.group{position:relative;border:1px solid var(--sh);box-shadow:inset 1px 1px var(--hi),1px 1px var(--hi);padding:12px 8px 8px;margin-top:8px}
+.group>.gl{position:absolute;top:-8px;left:6px;background:var(--face);padding:0 3px}
+.field{height:21px;padding:3px 4px;display:flex;align-items:center;background:var(--field);color:var(--field-text);box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh),inset -2px -2px var(--lt),inset 2px 2px var(--dk)}
+.select{display:flex;align-items:center;height:21px;padding:2px;background:var(--field);color:var(--field-text);box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh),inset -2px -2px var(--lt),inset 2px 2px var(--dk)}
+.select .v{flex:1;padding:0 3px}
+.select .a{width:16px;height:17px;display:grid;place-items:center;color:var(--text);background:var(--face);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt)}
+.chk{display:inline-flex;align-items:center;gap:5px}
+.chk i{width:13px;height:13px;display:grid;place-items:center;background:var(--field);color:var(--field-text);box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh),inset -2px -2px var(--lt),inset 2px 2px var(--dk)}
+.rad{display:inline-flex;align-items:center;gap:5px}
+.rad i{width:12px;height:12px;border-radius:50%;display:grid;place-items:center;background:var(--field);box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh),inset -2px -2px var(--lt),inset 2px 2px var(--dk)}
+.rad.on i::after{content:"";width:4px;height:4px;border-radius:50%;background:var(--field-text)}
+.track{position:relative;height:24px}
+.track .rail{position:absolute;left:4px;right:4px;top:8px;height:4px;box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh),inset -2px -2px var(--lt),inset 2px 2px var(--dk);background:var(--face)}
+.track .thumb{position:absolute;top:0;width:11px;height:20px;background:var(--face);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt);clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%)}
+.track .ticks{position:absolute;left:9px;right:9px;top:21px;height:3px;background:repeating-linear-gradient(90deg,var(--text) 0 1px,transparent 1px 10%)}
+.track .mark{position:absolute;top:2px;width:2px;height:16px;background:var(--accent)}
+.prog{height:18px;padding:3px;background:var(--field);box-shadow:inset -1px -1px var(--hi),inset 1px 1px var(--sh)}
+.prog b{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--prog) 0 7px,transparent 7px 9px)}
+.tabs{display:flex;padding-left:2px;position:relative;z-index:1;align-items:flex-end}
+.tab{padding:2px 8px 3px;margin-right:-1px;background:var(--face);border-top-left-radius:2px;border-top-right-radius:2px;box-shadow:inset 1px 1px var(--hi),inset -1px 0 var(--dk),inset -2px 0 var(--sh);white-space:nowrap;cursor:pointer}
+.tab.on{padding:3px 10px 5px;margin:0 -2px -1px;position:relative;z-index:2}
+.tabpage{padding:10px;background:var(--face);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt)}
+.sb{width:16px;display:flex;flex-direction:column;background:repeating-conic-gradient(var(--hi) 0 25%,var(--face) 0 50%) 0 0/2px 2px}
+.sb .sbb{width:16px;height:16px;flex:none;display:grid;place-items:center;color:var(--text);background:var(--face);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt)}
+.sb .sbt{flex:1;position:relative}
+.sb .sbt i{position:absolute;left:0;right:0;background:var(--face);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh),inset 2px 2px var(--lt)}
+table.lv{border-collapse:collapse;width:100%;background:var(--field);color:var(--field-text)}
+table.lv th{font-weight:normal;text-align:left;padding:2px 5px;background:var(--face);color:var(--text);box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--hi),inset -2px -2px var(--sh)}
+table.lv td{padding:1px 5px;white-space:nowrap}
+table.lv .n{text-align:right;font-variant-numeric:tabular-nums}
+table.lv tr.sel td{background:var(--sel);color:var(--sel-text)}
+.neg{color:var(--neg)}
+.pos{color:var(--pos)}
+.ico{display:inline-block;vertical-align:middle;flex:none}
+.tower{position:absolute;inset:0;width:100%;height:100%;display:block}
+.row{display:flex;align-items:center;gap:6px}
+.col{display:flex;flex-direction:column;gap:6px}
+.grow{flex:1}
+.u{text-decoration:underline}
+.bold{font-weight:bold}
+.mono{font-family:var(--mono)}
+.right{text-align:right}
+
+
+/* ---------- A: Centro de control (consola refinada) ---------- */
+.k1{--font:"Segoe UI",Tahoma,sans-serif;--mono:"Cascadia Mono",Consolas,"Lucida Console",monospace;--face:#363d4a;--hi:#5b6577;--lt:#424a59;--sh:#232831;--dk:#14171d;--text:#dfe5ee;--field:#12161d;--field-text:#d3dbe6;--title:linear-gradient(90deg,#0f6e73,#1a3344 75%);--title-text:#eaffff;--title-off:linear-gradient(90deg,#39414f,#2b313c);--title-off-text:#8e97a8;--sel:#0f7c82;--sel-text:#fff;--desk:#0b0e13;--prog:#38e07b;--accent:#ffb020;--neg:#ff6b5b;--pos:#38e07b;--amber:#ffb020;--green:#38e07b;--muted:#8c97aa}
+.k1 .sheet,.k1.scr{font-size:12px}
+.k1 .tb{height:22px;text-transform:uppercase;letter-spacing:1.2px;font-size:10px;padding-left:6px}
+.k1 .btn{height:24px}
+.k1 .tbtn{width:18px;height:16px}
+.k1 .led{position:relative;font-family:var(--mono);font-weight:bold;color:var(--amber);text-shadow:0 0 6px #ffb02070;white-space:nowrap;display:inline-block}
+.k1 .led::before{content:attr(data-g);position:absolute;left:0;top:0;color:#ffb02012;text-shadow:none}
+.k1 .led.g{color:var(--green);text-shadow:0 0 6px #38e07b70}.k1 .led.g::before{color:#38e07b10}
+.k1 .kpi{flex:1;display:flex;flex-direction:column;gap:3px;padding:7px 10px 6px}
+.k1 .kpi .cap{font-size:9px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase;display:flex;justify-content:space-between}
+.k1 .kpi .bot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.k1 .delta{font-family:var(--mono);font-size:10px}
+.k1 .dock{position:absolute;display:flex;flex-direction:column;padding:2px}
+.k1 .dockhead{height:22px;display:flex;align-items:center;gap:6px;padding:0 8px;font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--dk);box-shadow:0 1px var(--lt)}
+.k1 .dockhead b{color:var(--text);font-weight:600}
+.k1 .floor{display:grid;grid-template-columns:30px 20px 1fr 34px;align-items:center;gap:6px;height:19px;padding:0 8px;font-size:11px}
+.k1 .floor:nth-child(even){background:#ffffff05}
+.k1 .floor.on{background:var(--sel);color:#fff}
+.k1 .floor .bar{height:6px;background:#0b0e13;box-shadow:inset 1px 1px var(--dk)}
+.k1 .floor .bar i{display:block;height:100%}
+.k1 .lamp{width:8px;height:8px;border-radius:50%;display:inline-block;background:currentColor;box-shadow:0 0 5px currentColor}
+.k1 .tile4{width:76px;height:74px;min-width:0;flex-direction:column;gap:2px;padding:4px 2px;font-size:11px}
+.k1 .tile4 .p{font-family:var(--mono);color:var(--amber);font-size:10px}
+.k1 .prop{display:grid;grid-template-columns:100px 1fr;row-gap:5px;align-items:center}
+.k1 .prop>span:nth-child(odd){color:var(--muted)}
+.k1 table.lv td{padding:2px 6px}
+.k1 table.lv th{font-size:9px;letter-spacing:1.2px;text-transform:uppercase;padding:3px 6px}
+.k1 .win{box-shadow:inset -1px -1px var(--dk),inset 1px 1px var(--lt),inset -2px -2px var(--sh),inset 2px 2px var(--hi),0 10px 30px #000a}
+.k1 .shadow-off .win{box-shadow:none}
+
+/* ---------- B: HMI de planta ---------- */
+.k2{--font:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Lucida Console",monospace;--face:#2d3137;--hi:#4b5159;--lt:#3a3f46;--sh:#1f2226;--dk:#16181b;--text:#d4d8dd;--field:#1b1e22;--field-text:#e6e9ec;--title:#24272c;--title-text:#e6e9ec;--title-off:#24272c;--title-off-text:#8a9099;--sel:#2f6fa8;--sel-text:#fff;--desk:#1b1e22;--prog:#8a9099;--accent:#4aa3ff;--neg:#ff5b4f;--pos:#d4d8dd;--ok:#3ccf6e;--warn:#f2b632;--alarm:#ff4f45;--info:#4aa3ff;--muted:#8a9099;--line:#41464e}
+.k2 .sheet,.k2.scr{font-size:12px}
+.k2 .raised,.k2 .tabpage{background:var(--face);box-shadow:inset 0 0 0 1px var(--line)}
+.k2 .sunken,.k2 .field,.k2 .select,.k2 .chk i,.k2 .rad i,.k2 .prog{box-shadow:inset 0 0 0 1px var(--line)}
+.k2 .win{box-shadow:0 0 0 1px var(--line),0 12px 32px #0009;padding:0}
+.k2 .tb{height:26px;padding:0 4px 0 0;font-weight:600;font-size:11px;letter-spacing:.6px;text-transform:uppercase;border-bottom:1px solid var(--line);gap:8px}
+.k2 .tb::before{content:"";width:4px;align-self:stretch;background:var(--info)}
+.k2 .tbtn,.k2 .sb .sbb,.k2 .select .a,.k2 .sb .sbt i{background:transparent;box-shadow:none;color:var(--muted)}
+.k2 .btn{background:linear-gradient(#3a3f46,#32363c);box-shadow:inset 0 0 0 1px #50565f,inset 0 1px #5d646d;border-radius:2px;height:26px;color:var(--text)}
+.k2 .btn:active,.k2 .btn.pressed{background:#1f4f7a;box-shadow:inset 0 0 0 1px var(--info);padding:0 8px;color:#fff}
+.k2 .btn.sm.pressed{padding:0 4px}
+.k2 .btn.default{box-shadow:inset 0 0 0 1px var(--info),inset 0 1px #5d646d}
+.k2 .btn:disabled,.k2 .btn.dis{color:#5f656d;text-shadow:none;opacity:.6}
+.k2 .group{border:1px solid var(--line);box-shadow:none;border-radius:2px}
+.k2 .group>.gl{color:var(--muted);text-transform:uppercase;font-size:10px;letter-spacing:1px}
+.k2 .track .rail{background:var(--field);box-shadow:inset 0 0 0 1px var(--line);height:4px;top:9px}
+.k2 .track .thumb{clip-path:none;width:10px;height:18px;border-radius:2px;background:#cfd4da;box-shadow:none;top:2px}
+.k2 .track .ticks{background:repeating-linear-gradient(90deg,var(--muted) 0 1px,transparent 1px 10%);opacity:.5}
+.k2 .track .mark{background:var(--ok)}
+.k2 .tab{background:transparent;box-shadow:none;color:var(--muted);padding:6px 12px;border-bottom:2px solid transparent}
+.k2 .tab.on{color:#fff;border-bottom-color:var(--info);margin:0;padding:6px 12px;top:0}
+.k2 .tabs{border-bottom:1px solid var(--line)}
+.k2 table.lv th{background:#262a2f;box-shadow:inset 0 -1px var(--line);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);padding:5px 8px}
+.k2 table.lv td{padding:4px 8px;border-bottom:1px solid #2a2e33}
+.k2 .sb{background:var(--field)}
+.k2 .num{font-family:var(--mono);color:#fff}
+.k2 .unit{color:var(--muted);font-size:10px;margin-left:3px}
+.k2 .cap{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.k2 .pill{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border-radius:9px;font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+.k2 .sq{width:9px;height:9px;display:inline-block}
+.k2 .tri{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid var(--warn);display:inline-block}
+.k2 .ico{filter:grayscale(1) brightness(1.35) contrast(.9)}
+.k2 .tile5{width:86px;height:64px;min-width:0;flex-direction:column;gap:4px;padding:6px 2px}
+.k2 .tile5 .p{font-family:var(--mono);color:var(--muted);font-size:10px}
+.k2 .faceplate{display:grid;grid-template-columns:1fr auto;row-gap:6px;column-gap:8px;align-items:center}
+.k2 .hbar{height:10px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);position:relative}
+.k2 .hbar i{position:absolute;left:0;top:0;bottom:0;background:#8a9099}
+.k2 .hbar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ok)}
+
+/* ---------- C: Terminal de mercado ---------- */
+.k3{--font:Consolas,"Cascadia Mono","Lucida Console",monospace;--mono:Consolas,"Cascadia Mono","Lucida Console",monospace;--face:#000;--hi:#333;--lt:#1a1a1a;--sh:#111;--dk:#000;--text:#ffa028;--field:#000;--field-text:#fff;--title:#ffa028;--title-text:#000;--title-off:#5a3a10;--title-off-text:#000;--sel:#ffa028;--sel-text:#000;--desk:#000;--prog:#ffa028;--accent:#ffa028;--neg:#ff4a3d;--pos:#33e07a;--amber:#ffa028;--white:#f2f2f2;--dim:#8a6a3a;--blue:#5aa8ff}
+.k3 .sheet,.k3.scr{font-size:12px;line-height:1.35}
+.k3 .pane{position:absolute;border:1px solid #3a2a12;background:#000;display:flex;flex-direction:column;overflow:hidden}
+.k3 .ph{height:20px;flex:none;display:flex;align-items:center;gap:8px;padding:0 6px;background:var(--amber);color:#000;font-weight:bold;letter-spacing:.5px}
+.k3 .ph .k{background:#000;color:var(--amber);padding:0 4px}
+.k3 .ph .r{margin-left:auto;font-weight:normal}
+.k3 .ph.off{background:#3a2a12;color:var(--amber)}
+.k3 .w{color:var(--white)}
+.k3 .d{color:var(--dim)}
+.k3 .g{color:var(--pos)}
+.k3 .rd{color:var(--neg)}
+.k3 .b{color:var(--blue)}
+.k3 table.tt{border-collapse:collapse;width:100%}
+.k3 table.tt th{text-align:right;color:var(--dim);font-weight:normal;padding:1px 6px;border-bottom:1px solid #3a2a12}
+.k3 table.tt th:first-child,.k3 table.tt td:first-child{text-align:left}
+.k3 table.tt td{text-align:right;padding:1px 6px;color:var(--white)}
+.k3 table.tt td:first-child{color:var(--amber)}
+.k3 table.tt tr.sel td{background:#ffa028;color:#000}
+.k3 table.tt tr.tot td{border-top:1px solid var(--amber);color:var(--amber);font-weight:bold}
+.k3 .fk{display:flex;gap:2px;padding:2px}
+.k3 .fk span{flex:1;background:#1a1a1a;border-top:1px solid #444;border-left:1px solid #333;border-bottom:1px solid #000;border-right:1px solid #000;padding:3px 6px;color:var(--white);white-space:nowrap;overflow:hidden}
+.k3 .fk span b{color:#000;background:var(--amber);padding:0 3px;margin-right:5px;font-weight:bold}
+.k3 .fk span.on{background:#ffa028;color:#000}
+.k3 .fk span.on b{background:#000;color:var(--amber)}
+.k3 .fk span.red b{background:var(--neg);color:#000}
+.k3 .cmd{display:flex;align-items:center;height:26px;gap:8px;padding:0 8px;background:#0d0d0d;border-bottom:1px solid #3a2a12}
+.k3 .go{background:#1d6b2e;color:#fff;padding:1px 8px;font-weight:bold}
+.k3 .cursor{display:inline-block;width:8px;height:14px;background:var(--amber);vertical-align:middle}
+.k3 .ico{filter:grayscale(1) sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.1)}
+.k3 .bar{display:inline-block;height:8px;background:var(--amber);vertical-align:middle}
+.k3 .tower{filter:saturate(.75)}
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <h1>Tower Magnate: consola de operaciones, tres variantes</h1>
+  <button class="pick on" data-c="1">A. Centro de control <small>tecla 1</small></button>
+  <button class="pick" data-c="2">B. HMI de planta <small>tecla 2</small></button>
+  <button class="pick" data-c="3">C. Terminal de mercado <small>tecla 3</small></button>
+</div>
+
+<section class="concept on" id="c1">
+  <h2>A. Centro de control</h2>
+  <p class="lead">La consola anterior llevada a un sistema de control de edificio de los 2000. Los bordes en relieve siguen, pero con un contraste menor y 12 px de texto en Segoe UI. Los indicadores arriba son tarjetas con un valor LED, la variación de la semana y un mini gráfico. La pantalla se reparte en paneles fijos: los pisos a la izquierda con su ocupación, el inspector a la derecha y abajo un panel con pestañas para construir, ver eventos y ver ascensores. Finanzas sigue siendo una ventana flotante con sombra.</p>
+  <div class="stage" data-screen="1"></div>
+  <h3>Componentes</h3>
+  <div class="k1" data-sheet="1"></div>
+  <div class="notes"><h3>Notas para Unity</h3>
+    <p>Es el que menos cambia respecto a la consola elegida: las mismas piezas de bisel con cuatro colores nuevos. Los paneles fijos reducen el número de ventanas flotantes a una, lo que simplifica el apilado de ventanas actual.</p>
+    <p>La lista de pisos necesita una lista virtualizada (ListView de UI Toolkit) si la torre pasa de 30 pisos.</p>
+  </div>
+</section>
+
+<section class="concept" id="c2">
+  <h2>B. HMI de planta</h2>
+  <p class="lead">Una interfaz de supervisión industrial actual, de las que controlan plantas o subestaciones. Todo es gris y plano, y el color se reserva para el estado: verde funciona, ámbar requiere atención, rojo es alarma, azul es selección. La torre se ve desaturada para que destaquen las marcas de estado. A la derecha hay un esquema de los ascensores en vivo con la posición de cada cabina y la gente esperando por piso. La unidad seleccionada se muestra como una placa de control con valores medidos y objetivos. Arriba hay una franja de alarmas con botón de reconocer.</p>
+  <div class="stage" data-screen="2"></div>
+  <h3>Componentes</h3>
+  <div class="k2" data-sheet="2"></div>
+  <div class="notes"><h3>Notas para Unity</h3>
+    <p>Es el más fácil de construir: bordes de 1 px, sin biseles ni 9-slice, y USS puro. Los iconos de color se muestran en gris para que solo el estado tenga color; en el juego conviene hacer un set de iconos de línea monocromo.</p>
+    <p>El esquema de ascensores es una vista nueva que no existe en el juego actual. Sale del estado que ya tiene el motor (posición de cabina, dirección, cola por piso).</p>
+  </div>
+</section>
+
+<section class="concept" id="c3">
+  <h2>C. Terminal de mercado</h2>
+  <p class="lead">Una terminal de datos financieros: fondo negro, texto monoespaciado ámbar, valores en blanco y variaciones en verde o rojo. La pantalla se divide en paneles fijos numerados sin bordes en relieve. Arriba hay una línea de comandos donde se puede escribir la acción (CONSTRUIR OFICINA P15) además de usar el ratón, y abajo una barra de teclas de función. El catálogo de obras es una tabla con código, tamaño, costo y disponibilidad, y la ocupación por tipo de unidad se muestra como cotizaciones.</p>
+  <div class="stage" data-screen="3"></div>
+  <h3>Componentes</h3>
+  <div class="k3" data-sheet="3"></div>
+  <div class="notes"><h3>Notas para Unity</h3>
+    <p>Todo es texto en una sola fuente monoespaciada, así que el diseño se alinea por columnas de caracteres. La línea de comandos es opcional: la barra de teclas y los clics cubren las mismas acciones.</p>
+    <p>Es el más denso de los tres. A 1280x720 entra mucha información, pero en ventanas más chicas los paneles tienen que poder plegarse.</p>
+  </div>
+</section>
+
+<script>
+/* ================= Iconos 16x16 (paleta de 16 colores) ================= */
+const IC={
+ select:'<path d="M3.5 1.5v11l2.5-2.5 2 4.5 2-1-2-4.5h3.5z" fill="#fff" stroke="#000"/>',
+ demolish:'<rect x="1.5" y="2.5" width="9" height="4" fill="#808080" stroke="#000"/><rect x="2.5" y="3.5" width="3" height="1" fill="#c0c0c0"/><rect x="5" y="7" width="2" height="8" fill="#800000"/>',
+ inspect:'<circle cx="6" cy="6" r="4.2" fill="#c0ffff" stroke="#000" stroke-width="1.4"/><path d="M9 9l5 5" stroke="#800000" stroke-width="2.4"/>',
+ office:'<rect x="3.5" y="1.5" width="9" height="13" fill="#c0c0c0" stroke="#000"/><path d="M5 3h2v2H5zM9 3h2v2H9zM5 6h2v2H5zM9 6h2v2H9zM5 9h2v2H5zM9 9h2v2H9z" fill="#000080"/><rect x="7" y="12" width="2" height="3" fill="#000"/>',
+ apt:'<path d="M1 8l7-6 7 6" fill="#800000" stroke="#000"/><rect x="3.5" y="7.5" width="9" height="7" fill="#ffffc0" stroke="#000"/><rect x="5" y="9" width="2" height="2" fill="#008080"/><rect x="9" y="10" width="2" height="5" fill="#808000"/>',
+ condo:'<rect x="2.5" y="4.5" width="11" height="10" fill="#ffffc0" stroke="#000"/><path d="M2 5l6-4 6 4z" fill="#800000" stroke="#000"/><path d="M4 7h2v2H4zM10 7h2v2h-2zM4 11h2v2H4zM10 11h2v2h-2z" fill="#008080"/><rect x="7" y="10" width="2" height="5" fill="#808000"/>',
+ hotel:'<rect x="1" y="8" width="14" height="4" fill="#800080"/><rect x="2.5" y="6.5" width="4" height="2" fill="#fff" stroke="#000" stroke-width=".8"/><rect x="1" y="4" width="1.5" height="10" fill="#000"/><rect x="13.5" y="7" width="1.5" height="7" fill="#000"/>',
+ shop:'<rect x="2.5" y="7.5" width="11" height="7" fill="#fff" stroke="#000"/><path d="M1 3h14v4H1z" fill="#c00000"/><path d="M3 3v4M7 3v4M11 3v4" stroke="#fff" stroke-width="2"/><rect x="4" y="9" width="3" height="6" fill="#008080"/><rect x="9" y="9" width="3" height="3" fill="#c0ffff" stroke="#000" stroke-width=".6"/>',
+ food:'<path d="M3.5 5.5h7v5a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3z" fill="#fff" stroke="#000"/><path d="M10.5 7h2v3h-2" fill="none" stroke="#000"/><path d="M5.5 1v3M8.5 1v3" stroke="#808080"/><rect x="2" y="14" width="10" height="1" fill="#000"/>',
+ elevator:'<rect x="3.5" y="1.5" width="9" height="13" fill="#808080" stroke="#000"/><path d="M8 3l3 4H5z" fill="#ffff00"/><path d="M8 13l3-4H5z" fill="#ffff00"/>',
+ stairs:'<path d="M1.5 14.5v-3h3v-3h3v-3h3v-3h4v12z" fill="#808000" stroke="#000"/>',
+ escalator:'<path d="M1 13h3.5l7-8H15" fill="none" stroke="#000" stroke-width="3.2"/><path d="M1 13h3.5l7-8H15" fill="none" stroke="#c0c0c0" stroke-width="1.2"/>',
+ floor:'<rect x="1.5" y="5.5" width="13" height="4" fill="#808080" stroke="#000"/><path d="M3.5 9.5v5M12.5 9.5v5" stroke="#000"/><path d="M3 7h10" stroke="#c0c0c0"/>',
+ lobby:'<rect x="1.5" y="3.5" width="13" height="11" fill="#ffffc0" stroke="#000"/><rect x="4.5" y="7.5" width="7" height="7" fill="#008080" stroke="#000"/><path d="M8 7.5v7" stroke="#000"/><rect x="3" y="5" width="10" height="1" fill="#800000"/>',
+ parking:'<rect x="1.5" y="1.5" width="13" height="13" fill="#0000c0" stroke="#000"/><path d="M6 12.5V4h2.8a2.2 2.2 0 0 1 0 4.4H6" fill="none" stroke="#fff" stroke-width="2"/>',
+ security:'<path d="M8 1l6 2v5c0 4-3 6-6 7-3-1-6-3-6-7V3z" fill="#000080" stroke="#000"/><path d="M8 3v10M5 7h6" stroke="#ffff00"/>',
+ clean:'<path d="M3 6.5h10l-1.2 8H4.2z" fill="#008080" stroke="#000"/><path d="M4.5 6.5a3.5 3.5 0 0 1 7 0" fill="none" stroke="#000"/><path d="M5 9h6" stroke="#c0ffff"/>',
+ medical:'<rect x="1.5" y="2.5" width="13" height="11" fill="#fff" stroke="#000"/><path d="M7 5h2v2h2v2H9v2H7V9H5V7h2z" fill="#c00000"/>',
+ cinema:'<rect x="1.5" y="3.5" width="13" height="9" fill="#000" stroke="#000"/><path d="M3 5h2v2H3zM3 9h2v2H3zM11 5h2v2h-2zM11 9h2v2h-2z" fill="#fff"/><rect x="6" y="5" width="4" height="6" fill="#c0c0c0"/>',
+ pause:'<rect x="4" y="3" width="3" height="10" fill="currentColor"/><rect x="9" y="3" width="3" height="10" fill="currentColor"/>',
+ play:'<path d="M5 3l7 5-7 5z" fill="currentColor"/>',
+ ff:'<path d="M2 3.5l5.5 4.5L2 12.5zM8 3.5l5.5 4.5L8 12.5z" fill="currentColor"/>',
+ fff:'<path d="M1 4.5l4 3.5-4 3.5zM6 4.5l4 3.5-4 3.5zM11 4.5l4 3.5-4 3.5z" fill="currentColor"/>',
+ finance:'<rect x="1.5" y="3.5" width="13" height="9" fill="#008000" stroke="#000"/><circle cx="8" cy="8" r="2.8" fill="#c0ffc0" stroke="#000" stroke-width=".7"/><path d="M3 5h1M12 11h1" stroke="#c0ffc0"/>',
+ map:'<path d="M1.5 3.5l4-2 5 2 4-2v11l-4 2-5-2-4 2z" fill="#ffffc0" stroke="#000"/><path d="M5.5 1.5v11M10.5 3.5v11" stroke="#808080"/><path d="M3 9l3-2 3 1 4-3" fill="none" stroke="#c00000"/>',
+ settings:'<circle cx="8" cy="8" r="5" fill="none" stroke="#000" stroke-width="3.4" stroke-dasharray="2.2 1.7"/><circle cx="8" cy="8" r="4.3" fill="#808080" stroke="#000" stroke-width=".8"/><circle cx="8" cy="8" r="1.6" fill="#c0c0c0" stroke="#000" stroke-width=".8"/>',
+ people:'<circle cx="8" cy="4.8" r="2.8" fill="#ffcc99" stroke="#000" stroke-width=".8"/><path d="M2.5 14.5c0-3.5 2.5-5 5.5-5s5.5 1.5 5.5 5z" fill="#000080" stroke="#000" stroke-width=".8"/>',
+ news:'<rect x="1.5" y="2.5" width="13" height="11" fill="#fff" stroke="#000"/><path d="M3 5h5M3 7.5h10M3 9.5h10M3 11.5h10" stroke="#000"/><rect x="10" y="4" width="3" height="2" fill="#808080"/>',
+ sun:'<circle cx="8" cy="8" r="3.3" fill="#ffff00" stroke="#808000"/><path d="M8 .5v2.5M8 13v2.5M.5 8H3M13 8h2.5M2.6 2.6l1.8 1.8M11.6 11.6l1.8 1.8M2.6 13.4l1.8-1.8M11.6 4.4l1.8-1.8" stroke="#808000"/>',
+ star:'<path d="M8 1l2 4.8h5l-4 3.1 1.6 5.6L8 11.2l-4.6 3.3 1.6-5.6-4-3.1h5z" fill="#ffff00" stroke="#000" stroke-width=".8"/>',
+ staroff:'<path d="M8 1l2 4.8h5l-4 3.1 1.6 5.6L8 11.2l-4.6 3.3 1.6-5.6-4-3.1h5z" fill="#808080" stroke="#000" stroke-width=".8"/>',
+ warn:'<path d="M8 1L15.5 14.5H.5z" fill="#ffff00" stroke="#000"/><rect x="7" y="5" width="2" height="5" fill="#000"/><rect x="7" y="11" width="2" height="2" fill="#000"/>',
+ alarm:'<circle cx="8" cy="8" r="6.5" fill="#c00000" stroke="#000"/><rect x="7" y="4" width="2" height="5" fill="#fff"/><rect x="7" y="10" width="2" height="2" fill="#fff"/>',
+ info:'<circle cx="8" cy="8" r="6.5" fill="#fff" stroke="#000080" stroke-width="1.2"/><rect x="7" y="7" width="2" height="5" fill="#000080"/><rect x="7" y="4" width="2" height="2" fill="#000080"/>',
+ app:'<rect x="5.5" y="1.5" width="5" height="13" fill="#008080" stroke="#000"/><path d="M6.5 3h1M8.5 3h1M6.5 5.5h1M8.5 5.5h1M6.5 8h1M8.5 8h1M6.5 10.5h1M8.5 10.5h1" stroke="#ffff00"/><rect x="1.5" y="8.5" width="4" height="6" fill="#808080" stroke="#000"/><rect x="10.5" y="6.5" width="4" height="8" fill="#808080" stroke="#000"/>',
+ zin:'<circle cx="6.5" cy="6.5" r="4.5" fill="#fff" stroke="#000" stroke-width="1.3"/><path d="M4.5 6.5h4M6.5 4.5v4" stroke="#000" stroke-width="1.3"/><path d="M10 10l4.5 4.5" stroke="#000" stroke-width="2.4"/>',
+ zout:'<circle cx="6.5" cy="6.5" r="4.5" fill="#fff" stroke="#000" stroke-width="1.3"/><path d="M4.5 6.5h4" stroke="#000" stroke-width="1.3"/><path d="M10 10l4.5 4.5" stroke="#000" stroke-width="2.4"/>',
+ folder:'<path d="M1.5 4.5h5l1 1.5h7v8.5h-13z" fill="#ffff80" stroke="#000"/>',
+ folderopen:'<path d="M1.5 4.5h5l1 1.5h6v2H4.5l-3 6.5z" fill="#ffff80" stroke="#000"/><path d="M4.5 8.5h11l-3 6h-11z" fill="#ffffc0" stroke="#000"/>',
+ report:'<rect x="2.5" y="1.5" width="11" height="13" fill="#fff" stroke="#000"/><rect x="4" y="9" width="2" height="4" fill="#000080"/><rect x="7" y="6" width="2" height="7" fill="#008000"/><rect x="10" y="8" width="2" height="5" fill="#800000"/>',
+ tenants:'<circle cx="5.5" cy="5" r="2.3" fill="#ffcc99" stroke="#000" stroke-width=".7"/><circle cx="10.5" cy="5" r="2.3" fill="#ffcc99" stroke="#000" stroke-width=".7"/><path d="M1 14c0-3 2-4.5 4.5-4.5S10 11 10 14zM6 14c0-3 2-4.5 4.5-4.5S15 11 15 14z" fill="#008080" stroke="#000" stroke-width=".7"/>',
+};
+const ic=(n,s=16,cls='')=>`<svg class="ico ${cls}" width="${s}" height="${s}" viewBox="0 0 16 16">${IC[n]}</svg>`;
+const G={
+ min:'<svg width="8" height="9" viewBox="0 0 8 9"><rect x="1" y="6" width="6" height="2" fill="currentColor"/></svg>',
+ max:'<svg width="9" height="9" viewBox="0 0 9 9"><path d="M0 0h9v9H0zM1 2v6h7V2z" fill="currentColor" fill-rule="evenodd"/></svg>',
+ close:'<svg width="8" height="7" viewBox="0 0 8 7" shape-rendering="crispEdges"><path d="M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0z" fill="currentColor"/></svg>',
+ help:'<svg width="6" height="9" viewBox="0 0 6 9" shape-rendering="crispEdges"><path d="M1 0h4v1h1v3H5v1H4v1H2V4h1V3h1V1H2v1H0V1h1zM2 7h2v2H2z" fill="currentColor"/></svg>',
+ down:'<svg width="7" height="4" viewBox="0 0 7 4" shape-rendering="crispEdges"><path d="M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z" fill="currentColor"/></svg>',
+ up:'<svg width="7" height="4" viewBox="0 0 7 4" shape-rendering="crispEdges"><path d="M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1z" fill="currentColor"/></svg>',
+ check:'<svg width="7" height="7" viewBox="0 0 7 7" shape-rendering="crispEdges"><path d="M6 0h1v3H6v1H5v1H4v1H3v1H2V6H1V5H0V2h1v1h1v1h1V3h1V2h1V1h1z" fill="currentColor"/></svg>',
+};
+const tbtns=(help)=>(help?`<button class="tbtn">${G.help}</button>`:`<button class="tbtn">${G.min}</button><button class="tbtn">${G.max}</button>`)+`<button class="tbtn gap">${G.close}</button>`;
+const titlebar=(icon,t,help)=>`<div class="tb">${icon?ic(icon):''}<span class="t">${t}</span>${tbtns(help)}</div>`;
+const stars=(n)=>[1,2,3,4,5].map(i=>ic(i<=n?'star':'staroff',14)).join('');
+const chk=(on,l)=>`<span class="chk"><i>${on?G.check:''}</i>${l}</span>`;
+const rad=(on,l)=>`<span class="rad ${on?'on':''}"><i></i>${l}</span>`;
+const track=(pct,mark)=>`<div class="track"><div class="rail"></div>${mark!=null?`<div class="mark" style="left:calc(${mark}% - 1px)"></div>`:''}<div class="thumb" style="left:calc(${pct}% - 5px)"></div><div class="ticks"></div></div>`;
+const prog=(pct)=>`<div class="prog"><b style="width:${pct}%"></b></div>`;
+const vsb=(h,top,len)=>`<div class="sb" style="height:${h}px"><div class="sbb">${G.up}</div><div class="sbt"><i style="top:${top}%;height:${len}%"></i></div><div class="sbb">${G.down}</div></div>`;
+
+/* ================= Torre (misma escena para los tres conceptos) ================= */
+function rng(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
+function towerSVG(o){
+  const W=1600,H=560,FH=22,GY=440,X0=560,SEG=230,SHW=22;
+  const night=!!o.night, r=rng(11);
+  let s=`<svg class="tower" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="sky${o.id}" x1="0" y1="0" x2="0" y2="1">${night?'<stop offset="0" stop-color="#060a18"/><stop offset="1" stop-color="#1c2c50"/>':(o.warm?'<stop offset="0" stop-color="#a9c6cf"/><stop offset="1" stop-color="#e6e2c8"/>':'<stop offset="0" stop-color="#6fb0e6"/><stop offset="1" stop-color="#cfe9f7"/>')}</linearGradient></defs>`;
+  s+=`<rect width="${W}" height="${H}" fill="url(#sky${o.id})"/>`;
+  if(night){for(let i=0;i<70;i++)s+=`<rect x="${(r()*W)|0}" y="${(r()*260)|0}" width="1.5" height="1.5" fill="#fff" opacity="${.3+r()*.6}"/>`;s+=`<circle cx="1280" cy="70" r="16" fill="#f3f0d8"/><circle cx="1287" cy="64" r="15" fill="#0b1224"/>`}
+  else{s+=`<g fill="#fff" opacity=".85"><rect x="180" y="70" width="90" height="14"/><rect x="200" y="60" width="50" height="12"/><rect x="1180" y="110" width="110" height="14"/><rect x="1210" y="100" width="54" height="12"/></g>`}
+  let x=0;
+  while(x<W){const w=50+r()*80,h=60+r()*200;if(x+w<X0-40||x>X0+2*SEG+SHW+40){s+=`<rect x="${x}" y="${GY-h}" width="${w-6}" height="${h}" fill="${night?'#121c33':(o.warm?'#9fb0ab':'#94b3cc')}"/>`;if(night){for(let yy=GY-h+8;yy<GY-8;yy+=12)for(let xx=x+6;xx<x+w-14;xx+=10)if(r()<.25)s+=`<rect x="${xx}" y="${yy}" width="4" height="5" fill="#e8c860" opacity=".8"/>`}}x+=w}
+  s+=`<rect x="0" y="${GY}" width="${W}" height="${H-GY}" fill="${night?'#2a2118':'#7a5a3a'}"/><rect x="0" y="${GY}" width="${W}" height="5" fill="${night?'#24361f':'#5f8f3e'}"/>`;
+  for(let i=0;i<40;i++)s+=`<rect x="${(r()*W)|0}" y="${GY+10+((r()*(H-GY-14))|0)}" width="3" height="2" fill="${night?'#3a2e22':'#6a4c30'}"/>`;
+  const plan={1:'lobby',2:'shop',3:'food',4:'shop',5:'office',6:'office',7:'office',8:'office',9:'office',10:'apt',11:'apt',12:'apt',13:'hotel',14:'hotel',15:'frame','-1':'park','-2':'service'};
+  const UW={lobby:SEG,shop:56,food:76,office:74,apt:56,hotel:44,frame:SEG,park:SEG,service:76};
+  const WALL={lobby:'#efe6cf',shop:'#f4ecd2',food:'#f6dcc0',office:'#dfe3e8',apt:'#ecd9bb',hotel:'#e3d4ea',park:'#8d8d8d',service:'#c9c4b4'};
+  let walls='',wins='',sel='';
+  const floors=[-2,-1,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15];
+  for(const f of floors){
+    const y=f>0?GY-f*FH:GY+(-f-1)*FH, t=plan[f];
+    let n=0;
+    for(const seg of [0,1]){
+      const sx=X0+seg*(SEG+SHW);
+      if(t==='frame'){walls+=`<rect x="${sx}" y="${y}" width="${SEG}" height="${FH}" fill="none" stroke="#8a7f6a" stroke-width="1"/>`;for(let k=0;k<SEG;k+=23)walls+=`<path d="M${sx+k} ${y}l23 ${FH}M${sx+k+23} ${y}l-23 ${FH}" stroke="#9e927a" stroke-width=".8"/>`;continue}
+      let cx=sx;const w=UW[t];
+      while(cx+w<=sx+SEG+1){
+        n++;
+        walls+=`<rect x="${cx}" y="${y}" width="${w-1}" height="${FH-1}" fill="${WALL[t]}"/>`;
+        const lit=()=>night?(r()<.65?'#ffd25e':'#2a3550'):null;
+        if(t==='office'){for(let k=0;k<4;k++)wins+=`<rect x="${cx+6+k*17}" y="${y+5}" width="11" height="10" fill="${lit()||'#6f9fc8'}"/>`}
+        else if(t==='apt'){wins+=`<rect x="${cx+8}" y="${y+5}" width="14" height="10" fill="${lit()||'#8fb7d6'}"/><rect x="${cx+32}" y="${y+5}" width="14" height="10" fill="${lit()||'#8fb7d6'}"/><rect x="${cx+8}" y="${y+5}" width="4" height="10" fill="#c8504a"/><rect x="${cx+32}" y="${y+5}" width="4" height="10" fill="#c8504a"/>`}
+        else if(t==='hotel'){wins+=`<rect x="${cx+6}" y="${y+5}" width="14" height="9" fill="${lit()||'#a7c4dc'}"/>`;walls+=`<rect x="${cx+27}" y="${y+6}" width="8" height="15" fill="#7d5a8f"/>`}
+        else if(t==='shop'||t==='food'){const aw=t==='shop'?'#c83a32':'#2f8a4a';for(let k=0;k<w-1;k+=8)walls+=`<rect x="${cx+k}" y="${y}" width="4" height="5" fill="${aw}"/><rect x="${cx+k+4}" y="${y}" width="4" height="5" fill="#fff"/>`;wins+=`<rect x="${cx+6}" y="${y+8}" width="${w-20}" height="9" fill="${night?'#ffe08a':'#bcd8e8'}"/>`;walls+=`<rect x="${cx+w-11}" y="${y+8}" width="6" height="13" fill="#6a4a30"/>`}
+        else if(t==='lobby'){walls+=`<rect x="${cx}" y="${y}" width="${w-1}" height="3" fill="#8a6a3a"/>`;for(let k=12;k<w-20;k+=40)wins+=`<rect x="${cx+k}" y="${y+6}" width="24" height="15" fill="${night?'#ffe8a0':'#a9cbe0'}"/><path d="M${cx+k+12} ${y+6}v15" stroke="#555"/>`}
+        else if(t==='park'){for(let k=10;k<w-20;k+=34)walls+=`<rect x="${cx+k}" y="${y+11}" width="22" height="8" rx="2" fill="${['#b03a2e','#2e5fb0','#d8d8d8','#3a3a3a'][k%4]}"/><rect x="${cx+k+4}" y="${y+7}" width="13" height="5" fill="#6d8ea8"/>`}
+        else if(t==='service'){walls+=`<rect x="${cx+8}" y="${y+6}" width="18" height="15" fill="#8a8a8a"/><rect x="${cx+32}" y="${y+10}" width="30" height="4" fill="#6a6a6a"/>`}
+        if(o.sel&&f===7&&n===3)sel=`<rect x="${cx-1.5}" y="${y-1.5}" width="${w+2}" height="${FH+2}" fill="none" stroke="${o.sel}" stroke-width="2" stroke-dasharray="4 3"/>`;
+        cx+=w;
+      }
+    }
+    walls+=`<rect x="${X0}" y="${y+FH-1}" width="${2*SEG+SHW}" height="1.5" fill="#6d665a"/>`;
+  }
+  const shx=X0+SEG, top=GY-14*FH, bot=GY+2*FH;
+  let elev=`<rect x="${shx}" y="${top}" width="${SHW}" height="${bot-top}" fill="#5b5f66"/>`;
+  for(let f=-2;f<=14;f++){const y=f>0?GY-f*FH:GY+(-f-1)*FH;if(f===0)continue;elev+=`<rect x="${shx+2}" y="${y+FH-2}" width="${SHW-4}" height="1" fill="#3e4248"/>`}
+  elev+=`<path d="M${shx+SHW/2} ${top}V${GY-6*FH}" stroke="#222" stroke-width="1"/><rect x="${shx+2}" y="${GY-6*FH+2}" width="${SHW-4}" height="${FH-4}" fill="${night?'#e8d690':'#d8d8d8'}" stroke="#222"/>`;
+  let pv='';
+  if(o.prev){const y=GY-15*FH;pv=`<rect x="${X0+40}" y="${y}" width="74" height="${FH-1}" fill="${o.prev}" fill-opacity=".35" stroke="${o.prev}" stroke-width="1.5"/><path d="M${X0+77} ${y-14}v10" stroke="${o.prev}" stroke-width="1.5"/>`}
+  const roof=`<rect x="${X0-4}" y="${GY-15*FH-3}" width="${2*SEG+SHW+8}" height="3" fill="#6d665a"/><rect x="${X0+SEG+6}" y="${GY-15*FH-40}" width="2" height="37" fill="#555"/><circle cx="${X0+SEG+7}" cy="${GY-15*FH-41}" r="2.5" fill="${night?'#ff3030':'#c00'}"/>`;
+  const overlay=night?`<rect x="${X0}" y="${GY-15*FH}" width="${2*SEG+SHW}" height="${17*FH}" fill="#0a1430" opacity=".45"/>`:'';
+  s+=walls+elev+overlay+wins+roof+sel+pv+'</svg>';
+  return s;
+}
+
+/* ================= Datos ================= */
+const FIN=[['Alquiler de oficinas',38400,39200,40100,41800],['Apartamentos',12600,12600,13200,13200],['Hotel',8900,10250,9400,11760],['Comercio y ocio',6400,7120,6980,7650],['Mantenimiento',-9800,-10100,-10100,-10650],['Ascensores',-4200,-4200,-4600,-4600],['Personal',-7300,-7300,-7900,-7900]];
+const fmt=(v,paren)=>{const a=Math.abs(v).toLocaleString('es-ES',{useGrouping:'always'});return v<0?(paren?`(${a})`:`-${a}`):a};
+const totals=[0,1,2,3].map(i=>FIN.reduce((s,r)=>s+r[i+1],0));
+const HOURS=[0,0,1,3,9,14,16,15,11,14,15,12,7,3,1];
+const AVG=[0,0,1,4,8,13,15,14,12,13,13,11,6,2,1];
+function chartSVG(w,h,c){
+  const max=16,bw=(w-20)/HOURS.length;let s=`<svg width="${w}" height="${h}" style="display:block">`;
+  s+=`<rect width="${w}" height="${h}" fill="${c.bg}"/>`;
+  for(let i=1;i<4;i++)s+=`<path d="M0 ${h*i/4}H${w}" stroke="${c.grid}" stroke-dasharray="1 2"/>`;
+  HOURS.forEach((v,i)=>{const bh=(v/max)*(h-6);s+=`<rect x="${10+i*bw+1}" y="${h-bh}" width="${bw-3}" height="${bh}" fill="${c.bar}"/>`});
+  s+=`<polyline fill="none" stroke="${c.line}" stroke-width="1.5" points="${AVG.map((v,i)=>`${10+i*bw+bw/2-1},${h-(v/max)*(h-6)}`).join(' ')}"/>`;
+  return s+'</svg>';
+}
+const CASH=[812,846,880,905,952,990,1031,1068,1102,1150,1196,1245];
+function cashSVG(w,h,c){const mn=780,mx=1260;const pts=CASH.map((v,i)=>`${4+i*(w-8)/11},${h-4-(v-mn)/(mx-mn)*(h-8)}`);let s=`<svg width="${w}" height="${h}" style="display:block"><rect width="${w}" height="${h}" fill="${c.bg}"/>`;for(let i=1;i<4;i++)s+=`<path d="M0 ${h*i/4}H${w}" stroke="${c.grid}"/>`;for(let i=1;i<12;i++)s+=`<path d="M${4+i*(w-8)/11} 0V${h}" stroke="${c.grid}"/>`;s+=`<polyline fill="none" stroke="${c.line}" stroke-width="1.5" points="${pts.join(' ')}"/>`;return s+'</svg>'}
+
+const spark=(a,w,h,c,fill)=>{const mn=Math.min(...a),mx=Math.max(...a);const p=a.map((v,i)=>`${(i*(w-2)/(a.length-1)+1).toFixed(1)},${(h-2-(v-mn)/((mx-mn)||1)*(h-4)).toFixed(1)}`);return `<svg width="${w}" height="${h}" style="display:block">${fill?`<polygon points="1,${h} ${p.join(' ')} ${w-1},${h}" fill="${c}" opacity=".15"/>`:''}<polyline points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="1.5"/></svg>`};
+const POP=[1010,1032,1060,1088,1105,1140,1162,1190,1214,1240,1262,1284];
+const RES=[30,33,35,36,39,41,42,44,45,47.5,47,51.2];
+const WAIT=[62,70,58,81,95,110,102,99,120,108,104,111];
+const FLOORS=[[15,'Estructura',0,'#6b7385'],[14,'Hotel',71],[13,'Hotel',83],[12,'Apartamentos',100],[11,'Apartamentos',100],[10,'Apartamentos',83],[9,'Oficinas',100],[8,'Oficinas',100],[7,'Oficinas',100],[6,'Oficinas',67],[5,'Oficinas',100],[4,'Comercio',100],[3,'Comida',75],[2,'Comercio',100],[1,'Lobby',null],[-1,'Estacionamiento',88],[-2,'Servicios',100]];
+const flabel=f=>f>0?String(f):'S'+(-f);
+const occColor=v=>v==null?'#6b7385':v>=90?'#38e07b':v>=70?'#ffb020':'#ff6b5b';
+
+/* ================= A: Centro de control ================= */
+function screen1(){
+  const fl=FLOORS.map(([f,t,o])=>`<div class="floor ${f===7?'on':''}"><span class="mono">${flabel(f)}</span>${ic({Estructura:'floor',Hotel:'hotel',Apartamentos:'apt',Oficinas:'office',Comercio:'shop',Comida:'food',Lobby:'lobby',Estacionamiento:'parking',Servicios:'clean'}[t],14)}<div class="bar">${o==null?'':`<i style="width:${o}%;background:${occColor(o)}"></i>`}</div><span class="mono" style="text-align:right;color:${f===7?'#fff':'var(--muted)'}">${o==null?'-':o+'%'}</span></div>`).join('');
+  return `<div class="scr k1">
+  <div class="raised" style="position:absolute;left:0;right:0;top:0;padding:2px">
+    <div class="tb">${ic('app')}<span class="t">TM-OPS 3.0 · Centro de control · Torre Aurora</span>${tbtns()}</div>
+    <div class="row" style="height:74px;gap:3px;padding:3px">
+      <div class="kpi sunken" style="background:var(--face)"><div class="cap"><span>Caja</span><span class="delta pos">+4,1 %</span></div><div class="bot"><span class="led" data-g="$8.888.888" style="font-size:21px">$1.245.300</span>${spark(CASH,70,24,'#ffb020',1)}</div></div>
+      <div class="kpi sunken" style="background:var(--face)"><div class="cap"><span>Resultado semana</span><span class="delta pos">+8,9 %</span></div><div class="bot"><span class="led g" data-g="+88.888" style="font-size:21px">+51.260</span>${spark(RES,70,24,'#38e07b',1)}</div></div>
+      <div class="kpi sunken" style="background:var(--face)"><div class="cap"><span>Población</span><span class="delta pos">+22</span></div><div class="bot"><span class="led" data-g="8.888" style="font-size:21px">1.284</span>${spark(POP,70,24,'#ffb020',1)}</div></div>
+      <div class="kpi sunken" style="background:var(--face)"><div class="cap"><span>Espera ascensores</span><span class="delta neg">+6 s</span></div><div class="bot"><span class="led" data-g="8:88" style="font-size:21px;color:#ff8a5b">1:51</span>${spark(WAIT,70,24,'#ff6b5b',1)}</div></div>
+      <div class="kpi sunken" style="background:var(--face);flex:.9"><div class="cap"><span>Categoría</span><span>64 %</span></div><div class="row" style="gap:1px">${stars(3)}</div><div class="prog" style="height:10px;padding:2px;background:#0b0e13"><b style="width:64%"></b></div></div>
+      <div class="kpi sunken" style="background:var(--face);flex:1.1"><div class="cap"><span>Lun 03 · S12 · A2</span><span>${ic('sun',12)} 24°C</span></div><div class="bot"><span class="led g" data-g="88:88" style="font-size:21px">08:45</span><div class="row" style="gap:0"><button class="btn sm" style="width:26px">${ic('pause')}</button><button class="btn sm pressed" style="width:26px;color:var(--green)">${ic('play')}</button><button class="btn sm" style="width:26px">${ic('ff')}</button><button class="btn sm" style="width:26px">${ic('fff')}</button></div></div></div>
+    </div>
+  </div>
+
+  <div class="dock raised" style="left:0;top:104px;width:214px;bottom:174px">
+    <div class="dockhead"><b>Edificio</b><span>17 pisos</span><span class="grow"></span><span>Ocup.</span></div>
+    <div class="sunken" style="flex:1;margin-top:3px;padding:3px 0;overflow:hidden">${fl}</div>
+    <div class="row" style="padding:5px 6px 3px;font-size:10px;color:var(--muted);gap:10px"><span><span class="lamp" style="color:#38e07b"></span> 90 %+</span><span><span class="lamp" style="color:#ffb020"></span> 70 %+</span><span><span class="lamp" style="color:#ff6b5b"></span> menos</span></div>
+  </div>
+
+  <div class="sunken" style="position:absolute;left:216px;right:298px;top:104px;bottom:174px;padding:2px;background:#000"><div style="position:absolute;inset:2px;overflow:hidden">${towerSVG({id:11,night:true,sel:'#38e07b',prev:'#ffb020'})}</div>
+    <div style="position:absolute;left:12px;top:10px;font-family:var(--mono);font-size:10px;color:#38e07b;text-shadow:0 0 4px #38e07b88">CAM 01 · VISTA OESTE · ZOOM 100%</div>
+    <div style="position:absolute;right:10px;top:8px;display:flex;flex-direction:column;gap:3px"><button class="btn sm" style="width:28px;height:28px">${ic('zin')}</button><button class="btn sm" style="width:28px;height:28px">${ic('zout')}</button></div>
+  </div>
+
+  <div class="win" style="left:258px;top:122px;width:360px">
+    ${titlebar('finance','Finanzas · semana 12',false)}
+    <div style="padding:8px" class="col">
+      <div class="row"><div class="sunken" style="background:#07090c;padding:4px 8px;flex:1"><div style="font-size:9px;letter-spacing:1.5px;color:#9aa5b9">CAJA DISPONIBLE</div><span class="led" data-g="$8.888.888" style="font-size:20px">$1.245.300</span></div>
+        <div class="sunken" style="padding:2px;background:#07090c">${cashSVG(140,42,{bg:'#07090c',grid:'#1c2a22',line:'#38e07b'})}</div></div>
+      <div class="sunken" style="padding:2px"><table class="lv"><tr><th>Concepto</th><th class="n">S11</th><th class="n">S12</th><th class="n">Var.</th></tr>
+      ${FIN.map(r=>{const d=r[4]-r[3];return `<tr><td>${r[0]}</td><td class="n mono">${fmt(r[3])}</td><td class="n mono ${r[4]<0?'neg':''}">${fmt(r[4])}</td><td class="n mono ${d<0?'neg':'pos'}">${d===0?'0':(d>0?'+':'')+fmt(d)}</td></tr>`}).join('')}
+      <tr><td class="bold">Resultado</td><td class="n mono bold">${fmt(totals[2])}</td><td class="n mono bold" style="color:var(--amber)">${fmt(totals[3])}</td><td class="n mono pos">+${fmt(totals[3]-totals[2])}</td></tr></table></div>
+      <div class="row" style="margin-top:2px"><span class="grow" style="color:var(--muted)">Préstamo: <span class="mono" style="color:var(--text)">$200.000</span> · interés lunes <span class="mono" style="color:var(--text)">$2.400</span></span><button class="btn">Pedir</button><button class="btn">Devolver</button></div>
+    </div>
+  </div>
+
+  <div class="dock raised" style="right:0;top:104px;width:296px;bottom:174px">
+    <div class="dockhead"><b>Inspector</b><span>Oficina 7-03</span><span class="grow"></span><span class="lamp" style="color:#38e07b"></span><span style="color:#38e07b">Ocupada</span></div>
+    <div style="padding:6px 6px 4px;flex:1;display:flex;flex-direction:column">
+      <div class="tabs"><div class="tab on">General</div><div class="tab">Finanzas</div><div class="tab">Horario</div><div class="tab">Historial</div></div>
+      <div class="tabpage col" style="flex:1;gap:7px">
+        <div class="prop">
+          <span>Inquilino</span><span>Estudio Ríos y Asoc.</span>
+          <span>Empleados</span><span class="mono">6</span>
+          <span>Contrato</span><span class="mono">S04 a S30</span>
+          <span>Satisfacción</span><div class="row">${'<div class="grow">'+prog(78)+'</div>'}<span class="mono" style="width:30px;text-align:right">78</span></div>
+        </div>
+        <div class="sunken" style="padding:2px;background:#07090c">${chartSVG(264,54,{bg:'#07090c',grid:'#2a3442',bar:'#0f7c82',line:'#ffb020'})}</div>
+        <div class="row" style="justify-content:space-between;color:var(--muted);font-size:10px;margin-top:-4px"><span>07:00</span><span>barras hoy · línea promedio</span><span>21:00</span></div>
+        <div class="row" style="justify-content:space-between"><span style="color:var(--muted)">Alquiler semanal</span><span style="font-size:10px;color:var(--muted)">justo 1.050</span></div>
+        <div class="row"><div class="grow">${track(58,50)}</div><div class="field mono" style="width:66px;justify-content:flex-end;color:var(--amber)">1.200</div></div>
+        <div class="row" style="gap:14px">${chk(true,'En alquiler')}${chk(false,'Prioridad ascensor')}</div>
+        <span class="grow"></span>
+        <div class="row" style="justify-content:flex-end"><button class="btn">Desalojar</button><button class="btn default">Aplicar</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="raised" style="position:absolute;left:0;right:0;bottom:22px;height:150px;padding:4px 4px 4px;display:flex;flex-direction:column">
+    <div class="tabs"><div class="tab on">${ic('floor',14)} Construcción</div><div class="tab">${ic('news',14)} Eventos <span style="color:var(--amber)">(3)</span></div><div class="tab">${ic('elevator',14)} Ascensores</div><div class="tab">${ic('tenants',14)} Inquilinos</div></div>
+    <div class="tabpage row" style="flex:1;gap:6px;padding:6px;align-items:stretch">
+      <div class="col" style="gap:3px"><button class="btn sm pressed" style="width:34px;height:32px">${ic('select',18)}</button><button class="btn sm" style="width:34px;height:32px">${ic('inspect',18)}</button><button class="btn sm" style="width:34px;height:32px">${ic('demolish',18)}</button></div>
+      <div class="vsep" style="margin:0 2px"></div>
+      <div class="col" style="gap:0;width:150px;line-height:1.45">
+        ${['Estructura','Transporte','Oficinas y vivienda','Hotel','Comercio y ocio','Servicios'].map((c,i)=>`<div style="padding:1px 8px;${i===4?'background:var(--sel);color:#fff':'color:var(--muted)'}">${c}</div>`).join('')}
+      </div>
+      <div class="sunken row" style="flex:1;gap:4px;padding:6px;background:#1b2029">
+        <button class="btn tile4 pressed">${ic('shop',28)}<span>Tienda</span><span class="p">$12.000</span></button>
+        <button class="btn tile4">${ic('food',28)}<span>Comida</span><span class="p">$18.000</span></button>
+        <button class="btn tile4">${ic('cinema',28)}<span>Cine</span><span class="p">$90.000</span></button>
+        <button class="btn tile4 dis">${ic('medical',28)}<span>Clínica</span><span class="p" style="color:#6a7385">3 estrellas</span></button>
+      </div>
+      <div class="sunken" style="width:250px;background:#07090c;padding:6px 10px;font-family:var(--mono);font-size:11px;line-height:1.55;color:#cfd8e3">
+        <div style="color:var(--green)">&gt; TIENDA</div>
+        <div>TAMAÑO ..... 6 x 1</div>
+        <div>COSTO ...... <span style="color:var(--amber)">$12.000</span></div>
+        <div>HORARIO .... 10-21 h</div>
+        <div style="color:#9aa5b9">Clic en un piso para colocar_</div>
+      </div>
+    </div>
+  </div>
+  <div class="raised" style="position:absolute;left:0;right:0;bottom:0;height:22px;padding:2px;display:flex;gap:2px">
+    <div class="well" style="flex:1;padding:2px 8px;display:flex;align-items:center;gap:8px;font-size:11px">
+      <span class="lamp" style="color:#ff6b5b"></span><span style="color:#ff8a7a">07:55</span><span>Ascensor A: espera de 4 min en el lobby</span>
+      <span style="color:#4b5566">|</span><span class="lamp" style="color:#38e07b"></span><span style="color:#38e07b">08:30</span><span>Estudio Ríos y Asoc. firmó por la Oficina 7-03</span></div>
+    <div class="well" style="width:120px;padding:2px 8px;font-family:var(--mono);font-size:11px">P15 · C12</div>
+    <div class="well" style="width:90px;padding:2px 8px;font-size:11px;color:#38e07b">● En línea</div>
+  </div>
+</div>`;
+}
+
+/* ================= B: HMI de planta ================= */
+function mimicSVG(w,h){
+  const fl=FLOORS.map(r=>r[0]); const rh=(h-10)/fl.length;
+  const cols=[{x:70,n:'A',car:6,st:'up'},{x:122,n:'B',car:1,st:'open'},{x:174,n:'C',car:-1,st:'down'}];
+  const wait={1:12,9:3,12:2,4:1};
+  let s=`<svg width="${w}" height="${h}" style="display:block;font-family:Consolas,monospace;font-size:10px">`;
+  fl.forEach((f,i)=>{const y=5+i*rh;s+=`<text x="8" y="${y+rh/2+3}" fill="#8a9099">${flabel(f)}</text><path d="M30 ${y+rh}H${w-8}" stroke="#2f3338"/>`;
+    const q=wait[f];if(q){const c=q>8?'#f2b632':'#d4d8dd';s+=`<text x="34" y="${y+rh/2+3}" fill="${c}">${q}</text><path d="M54 ${y+rh/2-3}l4 3-4 3" fill="${c}"/>`}});
+  cols.forEach(c=>{s+=`<rect x="${c.x}" y="5" width="34" height="${h-10}" fill="#1b1e22" stroke="#41464e"/><text x="${c.x+13}" y="${h+0}" fill="#8a9099"></text>`;
+    const i=fl.indexOf(c.car),y=5+i*rh;
+    const col=c.st==='open'?'#d4d8dd':'#3ccf6e';
+    s+=`<rect x="${c.x+4}" y="${y+2}" width="26" height="${rh-4}" fill="${c.st==='open'?'none':col}" stroke="${col}" stroke-width="1.5"/>`;
+    if(c.st==='up')s+=`<path d="M${c.x+17} ${y+5}l5 6h-10z" fill="#1b1e22"/>`;
+    if(c.st==='down')s+=`<path d="M${c.x+17} ${y+rh-5}l5-6h-10z" fill="#1b1e22"/>`;
+    if(c.st==='open')s+=`<path d="M${c.x+11} ${y+5}v${rh-10}M${c.x+23} ${y+5}v${rh-10}" stroke="#d4d8dd"/>`;
+  });
+  [[9,0],[12,0],[4,1]].forEach(([f,ci])=>{const i=fl.indexOf(f),y=5+i*rh;s+=`<circle cx="${cols[ci].x+40}" cy="${y+rh/2}" r="2.5" fill="#4aa3ff"/>`});
+  return s+'</svg>';
+}
+function screen2(){
+  const kpi=(cap,val,unit,extra,state)=>`<div class="raised" style="flex:1;padding:8px 12px;display:flex;flex-direction:column;gap:4px;${state?`box-shadow:inset 0 0 0 1px var(--line),inset 3px 0 var(--${state})`:''}"><span class="cap">${cap}</span><div class="row" style="align-items:baseline;gap:2px"><span class="num" style="font-size:20px">${val}</span><span class="unit">${unit}</span><span class="grow"></span>${extra||''}</div></div>`;
+  return `<div class="scr k2">
+  <div style="position:absolute;left:0;right:0;top:0;height:38px;display:flex;align-items:center;gap:14px;padding:0 12px;background:#24272c;border-bottom:1px solid var(--line)">
+    ${ic('app',18)}<b style="letter-spacing:1.5px;font-size:12px;color:#fff">TORRE AURORA</b><span class="cap">Supervisión</span>
+    <div class="tabs" style="border:0;margin-left:16px;align-self:stretch;align-items:stretch"><div class="tab on" style="display:flex;align-items:center">Vista general</div><div class="tab" style="display:flex;align-items:center">Ascensores</div><div class="tab" style="display:flex;align-items:center">Finanzas</div><div class="tab" style="display:flex;align-items:center">Inquilinos</div><div class="tab" style="display:flex;align-items:center">Mapa</div></div>
+    <span class="grow"></span>
+    <span class="cap">Lun 03 · S12 · A2</span><span class="num" style="font-size:18px">08:45</span>
+    <div class="row" style="gap:2px"><button class="btn sm" style="width:30px">${ic('pause')}</button><button class="btn sm pressed" style="width:30px">${ic('play')}</button><button class="btn sm" style="width:30px">${ic('ff')}</button><button class="btn sm" style="width:30px">${ic('fff')}</button></div>
+    <button class="btn sm" style="width:30px">${ic('settings')}</button>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:38px;height:32px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#3a2f14;border-bottom:1px solid #6b5220">
+    <span class="tri"></span><b style="color:var(--warn)">AVISO</b><span class="num" style="color:#fff">07:55</span><span style="color:#fff">Ascensor A: espera de 4 min en el piso 1 (12 personas)</span>
+    <span class="grow"></span><span class="pill" style="background:#5a1e1a;color:#ffb3ad">0 alarmas</span><span class="pill" style="background:#5a4614;color:#ffe08a">2 avisos</span>
+    <button class="btn sm" style="padding:0 10px">Reconocer</button><button class="btn sm" style="padding:0 10px">Ver todos</button>
+  </div>
+  <div style="position:absolute;left:8px;right:8px;top:78px;height:62px;display:flex;gap:8px">
+    ${kpi('Caja','1.245.300','$',`<span class="num" style="color:var(--ok);font-size:11px">+4,1 %</span>`)}
+    ${kpi('Resultado semana','+51.260','$',`<span>${spark(RES,60,20,'#8a9099')}</span>`)}
+    ${kpi('Población','1.284','pers.',`<span>${spark(POP,60,20,'#8a9099')}</span>`)}
+    ${kpi('Ocupación','92','%','')}
+    ${kpi('Espera media','1:51','min',`<span class="tri" style="border-bottom-width:9px"></span>`,'warn')}
+    ${kpi('Categoría','3','★',`<div class="hbar" style="width:70px"><i style="width:64%"></i></div>`)}
+  </div>
+
+  <div class="raised" style="position:absolute;left:8px;top:148px;width:688px;height:396px;padding:1px">
+    <div class="row" style="height:28px;padding:0 10px;border-bottom:1px solid var(--line)"><span class="cap" style="color:var(--text)">Torre</span><span class="cap">· vista oeste</span><span class="grow"></span><span class="sq" style="background:var(--ok)"></span><span class="cap">ocupada</span><span class="sq" style="background:var(--warn)"></span><span class="cap">atención</span><span class="sq" style="background:var(--info)"></span><span class="cap">selección</span><button class="btn sm" style="width:26px;height:22px;margin-left:8px">${ic('zin')}</button><button class="btn sm" style="width:26px;height:22px">${ic('zout')}</button></div>
+    <div style="position:absolute;left:1px;right:1px;top:29px;bottom:1px;overflow:hidden;filter:grayscale(.85) brightness(.75) contrast(1.05)">${towerSVG({id:21,night:false,warm:false,sel:null,prev:null})}</div>
+    <svg style="position:absolute;left:1px;top:29px" width="686" height="366"><rect x="296" y="170" width="76" height="22" fill="none" stroke="#4aa3ff" stroke-width="2"/><rect x="246" y="304" width="12" height="12" fill="#f2b632"/><text x="262" y="314" fill="#f2b632" font-family="Consolas" font-size="11">12 esperando</text><rect x="296" y="148" width="30" height="16" fill="#4aa3ff"/><text x="300" y="160" fill="#fff" font-family="Consolas" font-size="10">7-03</text></svg>
+  </div>
+
+  <div class="raised" style="position:absolute;left:704px;top:148px;width:258px;height:396px;padding:1px;display:flex;flex-direction:column">
+    <div class="row" style="height:28px;padding:0 10px;border-bottom:1px solid var(--line)"><span class="cap" style="color:var(--text)">Ascensores</span><span class="grow"></span><span class="cap">A</span><span class="cap" style="margin-left:34px">B</span><span class="cap" style="margin-left:34px;margin-right:46px">C</span></div>
+    <div style="padding:2px 6px">${mimicSVG(244,318)}</div>
+    <div class="row" style="padding:2px 10px;gap:10px;font-size:10px;color:var(--muted)"><span><span class="sq" style="background:var(--ok)"></span> en marcha</span><span><span class="sq" style="border:1px solid #d4d8dd"></span> puertas abiertas</span><span><span class="sq" style="background:var(--info);border-radius:50%"></span> llamada</span></div>
+  </div>
+
+  <div class="raised" style="position:absolute;left:970px;top:148px;right:8px;height:396px;display:flex;flex-direction:column">
+    <div class="row" style="height:28px;padding:0 10px;border-bottom:1px solid var(--line)"><span class="cap" style="color:var(--text)">Oficina 7-03</span><span class="grow"></span><span class="pill" style="background:#173d26;color:#8ff0b0">ocupada</span></div>
+    <div class="col" style="padding:10px 12px;gap:10px;flex:1">
+      <div class="col" style="gap:1px"><b style="color:#fff">Estudio Ríos y Asociados</b><span style="color:var(--muted)">6 empleados · contrato S04 a S30</span></div>
+      <div class="faceplate">
+        <span class="cap">Satisfacción</span><span class="num">78 %</span>
+        <div class="hbar" style="grid-column:1/3"><i style="width:78%"></i><s style="left:70%"></s></div>
+        <span class="cap">Alquiler · objetivo</span><span class="num">1.200 $</span>
+        <div style="grid-column:1/3">${track(58,50)}</div>
+        <span class="cap">Precio justo</span><span class="num" style="color:var(--muted)">1.050 $</span>
+        <span class="cap">Asistencia hoy</span><span class="num">16 / 6</span>
+      </div>
+      <div style="border:1px solid var(--line)">${chartSVG(272,54,{bg:'#1b1e22',grid:'#2f3338',bar:'#5d646d',line:'#4aa3ff'})}</div>
+      <div class="col" style="gap:5px">${chk(true,'En alquiler')}${chk(false,'Prioridad de ascensor')}</div>
+      <span class="grow"></span>
+      <div class="row" style="justify-content:flex-end"><button class="btn">Desalojar</button><button class="btn default">Aplicar</button></div>
+    </div>
+  </div>
+
+  <div class="raised" style="position:absolute;left:8px;top:552px;width:760px;bottom:8px;display:flex;flex-direction:column">
+    <div class="tabs" style="padding-left:4px"><div class="tab">Estructura</div><div class="tab">Transporte</div><div class="tab on">Oficinas y vivienda</div><div class="tab">Hotel</div><div class="tab">Comercio y ocio</div><div class="tab">Servicios</div></div>
+    <div class="row" style="flex:1;padding:8px;gap:6px">
+      <div class="col" style="gap:4px"><button class="btn sm pressed" style="width:34px;height:30px">${ic('select')}</button><button class="btn sm" style="width:34px;height:30px">${ic('demolish')}</button></div>
+      <button class="btn tile5 pressed">${ic('office',24)}<span>Oficina</span><span class="p">$40.000</span></button>
+      <button class="btn tile5">${ic('apt',24)}<span>Apartamento</span><span class="p">$25.000</span></button>
+      <button class="btn tile5">${ic('condo',24)}<span>Condominio</span><span class="p">$60.000</span></button>
+      <span class="grow"></span>
+      <div class="col" style="gap:3px;width:190px;padding-left:12px;border-left:1px solid var(--line)"><b style="color:#fff">Oficina</b><span><span class="cap">Tamaño</span> <span class="num">9 x 1</span></span><span><span class="cap">Costo</span> <span class="num">$40.000</span></span><span style="color:var(--muted);font-size:11px">Clic en un piso para colocar</span></div>
+    </div>
+  </div>
+  <div class="raised" style="position:absolute;left:776px;top:552px;right:8px;bottom:8px;overflow:hidden">
+    <table class="lv"><tr><th style="width:18px"></th><th>Hora</th><th>Evento</th><th>Estado</th></tr>
+    <tr><td><span class="tri" style="border-bottom-width:9px;border-left-width:5px;border-right-width:5px"></span></td><td class="num">07:55</td><td>Ascensor A: espera de 4 min</td><td style="color:var(--warn)">activo</td></tr>
+    <tr><td><span class="sq" style="background:var(--warn)"></span></td><td class="num">07:40</td><td>Comida 3-02: pocos clientes</td><td style="color:var(--warn)">activo</td></tr>
+    <tr><td><span class="sq" style="background:var(--ok)"></span></td><td class="num">08:30</td><td>Contrato firmado, Oficina 7-03</td><td style="color:var(--muted)">info</td></tr>
+    <tr><td><span class="sq" style="background:var(--muted)"></span></td><td class="num">06:10</td><td>Cobro de alquileres: $13.200</td><td style="color:var(--muted)">info</td></tr></table>
+  </div>
+</div>`;
+}
+
+/* ================= C: Terminal de mercado ================= */
+function screen3(){
+  const fin=FIN.map(r=>{const d=r[4]-r[3];const pc=(d/Math.abs(r[3])*100).toFixed(1).replace('.',',');return `<tr><td>${r[0].toUpperCase()}</td>${r.slice(1).map(v=>`<td class="${v<0?'rd':''}">${fmt(v)}</td>`).join('')}<td class="${d>=0?'g':'rd'}">${d>=0?'+':''}${pc}%</td></tr>`}).join('');
+  const occ=[['OFIC','Oficinas',94,+2.1],['APTO','Apartamentos',94,0],['HOTL','Hotel',77,+5.4],['COME','Comercio',100,0],['COMI','Comida',75,-8.3],['ESTA','Estacion.',88,+1.2]];
+  const cat=[['OFI','Oficina','9x1','40.000','SI'],['APT','Apartamento','6x1','25.000','SI'],['CON','Condominio','9x1','60.000','SI'],['TDA','Tienda','6x1','12.000','SI'],['CMR','Comida rápida','6x1','18.000','SI'],['CIN','Cine','18x2','90.000','SI'],['ASC','Ascensor','2x1','80.000','SI'],['CLI','Clínica','12x1','120.000','3★']];
+  return `<div class="scr k3">
+  <div style="position:absolute;left:0;right:0;top:0;height:22px;display:flex;align-items:center;gap:16px;padding:0 8px;background:#1a1206;border-bottom:1px solid #3a2a12">
+    <b>TORRE AURORA</b><span class="w">LUN 03 S12 A2</span><span class="w" style="font-size:14px">08:45</span><span class="g">▶ x1</span>
+    <span>CAJA <span class="w">1.245.300</span> <span class="g">+4,1%</span></span><span>RES <span class="g">+51.260</span></span><span>POB <span class="w">1.284</span> <span class="g">+22</span></span><span>CAT <span class="w">★★★</span><span class="d">☆☆</span> <span class="w">64%</span></span><span>CLIMA <span class="w">24°C SOL</span></span>
+    <span class="grow"></span><span class="g">● EN LÍNEA</span>
+  </div>
+  <div class="cmd" style="position:absolute;left:0;right:0;top:22px">
+    <span class="d">CMD&gt;</span><span class="w">CONSTRUIR OFICINA P15 C12</span><span class="cursor"></span><span class="grow"></span><span class="d">COSTO</span><span class="w">40.000</span><span class="go">EJECUTAR</span>
+  </div>
+
+  <div class="pane" style="left:0;top:50px;width:640px;height:398px"><div class="ph"><span class="k">1</span>TORRE · VISTA OESTE<span class="r">ZOOM 100% · P15 C12</span></div><div style="position:relative;flex:1;overflow:hidden">${towerSVG({id:31,night:true,sel:'#ffa028',prev:'#33e07a'})}</div></div>
+
+  <div class="pane" style="left:642px;top:50px;right:0;height:214px"><div class="ph"><span class="k">2</span>FINANZAS · ESTADO SEMANAL<span class="r">PRÉSTAMO 200.000 · INT 2.400</span></div>
+    <div style="padding:4px 4px"><table class="tt"><tr><th>CONCEPTO</th><th>S09</th><th>S10</th><th>S11</th><th>S12</th><th>VAR</th></tr>${fin}<tr class="tot"><td>RESULTADO</td>${totals.map(v=>`<td>${fmt(v)}</td>`).join('')}<td class="g">+8,9%</td></tr></table></div>
+  </div>
+
+  <div class="pane" style="left:642px;top:266px;width:318px;height:182px"><div class="ph off"><span class="k">3</span>OCUPACIÓN POR TIPO</div>
+    <div style="padding:4px"><table class="tt"><tr><th>COD</th><th>TIPO</th><th>OCUP</th><th>VAR</th><th></th></tr>${occ.map(o=>`<tr><td>${o[0]}</td><td style="text-align:left">${o[1]}</td><td>${o[2]}%</td><td class="${o[3]>0?'g':o[3]<0?'rd':'d'}">${o[3]>0?'+':''}${o[3].toFixed(1).replace('.',',')}</td><td style="text-align:left"><span class="bar" style="width:${o[2]*.5}px;background:${o[3]<0?'var(--neg)':'var(--amber)'}"></span></td></tr>`).join('')}</table></div>
+  </div>
+
+  <div class="pane" style="left:962px;top:266px;right:0;height:182px"><div class="ph off"><span class="k">4</span>UNIDAD OFIC 7-03</div>
+    <div style="padding:4px 8px;line-height:1.5">
+      <div>INQUILINO <span class="w">ESTUDIO RÍOS Y ASOC.</span></div>
+      <div>EMPLEADOS <span class="w">6</span>  CONTRATO <span class="w">S04-S30</span></div>
+      <div>SATISF.   <span class="w">78%</span> <span class="bar" style="width:${78*.9}px"></span><span class="bar" style="width:${22*.9}px;background:#3a2a12"></span></div>
+      <div>ALQUILER  <span class="w">1.200</span>  JUSTO <span class="w">1.050</span> <span class="rd">+14%</span></div>
+      <div style="margin:2px 0" class="w">[<span style="color:var(--amber)">========</span><span class="g">|</span><span style="color:var(--amber)">==</span>█<span class="d">------</span>]</div>
+      <div>[<span class="w">X</span>] EN ALQUILER   [ ] PRIORIDAD ASC</div>
+      <div><span class="go" style="background:#3a2a12;color:var(--amber)">&lt;7&gt; DESALOJAR</span> <span class="go">&lt;8&gt; APLICAR</span></div>
+    </div>
+  </div>
+
+  <div class="pane" style="left:0;top:450px;width:640px;bottom:26px"><div class="ph off"><span class="k">5</span>CATÁLOGO DE OBRAS<span class="r">CATEGORÍA: TODAS ▼</span></div>
+    <div style="padding:4px"><table class="tt"><tr><th>COD</th><th style="text-align:left">OBRA</th><th>TAM</th><th>COSTO</th><th>DISP</th></tr>${cat.map((c,i)=>`<tr class="${i===0?'sel':''}"><td>${c[0]}</td><td style="text-align:left">${c[1].toUpperCase()}</td><td>${c[2]}</td><td>${c[3]}</td><td class="${c[4]==='SI'?(i===0?'':'g'):'d'}">${c[4]}</td></tr>`).join('')}</table></div>
+  </div>
+
+  <div class="pane" style="left:642px;top:450px;right:0;bottom:26px"><div class="ph off"><span class="k">6</span>NOTICIAS Y EVENTOS<span class="r">3 NUEVAS</span></div>
+    <div style="padding:4px 8px;line-height:1.6">
+      <div><span class="d">08:30</span> <span class="g">CONTRATO</span> <span class="w">Estudio Ríos y Asoc. firma Oficina 7-03 por 26 semanas</span></div>
+      <div><span class="d">07:55</span> <span class="rd">ALERTA  </span> <span class="w">Ascensor A: espera de 4 min en el lobby, 12 personas</span></div>
+      <div><span class="d">07:40</span> <span style="color:var(--amber)">AVISO   </span> <span class="w">Comida 3-02 abajo del 50% de clientes esperados</span></div>
+      <div><span class="d">06:10</span> <span class="b">PAGO    </span> <span class="w">Cobro de alquileres de apartamentos: 13.200</span></div>
+      <div><span class="d">06:00</span> <span class="b">PAGO    </span> <span class="w">Interés del préstamo: -2.400</span></div>
+      <div><span class="d">LUN 00:00</span> <span class="d">SISTEMA </span> <span class="d">Inicio de la semana 12</span></div>
+    </div>
+  </div>
+
+  <div class="fk" style="position:absolute;left:0;right:0;bottom:0;height:26px;background:#0d0d0d">
+    <span><b>F1</b>AYUDA</span><span class="on"><b>F2</b>CONSTRUIR</span><span><b>F3</b>FINANZAS</span><span><b>F4</b>INQUILINOS</span><span><b>F5</b>ASCENSORES</span><span><b>F6</b>MAPA</span><span class="red"><b>F8</b>DEMOLER</span><span><b>F9</b>PAUSA</span><span><b>F10</b>VELOC.</span><span><b>F12</b>OPCIONES</span>
+  </div>
+</div>`;
+}
+
+/* ================= Hojas de componentes ================= */
+function sheetWin(n,name){
+  return `<div class="sheet">
+  <div class="win" style="position:relative;width:100%;max-width:1232px">
+    ${titlebar('settings',name)}
+    <div style="padding:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px 18px">
+      <div class="group"><span class="gl">Botones</span>
+        <div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn">Normal</button><button class="btn default focus"><span class="l">Por defecto</span></button><button class="btn pressed">Presionado</button><button class="btn dis">Deshabilitado</button></div>
+        <div class="row" style="margin-top:8px;gap:2px"><button class="btn sm" style="width:26px">${ic('pause')}</button><button class="btn sm pressed" style="width:26px">${ic('play')}</button><button class="btn sm" style="width:26px">${ic('ff')}</button><button class="btn sm" style="width:26px">${ic('fff')}</button><span style="margin-left:8px">Velocidad</span></div>
+      </div>
+      <div class="group"><span class="gl">Casillas y opciones</span>
+        <div class="col">${chk(true,'En alquiler')}${chk(false,'Prioridad de ascensor')}${rad(true,'Mostrar todo')}${rad(false,'Solo alertas')}</div>
+      </div>
+      <div class="group"><span class="gl">Campos</span>
+        <div class="col"><div class="row"><span style="width:70px">Nombre:</span><div class="field grow">Torre Aurora</div></div>
+        <div class="row"><span style="width:70px">Dificultad:</span><div class="select grow"><span class="v">Normal</span><span class="a">${G.down}</span></div></div>
+        <div class="row"><span style="width:70px">Alquiler:</span><div class="field mono" style="width:80px;justify-content:flex-end">1.200</div></div></div>
+      </div>
+      <div class="group"><span class="gl">Deslizador y progreso</span>
+        <div class="col">${track(58,50)}<span style="font-size:10px">La marca indica el precio justo.</span>${prog(64)}<span style="font-size:10px">Progreso a la siguiente estrella.</span></div>
+      </div>
+      <div class="group"><span class="gl">Pestañas</span>
+        <div class="tabs"><div class="tab on">General</div><div class="tab">Finanzas</div><div class="tab">Historial</div></div>
+        <div class="tabpage" style="height:62px">Contenido de la hoja de propiedades.</div>
+      </div>
+      <div class="group"><span class="gl">Lista con columnas</span>
+        <div class="row" style="align-items:stretch;gap:0"><div class="sunken grow" style="padding:2px"><table class="lv"><tr><th>Unidad</th><th class="n">Renta</th><th>Estado</th></tr><tr><td>Oficina 7-01</td><td class="n">1.100</td><td>Ocupada</td></tr><tr class="sel"><td>Oficina 7-03</td><td class="n">1.200</td><td>Ocupada</td></tr><tr><td>Oficina 7-05</td><td class="n">950</td><td class="neg">Vacía</td></tr></table></div>${vsb(80,10,45)}</div>
+      </div>
+    </div>
+  </div>
+  <div class="win" style="position:relative;width:380px;margin-top:18px">
+    ${titlebar(null,'Demoler unidad',true)}
+    <div style="padding:14px 12px 12px">
+      <div class="row" style="align-items:flex-start;gap:14px">${ic('warn',32)}<div class="col" style="gap:4px"><span>¿Demoler la Oficina 7-03?</span><span>El inquilino se va y no se recupera el costo de construcción ($ 40.000).</span></div></div>
+      <div class="row" style="justify-content:center;margin-top:14px"><button class="btn default focus"><span class="l">Sí</span></button><button class="btn">No</button></div>
+    </div>
+  </div>
+</div>`;
+}
+function sheetTerm(){
+  return `<div class="sheet" style="font-size:12px;line-height:1.5">
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+    <div class="pane" style="position:relative"><div class="ph"><span class="k">A</span>BOTONES</div><div style="padding:8px;display:flex;gap:8px;flex-wrap:wrap"><span class="go">EJECUTAR</span><span class="go" style="background:#3a2a12;color:var(--amber)">CANCELAR</span><span class="go" style="background:#1a1a1a;color:#555">BLOQUEADO</span><span class="go" style="background:var(--neg);color:#000">DEMOLER</span></div></div>
+    <div class="pane" style="position:relative"><div class="ph"><span class="k">B</span>CASILLAS Y OPCIONES</div><div style="padding:8px"><div>[<span class="w">X</span>] EN ALQUILER</div><div>[ ] PRIORIDAD ASC</div><div>(<span class="w">•</span>) MOSTRAR TODO</div><div>( ) SOLO ALERTAS</div></div></div>
+    <div class="pane" style="position:relative"><div class="ph"><span class="k">C</span>CAMPOS</div><div style="padding:8px"><div>NOMBRE   <span style="background:#1a1a1a;color:#fff;padding:0 6px">TORRE AURORA      </span></div><div>DIFICULT <span style="background:#1a1a1a;color:#fff;padding:0 6px">NORMAL ▼</span></div><div>ALQUILER <span style="background:#1a1a1a;color:#fff;padding:0 6px">1.200</span><span class="cursor"></span></div></div></div>
+    <div class="pane" style="position:relative"><div class="ph"><span class="k">D</span>DESLIZADOR Y PROGRESO</div><div style="padding:8px"><div class="w">[<span style="color:var(--amber)">========</span><span class="g">|</span><span style="color:var(--amber)">==</span>█<span class="d">------</span>] 1.200</div><div class="d">la barra verde es el precio justo</div><div style="margin-top:6px">CAT <span class="bar" style="width:128px"></span><span class="bar" style="width:72px;background:#3a2a12"></span> <span class="w">64%</span></div></div></div>
+    <div class="pane" style="position:relative"><div class="ph"><span class="k">E</span>PESTAÑAS</div><div style="padding:8px"><span style="background:var(--amber);color:#000;padding:0 6px">1 GENERAL</span> <span style="padding:0 6px">2 FINANZAS</span> <span style="padding:0 6px">3 HISTORIAL</span><div class="d" style="margin-top:6px">Se cambia con el número o con un clic.</div></div></div>
+    <div class="pane" style="position:relative"><div class="ph"><span class="k">F</span>LISTA</div><div style="padding:4px"><table class="tt"><tr><th>UNIDAD</th><th>RENTA</th><th>ESTADO</th></tr><tr><td>OFIC 7-01</td><td>1.100</td><td class="g">OCUP</td></tr><tr class="sel"><td>OFIC 7-03</td><td>1.200</td><td>OCUP</td></tr><tr><td>OFIC 7-05</td><td>950</td><td class="rd">VACÍA</td></tr></table></div></div>
+  </div>
+  <div class="pane" style="position:relative;width:420px;margin-top:14px;border-color:var(--neg)"><div class="ph" style="background:var(--neg)"><span class="k" style="color:var(--neg)">!</span>CONFIRMAR DEMOLICIÓN</div><div style="padding:10px"><div class="w">¿DEMOLER OFIC 7-03?</div><div>El inquilino se va. No se recupera el costo (40.000).</div><div style="margin-top:8px"><span class="go" style="background:var(--neg);color:#000">S · SÍ, DEMOLER</span>  <span class="go" style="background:#3a2a12;color:var(--amber)">N · NO</span></div></div></div>
+</div>`;
+}
+
+/* ================= Montaje y escalado ================= */
+const SCREENS={1:screen1,2:screen2,3:screen3};
+document.querySelectorAll('[data-screen]').forEach(st=>{st.innerHTML=SCREENS[st.dataset.screen]()});
+document.querySelectorAll('[data-sheet]').forEach(el=>{const n=+el.dataset.sheet;el.innerHTML=n===3?sheetTerm():sheetWin(n,n===1?'Componentes del centro de control':'Componentes del HMI')});
+function fit(){document.querySelectorAll('.concept.on .stage').forEach(st=>{const k=Math.min(1,st.clientWidth/1280);const s=st.firstElementChild;s.style.transform=`scale(${k})`;st.style.height=(720*k)+'px'})}
+function show(n){document.querySelectorAll('.concept').forEach(c=>c.classList.toggle('on',c.id==='c'+n));document.querySelectorAll('.pick').forEach(b=>b.classList.toggle('on',b.dataset.c==n));fit()}
+document.querySelectorAll('.pick').forEach(b=>b.onclick=()=>show(b.dataset.c));
+addEventListener('keydown',e=>{if('123'.includes(e.key))show(e.key)});
+addEventListener('resize',fit);fit();
+</script>
+</body>
+</html>

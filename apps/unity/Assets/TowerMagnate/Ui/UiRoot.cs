@@ -37,6 +37,8 @@ namespace TowerMagnate.Client.Ui
     {
         const string RootUxmlPath = "Uxml/Root";
         const string ThemePath = "TowerMagnateTheme";
+        /// <summary>The control-room theme (Centro de control), the default; -tmTheme obra or TM_UI_THEME=obra loads the base theme alone.</summary>
+        const string CentroThemePath = "TowerMagnateThemeCentro";
         const string StringsPath = "Strings/es";
         const string RootName = "tm-root";
         const string CloseTitleKey = "ui.close";
@@ -68,6 +70,7 @@ namespace TowerMagnate.Client.Ui
         bool wasCovering;
         int lastWidth = -1;
         int lastHeight = -1;
+        int lastDisplayHeight = -1;
         List<string>? shotNotices;
         SettingsStore? settingsStore;
         SimHost? eventsHost;
@@ -156,6 +159,9 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The Lupa's unit panel beside its unit.</summary>
         public FixedUnitPanel FixedPanel { get; private set; } = null!;
 
+        /// <summary>The docks of the control-room layout: floors, side panel (Inspector), bottom dock and status bar.</summary>
+        public ConsoleDocksPresenter Docks { get; private set; } = null!;
+
         /// <summary>What the unit window, the fixed panel and the rename window need.</summary>
         public UnitServices UnitServices { get; private set; } = null!;
 
@@ -175,6 +181,22 @@ namespace TowerMagnate.Client.Ui
                 for (var index = order.Count - 1; index >= 0; index--)
                 {
                     if (order[index].Kind == WindowKind.Person && Windows.PresenterOf(WindowKind.Person, order[index].Target) != null) return order[index].Target;
+                }
+                return null;
+            }
+        }
+
+        /// <summary>The unit of the Lupa's fixed panel, else of the front-most unit window, or null when neither is open.</summary>
+        public string? SelectedUnitId
+        {
+            get
+            {
+                if (FixedPanel != null && FixedPanel.UnitId != null) return FixedPanel.UnitId;
+                if (Windows == null) return null;
+                var order = Windows.Stack.Order;
+                for (var index = order.Count - 1; index >= 0; index--)
+                {
+                    if (order[index].Kind == WindowKind.Unit && Windows.PresenterOf(WindowKind.Unit, order[index].Target) != null) return order[index].Target;
                 }
                 return null;
             }
@@ -285,6 +307,12 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The panel size in UI pixels (W and H).</summary>
         public Vector2 SizeUi { get; private set; }
 
+        /// <summary>
+        /// The panel's real size in UI pixels: SizeUi, except under ScreenSizeOverride, where the
+        /// panel still covers the batch screen. The docks fit this size.
+        /// </summary>
+        public Vector2 PanelSizeUi { get; private set; }
+
         /// <summary>True below 1280 x 720 (or when a shot asks for the screen): only ui.windowTooSmall shows.</summary>
         public bool TooSmall { get; private set; }
 
@@ -376,6 +404,17 @@ namespace TowerMagnate.Client.Ui
             return root;
         }
 
+        /// <summary>The theme to load: the control-room theme, or the base theme when -tmTheme or TM_UI_THEME says obra.</summary>
+        static string ChosenThemePath(string[] args)
+        {
+            string? chosen = Environment.GetEnvironmentVariable("TM_UI_THEME");
+            for (int i = 0; i + 1 < args.Length; i++)
+            {
+                if (args[i] == "-tmTheme") chosen = args[i + 1];
+            }
+            return chosen == "obra" ? ThemePath : CentroThemePath;
+        }
+
         /// <summary>Raises Attached; the hook calls it last.</summary>
         internal static void RaiseAttached(UiRoot root) => Attached?.Invoke(root);
 
@@ -387,7 +426,8 @@ namespace TowerMagnate.Client.Ui
             CalendarText.Build(Strings);
             Panel = ScriptableObject.CreateInstance<PanelSettings>();
             Panel.name = "TowerMagnateUi";
-            Panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>(ThemePath) ?? throw new InvalidOperationException("Resources/" + ThemePath + ".tss is missing");
+            var themePath = ChosenThemePath(Environment.GetCommandLineArgs());
+            Panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>(themePath) ?? throw new InvalidOperationException("Resources/" + themePath + ".tss is missing");
             Panel.scaleMode = PanelScaleMode.ConstantPixelSize;
             Panel.sortingOrder = SortingOrder;
             Panel.clearColor = false;
@@ -515,6 +555,16 @@ namespace TowerMagnate.Client.Ui
             // Before the top bar adds its window rows: the sound rows are the first of the Menú, in the same group.
             BuildSoundRows();
             TopBar = new TopBarPresenter(Layer(UiLayer.Hud), Strings, Windows, Menu, () => SizeUi);
+            // The docks of the control-room layout: the side panel, the bottom dock and the status bar.
+            Docks = new ConsoleDocksPresenter(Layer(UiLayer.Hud), rootElement!, Strings, Windows, BottomChrome, Notices, () => PanelSizeUi);
+            Docks.OpenUnit = id =>
+            {
+                CenterOnUnit(id);
+                Windows.Open(WindowKind.Unit, id);
+            };
+            Docks.OpenShaft = id => Windows.Open(WindowKind.Elevator, id);
+            Docks.HostZoom(BuildBar.Zoom);
+            Driver.OnOpen("dock", (target, _) => Docks.ShowPage(int.TryParse(target, out var dockPage) ? dockPage : 0));
             Driver.OnOpen("saveFailing", (_, _) => TopBar.ForcedSave = SaveStatus.Failing);
             Driver.OnReset("saveFailing", () => TopBar.ForcedSave = null);
             var startSpeed = Bootstrap.InitialSpeed >= GameSpeeds.Slowest ? Bootstrap.InitialSpeed : Settings.Speed;
@@ -545,10 +595,13 @@ namespace TowerMagnate.Client.Ui
             BuildEventDialogs();
             BuildStartScreens();
             BuildAudio();
+            // The docks set the window area first.
+            ScaleChanged += Docks.UpdateFit;
             ScaleChanged += Windows.ClampAll;
             FrameUpdate += Windows.Refresh;
             FrameUpdate += FixedPanel.Refresh;
             FrameUpdate += TopBar.Refresh;
+            FrameUpdate += Docks.Refresh;
             FrameUpdate += BuildBar.Refresh;
             ScaleChanged += TopBar.UpdateFit;
             BuildOverlays();
@@ -588,7 +641,11 @@ namespace TowerMagnate.Client.Ui
             RenameWindowPresenter.Host = Windows;
             FixedPanel = new FixedUnitPanel(Layer(UiLayer.Windows), rootElement!, Windows, services, Bootstrap.TowerCamera, () => Scale);
             Selection = new SelectionMarkerPresenter(Bootstrap.Markers, () => Bootstrap.Frame, () => SelectedPersonId,
-                () => Bootstrap.RenderClock.T, () => Bootstrap.Animation.WrappedMs, () => Time.realtimeSinceStartupAsDouble * 1000.0);
+                () => Bootstrap.RenderClock.T, () => Bootstrap.Animation.WrappedMs, () => Time.realtimeSinceStartupAsDouble * 1000.0)
+            {
+                SelectedUnit = () => SelectedUnitId,
+                Focus = Bootstrap.SelectionFocus,
+            };
             Tools.HoverTooltip = Tooltip;
             Tools.WorldToPanel = WorldPointToPanel;
             Tools.Inspected += OnInspected;
@@ -880,6 +937,7 @@ namespace TowerMagnate.Client.Ui
                 director.Configure(Settings, settingsStore != null);
             }
             Audio = director;
+            Audio.Groups = Commands.Sounds;
             FrameUpdate += Audio.OnFrame;
             Audio.Music.Changed += OnMusicChanged;
             // Música is not about the tower: the window host exists from the start, so it opens on the start screens too.
@@ -1022,14 +1080,16 @@ namespace TowerMagnate.Client.Ui
         }
 
         /// <summary>
-        /// A Lupa click on a unit or a site shows the fixed panel on it; on a person it opens their
-        /// window beside the click; on a shaft or one of its cars, the shaft's elevator window; on a
-        /// lobby cell with nothing in front, the lobby window (PickOrder already tried the person,
-        /// the car, the shaft and the unit first); anywhere else closes the panel.
+        /// A Lupa click shows what it picked in the side panel: a unit or a site, a person, a shaft
+        /// or one of its cars (the shaft's elevator window), or a lobby cell with nothing in front
+        /// (PickOrder already tried the person, the car, the shaft and the unit first). A click on
+        /// nothing empties the side panel. On a panel too narrow for the side panel the windows
+        /// float beside the click, and a unit shows in the fixed panel.
         /// </summary>
         void OnInspected(PickResult pick, Vector2 panel)
         {
-            if (pick.Kind == PickKind.Unit)
+            var docking = Windows.DockSlot != null;
+            if (pick.Kind == PickKind.Unit && !docking)
             {
                 FixedPanel.Open(pick.Id);
                 return;
@@ -1037,6 +1097,9 @@ namespace TowerMagnate.Client.Ui
             FixedPanel.Close();
             switch (pick.Kind)
             {
+                case PickKind.Unit:
+                    Windows.Open(WindowKind.Unit, pick.Id, panel);
+                    break;
                 case PickKind.Person:
                     Windows.Open(WindowKind.Person, pick.Id, panel);
                     break;
@@ -1046,6 +1109,9 @@ namespace TowerMagnate.Client.Ui
                     break;
                 case PickKind.Lobby:
                     Windows.Open(WindowKind.Lobby, pick.Id, panel);
+                    break;
+                default:
+                    Windows.CloseDocked();
                     break;
             }
         }
@@ -1196,34 +1262,45 @@ namespace TowerMagnate.Client.Ui
             TopBar.SetUnread(Notices.Unread);
         }
 
-        /// <summary>Recomputes the scale when the screen size changed (the player resized the window) or force is set; two integer compares otherwise.</summary>
+        /// <summary>
+        /// Recomputes the scale and the UI size when the window or the display changed (the player
+        /// resized the window or moved it to another monitor) or force is set; three integer compares
+        /// otherwise. The scale follows the display's height, not the window's, so the UI keeps its
+        /// size on screen whatever the window's size; a smaller window shows less of the tower. A
+        /// target texture or ScreenSizeOverride stands for a whole display of its size (shots, tests).
+        /// </summary>
         void Refresh(bool force)
         {
             if (rootElement == null) return;
-            int width, height;
+            int width, height, displayHeight;
             if (targetTexture != null)
             {
                 width = targetTexture.width;
                 height = targetTexture.height;
+                displayHeight = height;
             }
             else if (screenSizeOverride.HasValue)
             {
                 width = screenSizeOverride.Value.x;
                 height = screenSizeOverride.Value.y;
+                displayHeight = height;
             }
             else
             {
                 width = Screen.width;
                 height = Screen.height;
+                displayHeight = DisplayHeight(height);
             }
-            if (!force && width == lastWidth && height == lastHeight) return;
+            if (!force && width == lastWidth && height == lastHeight && displayHeight == lastDisplayHeight) return;
             lastWidth = width;
             lastHeight = height;
+            lastDisplayHeight = displayHeight;
 
             var previousScale = Scale;
             var previousSize = SizeUi;
-            Scale = UiScale.Compute(height, sizeSetting);
+            Scale = UiScale.Compute(displayHeight, sizeSetting);
             SizeUi = new Vector2(width / Scale, height / Scale);
+            PanelSizeUi = targetTexture == null && screenSizeOverride.HasValue ? new Vector2(Screen.width / Scale, Screen.height / Scale) : SizeUi;
             Panel.scale = Scale;
             ApplyInset();
             rootElement.EnableInClassList(HalfScaleClass, UiScale.IsHalf(Scale));
@@ -1233,6 +1310,13 @@ namespace TowerMagnate.Client.Ui
             // the tower, the wheel and a middle drag get nothing.
             Layer(UiLayer.Start).pickingMode = TooSmall ? PickingMode.Position : PickingMode.Ignore;
             if (Scale != previousScale || SizeUi != previousSize) ScaleChanged?.Invoke();
+        }
+
+        /// <summary>The height of the monitor the window is on, or the window's own height where the player has no display information (the batch screen).</summary>
+        static int DisplayHeight(int windowHeight)
+        {
+            var display = Screen.currentResolution.height;
+            return display > 0 && !Application.isBatchMode ? Math.Max(display, windowHeight) : windowHeight;
         }
 
         void ApplyInset()

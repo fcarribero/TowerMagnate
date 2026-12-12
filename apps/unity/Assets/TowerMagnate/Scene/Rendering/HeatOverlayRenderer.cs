@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace TowerMagnate.Client.Scene
 {
     /// <summary>
-    /// The dev heat overlay: a quad over the whole map at z = -1, in front of the tower, colored per
+    /// The dev heat overlay: a quad over the whole map at z = -3.5, in front of the tower, colored per
     /// cell from the frame's heat map (HeatOverlay.Build). The bytes go to the texture only when the
     /// frame's HeatVersion changes, which is once per game minute while the overlay is on; the main
     /// thread allocates nothing for it.
@@ -14,7 +14,7 @@ namespace TowerMagnate.Client.Scene
     public sealed class HeatOverlayRenderer : MonoBehaviour
     {
         /// <summary>The overlay plane of the spec's depth table.</summary>
-        public const float Z = -1f;
+        public const float Z = -3.5f;
 
         static readonly int HeatId = Shader.PropertyToID("_Heat");
         static readonly int RampId = Shader.PropertyToID("_Ramp");

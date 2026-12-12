@@ -29,6 +29,22 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void OneShotsOnTheSameTriggerAreVariantsPickedAtRandom()
+        {
+            var variants = new[]
+            {
+                new SfxEffect("dawn-01", 0.7f, false, "day.dawn", null, 0, null),
+                new SfxEffect("dawn-02", 0.7f, false, "day.dawn", null, 0, null),
+                new SfxEffect("dawn-03", 0.7f, false, "day.dawn", null, 0, null),
+            };
+            var cues = new SfxCues(variants, new System.Random(4));
+            var sink = new Recorder();
+            for (var day = 0; day < 60; day++) Batch(cues, day * 1000, sink, "day.dawn", "day.dawn");
+            Assert.AreEqual(60, sink.Log.Count);
+            foreach (var effect in variants) CollectionAssert.Contains(sink.Log, "play " + effect.Id);
+        }
+
+        [Test]
         public void EachTriggerSoundsOncePerBatch()
         {
             var cues = Make();

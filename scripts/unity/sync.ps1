@@ -46,9 +46,9 @@ if (-not $SkipArt) {
     Write-Host 'sync: art'
 }
 
-# 3b. The music (mp3) and sound effects (ogg) with their manifests, as Resources the Unity client loads by name.
+# 3b. The music (mp3), the sound effects (ogg) with their manifests, and the rain loop and the thunder claps (ogg), as Resources the Unity client loads by name.
 $audio = Join-Path $UnityProject 'Assets\TowerMagnate\Audio\Resources'
-foreach ($set in @(@('music', 'Music', '.mp3'), @('sfx', 'Sfx', '.ogg'))) {
+foreach ($set in @(@('music', 'Music', '.mp3'), @('sfx', 'Sfx', '.ogg'), @('ambience', 'Ambience', '.ogg'), @('ambience\thunder', 'Ambience\Thunder', '.ogg'))) {
     $target = Join-Path $audio $set[1]
     New-Item -ItemType Directory -Force $target | Out-Null
     Get-ChildItem (Join-Path $RepoRoot "assets\$($set[0])") -File |

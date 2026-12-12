@@ -40,11 +40,7 @@ namespace TowerMagnate.Client.Core.Ui
             }
             else if (mode == PeopleViews.ModeRide)
             {
-                var k = t;
-                if ((person.bits & PersonRecord.CarHoldBit) != 0)
-                {
-                    k = Math.Min(Math.Max((t - CarRecord.DepartHold) / (1f - CarRecord.DepartHold), 0f), 1f);
-                }
+                var k = CarRecord.BoxT((person.bits & PersonRecord.CarHoldBit) != 0, (person.bits & PersonRecord.CarArriveBit) != 0, t);
                 feetX = person.fromX + (person.toX - person.fromX) * k;
                 feetY = person.fromY + (person.toY - person.fromY) * k;
             }

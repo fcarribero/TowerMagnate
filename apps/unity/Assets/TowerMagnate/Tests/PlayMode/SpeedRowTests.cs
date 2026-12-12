@@ -82,19 +82,24 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var ui = UiRoot.Current!;
             var date = ui.TopBar.Root.Q("tm-topbar-date-block");
             Assert.IsNotNull(date);
+            // In the clock card, right of the time.
+            var card = date.worldBound;
             var row = ui.SpeedRow.Root.worldBound;
-            Assert.AreEqual(date.worldBound.x, row.x, Tolerance, "left with the date block");
-            Assert.AreEqual(date.worldBound.yMax + 6f, row.y, Tolerance, "6 under the date block");
+            var time = ui.TopBar.Root.Q("tm-topbar-time-slot").worldBound;
+            Assert.GreaterOrEqual(row.x, time.xMax - Tolerance, "right of the time");
+            Assert.LessOrEqual(row.xMax, card.xMax + Tolerance, "inside the clock card");
+            Assert.GreaterOrEqual(row.y, card.y - Tolerance, "inside the clock card");
+            Assert.LessOrEqual(row.yMax, card.yMax + Tolerance, "inside the clock card");
             VisualElement? previous = null;
             for (var speed = 0; speed <= GameSpeeds.Fastest; speed++)
             {
                 var button = ui.SpeedRow.Button(speed).worldBound;
-                Assert.AreEqual(22f, button.width, Tolerance, speed + " width");
-                Assert.AreEqual(18f, button.height, Tolerance, speed + " height");
-                if (previous != null) Assert.AreEqual(previous.worldBound.xMax + 4f, button.x, Tolerance, speed + " is 4 after the one before");
+                Assert.AreEqual(16f, button.width, 1f / UiRoot.Current!.Scale + 0.01f, speed + " width");
+                Assert.AreEqual(14f, button.height, 1f / UiRoot.Current!.Scale + 0.01f, speed + " height");
+                if (previous != null) Assert.Greater(button.x, previous.worldBound.xMax - Tolerance, speed + " is after the one before");
                 previous = ui.SpeedRow.Button(speed);
             }
-            Assert.AreEqual(previous!.worldBound.xMax + 4f, ui.SpeedRow.SkipButton.worldBound.x, Tolerance, "the skip button follows");
+            Assert.Greater(ui.SpeedRow.SkipButton.worldBound.x, previous!.worldBound.xMax - Tolerance, "the skip button follows");
             Assert.IsTrue(ui.SpeedRow.Button(0).ClassListContains(SpeedRowPresenter.ActiveUssClassName), "Pausa is lit at speed 0");
 
             var pick = ui.SpeedRow.Button(2).panel.Pick(ui.SpeedRow.Button(2).worldBound.center);
@@ -105,7 +110,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return null;
             Assert.IsTrue(ui.SpeedRow.ListOpen);
             Assert.AreEqual(DisplayStyle.Flex, ui.SpeedRow.List.resolvedStyle.display);
-            Assert.AreEqual(ui.SpeedRow.SkipButton.worldBound.yMax + 2f, ui.SpeedRow.List.worldBound.y, Tolerance, "the list hangs 2 under the skip button");
+            Assert.AreEqual(ui.SpeedRow.SkipButton.worldBound.yMax + 2f, ui.SpeedRow.List.worldBound.y, 1f / ui.Scale + Tolerance, "the list hangs 2 under the skip button");
             Assert.GreaterOrEqual(ui.SpeedRow.List.worldBound.width, 110f);
         }
 
@@ -118,17 +123,17 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var host = bootstrap!.Host;
 
             input.PressAndRelease(keyboard.digit2Key);
-            yield return Until(() => host.Speed == 2, "the key 2 picks x2");
+            yield return Until(() => host.Speed == 2, "the key 2 picks x5");
             yield return null;
             Assert.IsTrue(ui.SpeedRow.Button(2).ClassListContains(SpeedRowPresenter.ActiveUssClassName), "2x is lit");
 
             input.PressAndRelease(keyboard.spaceKey);
             yield return Until(() => host.Speed == 0, "Space pauses");
             input.PressAndRelease(keyboard.spaceKey);
-            yield return Until(() => host.Speed == 2, "Space resumes at x2");
+            yield return Until(() => host.Speed == 2, "Space resumes at x5");
 
             input.PressAndRelease(keyboard.numpad4Key);
-            yield return Until(() => host.Speed == 4, "the keypad 4 picks x10");
+            yield return Until(() => host.Speed == 4, "the keypad 4 picks x50");
 
             var field = new TextField { name = "speed-test-field" };
             ui.Layer(UiLayer.Windows).Add(field);
@@ -152,7 +157,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var ui = UiRoot.Current!;
             var host = bootstrap!.Host;
             ui.SpeedRow.Pick(2);
-            yield return Until(() => host.Speed == 2, "x2");
+            yield return Until(() => host.Speed == 2, "x5");
 
             ui.SpeedRow.StartSkip(SkipTarget.NextMonday);
             yield return Until(() => host.Speed == SkipAhead.SkipSpeed, "the skip runs at x20");
@@ -161,19 +166,19 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsTrue(ui.SpeedRow.SkipButton.ClassListContains(SpeedRowPresenter.ActiveUssClassName), "the skip button is lit");
 
             ui.SpeedRow.CancelSkip();
-            yield return Until(() => host.Speed == 2, "a cancelled skip goes back to x2");
+            yield return Until(() => host.Speed == 2, "a cancelled skip goes back to x5");
 
             ui.SpeedRow.StartSkip(SkipTarget.NextEvent);
             yield return Until(() => host.Speed == SkipAhead.SkipSpeed, "x20 again");
-            ui.SpeedRow.Pick(3);
+            ui.SpeedRow.Pick(4);
             Assert.IsFalse(ui.SpeedRow.Skip.Running, "picking a speed ends the skip");
-            yield return Until(() => host.Speed == 3, "the picked speed stays");
+            yield return Until(() => host.Speed == 4, "the picked speed stays");
 
             ui.SpeedRow.StartSkip(SkipTarget.NextEvent);
             ui.SpeedRow.TogglePause();
             Assert.IsFalse(ui.SpeedRow.Skip.Running, "pausing ends the skip");
             yield return Until(() => host.Speed == 0, "paused");
-            Assert.AreEqual(3, ui.SpeedRow.Remembered, "the old speed waits under the pause");
+            Assert.AreEqual(4, ui.SpeedRow.Remembered, "the old speed waits under the pause");
         }
 
         [UnityTest]
@@ -193,23 +198,23 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.IsTrue(Array.Exists(handlers, handler => handler.Target == row && handler.Method.Name == nameof(SpeedRowPresenter.OnEvent)),
                 "the speed row listens to SimHost.EventRaised");
 
-            row.Pick(3);
-            yield return Until(() => host.Speed == 3, "x5");
+            row.Pick(2);
+            yield return Until(() => host.Speed == 2, "x5");
             row.OnEvent(bomb, epoch);
             yield return Until(() => host.Speed == 0, "a bomb at x5 pauses");
-            Assert.AreEqual(3, row.Remembered, "Space resumes at x5");
+            Assert.AreEqual(2, row.Remembered, "Space resumes at x5");
 
             row.Pick(2);
-            yield return Until(() => host.Speed == 2, "x2");
+            yield return Until(() => host.Speed == 2, "x5");
             row.StartSkip(SkipTarget.NextMonday);
             yield return Until(() => host.Speed == SkipAhead.SkipSpeed, "the skip runs at x20");
             row.OnEvent(bomb, epoch);
             Assert.IsFalse(row.Skip.Running, "the bomb ends the skip");
             yield return Until(() => host.Speed == 0, "a bomb during a skip pauses");
-            Assert.AreEqual(2, row.Remembered, "Space resumes at x2, not x20");
+            Assert.AreEqual(2, row.Remembered, "Space resumes at x5, not x20");
 
             row.TogglePause();
-            yield return Until(() => host.Speed == 2, "resumed at x2");
+            yield return Until(() => host.Speed == 2, "resumed at x5");
             row.StartSkip(SkipTarget.NextMonday);
             yield return Until(() => host.Speed == SkipAhead.SkipSpeed, "x20 again");
             row.OnEvent(new StarsChangedEvent { Step = 1, Stars = 3 }, epoch);
@@ -248,10 +253,10 @@ namespace TowerMagnate.Client.Tests.PlayMode
             SendPointer<PointerOverEvent>(ui.SpeedRow.Button(2));
             yield return wait;
             Assert.IsTrue(ui.Tooltip.Shown, "the speed button's text shows after the delay");
-            Assert.AreEqual("2x (2)", ui.Tooltip.Text);
-            SendPointer<PointerOverEvent>(ui.SpeedRow.Button(5));
+            Assert.AreEqual("5x (2)", ui.Tooltip.Text);
+            SendPointer<PointerOverEvent>(ui.SpeedRow.Button(4));
             yield return wait;
-            Assert.AreEqual("20x (5)", ui.Tooltip.Text, "moving to another button shows its text");
+            Assert.AreEqual("50x (4)", ui.Tooltip.Text, "moving to another button shows its text");
             SendPointer<PointerOverEvent>(ui.SpeedRow.Button(0));
             yield return wait;
             Assert.AreEqual("Pausa (Espacio)", ui.Tooltip.Text, "the pause button names its key");

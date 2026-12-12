@@ -68,7 +68,7 @@ namespace TowerMagnate.Client.Core
         /// <summary>
         /// The column spans, sorted, where the slabs of each planned level stop: the levels of a unit
         /// above its lowest one, the levels of a site above its lowest one that its wall has risen
-        /// into, and every level of a shaft. Each is drawn as one piece over those levels, which a slab
+        /// into. Shafts stand in front of the building (ShaftGeometry), so the slabs run behind them. Each is drawn as one piece over those levels, which a slab
         /// would cut across. The lists are reused between builds on a thread.
         /// </summary>
         static List<(int from, int to)>[] SlabGaps(LayoutSnapshot layout, bool[] plan)
@@ -91,11 +91,6 @@ namespace TowerMagnate.Client.Core
                 var risen = Math.Min(site.Height - 1, (built - 1) / Metrics.FloorHeight);
                 var bottom = WorldMap.LevelIndex(site.Level);
                 if (risen >= 1) AddGap(gaps, plan, bottom + 1, bottom + risen, site.X, site.X + site.Width);
-            }
-            foreach (var shaft in layout.Shafts)
-            {
-                var width = shaft.Type == ShaftGeometry.ExpressType ? ShaftGeometry.ExpressWidth : ShaftGeometry.Width;
-                AddGap(gaps, plan, WorldMap.LevelIndex(shaft.Bottom), WorldMap.LevelIndex(shaft.Top), shaft.X, shaft.X + width);
             }
             foreach (var list in gaps)
             {

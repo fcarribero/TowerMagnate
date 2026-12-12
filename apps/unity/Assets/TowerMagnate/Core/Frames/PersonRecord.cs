@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace TowerMagnate.Client.Core
 {
     /// <summary>
-    /// One drawn person as the people shader reads it (32 bytes). Positions are world units: x is
+    /// One drawn person as the people shader reads it (48 bytes). Positions are world units: x is
     /// the feet centre, y the feet row (a floor's y plus half a unit, FEET_ROW 28 of the 32-pixel
     /// floor in peopleLayer.ts). The shader lerps from "from" to "to"; they are equal when the
     /// person snaps.
@@ -38,6 +38,17 @@ namespace TowerMagnate.Client.Core
         /// (its pose at progress 1), on the level the person lands on.
         /// </summary>
         public uint span;
+        /// <summary>The stress score (StressScore.Score, 0 to 10) as 0 to 255: the silhouette's red in the stress view (StressView.shader).</summary>
+        public uint stress;
+        /// <summary>
+        /// Where a person changing between the corridor and a car waits for the car's doors
+        /// (BoardingBit, ExitingBit): the corridor spot for one boarding, the place in the car at the
+        /// car's stop for one getting off. Unused otherwise.
+        /// </summary>
+        public float holdX;
+        public float holdY;
+        /// <summary>With BoardingBit or ExitingBit: the car's index in the frame's cars, for its door state (CarRenderer, _CarDoorWait).</summary>
+        public uint carIndex;
 
         public const int ModeMask = 0x7;
         public const int FacingLeftBit = 1 << 3;
@@ -51,6 +62,22 @@ namespace TowerMagnate.Client.Core
         public const int LandingBit = 1 << 12;
         /// <summary>A rider whose car leaves a stop with its doors open: it waits with the car (CarRecord.BoxT).</summary>
         public const int CarHoldBit = 1 << 13;
+        /// <summary>
+        /// A rider whose car comes to a stop this frame: it slows down with the car (CarRecord.BoxT).
+        /// Riders only: the flight fields that share bits 16 and up belong to people on stairs.
+        /// </summary>
+        public const int CarArriveBit = 1 << 16;
+        /// <summary>
+        /// A rider who boarded since the last frame: drawn at hold, in the corridor, until the car's
+        /// doors are open. Riders only.
+        /// </summary>
+        public const int BoardingBit = 1 << 17;
+        /// <summary>
+        /// A person who got off a car since the last frame: drawn in the car (from at the car's from,
+        /// hold at its stop, by the car's lerp) until its doors are open, then walks from hold. Walk
+        /// or wait without LandingBit only.
+        /// </summary>
+        public const int ExitingBit = 1 << 18;
         /// <summary>A followed person (FollowedBlock): the lamp mark over the head.</summary>
         public const int FollowedBit = 1 << 14;
         /// <summary>A person who asked the tower for something (RequestersBlock): the request balloon.</summary>

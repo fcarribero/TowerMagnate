@@ -58,6 +58,9 @@ namespace TowerMagnate.Client.Scene
         /// <summary>The people uploaded in the last applied frame: the instances of the people draw.</summary>
         public int InstanceCount => UploadedPeople;
 
+        /// <summary>The people draw's properties: the people atlas, its uv rects and texel size, and the people and look buffers. StressViewRenderer draws with them.</summary>
+        public MaterialPropertyBlock Properties => block;
+
         /// <summary>Test hook: the looks on the GPU.</summary>
         public int UploadedLooks { get; private set; }
 

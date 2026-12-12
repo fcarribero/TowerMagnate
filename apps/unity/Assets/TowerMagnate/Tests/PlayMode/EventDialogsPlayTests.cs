@@ -354,7 +354,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
         public IEnumerator AutoPausePausesOnFireAboveX1()
         {
             yield return Load("event-showcase");
-            const int x5 = 3;
+            const int x5 = 2;
             Assert.AreEqual(5, GameSpeeds.Multipliers[x5]);
             Ui.SpeedRow.Pick(x5);
             yield return Until(() => bootstrap!.Host.Speed == x5, "the tower runs at x5");

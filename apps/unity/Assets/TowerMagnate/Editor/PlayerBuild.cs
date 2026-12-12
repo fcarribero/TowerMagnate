@@ -40,6 +40,9 @@ namespace TowerMagnate.Client.Editor
             "Hidden/TowerMagnate/Marker",
             "Hidden/TowerMagnate/PortraitBlit",
             "Hidden/TowerMagnate/PersonMark",
+            "Hidden/TowerMagnate/StressDim",
+            "Hidden/TowerMagnate/StressPeople",
+            "Hidden/TowerMagnate/SelectionFocus",
             "Universal Render Pipeline/Unlit",
         };
 

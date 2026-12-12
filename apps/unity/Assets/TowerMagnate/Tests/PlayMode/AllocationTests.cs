@@ -71,7 +71,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             previousUiHook = TowerBootstrap.UiHook;
         }
 
-        /// <summary>Loads the tower at speed 5 on the next scene load.</summary>
+        /// <summary>Loads the tower at speed 3 (x20) on the next scene load.</summary>
         void StartWith(string tower)
         {
             var devHook = previousHook;
@@ -79,7 +79,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             {
                 devHook?.Invoke(loaded);
                 loaded.StartSource = DevTowers.Load(tower);
-                loaded.InitialSpeed = 5;
+                loaded.InitialSpeed = 3;
             };
         }
 

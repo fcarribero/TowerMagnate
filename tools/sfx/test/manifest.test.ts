@@ -105,7 +105,12 @@ describe('parseCues', () => {
     assert.throws(() => parseCues({ cues: [alarmCue, clash] }), /duplicate trigger: event.fire/);
   });
 
-  it('rejects two cues on the same trigger', () => {
+  it('lets one-shots share a trigger as variants', () => {
+    const twin = { ...clickCue, id: 'ui-click-soft' };
+    assert.deepEqual(parseCues({ cues: [clickCue, twin] }), [clickCue, twin]);
+  });
+
+  it('rejects a one-shot on the trigger of a loop', () => {
     const twin = { ...humCue, trigger: 'ui.click' };
     assert.throws(() => parseCues({ cues: [clickCue, twin] }), /duplicate trigger: ui.click/);
   });

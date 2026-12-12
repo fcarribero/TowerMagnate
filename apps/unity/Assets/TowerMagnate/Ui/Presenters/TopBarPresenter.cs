@@ -9,10 +9,11 @@ using UnityEngine.UIElements;
 namespace TowerMagnate.Client.Ui
 {
     /// <summary>
-    /// The top bar (the web's StatusPanel), from Uxml/TopBar: logo (opens the Menú), date, money
-    /// (opens Finanzas), population, stars (opens Estrellas), weather (opens Pronóstico), the
-    /// save-failing and offline tags, a spacer, the overlay selector slot and the window buttons
-    /// Mapa, Objetivos, Seguidos, Avisos and Música. When
+    /// The header (the web's StatusPanel laid out as the control-room header), from Uxml/TopBar: a
+    /// title row with the logo (opens the Menú), the save-failing and offline tags, a spacer, the
+    /// overlay selector slot and the window buttons Mapa, Objetivos, Seguidos, Avisos and Música;
+    /// under it the indicator cards: money (opens Finanzas), population,
+    /// occupancy, stars (opens Estrellas) and the clock with the weather (opens Pronóstico). When
     /// StatusLayout says the window buttons do not fit, they leave the bar and their rows show in
     /// the Menú. The values come from the frame while the tower runs; each is written only when
     /// it changed, and texts that change come from strings made once, so a steady frame allocates
@@ -90,6 +91,27 @@ namespace TowerMagnate.Client.Ui
         readonly Action[] windowClicks = new Action[WindowRowIds.Length];
         readonly Label badge;
 
+        // The header cards' extra parts: change labels, the occupancy and the trends.
+        readonly Label moneyDelta;
+        readonly Label populationDelta;
+        readonly Label occupancyCount;
+        readonly Label starsPercent;
+        readonly DigitText occupancy = new DigitText();
+        readonly TrendLine moneyTrend = new TrendLine();
+        readonly TrendLine populationTrend = new TrendLine();
+        readonly TrendLine occupancyTrend = new TrendLine();
+        readonly VisualElement occupancyBlock;
+        int shownOccupied = -1;
+        int shownRentable = -1;
+        int shownStarsPercent = -1;
+        int sampledHour = -1;
+        int sampledEpoch = -1;
+        int occupancyLayout = -1;
+        int occupied;
+        int rentable;
+        double firstMoney = double.NaN;
+        int firstPopulation = int.MinValue;
+
         readonly string[] weekdays = new string[7];
         readonly string[] badgeTexts = new string[MaxBadgeCount + 2];
         readonly Dictionary<string, string> upperDayLines = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -136,6 +158,7 @@ namespace TowerMagnate.Client.Ui
             Find<Label>(Root, "tm-topbar-logo-bottom").text = strings.Get(StringKeys.GameNameBottom);
             Logo.AddManipulator(new Clickable(menu.Toggle));
             Wrap(Logo).AddToClassList(FirstItemUssClassName);
+            Find<Label>(Root, "tm-header-caption").text = strings.Get(StringKeys.HeaderCaption);
             menu.SetAnchor(Logo);
             menu.OpenChanged += open => Logo.EnableInClassList(LogoOpenUssClassName, open);
 
@@ -156,28 +179,48 @@ namespace TowerMagnate.Client.Ui
             Find<VisualElement>(dateFace, "tm-topbar-day").Add(year);
             for (var index = 0; index < weekdays.Length; index++) weekdays[index] = strings.UpperOf(CalendarText.Weekday(strings, index));
             dateBlock = Wrap(dateFace);
+            dateBlock.AddToClassList("tm-header__clock");
 
             moneyFace = Find<VisualElement>(Root, "tm-topbar-money");
             money.AddToClassList("tm-topbar__money-value");
-            moneyFace.Add(money);
+            Find<Label>(moneyFace, "tm-card-money-name").text = strings.Get(StringKeys.CardMoney);
+            moneyDelta = DeltaLabel(moneyFace, "tm-card-money-delta");
+            CardRow(moneyFace, "tm-card-money-row", money, moneyTrend);
             moneyFace.AddManipulator(new Clickable(() => windows.Toggle(WindowKind.Finance)));
             moneyFace.tooltip = strings.Get(StringKeys.WindowFinance);
             moneyBlock = Wrap(moneyFace);
 
             var populationFace = Find<VisualElement>(Root, "tm-topbar-population");
-            Find<Label>(populationFace, "tm-topbar-population-label").text = PopulationWord(strings);
+            Find<Label>(populationFace, "tm-topbar-population-label").text = strings.Get(StringKeys.CardPopulation);
             population.AddToClassList("tm-topbar__population-value");
-            populationFace.Add(population);
+            populationDelta = DeltaLabel(populationFace, "tm-card-population-delta");
+            CardRow(populationFace, "tm-card-population-row", population, populationTrend);
             populationBlock = Wrap(populationFace);
 
+            var occupancyFace = Find<VisualElement>(Root, "tm-header-occupancy");
+            Find<Label>(occupancyFace, "tm-card-occupancy-name").text = strings.Get(StringKeys.CardOccupancy);
+            occupancyCount = DeltaLabel(occupancyFace, "tm-card-occupancy-count");
+            occupancy.AddToClassList("tm-card__value");
+            var occupancyValue = new VisualElement { pickingMode = PickingMode.Ignore };
+            occupancyValue.AddToClassList("tm-card__value-group");
+            occupancyValue.Add(occupancy);
+            var percentSign = new Label("%") { pickingMode = PickingMode.Ignore };
+            percentSign.AddToClassList("tm-card__unit");
+            occupancyValue.Add(percentSign);
+            CardRow(occupancyFace, "tm-card-occupancy-row", occupancyValue, occupancyTrend);
+            occupancyBlock = Wrap(occupancyFace);
+
             var starsFace = Find<VisualElement>(Root, "tm-topbar-stars");
+            Find<Label>(starsFace, "tm-card-stars-name").text = strings.Get(StringKeys.CardStars);
+            starsPercent = DeltaLabel(starsFace, "tm-card-stars-percent");
+            var starsRow = Find<VisualElement>(starsFace, "tm-card-stars-row");
             for (var index = 0; index < StarSlots; index++)
             {
                 var star = new StarMark();
                 star.AddToClassList(StarUssClassName);
                 if (index == 0) star.AddToClassList("tm-topbar__star--first");
                 stars[index] = star;
-                starsFace.Insert(index, star);
+                starsRow.Insert(index, star);
             }
             towerTag = Find<Label>(starsFace, "tm-topbar-tower");
             towerTag.text = strings.Upper(StringKeys.TowerRank);
@@ -221,7 +264,8 @@ namespace TowerMagnate.Client.Ui
 
             var spacer = Find<VisualElement>(Root, "tm-topbar-spacer");
             var items = new List<VisualElement>();
-            for (var index = 0; index < Root.childCount && Root[index] != spacer; index++) items.Add(Root[index]);
+            var titleRow = spacer.parent;
+            for (var index = 0; index < titleRow.childCount && titleRow[index] != spacer; index++) items.Add(titleRow[index]);
             baseItems = items.ToArray();
             foreach (var item in baseItems) item.RegisterCallback<GeometryChangedEvent>(OnBaseGeometry);
 
@@ -257,8 +301,8 @@ namespace TowerMagnate.Client.Ui
         public void HostSpeedRow(VisualElement row)
         {
             if (row == null) throw new ArgumentNullException(nameof(row));
-            // In the block's hierarchy, beside its face: the row is placed absolutely under it.
-            dateBlock.hierarchy.Add(row);
+            // In the clock card, right of the time.
+            Root.Q<VisualElement>("tm-header-speed-slot").Add(row);
         }
 
         /// <summary>The unread count on the Avisos button (tests).</summary>
@@ -345,13 +389,142 @@ namespace TowerMagnate.Client.Ui
                 shownPopulation = frame.Population;
                 population.SetCount(frame.Population);
             }
+            ShowCards(frame);
         }
 
-        /// <summary>The blocks on the bar now, left to right, each window button on its own (tests).</summary>
+        /// <summary>
+        /// The parts the header cards add to the old blocks: the occupancy of the units that take tenants or guests, the stars' progress in percent, and
+        /// one trend sample of each card per game hour (the last day), with the change since the
+        /// oldest sample on the money and population cards.
+        /// </summary>
+        void ShowCards(RenderFrame frame)
+        {
+            if (frame.TowerEpoch != sampledEpoch)
+            {
+                sampledEpoch = frame.TowerEpoch;
+                sampledHour = -1;
+                occupancyLayout = -1;
+                firstMoney = double.NaN;
+                firstPopulation = int.MinValue;
+                moneyTrend.Clear();
+                populationTrend.Clear();
+                occupancyTrend.Clear();
+            }
+
+            var layout = frame.Layout;
+            if (layout != null && frame.LayoutVersion != occupancyLayout)
+            {
+                occupancyLayout = frame.LayoutVersion;
+                CountOccupancy(layout, out occupied, out rentable);
+            }
+            if (occupied != shownOccupied || rentable != shownRentable)
+            {
+                shownOccupied = occupied;
+                shownRentable = rentable;
+                occupancy.SetInt(rentable == 0 ? 0 : (int)Math.Round(100.0 * occupied / rentable));
+                occupancyCount.text = occupied.ToString(CultureInfo.InvariantCulture) + " / " + rentable.ToString(CultureInfo.InvariantCulture);
+            }
+
+            var status = frame.Ui.Status;
+            var percent = status.NextStarTotal > 0 ? (int)Math.Round(100.0 * status.NextStarDone / status.NextStarTotal) : 100;
+            if (percent != shownStarsPercent)
+            {
+                shownStarsPercent = percent;
+                starsPercent.text = percent.ToString(CultureInfo.InvariantCulture) + " %";
+            }
+
+            var hour = status.MinuteIndex / 60;
+            if (hour == sampledHour) return;
+            sampledHour = hour;
+            if (double.IsNaN(firstMoney)) firstMoney = frame.Money;
+            if (firstPopulation == int.MinValue) firstPopulation = frame.Population;
+            moneyTrend.Add(frame.Money);
+            populationTrend.Add(frame.Population);
+            occupancyTrend.Add(rentable == 0 ? 0 : 100.0 * occupied / rentable);
+            // The change over the trend's span: since the oldest sample once the ring is full.
+            SetDelta(moneyDelta, firstMoney == 0 ? double.NaN : (frame.Money - firstMoney) / Math.Abs(firstMoney) * 100.0, true);
+            var people = frame.Population - firstPopulation;
+            populationDelta.text = people > 0 ? "+" + people.ToString(CultureInfo.InvariantCulture) : people.ToString(CultureInfo.InvariantCulture);
+            populationDelta.EnableInClassList(DeltaUpUssClassName, people > 0);
+            populationDelta.EnableInClassList(DeltaDownUssClassName, people < 0);
+            if (moneyTrend.Count == TrendLine.Capacity)
+            {
+                // The ring is full: the next change is measured from the sample about to drop.
+                firstMoney = double.NaN;
+                firstPopulation = int.MinValue;
+            }
+        }
+
+        public const string DeltaUpUssClassName = "tm-card__delta--up";
+        public const string DeltaDownUssClassName = "tm-card__delta--down";
+
+        /// <summary>A change in percent with its sign and one decimal (<c>+4,1 %</c>), colored by its sign; NaN shows nothing.</summary>
+        static void SetDelta(Label label, double percent, bool isPercent)
+        {
+            if (double.IsNaN(percent) || double.IsInfinity(percent))
+            {
+                label.text = "";
+                label.EnableInClassList(DeltaUpUssClassName, false);
+                label.EnableInClassList(DeltaDownUssClassName, false);
+                return;
+            }
+            var rounded = Math.Round(percent, 1);
+            var text = Math.Abs(rounded).ToString("0.0", CultureInfo.InvariantCulture).Replace('.', ',');
+            label.text = (rounded > 0 ? "+" : rounded < 0 ? "-" : "") + text + (isPercent ? " %" : "");
+            label.EnableInClassList(DeltaUpUssClassName, rounded > 0);
+            label.EnableInClassList(DeltaDownUssClassName, rounded < 0);
+        }
+
+        /// <summary>
+        /// Units that take tenants or guests (offices and housing, hotel, commerce and entertainment)
+        /// and how many of them hold one now.
+        /// </summary>
+        internal static void CountOccupancy(LayoutSnapshot layout, out int occupiedUnits, out int rentableUnits)
+        {
+            occupiedUnits = 0;
+            rentableUnits = 0;
+            foreach (var unit in layout.Units)
+            {
+                if (unit.Category < 2 || unit.Category > 4) continue;
+                rentableUnits++;
+                if (unit.Occupied || unit.Leased) occupiedUnits++;
+            }
+        }
+
+        static Label DeltaLabel(VisualElement face, string name)
+        {
+            var label = Find<Label>(face, name);
+            label.enableRichText = false;
+            return label;
+        }
+
+        /// <summary>Puts the card's figure and its trend line in the card's row.</summary>
+        static void CardRow(VisualElement face, string rowName, VisualElement value, TrendLine trend)
+        {
+            var row = Find<VisualElement>(face, rowName);
+            row.Add(value);
+            var spacer = new VisualElement { pickingMode = PickingMode.Ignore };
+            spacer.AddToClassList("tm-card__spacer");
+            row.Add(spacer);
+            row.Add(trend);
+        }
+
+        /// <summary>The indicator cards shown now, left to right (tests).</summary>
+        internal List<VisualElement> ShownCards()
+        {
+            var shown = new List<VisualElement>();
+            foreach (var child in Root.Q<VisualElement>("tm-header-cards").Children())
+            {
+                if (child.resolvedStyle.display != DisplayStyle.None) shown.Add(child);
+            }
+            return shown;
+        }
+
+        /// <summary>The items on the title row now, left to right, each window button on its own (tests).</summary>
         internal List<VisualElement> ShownBlocks()
         {
             var shown = new List<VisualElement>();
-            foreach (var child in Root.Children())
+            foreach (var child in Root.Q<VisualElement>("tm-header-title").Children())
             {
                 if (child.resolvedStyle.display == DisplayStyle.None) continue;
                 if (child.ClassListContains("tm-topbar__spacer")) continue;
@@ -410,6 +583,7 @@ namespace TowerMagnate.Client.Ui
             dateBlock.style.display = display;
             moneyBlock.style.display = display;
             populationBlock.style.display = display;
+            occupancyBlock.style.display = display;
             starsBlock.style.display = display;
             weatherBlock.style.display = display;
         }
@@ -533,10 +707,6 @@ namespace TowerMagnate.Client.Ui
             upperDayLines[line] = upper;
             return upper;
         }
-
-        /// <summary>The word of ui.population without the number, upper-cased (<c>POBLACIÓN</c>).</summary>
-        static string PopulationWord(StringTable strings) =>
-            strings.UpperOf(strings.Get(StringKeys.Population).Replace("{n}", "").Trim());
 
         Shadowed Wrap(VisualElement face)
         {

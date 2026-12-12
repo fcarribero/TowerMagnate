@@ -8,9 +8,9 @@ namespace TowerMagnate.Client.Tests.EditMode
     public sealed class GameSpeedsTests
     {
         [Test]
-        public void TheDigitKeysOneToFivePickTheGameSpeeds()
+        public void TheDigitKeysOneToFourPickTheGameSpeeds()
         {
-            UiKey[] digits = { UiKey.Digit1, UiKey.Digit2, UiKey.Digit3, UiKey.Digit4, UiKey.Digit5 };
+            UiKey[] digits = { UiKey.Digit1, UiKey.Digit2, UiKey.Digit3, UiKey.Digit4 };
             var multipliers = new int[digits.Length];
             for (var index = 0; index < digits.Length; index++)
             {
@@ -18,16 +18,16 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Assert.IsTrue(speed.HasValue, digits[index].ToString());
                 multipliers[index] = GameSpeeds.Multipliers[speed!.Value];
             }
-            CollectionAssert.AreEqual(new[] { 1, 2, 5, 10, 20 }, multipliers);
-            Assert.AreEqual(5, GameSpeeds.ForKey(UiKey.Numpad5));
+            CollectionAssert.AreEqual(new[] { 1, 5, 20, 50 }, multipliers);
+            Assert.AreEqual(4, GameSpeeds.ForKey(UiKey.Numpad4));
             Assert.AreEqual(1, GameSpeeds.ForKey(UiKey.Numpad1));
         }
 
         [Test]
         public void EveryOtherKeyPicksNoSpeed()
         {
-            Assert.IsNull(GameSpeeds.ForKey(UiKey.Digit6));
-            Assert.IsNull(GameSpeeds.ForKey(UiKey.Numpad6));
+            Assert.IsNull(GameSpeeds.ForKey(UiKey.Digit5));
+            Assert.IsNull(GameSpeeds.ForKey(UiKey.Numpad5));
             Assert.IsNull(GameSpeeds.ForKey(UiKey.L));
             Assert.IsNull(GameSpeeds.ForKey(UiKey.Space));
         }
@@ -35,7 +35,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         [Test]
         public void MultipliersAreTheClocks()
         {
-            CollectionAssert.AreEqual(new[] { 0, 1, 2, 5, 10, 20 }, GameSpeeds.Multipliers);
+            CollectionAssert.AreEqual(new[] { 0, 1, 5, 20, 50 }, GameSpeeds.Multipliers);
             CollectionAssert.AreEqual(GameClock.Multipliers, GameSpeeds.Multipliers);
         }
     }

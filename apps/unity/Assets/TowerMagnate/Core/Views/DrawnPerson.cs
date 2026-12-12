@@ -18,6 +18,8 @@ namespace TowerMagnate.Client.Core
         public bool FacingLeft;
         /// <summary>0 normal, 1 stressed, 2 very stressed.</summary>
         public byte Stress;
+        /// <summary>The stress score (0 to 10) as 0 to 255, for the stress view.</summary>
+        public byte StressShade;
         public bool Carrying;
         public bool Uniform;
         /// <summary>Set while the person is on stairs or an escalator.</summary>

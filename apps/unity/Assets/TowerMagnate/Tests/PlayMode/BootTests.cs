@@ -143,7 +143,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 var limit = name == "full-15k" ? 120 : 30;
                 var started = Time.realtimeSinceStartup;
                 tower.Host.Replace(DevTowers.Load(name));
-                tower.Host.SetSpeed(5);
+                tower.Host.SetSpeed(3);
                 yield return Until(() => tower.Frame!.TowerEpoch == 1 && tower.Frame.Phase == HostPhase.Running, limit, name + " running");
                 var start = tower.Frame!.Step;
                 var remaining = limit - (Time.realtimeSinceStartup - started);

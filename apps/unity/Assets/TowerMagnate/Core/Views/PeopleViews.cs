@@ -56,13 +56,20 @@ namespace TowerMagnate.Client.Core
             return phase != null && Array.IndexOf(RestingPhases, phase) >= 0;
         }
 
-        /// <summary>The tint of a person, from the 0 to 10 score of their stress in steps: 0 normal, 1 stressed, 2 very stressed.</summary>
+        /// <summary>The stress level of a person, from the 0 to 10 score of their stress in steps: 0 normal, 1 stressed, 2 very stressed (the stress mark).</summary>
         public static byte StressLevel(double steps)
         {
             var score = StressScore.Score(steps);
             if (score >= Balance.StressScoreRedFrom) return 2;
             if (score >= Balance.StressScorePinkFrom) return 1;
             return 0;
+        }
+
+        /// <summary>The 0 to 10 score of a person's stress in steps as 0 to 255, rounded: the silhouette's red in the stress view.</summary>
+        public static byte StressShade(double steps)
+        {
+            var score = StressScore.Score(steps);
+            return (byte)Math.Max(0, Math.Min(255, Math.Round(score * 25.5)));
         }
 
         /// <summary>How far along its flight a person on stairs or an escalator is; null in any other phase.</summary>
@@ -126,6 +133,7 @@ namespace TowerMagnate.Client.Core
                     Mode = ModeCodeOfPhase(phase, phase == "idle" && StandsStill(state, slot, level, column, buffers)),
                     FacingLeft = pool.Facing[slot] == 1,
                     Stress = buffers.StressLevelAt(slot, pool.Stress[slot]),
+                    StressShade = buffers.StressShadeAt(slot),
                     Carrying = VenueStaff.IsCarryingBag(pool, slot),
                     Uniform = Outfit.OutfitOf(pool, slot) == "uniform",
                     Flight = FlightOf(state, slot, phase),

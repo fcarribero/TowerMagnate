@@ -108,7 +108,7 @@ namespace TowerMagnate.Client.Dev
                 if (Zoom < 1 || Zoom > CameraMath.CloseUpZoom) Fail("zoom must be 1 to " + CameraMath.CloseUpZoom);
                 if (LookStep.HasValue && !(LookStep.Value >= 0)) Fail("lookStep must not be negative");
                 if (Width < 1 || Height < 1 || Width > 8192 || Height > 8192) Fail("width and height must be 1 to 8192");
-                if (Speed < 0 || Speed > 5) Fail("speed must be 0 to 5");
+                if (Speed < 0 || Speed > 4) Fail("speed must be 0 to 4");
                 if (WaitSteps < 0) Fail("waitSteps must not be negative");
                 if (UntilSitePercent.HasValue && (UntilSitePercent.Value < 0 || UntilSitePercent.Value > 99)) Fail("untilSitePercent must be 0 to 99");
                 if (Commands == null) Commands = new List<string>();

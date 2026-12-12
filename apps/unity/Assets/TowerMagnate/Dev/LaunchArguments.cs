@@ -128,8 +128,8 @@ namespace TowerMagnate.Client.Dev
                     Tower = value;
                     return;
                 case "-tmSpeed":
-                    if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var speed) && speed <= 5) Speed = speed;
-                    else Warn("-tmSpeed must be 0 to 5, got " + value + "; ignored");
+                    if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var speed) && speed <= 4) Speed = speed;
+                    else Warn("-tmSpeed must be 0 to 4, got " + value + "; ignored");
                     return;
                 case "-tmHour":
                     if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var hour) && hour >= 0 && hour < 24) Hour = hour;

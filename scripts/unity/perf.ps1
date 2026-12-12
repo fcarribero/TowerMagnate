@@ -1,5 +1,5 @@
 # Builds the development player, runs measured sessions in it and checks the budgets.
-# Usage: powershell -ExecutionPolicy Bypass -File scripts/unity/perf.ps1 [-Seconds 300] [-Tower full-15k] [-Speed 5] [-Hour 12]
+# Usage: powershell -ExecutionPolicy Bypass -File scripts/unity/perf.ps1 [-Seconds 300] [-Tower full-15k] [-Speed 3] [-Hour 12]
 #        [-Budgets people|full] [-Pass all|noon|night-rain|zoom|post-off|windows|ui-off|gpu-2160] [-PlayerArgs <string>]
 #        [-NoBuild] [-NoSync] [-Editor <path>]
 # The build log goes to apps/unity/Logs/build.log, the player log to apps/unity/Logs/perf-player.log and the
@@ -35,7 +35,7 @@
 param(
     [double]$Seconds = 300,
     [string]$Tower = 'full-15k',
-    [int]$Speed = 5,
+    [int]$Speed = 3,
     [double]$Hour = 12,
     [ValidateSet('people', 'full')][string]$Budgets = 'people',
     [ValidateSet('all', 'noon', 'night-rain', 'zoom', 'post-off', 'windows', 'ui-off', 'gpu-2160')][string]$Pass = 'all',

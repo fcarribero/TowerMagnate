@@ -95,7 +95,7 @@ namespace TowerMagnate.Client.Dev
         /// <summary>The draws of the marker renderers (tool markers and person marks).</summary>
         [JsonProperty("markerDrawCalls")] public Maximum MarkerDrawCalls = new Maximum();
         [JsonProperty("lagSteps")] public Maximum LagSteps = new Maximum();
-        /// <summary>Steps the tower advanced per recorded second; the clock asks 120 at speed 5.</summary>
+        /// <summary>Steps the tower advanced per recorded second; the clock asks 120 at speed 3 (x20).</summary>
         [JsonProperty("simStepsPerSecond")] public double SimStepsPerSecond;
         /// <summary>Heap growth on the simulation thread per step (SimHostOptions.MeasureAllocations). Null when no step was measured.</summary>
         [JsonProperty("simThreadHeapGrowth")] public HeapGrowth? SimThreadHeapGrowth;

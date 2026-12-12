@@ -10,12 +10,12 @@ namespace TowerMagnate.Client.Tests.EditMode
         static StringTable Strings => StringTableTests.Table;
 
         [Test]
-        public void ShiftWithTheKeys1To6PicksTheOverlaysInOrder()
+        public void ShiftWithTheKeys1To7PicksTheOverlaysInOrder()
         {
-            var keys = new[] { UiKey.Digit1, UiKey.Digit2, UiKey.Digit3, UiKey.Digit4, UiKey.Digit5, UiKey.Numpad6 };
+            var keys = new[] { UiKey.Digit1, UiKey.Digit2, UiKey.Digit3, UiKey.Digit4, UiKey.Digit5, UiKey.Numpad6, UiKey.Digit7 };
             var picked = keys.Select(key => OverlayModel.ForAction(ShortcutKeys.Map(key, true, false, false, false, false, false))).ToArray();
             CollectionAssert.AreEqual(
-                new OverlayKind?[] { OverlayKind.Normal, OverlayKind.Evaluation, OverlayKind.Price, OverlayKind.Hotel, OverlayKind.Noise, OverlayKind.Dirt },
+                new OverlayKind?[] { OverlayKind.Normal, OverlayKind.Evaluation, OverlayKind.Price, OverlayKind.Hotel, OverlayKind.Noise, OverlayKind.Dirt, OverlayKind.Stress },
                 picked);
         }
 
@@ -62,6 +62,15 @@ namespace TowerMagnate.Client.Tests.EditMode
             }
             Assert.AreEqual("Ruido", OverlayModel.Legend(OverlayKind.Noise, Strings).Name);
             Assert.AreEqual("Suciedad", OverlayModel.Legend(OverlayKind.Dirt, Strings).Name);
+        }
+
+        [Test]
+        public void StressListsTheSilhouetteRampFromRedToBlack()
+        {
+            var legend = OverlayModel.Legend(OverlayKind.Stress, Strings);
+            Assert.AreEqual("Estrés", legend.Name);
+            CollectionAssert.AreEqual(new[] { "Mucho", "Medio", "Poco" }, legend.Entries.Select(entry => entry.Label).ToArray());
+            CollectionAssert.AreEqual(new[] { "#d81e2a", "#6c0f15", "#000000" }, legend.Entries.Select(entry => entry.Hex).ToArray());
         }
 
         [Test]

@@ -1,11 +1,12 @@
-// Elevator cars in two instanced draws over one buffer of CarRecord. _Part 0 draws the car boxes: the
-// unit cube stretched over the car (32 by 32 art pixels, 48 by 32 for express, z = 0.5 to 2.5),
+// Elevator cars in one instanced draw over a buffer of CarRecord: the unit cube stretched over the car
+// (48 by 48 art pixels, 72 by 48 for express, z = CAR_FRONT_Z to CAR_BACK_Z, outside the building),
 // mirrored in z like an open-front room so its inside faces the camera, with the open car sprite on
-// the back and side faces and the sprite's edge color on the floor and ceiling. _Part 1 draws two door
-// leaf quads per car at z = 0.5 (instance 2n is car n's left leaf, 2n + 1 its right one), as wide as
-// _LeafWidths says. Both lerp the car floor from fromY to toY by _LerpT, as the riders do (a car
-// leaving a stop with its doors open waits for them first, CarBoxT), and light with TowerLit like the
-// unit boxes.
+// the back and side faces and the sprite's edge color on the floor and ceiling. The car's doors are in
+// its back wall, the side that faces the building: in the door opening the two leaves are drawn as wide
+// as _LeafWidths says, and the gap between them is cut away, so the corridor behind shows through when
+// they open. The car floor lerps from fromY to toY by _LerpT through CarBoxT, as the riders' does: a car
+// leaving a stop waits for its doors, then speeds up, and slows to rest at the stop it arrives at. Lit
+// with TowerLit like the unit boxes.
 Shader "TowerMagnate/Car"
 {
     SubShader
@@ -45,8 +46,6 @@ Shader "TowerMagnate/Car"
             StructuredBuffer<float> _LeafWidths;
             // 0 at a frame's PeopleFromStep, 1 at its PeopleStep (RenderClock.T).
             float _LerpT;
-            // 0 car boxes, 1 door leaves.
-            float _Part;
             // The open car sprite of each shaft type (standard, service, express) in the transport atlas.
             float4 _CarSprites;
             // The edge color of each of those sprites, linear.
@@ -56,12 +55,14 @@ Shader "TowerMagnate/Car"
             // The door leaf color, linear.
             float4 _LeafColor;
 
-            #define CAR_FRONT_Z 0.5
-            #define CAR_BACK_Z 2.5
+            #define CAR_FRONT_Z -3.2
+            #define CAR_BACK_Z -1.2
             #define CAR_HEIGHT_PX 48.0
-            // World units the car's sides are pulled in from the shaft's (UnitGeometry.Inset).
-            #define CAR_INSET 0.01
+            // World units the car's sides are pulled in from the shaft's edges: inside its side walls
+            // (ShaftGeometry.SideWallThickness, 2 art pixels) and a hair more.
+            #define CAR_INSET (2.0 / 12.0 + 0.01)
             #define SHAFT_EXPRESS 2u
+            #define CAR_OPEN_AT_TO 1u
             #define CAR_OPEN_AT_FROM 2u
             // The door opening inside the car sprite (doorOpeningOf in elevatorPlan.ts).
             #define DOOR_INSET_PX 5.0
@@ -85,6 +86,8 @@ Shader "TowerMagnate/Car"
                 float3 artPixels : TEXCOORD2;
                 // Car index, face, shaft type.
                 nointerpolation uint3 data : TEXCOORD3;
+                // The leaf width in art pixels.
+                nointerpolation float leafPx : TEXCOORD4;
             };
 
             float CarWidthPx(uint type) { return type == SHAFT_EXPRESS ? 72.0 : 48.0; }
@@ -92,46 +95,31 @@ Shader "TowerMagnate/Car"
             Varyings Vert(Attributes input)
             {
                 Varyings output;
-                bool leaves = _Part > 0.5;
-                uint index = leaves ? input.instanceID >> 1 : input.instanceID;
+                uint index = input.instanceID;
                 CarRecord car = _Cars[index];
                 float widthPx = CarWidthPx(car.shaftType);
                 // CarOrigin: the car is as wide as its shaft, so it starts at the shaft's left column.
                 float left = car.x;
-                float floorY = lerp(car.fromY, car.toY, CarBoxT(car.fromY != car.toY && (car.doorBits & CAR_OPEN_AT_FROM) != 0u, _LerpT));
+                bool moving = car.fromY != car.toY;
+                float floorY = lerp(car.fromY, car.toY,
+                    CarBoxT(moving && (car.doorBits & CAR_OPEN_AT_FROM) != 0u, moving && (car.doorBits & CAR_OPEN_AT_TO) != 0u, _LerpT));
                 float3 local = input.positionOS;
                 float3 normal = input.normalOS;
                 uint face = (uint)round(input.uv.x);
-                float3 positionWS;
-                if (leaves)
-                {
-                    float leafPx = _LeafWidths[index];
-                    float openingPx = widthPx - 2.0 * DOOR_INSET_PX;
-                    float leftPx = (input.instanceID & 1u) == 0u ? DOOR_INSET_PX : DOOR_INSET_PX + openingPx - leafPx;
-                    float bottomPx = CAR_HEIGHT_PX - DOOR_TOP_PX - DOOR_HEIGHT_PX;
-                    positionWS = float3(
-                        left + (leftPx + local.x * leafPx) * TOWER_ART_PIXEL,
-                        floorY + (bottomPx + local.y * DOOR_HEIGHT_PX) * TOWER_ART_PIXEL,
-                        CAR_FRONT_Z);
-                    normal = float3(0.0, 0.0, -1.0);
-                    face = TOWER_FACE_FRONT;
-                }
-                else
-                {
-                    // Open front: a mirror in z turns the inside faces to the camera and culls the front.
-                    local.z = 1.0 - local.z;
-                    normal = float3(-normal.x, -normal.y, normal.z);
-                    face = face == TOWER_FACE_FRONT ? TOWER_FACE_BACK : face == TOWER_FACE_BACK ? TOWER_FACE_FRONT : face;
-                    // Pulled in from the shaft's side walls, so the car's sides never share their plane.
-                    float3 boxMin = float3(left + CAR_INSET, floorY, CAR_FRONT_Z);
-                    float3 boxSize = float3(widthPx * TOWER_ART_PIXEL - 2.0 * CAR_INSET, CAR_HEIGHT_PX * TOWER_ART_PIXEL, CAR_BACK_Z - CAR_FRONT_Z);
-                    positionWS = boxMin + local * boxSize;
-                }
+                // Open front: a mirror in z turns the inside faces to the camera and culls the front.
+                local.z = 1.0 - local.z;
+                normal = float3(-normal.x, -normal.y, normal.z);
+                face = face == TOWER_FACE_FRONT ? TOWER_FACE_BACK : face == TOWER_FACE_BACK ? TOWER_FACE_FRONT : face;
+                // Pulled in from the shaft's side walls, so the car's sides never share their plane.
+                float3 boxMin = float3(left + CAR_INSET, floorY, CAR_FRONT_Z);
+                float3 boxSize = float3(widthPx * TOWER_ART_PIXEL - 2.0 * CAR_INSET, CAR_HEIGHT_PX * TOWER_ART_PIXEL, CAR_BACK_Z - CAR_FRONT_Z);
+                float3 positionWS = boxMin + local * boxSize;
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.positionWS = positionWS;
                 output.normalWS = normal;
                 output.artPixels = (positionWS - float3(left, floorY, CAR_FRONT_Z)) / TOWER_ART_PIXEL;
                 output.data = uint3(index, face, car.shaftType);
+                output.leafPx = _LeafWidths[index];
                 return output;
             }
 
@@ -145,10 +133,6 @@ Shader "TowerMagnate/Car"
                 uint face = input.data.y;
                 uint type = input.data.z;
                 float3 normal = normalize(input.normalWS);
-                if (_Part > 0.5)
-                {
-                    return float4(TowerLit(_LeafColor.rgb, normal, 0.0), 1.0);
-                }
                 uint sprite = (uint)round(type == 0u ? _CarSprites.x : type == 1u ? _CarSprites.y : _CarSprites.z);
                 bool useSprite = face == TOWER_FACE_BACK || face == TOWER_FACE_LEFT || face == TOWER_FACE_RIGHT;
                 float3 local = input.artPixels;
@@ -158,6 +142,19 @@ Shader "TowerMagnate/Car"
                 float4 albedo = useSprite ? color : EdgeColor(type);
                 // The open sprite is see-through in places; the car's inside wall shows its edge color there.
                 if (albedo.a < 0.5) albedo = EdgeColor(type);
+                if (face == TOWER_FACE_BACK)
+                {
+                    // The doors to the building: the leaves close in from each side of the opening, and
+                    // the gap between them is cut away.
+                    float widthPx = CarWidthPx(type);
+                    float openingPx = widthPx - 2.0 * DOOR_INSET_PX;
+                    float bottomPx = CAR_HEIGHT_PX - DOOR_TOP_PX - DOOR_HEIGHT_PX;
+                    float x = local.x - DOOR_INSET_PX;
+                    bool inOpening = x >= 0.0 && x < openingPx && local.y >= bottomPx && local.y < bottomPx + DOOR_HEIGHT_PX;
+                    bool onLeaf = x < input.leafPx || x >= openingPx - input.leafPx;
+                    clip(inOpening && !onLeaf ? -1.0 : 1.0);
+                    if (inOpening) albedo = _LeafColor;
+                }
                 return float4(TowerLit(albedo.rgb, normal, 0.0), 1.0);
             }
             ENDHLSL

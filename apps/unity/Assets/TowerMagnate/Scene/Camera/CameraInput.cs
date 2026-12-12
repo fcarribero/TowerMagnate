@@ -13,8 +13,8 @@ namespace TowerMagnate.Client.Scene
     [RequireComponent(typeof(TowerCamera))]
     public sealed class CameraInput : MonoBehaviour
     {
-        /// <summary>Screen pixels one wheel notch scrolls (Chrome reports about 100 px per notch in pixel mode).</summary>
-        public const float WheelNotchPixels = 100f;
+        /// <summary>Screen pixels one wheel notch scrolls.</summary>
+        public const float WheelNotchPixels = 300f;
         const float WheelZoomThreshold = 100f;
         const float WheelNotchDelta = 120f;
         const float KeyRepeatDelay = 0.3f;
@@ -30,7 +30,18 @@ namespace TowerMagnate.Client.Scene
         /// </summary>
         public static Func<bool>? PointerBlocked;
 
+        /// <summary>Degrees the dev orbit turns per screen pixel of middle drag.</summary>
+        const float OrbitDegreesPerPixel = 0.25f;
+
+        /// <summary>
+        /// Set by the dev tools. While it returns true a middle drag turns the camera around the middle of
+        /// the view (TowerCamera.Orbit) instead of panning.
+        /// </summary>
+        public static Func<bool>? OrbitMode;
+
         TowerCamera? tower;
+        bool orbiting;
+        Vector2 orbitFrom;
         bool dragging;
         Vec2 dragAnchor;
         float zoomDelta;
@@ -57,10 +68,29 @@ namespace TowerMagnate.Client.Scene
             // A press over the UI starts no drag; a drag that began in the view keeps going over the UI.
             if (mouse.middleButton.wasPressedThisFrame && PointerBlocked?.Invoke() != true)
             {
-                dragging = true;
-                dragAnchor = cam.ScreenToFront(pointer);
+                if (OrbitMode?.Invoke() == true)
+                {
+                    orbiting = true;
+                    orbitFrom = pointer;
+                }
+                else
+                {
+                    dragging = true;
+                    dragAnchor = cam.ScreenToFront(pointer);
+                }
             }
-            if (!mouse.middleButton.isPressed) dragging = false;
+            if (!mouse.middleButton.isPressed)
+            {
+                dragging = false;
+                orbiting = false;
+            }
+            if (orbiting)
+            {
+                var delta = pointer - orbitFrom;
+                orbitFrom = pointer;
+                // Dragging right swings the camera to the right of the tower, dragging up lifts it.
+                cam.Orbit(-delta.x * OrbitDegreesPerPixel, delta.y * OrbitDegreesPerPixel);
+            }
             if (dragging)
             {
                 // The world point grabbed on z = 0 stays under the pointer.
@@ -69,8 +99,9 @@ namespace TowerMagnate.Client.Scene
             }
 
             var scroll = mouse.scroll.ReadValue();
-            var notches = scroll.y / WheelNotchDelta;
-            var sideways = scroll.x / WheelNotchDelta;
+            var perNotch = NotchDelta();
+            var notches = scroll.y / perNotch;
+            var sideways = scroll.x / perNotch;
             if (notches == 0f && sideways == 0f) return;
             if (PointerBlocked?.Invoke() == true) return;
             var keyboard = Keyboard.current;
@@ -88,6 +119,13 @@ namespace TowerMagnate.Client.Scene
             var move = WheelMove(notches, sideways, shift, cam.UnitsPerPixel);
             cam.MoveBy(move.X, move.Y);
         }
+
+        /// <summary>
+        /// The scroll value of one wheel notch: 1 when the Input System makes scrolling uniform across
+        /// platforms (its default), 120 when it keeps the platform's own range.
+        /// </summary>
+        static float NotchDelta() =>
+            InputSystem.settings.scrollDeltaBehavior == InputSettings.ScrollDeltaBehavior.UniformAcrossAllPlatforms ? 1f : WheelNotchDelta;
 
         /// <summary>
         /// World units the view moves for wheel notches (positive y is wheel up). Shift turns the vertical wheel

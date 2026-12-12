@@ -51,6 +51,8 @@ namespace TowerMagnate.Client.Core
                 case "days": return Positive(args, word, MaxDays, n => new ConsoleAction.Days(n));
                 case "goto": return Goto(args);
                 case "zoom": return Zoom(args);
+                case "orbit": return Orbit(args);
+                case "fov": return Fov(args);
                 case "hour": return Hour(args);
                 case "money": return Money(args);
                 case "cmd": return rest.Length == 0 ? Fail("cmd needs a JSON command") : new ConsoleAction.Cmd(rest);
@@ -121,8 +123,8 @@ namespace TowerMagnate.Client.Core
 
         static ConsoleAction Speed(string[] args)
         {
-            if (args.Length != 1 || !TryInt(args[0], out var speed)) return Usage("speed <0-5>");
-            return speed >= 0 && speed <= 5 ? new ConsoleAction.Speed(speed) : Fail("speed must be 0 to 5");
+            if (args.Length != 1 || !TryInt(args[0], out var speed)) return Usage("speed <0-4>");
+            return speed >= 0 && speed <= 4 ? new ConsoleAction.Speed(speed) : Fail("speed must be 0 to 4");
         }
 
         static ConsoleAction Positive(string[] args, string word, int max, Func<int, ConsoleAction> make)
@@ -150,6 +152,21 @@ namespace TowerMagnate.Client.Core
             if (args.Length != 1 || !TryInt(args[0], out var zoom)) return Usage("zoom <1-4>");
             return zoom >= 1 && zoom <= 4 ? new ConsoleAction.Zoom(zoom) : Fail("zoom must be 1 to 4");
         }
+
+        static ConsoleAction Orbit(string[] args)
+        {
+            if (args.Length != 2 || !TryAngle(args[0], out var yaw) || !TryAngle(args[1], out var pitch)) return Usage("orbit <yaw> <pitch>");
+            return Math.Abs(yaw) <= 89 && Math.Abs(pitch) <= 89 ? new ConsoleAction.Orbit((float)yaw, (float)pitch) : Fail("yaw and pitch must be -89 to 89");
+        }
+
+        static ConsoleAction Fov(string[] args)
+        {
+            if (args.Length != 1 || !TryAngle(args[0], out var degrees)) return Usage("fov <6-120>");
+            return degrees >= 6 && degrees <= 120 ? new ConsoleAction.Fov((float)degrees) : Fail("fov must be 6 to 120");
+        }
+
+        static bool TryAngle(string text, out double degrees) =>
+            double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out degrees) && !double.IsNaN(degrees) && !double.IsInfinity(degrees);
 
         static ConsoleAction Hour(string[] args)
         {

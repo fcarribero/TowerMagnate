@@ -1,0 +1,6 @@
+/* The game UI theme: the base theme, then the control-room color pass, the hand changes and the layout. -tmTheme obra loads the base theme alone. */
+@import url("TowerMagnateTheme.tss");
+@import url("ThemeCentro/centro-tokens.uss");
+@import url("ThemeCentro/centro-map.uss");
+@import url("ThemeCentro/centro.uss");
+@import url("ThemeCentro/centro-layout.uss");

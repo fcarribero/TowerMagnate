@@ -121,6 +121,13 @@ namespace TowerMagnate.Client.Ui
             Build(Body);
         }
 
+        /// <summary>Lets the window take its parent's width (docked in the side panel) instead of its own.</summary>
+        internal void FitWidth()
+        {
+            frame.Face.style.width = StyleKeyword.Auto;
+            frame.style.flexShrink = 1f;
+        }
+
         T Find<T>(string name) where T : VisualElement
         {
             return frame.Q<T>(name) ?? throw new InvalidOperationException("Uxml/Window has no " + name);

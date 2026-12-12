@@ -61,9 +61,9 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var host = tower.Host;
             yield return Until(() => tower.Frame != null && tower.Frame.Phase == HostPhase.Running, 30, "vertical-slice running");
 
-            host.SetSpeed(5);
+            host.SetSpeed(3);
             var start = tower.Frame!.Step;
-            yield return Until(() => tower.Frame!.Step >= start + 600, 60, "600 steps at speed 5");
+            yield return Until(() => tower.Frame!.Step >= start + 600, 60, "600 steps at speed 3");
             host.SetSpeed(0);
             yield return Until(() => tower.Frame!.Speed == 0, 10, "speed 0");
 

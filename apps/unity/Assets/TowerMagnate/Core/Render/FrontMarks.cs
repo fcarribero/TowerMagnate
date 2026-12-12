@@ -20,7 +20,7 @@ namespace TowerMagnate.Client.Core
         public const float Z = StructureGeometry.FrontZ - 0.01f;
 
         /// <summary>The overlay plane of the spec's depth table.</summary>
-        public const float CheckerZ = -1f;
+        public const float CheckerZ = -3.5f;
 
         const string NoAccessSticker = "effects/no-access/sticker";
         const string ForRentSticker = "effects/for-rent/sticker";

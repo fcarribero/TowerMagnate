@@ -23,6 +23,7 @@ namespace TowerMagnate.Client.Core
         /// <summary>The last stress steps seen in each slot and their level, as StressLevel is an exponential per call.</summary>
         double[] stressSeen = new double[0];
         byte[] stressLevelSeen = new byte[0];
+        byte[] stressShadeSeen = new byte[0];
 
         bool[] asleep = new bool[0];
         readonly List<Shaft> shafts = new List<Shaft>();
@@ -57,6 +58,7 @@ namespace TowerMagnate.Client.Core
                 System.Array.Copy(stressSeen, seen, stressSeen.Length);
                 for (var index = stressSeen.Length; index < size; index++) seen[index] = double.NaN;
                 System.Array.Resize(ref stressLevelSeen, size);
+                System.Array.Resize(ref stressShadeSeen, size);
                 stressSeen = seen;
             }
             // NaN never equals itself, so an unseen slot always computes.
@@ -64,8 +66,12 @@ namespace TowerMagnate.Client.Core
             var level = PeopleViews.StressLevel(steps);
             stressSeen[slot] = steps;
             stressLevelSeen[slot] = level;
+            stressShadeSeen[slot] = PeopleViews.StressShade(steps);
             return level;
         }
+
+        /// <summary>PeopleViews.StressShade of the steps the last StressLevelAt of the slot saw.</summary>
+        internal byte StressShadeAt(int slot) => stressShadeSeen[slot];
 
         /// <summary>An array of at least `count` entries for who is asleep, grown by doubling.</summary>
         internal bool[] AsleepBySlot(int count)

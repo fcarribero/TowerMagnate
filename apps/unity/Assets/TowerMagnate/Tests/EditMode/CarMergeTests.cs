@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Runtime.InteropServices;
 using NUnit.Framework;
@@ -159,6 +160,65 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void CarSpeedsUpFromItsStopAndSlowsDownAtTheNextWithoutAJolt()
+        {
+            const float h = 1e-3f;
+            float Speed(bool departs, bool arrives, float t) =>
+                (CarRecord.BoxT(departs, arrives, Math.Min(1f, t + h)) - CarRecord.BoxT(departs, arrives, Math.Max(0f, t - h))) / (Math.Min(1f, t + h) - Math.Max(0f, t - h));
+
+            // Leaving: at rest when the doors are shut, then at the even speed of the frames after (1 per frame).
+            Assert.AreEqual(0f, Speed(true, false, CarRecord.DepartHold + h), 0.05f);
+            Assert.AreEqual(1f, Speed(true, false, 1f), 0.05f);
+            // Arriving: at the even speed of the frames before, then at rest at the stop.
+            Assert.AreEqual(1f, Speed(false, true, 0f), 0.05f);
+            Assert.AreEqual(0f, Speed(false, true, 1f), 0.05f);
+            Assert.AreEqual(1f, CarRecord.BoxT(false, true, 1f), 1e-5f);
+            // One floor from stop to stop: at rest at both ends.
+            Assert.AreEqual(0f, CarRecord.BoxT(true, true, CarRecord.DepartHold), 1e-5f);
+            Assert.AreEqual(1f, CarRecord.BoxT(true, true, 1f), 1e-5f);
+            Assert.AreEqual(0f, Speed(true, true, 1f), 0.05f);
+            // Never backwards.
+            foreach (var flags in new[] { (true, false), (false, true), (true, true) })
+            {
+                var last = 0f;
+                for (var t = 0f; t <= 1f; t += 0.01f)
+                {
+                    var k = CarRecord.BoxT(flags.Item1, flags.Item2, t);
+                    Assert.GreaterOrEqual(k, last - 1e-6f);
+                    last = k;
+                }
+            }
+        }
+
+        [Test]
+        public void BoardingWaitsInTheCorridorAndGettingOffWaitsInTheCarForTheDoors()
+        {
+            var key = 91u * 16;
+            // Last frame: car 91 on floor 10, p5 waiting in the corridor there, p6 riding car 91 from floor 12.
+            var lastCars = Filled(null, Car(91, 0, 12));
+            var last = PeopleFrame(Walker(5, 90.5f, Floor(10) + 0.5f, PeopleViews.ModeWait), Rider(6, key, 0, Floor(12)));
+            last.Cars = lastCars.Cars;
+            last.CarCount = lastCars.CarCount;
+            // Now car 91 arrives at floor 10 and opens there: p5 has boarded, p6 has got off and walks.
+            var cars = Filled(last, Car(91, 0, 10, open: true));
+            Assert.IsTrue(CarRecord.Arrives(cars.Cars[0]));
+            var people = MergedPeople(last, cars, Rider(5, key, 1, Floor(10)), Walker(6, 95.5f, Floor(10) + 0.5f, PeopleViews.ModeWalk));
+
+            var boarding = people[0];
+            Assert.AreNotEqual(0u, boarding.bits & PersonRecord.BoardingBit, "p5 waits for the doors");
+            Assert.AreEqual((90.5f, Floor(10) + 0.5f), (boarding.holdX, boarding.holdY), "where p5 waited");
+            Assert.AreEqual(0u, boarding.carIndex);
+
+            var exiting = people[1];
+            Assert.AreNotEqual(0u, exiting.bits & PersonRecord.ExitingBit, "p6 waits in the car for the doors");
+            Assert.AreNotEqual(0u, exiting.bits & PersonRecord.CarArriveBit, "and slows down with it");
+            var above = 0.5f + PeopleFrameBuilder.RiderOffset(0, 0).Y;
+            Assert.AreEqual(Floor(12) + above, exiting.fromY, 1e-5f, "in the car at its from");
+            Assert.AreEqual(Floor(10) + above, exiting.holdY, 1e-5f, "in the car at its stop");
+            Assert.AreEqual(0u, exiting.carIndex);
+        }
+
+        [Test]
         public void DepartingCarWaitsForItsDoorsWithItsRiders()
         {
             var key = 91u * 16;
@@ -177,7 +237,8 @@ namespace TowerMagnate.Client.Tests.EditMode
             {
                 Assert.AreEqual(0f, CarRecord.BoxT(departing, t), "the box waits at its stop at t " + t);
             }
-            Assert.AreEqual(0.5f, CarRecord.BoxT(departing, CarRecord.DepartHold + (1f - CarRecord.DepartHold) * 0.5f), 1e-5f);
+            // Halfway through its move it has covered less than half: it is speeding up (-1.4 u^3 + 2.4 u^2 at u = 0.5).
+            Assert.AreEqual(0.425f, CarRecord.BoxT(departing, CarRecord.DepartHold + (1f - CarRecord.DepartHold) * 0.5f), 1e-5f);
             Assert.AreEqual(1f, CarRecord.BoxT(departing, 1f), 1e-5f);
             Assert.AreEqual(0.2f, CarRecord.BoxT(moving, 0.2f), "a car already on its way does not wait");
 

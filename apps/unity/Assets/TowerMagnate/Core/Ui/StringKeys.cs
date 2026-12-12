@@ -46,6 +46,7 @@ namespace TowerMagnate.Client.Core.Ui
         public const string OverlayHotel = "overlay.hotel";
         public const string OverlayNoise = "overlay.noise";
         public const string OverlayDirt = "overlay.dirt";
+        public const string OverlayStress = "overlay.stress";
         public const string HeatHigh = "overlay.heat.high";
         public const string HeatMid = "overlay.heat.mid";
         public const string HeatLow = "overlay.heat.low";
@@ -416,6 +417,29 @@ namespace TowerMagnate.Client.Core.Ui
 
         // Named by the start screens, the login and register windows and the Menú's account rows (Task 28).
         public const string GameName = "ui.gameName";
+
+        // The control-room layout: header cards, docks and status bar.
+        public const string CardMoney = "ui.card.money";
+        public const string CardPopulation = "ui.card.population";
+        public const string CardOccupancy = "ui.card.occupancy";
+        public const string CardStars = "ui.card.stars";
+        public const string HeaderCaption = "ui.header.caption";
+        public const string DockInspector = "ui.dock.inspector";
+        public const string DockInspectorEmpty = "ui.dock.inspectorEmpty";
+        public const string DockBuild = "ui.dock.build";
+        public const string DockEvents = "ui.dock.events";
+        public const string DockElevators = "ui.dock.elevators";
+        public const string DockTenants = "ui.dock.tenants";
+        public const string DockEventsEmpty = "ui.dock.eventsEmpty";
+        public const string DockElevatorsEmpty = "ui.dock.elevatorsEmpty";
+        public const string DockTenantsEmpty = "ui.dock.tenantsEmpty";
+        public const string DockColumnElevator = "ui.dock.columnElevator";
+        public const string DockColumnStops = "ui.dock.columnStops";
+        public const string DockColumnUnit = "ui.dock.columnUnit";
+        public const string DockColumnState = "ui.dock.columnState";
+        public const string DockTaken = "ui.dock.taken";
+        public const string DockVacant = "ui.dock.vacant";
+        public const string StatusOnline = "ui.status.online";
         public const string AuthLoginTitle = "auth.login.title";
         public const string AuthLoginSubmit = "auth.login.submit";
         public const string AuthLoginBusy = "auth.login.busy";

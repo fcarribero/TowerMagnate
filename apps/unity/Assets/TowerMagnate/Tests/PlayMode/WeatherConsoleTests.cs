@@ -84,6 +84,28 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.AreNotEqual(WeatherLook.Rainy, tower.Frame!.Weather, "the frame keeps the engine's weather");
         }
 
+        /// <summary>vertical-slice with forced rain: the rain's pace follows the game speed (WeatherLook.RainPace) and stops on a pause.</summary>
+        [UnityTest]
+        [Timeout(120000)]
+        public IEnumerator RainPaceFollowsTheGameSpeed()
+        {
+            SceneManager.LoadScene("Tower");
+            yield return null;
+            bootstrap = Object.FindAnyObjectByType<TowerBootstrap>();
+            var tower = bootstrap!;
+            yield return Until(() => tower.Frame != null && tower.Frame.Phase == HostPhase.Running, 30, "vertical-slice running");
+            var runner = tower.GetComponent<ConsoleRunner>();
+            runner.Enqueue("weather rain");
+            yield return Until(() => tower.Weather.Rain > 0f, 10, "the rain");
+            Assert.AreEqual(0.0, tower.Rain.Pace, "paused");
+            foreach (var speed in new[] { 1, 2, 3, 4 })
+            {
+                tower.Host.SetSpeed(speed);
+                var want = WeatherLook.RainPace(GameClock.Multipliers[speed]);
+                yield return Until(() => Math.Abs(tower.Rain.Pace - want) < 1e-9, 10, "the pace at speed " + speed);
+            }
+        }
+
         static IEnumerator Until(Func<bool> condition, double seconds, string what)
         {
             var deadline = Time.realtimeSinceStartup + seconds;

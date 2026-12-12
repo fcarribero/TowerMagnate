@@ -49,6 +49,7 @@ namespace TowerMagnate.Client.Ui
 
         public const string PlacingUssClassName = "tm-window--placing";
         public const string FrontUssClassName = "tm-window--front";
+        public const string DockedUssClassName = "tm-window--docked";
 
         readonly VisualElement layer;
         readonly Func<Vector2> sizeUi;
@@ -90,14 +91,70 @@ namespace TowerMagnate.Client.Ui
         /// <summary>The close button's hover text ("Cerrar", the title of the web kit's close button); empty for none.</summary>
         public string CloseTitle { get; set; } = string.Empty;
 
-        /// <summary>Where windows live: the full width, from y 54 to H - 143.</summary>
+        /// <summary>
+        /// Where floating windows live: from y 54 to H - 143 over the full width, or inside the
+        /// chrome insets when UiRoot set them (the header, the bottom dock and the side docks).
+        /// </summary>
         public UiRect Area
         {
             get
             {
                 var size = sizeUi();
-                return new UiRect(0f, AreaTop, size.x, Math.Max(0f, size.y - AreaBottomInset - AreaTop));
+                var top = ChromeTop ?? AreaTop;
+                var bottom = ChromeBottom ?? AreaBottomInset;
+                var left = ChromeLeft();
+                var right = ChromeRight();
+                return new UiRect(left, top, Math.Max(0f, size.x - left - right), Math.Max(0f, size.y - bottom - top));
             }
+        }
+
+        /// <summary>UI pixels the header covers at the top; null for the top bar's AreaTop.</summary>
+        public float? ChromeTop { get; set; }
+
+        /// <summary>UI pixels the bottom dock covers; null for AreaBottomInset.</summary>
+        public float? ChromeBottom { get; set; }
+
+        /// <summary>UI pixels the left dock covers now (0 while it is hidden).</summary>
+        public Func<float> ChromeLeft { get; set; } = () => 0f;
+
+        /// <summary>UI pixels the side panel covers now.</summary>
+        public Func<float> ChromeRight { get; set; } = () => 0f;
+
+        /// <summary>
+        /// The side panel's slot. While set, the inspection windows (unit, person, elevator, lobby)
+        /// open docked in it, one at a time, instead of floating: opening one closes the one shown.
+        /// </summary>
+        public VisualElement? DockSlot { get; set; }
+
+        /// <summary>The window docked in the side panel, or null.</summary>
+        public WindowPresenter? Docked
+        {
+            get
+            {
+                foreach (var presenter in presenters.Values)
+                {
+                    if (IsDocked(presenter)) return presenter;
+                }
+                return null;
+            }
+        }
+
+        /// <summary>Raised after a window was docked in the side panel or left it.</summary>
+        public event Action? DockChanged;
+
+        /// <summary>True for the kinds that dock in the side panel while it exists.</summary>
+        public bool Docks(WindowKind kind) => DockSlot != null && IsInspectKind(kind);
+
+        static bool IsInspectKind(WindowKind kind) =>
+            kind == WindowKind.Unit || kind == WindowKind.Person || kind == WindowKind.Elevator || kind == WindowKind.Lobby;
+
+        bool IsDocked(WindowPresenter presenter) => presenter.Root.ClassListContains(DockedUssClassName);
+
+        /// <summary>Closes the window docked in the side panel, if any (a click on nothing with the Lupa).</summary>
+        public void CloseDocked()
+        {
+            var docked = Docked;
+            if (docked != null) ClosePresenter(docked);
         }
 
         /// <summary>True while a title bar is dragged; Esc then cancels the drag (CancelDrag).</summary>
@@ -210,6 +267,10 @@ namespace TowerMagnate.Client.Ui
                 return shown;
             }
 
+            // The side panel shows one inspection window: the one there goes first.
+            var docks = Docks(kind);
+            if (docks) CloseDocked();
+
             // A held entry gets its window; anything else is a new entry.
             var entry = existing ?? Add(kind, target);
             if (existing != null) Stack.Front(existing);
@@ -228,6 +289,18 @@ namespace TowerMagnate.Client.Ui
             presenter.CloseRequested = ClosePresenter;
             presenter.Mount();
             var root = presenter.Root;
+            if (docks)
+            {
+                presenters[entry] = presenter;
+                root.AddToClassList(DockedUssClassName);
+                root.style.position = Position.Relative;
+                root.style.flexGrow = 1f;
+                presenter.FitWidth();
+                Wire(presenter);
+                DockSlot!.Add(root);
+                DockChanged?.Invoke();
+                return presenter;
+            }
             root.style.position = Position.Absolute;
             Stack.Move(entry, entry.Rect.Sized(presenter.Width, 0f));
             if (!entry.Remembered)
@@ -433,7 +506,7 @@ namespace TowerMagnate.Client.Ui
 
         void OnTitleDown(WindowPresenter presenter, PointerDownEvent evt)
         {
-            if (evt.button != 0 || drag != null) return;
+            if (evt.button != 0 || drag != null || IsDocked(presenter)) return;
             if (evt.target is VisualElement target && presenter.CloseButton.Contains(target)) return;
             drag = new Drag { Presenter = presenter, PointerId = evt.pointerId, Start = evt.position, StartRect = presenter.Entry.Rect };
             atDefault.Remove(presenter.Entry);
@@ -473,7 +546,7 @@ namespace TowerMagnate.Client.Ui
         void OnGeometry(WindowPresenter presenter)
         {
             var entry = presenter.Entry;
-            if (!presenters.ContainsKey(entry)) return;
+            if (!presenters.ContainsKey(entry) || IsDocked(presenter)) return;
             var face = presenter.Root.layout;
             if (float.IsNaN(face.width) || face.width <= 0f || face.height <= 0f) return;
             var sized = entry.Rect.Sized(face.width, face.height);
@@ -510,6 +583,7 @@ namespace TowerMagnate.Client.Ui
 
         void Apply(WindowPresenter presenter)
         {
+            if (IsDocked(presenter)) return;
             var rect = presenter.Entry.Rect;
             presenter.Root.style.left = rect.X;
             presenter.Root.style.top = rect.Y;
@@ -517,6 +591,7 @@ namespace TowerMagnate.Client.Ui
 
         void ApplyBodyLimit(WindowPresenter presenter)
         {
+            if (IsDocked(presenter)) return;
             presenter.Scroll.style.maxHeight = WindowStack.MaxBodyHeight(Area);
         }
 
@@ -557,12 +632,14 @@ namespace TowerMagnate.Client.Ui
         void Detach(WindowEntry entry, WindowPresenter presenter)
         {
             if (drag?.Presenter == presenter) EndDrag();
+            var wasDocked = IsDocked(presenter);
             presenters.Remove(entry);
             pending.Remove(entry);
             atDefault.Remove(entry);
             presenter.Root.RemoveFromHierarchy();
             presenter.Closed();
             SyncOrder();
+            if (wasDocked) DockChanged?.Invoke();
         }
     }
 }

@@ -1,20 +1,6 @@
 {
   "cues": [
     {
-      "id": "elevator-ding",
-      "trigger": "elevator.arrive",
-      "description": "An elevator car stops at a floor and opens its doors.",
-      "volume": 0.7,
-      "minIntervalMs": 500
-    },
-    {
-      "id": "elevator-move",
-      "trigger": "elevator.travel",
-      "stopTrigger": "elevator.travel.end",
-      "description": "Loops while an elevator car in view is moving between floors.",
-      "volume": 0.4
-    },
-    {
       "id": "construction",
       "trigger": "build.place",
       "description": "The player places a floor, unit, stairs or elevator shaft.",
@@ -80,6 +66,72 @@
       "trigger": "ui.click",
       "description": "The player presses a toolbar button or a window button.",
       "volume": 0.5
+    },
+    {
+      "id": "dawn-01",
+      "trigger": "day.dawn",
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random.",
+      "volume": 0.7
+    },
+    {
+      "id": "dawn-02",
+      "trigger": "day.dawn",
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random.",
+      "volume": 0.7
+    },
+    {
+      "id": "dawn-03",
+      "trigger": "day.dawn",
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random.",
+      "volume": 0.7
+    },
+    {
+      "id": "dawn-04",
+      "trigger": "day.dawn",
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random.",
+      "volume": 0.7
+    },
+    {
+      "id": "dawn-05",
+      "trigger": "day.dawn",
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random.",
+      "volume": 0.7
+    },
+    {
+      "id": "dawn-06",
+      "trigger": "day.dawn",
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random.",
+      "volume": 0.7
+    },
+    {
+      "id": "dawn-07",
+      "trigger": "day.dawn",
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random.",
+      "volume": 0.7
+    },
+    {
+      "id": "dawn-08",
+      "trigger": "day.dawn",
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random.",
+      "volume": 0.7
+    },
+    {
+      "id": "dawn-09",
+      "trigger": "day.dawn",
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random.",
+      "volume": 0.7
+    },
+    {
+      "id": "dawn-10",
+      "trigger": "day.dawn",
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random.",
+      "volume": 0.7
+    },
+    {
+      "id": "dawn-11",
+      "trigger": "day.dawn",
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random.",
+      "volume": 0.7
     }
   ]
 }

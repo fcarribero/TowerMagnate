@@ -8,9 +8,20 @@ namespace TowerMagnate.Client.Tests.EditMode
         const float Fov = CameraMath.DefaultFovDegrees;
 
         [Test]
-        public void DistanceAtZoomOneIs771Point5On1080()
+        public void ZoomStepsAreQuarters()
         {
-            Assert.AreEqual(771.5f, CameraMath.DistanceForZoom(1080f, 1f, Fov), 0.1f);
+            Assert.AreEqual(2.25f, CameraMath.StepFrom(2f, 1));
+            Assert.AreEqual(1.75f, CameraMath.StepFrom(2f, -1));
+            Assert.AreEqual(1f, CameraMath.StepFrom(1f, -1), "held at the first stop");
+            Assert.AreEqual(4f, CameraMath.StepFrom(4f, 1), "held at the last stop");
+            Assert.AreEqual(3.75f, CameraMath.StepFrom(8f, -1), "a close-up steps out from the last stop");
+            Assert.AreEqual(2.5f, CameraMath.StepFrom(2.3f, 1), "from between stops, from the nearest");
+        }
+
+        [Test]
+        public void DistanceAtZoomOneIs512Point7On1080()
+        {
+            Assert.AreEqual(512.71f, CameraMath.DistanceForZoom(1080f, 1f, Fov), 0.1f);
         }
 
         [Test]
@@ -18,7 +29,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         {
             var one = CameraMath.DistanceForZoom(1080f, 1f, Fov);
             Assert.AreEqual(one / 2f, CameraMath.DistanceForZoom(1080f, 2f, Fov), 0.001f);
-            Assert.AreEqual(385.76f, CameraMath.DistanceForZoom(1080f, 2f, Fov), 0.05f);
+            Assert.AreEqual(256.36f, CameraMath.DistanceForZoom(1080f, 2f, Fov), 0.05f);
         }
 
         [Test]

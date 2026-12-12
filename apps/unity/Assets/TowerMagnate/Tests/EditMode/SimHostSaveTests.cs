@@ -131,9 +131,9 @@ namespace TowerMagnate.Client.Tests.EditMode
 
             host.SetSpeed(0);
             host.Freeze();
-            host.SetSpeed(5);
+            host.SetSpeed(3);
             reader.WaitFor(frame => frame.Speed == 0);
-            // Requests run in order: once a later answer is in, the SetSpeed(5) has been seen.
+            // Requests run in order: once a later answer is in, the SetSpeed(3) has been seen.
             var answered = new ConcurrentQueue<string>();
             host.Ask(new HashQuery(), answered.Enqueue);
             HostReader.Until(() => !answered.IsEmpty, "the hash");

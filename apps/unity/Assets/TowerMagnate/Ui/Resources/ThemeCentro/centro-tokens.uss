@@ -1,0 +1,63 @@
+/*
+ * Centro de control concept (docs/design/ui-consola-conceptos.html, variant A): its palette and the
+ * base tokens it changes. Only this file of ThemeCentro writes colors and sizes as literals.
+ */
+:root {
+    --cc-face: #363d4a;
+    --cc-face-dark: #2b313c;
+    --cc-well: #1b2029;
+    --cc-field: #12161d;
+    --cc-led: #07090c;
+    --cc-text: #dfe5ee;
+    --cc-text-bright: #ffffff;
+    --cc-muted: #8c97aa;
+    --cc-amber: #ffb020;
+    --cc-amber-bg: #5a4614;
+    --cc-green: #38e07b;
+    --cc-red: #ff6b5b;
+    --cc-red-bg: #8f2a22;
+    --cc-info: #4aa3ff;
+    --cc-focus: #38c8cf;
+    --cc-sel: #0f7c82;
+    --cc-title: #0f6e73;
+    --cc-line: #4a5262;
+    --cc-line-dark: #14171d;
+    --cc-bevel-light: #5b6577;
+    --cc-bevel-dark: #14171d;
+    --cc-shadow: rgba(0, 0, 0, 0.5);
+    --cc-scrim: rgba(5, 8, 12, 0.55);
+
+    /* No hard shadows on controls or the bars; a soft dark one under windows and dialogs. */
+    --shadow-control: 0px;
+    --shadow-window: 4px;
+    --shadow-dialog: 6px;
+    --block-shadow: 0px;
+    --motion-hover-offset: 0px;
+    --size-press-offset: 1px;
+
+    /* The control-room layout (Core/Ui/ConsoleLayout.cs holds the same numbers). */
+    --cc-header: 96px;
+    --cc-header-compact: 62px;
+    --cc-title-height: 22px;
+    --cc-bottom: 154px;
+    --cc-bottom-dock: 134px;
+    --cc-status: 20px;
+    --cc-right: 280px;
+    --cc-ruler-right: 288px;
+    --cc-zoom-top: 104px;
+    --cc-zoom-top-compact: 70px;
+    --cc-zoom-right: 36px;
+    --cc-zoom-right-docked: 316px;
+    --cc-legend-gap: 10px;
+    --cc-card-gap: 3px;
+    --cc-clock-width: 200px;
+    --cc-trend-width: 40px;
+    --cc-trend-height: 16px;
+    --cc-figure: 14px;
+    --cc-caption: 7px;
+    --chrome-stage-bottom: 154px;
+    --chrome-bottom-edge: 162px;
+
+    /* Archivo Black reads as the old look; titles and figures use the body and mono faces. */
+    --font-display: url("project://database/Assets/TowerMagnate/Ui/Fonts/SpaceGrotesk700.asset");
+}

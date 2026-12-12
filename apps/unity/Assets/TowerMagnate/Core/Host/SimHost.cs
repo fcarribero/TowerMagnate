@@ -566,7 +566,7 @@ namespace TowerMagnate.Client.Core
         /// </summary>
         public void SetOverlay(OverlayKind kind)
         {
-            if (kind < OverlayKind.Normal || kind > OverlayKind.Dirt) throw new ArgumentOutOfRangeException(nameof(kind));
+            if (kind < OverlayKind.Normal || kind > OverlayKind.Stress) throw new ArgumentOutOfRangeException(nameof(kind));
             Dev(DevRequest.Overlay(kind));
         }
 

@@ -138,7 +138,75 @@ MonoBehaviour:
     m_Height: 1023
   m_FontFeatureTable:
     m_MultipleSubstitutionRecords: []
-    m_LigatureSubstitutionRecords: []
+    m_LigatureSubstitutionRecords:
+    - m_ComponentGlyphIDs: 3b000000660000003c000000u
+      m_LigatureGlyphID: 746
+    - m_ComponentGlyphIDs: 3b000000660000003d000000u
+      m_LigatureGlyphID: 747
+    - m_ComponentGlyphIDs: 3b000000660000003e000000u
+      m_LigatureGlyphID: 749
+    - m_ComponentGlyphIDs: 3b000000660000003f000000u
+      m_LigatureGlyphID: 751
+    - m_ComponentGlyphIDs: 3b0000006600000040000000u
+      m_LigatureGlyphID: 755
+    - m_ComponentGlyphIDs: 3b0000006600000041000000u
+      m_LigatureGlyphID: 757
+    - m_ComponentGlyphIDs: 3b0000006600000042000000u
+      m_LigatureGlyphID: 758
+    - m_ComponentGlyphIDs: 3b0000006600000043000000u
+      m_LigatureGlyphID: 762
+    - m_ComponentGlyphIDs: 3b000000680000003c000000u
+      m_LigatureGlyphID: 746
+    - m_ComponentGlyphIDs: 3b000000680000003d000000u
+      m_LigatureGlyphID: 747
+    - m_ComponentGlyphIDs: 3b000000680000003e000000u
+      m_LigatureGlyphID: 749
+    - m_ComponentGlyphIDs: 3b000000680000003f000000u
+      m_LigatureGlyphID: 751
+    - m_ComponentGlyphIDs: 3b0000006800000040000000u
+      m_LigatureGlyphID: 755
+    - m_ComponentGlyphIDs: 3b0000006800000041000000u
+      m_LigatureGlyphID: 757
+    - m_ComponentGlyphIDs: 3b0000006800000042000000u
+      m_LigatureGlyphID: 758
+    - m_ComponentGlyphIDs: 3b0000006800000043000000u
+      m_LigatureGlyphID: 762
+    - m_ComponentGlyphIDs: 3c000000660000003d000000u
+      m_LigatureGlyphID: 748
+    - m_ComponentGlyphIDs: 3c000000660000003f000000u
+      m_LigatureGlyphID: 752
+    - m_ComponentGlyphIDs: 3c000000680000003d000000u
+      m_LigatureGlyphID: 748
+    - m_ComponentGlyphIDs: 3c000000680000003f000000u
+      m_LigatureGlyphID: 752
+    - m_ComponentGlyphIDs: 3d000000660000003e000000u
+      m_LigatureGlyphID: 750
+    - m_ComponentGlyphIDs: 3d000000660000003f000000u
+      m_LigatureGlyphID: 753
+    - m_ComponentGlyphIDs: 3d0000006600000042000000u
+      m_LigatureGlyphID: 759
+    - m_ComponentGlyphIDs: 3d000000680000003e000000u
+      m_LigatureGlyphID: 750
+    - m_ComponentGlyphIDs: 3d000000680000003f000000u
+      m_LigatureGlyphID: 753
+    - m_ComponentGlyphIDs: 3d0000006800000042000000u
+      m_LigatureGlyphID: 759
+    - m_ComponentGlyphIDs: 3e000000660000003f000000u
+      m_LigatureGlyphID: 754
+    - m_ComponentGlyphIDs: 3e000000680000003f000000u
+      m_LigatureGlyphID: 754
+    - m_ComponentGlyphIDs: 3f0000006600000040000000u
+      m_LigatureGlyphID: 756
+    - m_ComponentGlyphIDs: 3f0000006600000042000000u
+      m_LigatureGlyphID: 760
+    - m_ComponentGlyphIDs: 3f0000006800000040000000u
+      m_LigatureGlyphID: 756
+    - m_ComponentGlyphIDs: 3f0000006800000042000000u
+      m_LigatureGlyphID: 760
+    - m_ComponentGlyphIDs: 410000006600000042000000u
+      m_LigatureGlyphID: 761
+    - m_ComponentGlyphIDs: 410000006800000042000000u
+      m_LigatureGlyphID: 761
     m_GlyphPairAdjustmentRecords: []
     m_MarkToBaseAdjustmentRecords: []
     m_MarkToMarkAdjustmentRecords: []

@@ -118,13 +118,21 @@ namespace TowerMagnate.Client.Core
         }
 
         /// <summary>
-        /// How far the rain tile has moved after animationMs of game time, in art pixels inside a tile of
-        /// tileSize: x to the left by RainSpeed x RainSlant a second, y down by RainSpeed a second
+        /// How many times faster than at x1 the rain falls at a game speed multiplier: 1 + log5 of it, so
+        /// 1 at x1, 2 at x5, about 2.9 at x20 and 3.4 at x50, and 0 while paused. The rain does not follow
+        /// the game speed itself: at x20 the tile would move more than its own size each frame and seem
+        /// to stand still or rise.
+        /// </summary>
+        public static double RainPace(int multiplier) => multiplier <= 0 ? 0 : 1 + Math.Log(multiplier) / Math.Log(5);
+
+        /// <summary>
+        /// How far the rain tile has moved after rainMs on the rain's own clock, in art pixels inside a
+        /// tile of tileSize: x to the left by RainSpeed x RainSlant a second, y down by RainSpeed a second
         /// (tilePosition of the web). Doubles, so nothing jumps where the shader's clock wraps.
         /// </summary>
-        public static (double x, double y) RainOffsetPixels(double animationMs, int tileSize)
+        public static (double x, double y) RainOffsetPixels(double rainMs, int tileSize)
         {
-            var seconds = animationMs / 1000.0;
+            var seconds = rainMs / 1000.0;
             return (Wrap(-RainSpeed * RainSlant * seconds, tileSize), Wrap(RainSpeed * seconds, tileSize));
         }
 

@@ -12,7 +12,7 @@ namespace TowerMagnate.Client.Scene
     {
         public const int DefaultStop = 2;
 
-        [SerializeField, Range(6f, 30f)] float fovDegrees = CameraMath.DefaultFovDegrees;
+        [SerializeField, Range(6f, 120f)] float fovDegrees = CameraMath.DefaultFovDegrees;
 
         Camera? cam;
         Vec2 center;
@@ -20,16 +20,61 @@ namespace TowerMagnate.Client.Scene
         float easeFromDistance;
         float easeTime = CameraMath.ZoomEaseSeconds;
         Vec2 easeAnchor;
+        float orbitYaw;
+        float orbitPitch;
         float targetStop = DefaultStop;
         bool started;
 
         Camera Cam => cam != null ? cam : (cam = GetComponent<Camera>());
 
-        /// <summary>Vertical field of view in degrees, 6 to 15.</summary>
+        /// <summary>Vertical field of view in degrees, 6 to 120 (above 30 only from the dev console).</summary>
         public float FovDegrees
         {
             get => fovDegrees;
-            set => fovDegrees = Mathf.Clamp(value, 6f, 30f);
+            set => fovDegrees = Mathf.Clamp(value, 6f, 120f);
+        }
+
+        /// <summary>The dev orbit around the point at the middle of the view: yaw and pitch in degrees, 0 0 when off.</summary>
+        public Vector2 OrbitAngles => new Vector2(orbitYaw, orbitPitch);
+
+        /// <summary>True while the dev orbit turns the camera off the straight-on view.</summary>
+        public bool Orbiting => orbitYaw != 0f || orbitPitch != 0f;
+
+        /// <summary>
+        /// Dev only: turns the camera around the point at the middle of the view on z = 0, keeping its
+        /// distance. Yaw and pitch each stay within 89 degrees of straight on. The sky, the city and the
+        /// rain are placed for the straight-on view and do not follow.
+        /// </summary>
+        public void Orbit(float yawDegrees, float pitchDegrees)
+        {
+            orbitYaw = Mathf.Clamp(orbitYaw + yawDegrees, -89f, 89f);
+            orbitPitch = Mathf.Clamp(orbitPitch + pitchDegrees, -89f, 89f);
+            Apply();
+        }
+
+        /// <summary>Back to the straight-on view.</summary>
+        public void ResetOrbit()
+        {
+            orbitYaw = 0f;
+            orbitPitch = 0f;
+            Apply();
+        }
+
+        /// <summary>
+        /// Back to the view a game starts with: the default field of view and zoom stop, straight on,
+        /// at the start position, with no zoom ease running. TowerBootstrap calls it each time a tower launches.
+        /// </summary>
+        public void ResetView()
+        {
+            fovDegrees = CameraMath.DefaultFovDegrees;
+            orbitYaw = 0f;
+            orbitPitch = 0f;
+            targetStop = DefaultStop;
+            easeTime = CameraMath.ZoomEaseSeconds;
+            distance = TargetDistance();
+            easeFromDistance = distance;
+            center = CameraMath.StartCenter(Visible);
+            Apply();
         }
 
         /// <summary>Camera distance to z = 0.</summary>
@@ -165,9 +210,12 @@ namespace TowerMagnate.Client.Scene
             if (renderSize.HasValue) camera.aspect = ScreenWidth / ScreenHeight;
             else camera.ResetAspect();
             camera.fieldOfView = fovDegrees;
-            camera.nearClipPlane = near;
+            // Turned, parts of the tower come nearer than distance - 60, so the near plane comes in.
+            camera.nearClipPlane = Orbiting ? 0.3f : near;
             camera.farClipPlane = far;
-            transform.SetPositionAndRotation(new Vector3(center.X, center.Y, -distance), Quaternion.identity);
+            var rotation = Quaternion.Euler(orbitPitch, orbitYaw, 0f);
+            var target = new Vector3(center.X, center.Y, 0f);
+            transform.SetPositionAndRotation(target + rotation * new Vector3(0f, 0f, -distance), rotation);
         }
     }
 }

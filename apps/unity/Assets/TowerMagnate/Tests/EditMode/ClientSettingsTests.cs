@@ -104,7 +104,7 @@ namespace TowerMagnate.Client.Tests.EditMode
                 VSync = false,
                 UiSize = 1.15f,
                 AnimateNews = false,
-                Speed = 5,
+                Speed = 4,
                 AutoPauseBomb = false,
                 AutoPauseFire = true,
                 AutoPauseVip = false,
@@ -115,7 +115,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.IsFalse(loaded.VSync);
             Assert.AreEqual(1.15f, loaded.UiSize);
             Assert.IsFalse(loaded.AnimateNews);
-            Assert.AreEqual(5, loaded.Speed);
+            Assert.AreEqual(4, loaded.Speed);
             Assert.IsFalse(loaded.AutoPauseBomb);
             Assert.IsTrue(loaded.AutoPauseFire);
             Assert.IsFalse(loaded.AutoPauseVip);
@@ -133,7 +133,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var store = new SettingsStore(directory);
             store.Save(new ClientSettings { Speed = 3 });
             store.AfterTempFileWritten = () => throw new IOException("crash after the temporary file");
-            Assert.Throws<IOException>(() => store.Save(new ClientSettings { Speed = 5 }));
+            Assert.Throws<IOException>(() => store.Save(new ClientSettings { Speed = 4 }));
             store.AfterTempFileWritten = null;
             Assert.AreEqual(3, store.Load().Speed);
         }

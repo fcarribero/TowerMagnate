@@ -14,23 +14,37 @@ namespace TowerMagnate.Client.Core
     /// <summary>
     /// The cue rules of apps/web/src/audio/sfxCues.ts and sfxTriggers.ts: each trigger sounds once per
     /// batch, an alarm replaces the notice sound, one-shots keep their minimum interval, loops start once
-    /// and stop on their stop trigger. Nothing is allocated for empty batches or known triggers.
+    /// and stop on their stop trigger. One-shots that share a trigger are variants: each time the
+    /// trigger sounds, one of them is picked at random. Nothing is allocated for empty batches or
+    /// known triggers.
     /// </summary>
     public sealed class SfxCues
     {
-        readonly Dictionary<string, SfxEffect> byTrigger = new Dictionary<string, SfxEffect>();
+        readonly Dictionary<string, List<SfxEffect>> byTrigger = new Dictionary<string, List<SfxEffect>>();
         readonly Dictionary<string, SfxEffect> byStopTrigger = new Dictionary<string, SfxEffect>();
         readonly Dictionary<string, double> lastStartedAt = new Dictionary<string, double>();
         readonly HashSet<string> running = new HashSet<string>();
         readonly List<SfxEffect> runningEffects = new List<SfxEffect>();
         readonly List<string> batch = new List<string>();
+        readonly Random random;
 
-        public SfxCues(IReadOnlyList<SfxEffect> effects)
+        public SfxCues(IReadOnlyList<SfxEffect> effects) : this(effects, new Random()) { }
+
+        /// <summary>As above; random picks among the variants of a trigger (tests pass a seeded one).</summary>
+        public SfxCues(IReadOnlyList<SfxEffect> effects, Random random)
         {
             if (effects == null) throw new ArgumentNullException(nameof(effects));
+            this.random = random ?? throw new ArgumentNullException(nameof(random));
             foreach (var effect in effects)
             {
-                byTrigger[effect.Trigger] = effect;
+                if (!byTrigger.TryGetValue(effect.Trigger, out var variants))
+                {
+                    variants = new List<SfxEffect>(1);
+                    byTrigger[effect.Trigger] = variants;
+                }
+                // A loop owns its trigger; one-shots on the same trigger are variants.
+                if (effect.Loop) variants.Clear();
+                if (variants.Count == 0 || !variants[0].Loop) variants.Add(effect);
                 if (effect.Loop && effect.StopTrigger != null) byStopTrigger[effect.StopTrigger] = effect;
             }
         }
@@ -55,7 +69,8 @@ namespace TowerMagnate.Client.Core
                     }
                     continue;
                 }
-                if (!byTrigger.TryGetValue(trigger, out var effect)) continue;
+                if (!byTrigger.TryGetValue(trigger, out var variants)) continue;
+                var effect = variants.Count == 1 ? variants[0] : variants[random.Next(variants.Count)];
                 if (effect.Loop)
                 {
                     if (running.Add(effect.Id))

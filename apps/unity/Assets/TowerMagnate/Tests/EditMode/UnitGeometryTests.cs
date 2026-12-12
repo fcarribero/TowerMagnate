@@ -31,11 +31,14 @@ namespace TowerMagnate.Client.Tests.EditMode
             Variant = UnitVariant.Empty,
         };
 
+        /// <summary>The room box: the one that is not a solid wall.</summary>
+        static bool IsRoom(BoxInstance box) => (box.Flags & BoxInstance.ClosedSolid) == 0;
+
         static BoxInstance OnlyBox(UnitVisual unit, AtlasCatalog catalog)
         {
             var into = OpenAll(catalog);
             UnitGeometry.Add(unit, UnitPlan.SpritesOf(unit, catalog), into);
-            return BoxesByChunk(into).SelectMany(list => list).Single();
+            return BoxesByChunk(into).SelectMany(list => list).Where(IsRoom).Single();
         }
 
         [Test]
@@ -49,12 +52,12 @@ namespace TowerMagnate.Client.Tests.EditMode
             UnitGeometry.Add(unit, sprites, into);
 
             var boxes = BoxesByChunk(into).SelectMany(list => list).ToList();
-            Assert.AreEqual(1, boxes.Count, "one box per unit");
-            var box = boxes[0];
+            Assert.AreEqual(3, boxes.Count, "a room and its two side walls");
+            var box = boxes.Single(IsRoom);
             var floorY = WorldMap.FloorY(5);
-            // The footprint and floors, pulled in by UnitGeometry.Inset at the sides and the top.
-            Assert.AreEqual(40f, box.Min.X, UnitGeometry.Inset + Tolerance);
-            Assert.AreEqual(56f, box.Max.X, UnitGeometry.Inset + Tolerance);
+            // The footprint and floors, pulled in by the walls at the sides and by UnitGeometry.Inset at the top.
+            Assert.AreEqual(40f, box.Min.X, UnitGeometry.WallHalf + Tolerance);
+            Assert.AreEqual(56f, box.Max.X, UnitGeometry.WallHalf + Tolerance);
             Assert.AreEqual(floorY, box.Min.Y);
             Assert.AreEqual(floorY + 4f, box.Max.Y, UnitGeometry.Inset + Tolerance);
             Assert.AreEqual(0f, box.Min.Z);
@@ -66,12 +69,32 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void WallsFillTheSidesSoNeighboursShareAWallTwoArtPixelsThick()
+        {
+            var catalog = TestCatalog.Instance;
+            var into = OpenAll(catalog);
+            var unit = Unit("security", 40, 5, 16, 1);
+            UnitGeometry.Add(unit, UnitPlan.SpritesOf(unit, catalog), into);
+            var walls = BoxesByChunk(into).SelectMany(list => list).Where(box => !IsRoom(box)).OrderBy(box => box.Min.X).ToList();
+            Assert.AreEqual(2, walls.Count);
+            Assert.AreEqual((40f, 40f + UnitGeometry.WallHalf), (walls[0].Min.X, walls[0].Max.X), "the left wall from the footprint's edge");
+            Assert.AreEqual((56f - UnitGeometry.WallHalf, 56f), (walls[1].Min.X, walls[1].Max.X), "the right wall up to the footprint's edge");
+            foreach (var wall in walls)
+            {
+                Assert.AreEqual(StructureGeometry.FrontZ, wall.Min.Z);
+                Assert.AreEqual(StructureGeometry.BackZ, wall.Max.Z);
+                Assert.AreEqual(StructureGeometry.WallSide, wall.SideColor);
+                Assert.AreEqual(BoxInstance.NoSprite, wall.BackSprite);
+            }
+        }
+
+        [Test]
         public void BoxIsInsetSoItSharesNoPlaneWithTheSlabAboveOrItsNeighbours()
         {
             var box = OnlyBox(Unit("security", 40, 5, 16, 1), TestCatalog.Instance);
             Assert.AreEqual(0.01f, UnitGeometry.Inset);
-            Assert.AreEqual(40f + UnitGeometry.Inset, box.Min.X, Tolerance, "left wall inside the footprint");
-            Assert.AreEqual(56f - UnitGeometry.Inset, box.Max.X, Tolerance, "right wall inside the footprint");
+            Assert.AreEqual(40f + UnitGeometry.WallHalf, box.Min.X, Tolerance, "left wall inside the footprint");
+            Assert.AreEqual(56f - UnitGeometry.WallHalf, box.Max.X, Tolerance, "right wall inside the footprint");
             Assert.AreEqual(WorldMap.FloorY(6) - UnitGeometry.Inset, box.Max.Y, Tolerance, "ceiling under the slab of level 6");
             Assert.AreEqual(WorldMap.FloorY(5), box.Min.Y, "the floor stays on the slab");
         }
@@ -83,16 +106,16 @@ namespace TowerMagnate.Client.Tests.EditMode
             var box = OnlyBox(Unit("cinema", 100, 2, 31, 2), catalog);
             Assert.AreEqual(WorldMap.FloorY(2), box.Min.Y);
             Assert.AreEqual(WorldMap.FloorY(2) + 8f, box.Max.Y, UnitGeometry.Inset + Tolerance);
-            Assert.AreEqual(131f, box.Max.X, UnitGeometry.Inset + Tolerance);
+            Assert.AreEqual(131f, box.Max.X, UnitGeometry.WallHalf + Tolerance);
 
             // Level -3 is the top of chunk 0 and level -2 the bottom of chunk 1: the room stays whole, in the chunk of its floor.
             var straddling = Unit("cinema", 100, -3, 31, 2);
             var into = OpenAll(catalog);
             UnitGeometry.Add(straddling, UnitPlan.SpritesOf(straddling, catalog), into);
             var chunks = BoxesByChunk(into);
-            Assert.AreEqual(1, chunks[0].Count, "whole in chunk 0");
+            Assert.AreEqual(3, chunks[0].Count, "whole in chunk 0, with its walls");
             Assert.IsTrue(chunks.Skip(1).All(list => list.Count == 0), "nothing in the chunks above");
-            Assert.AreEqual(WorldMap.FloorY(-3) + 8f, chunks[0][0].Max.Y, UnitGeometry.Inset + Tolerance);
+            Assert.AreEqual(WorldMap.FloorY(-3) + 8f, chunks[0].Single(IsRoom).Max.Y, UnitGeometry.Inset + Tolerance);
         }
 
         [Test]
@@ -139,7 +162,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(sprite.Index, sprites.Day.Index);
             var into = OpenAll(edged);
             UnitGeometry.Add(unit, sprites, into);
-            var box = BoxesByChunk(into).SelectMany(list => list).Single();
+            var box = BoxesByChunk(into).SelectMany(list => list).Single(IsRoom);
             Assert.AreEqual(edged.EdgeColor(sprite), box.SideColor, "side walls, floor and ceiling take the edge color");
         }
 

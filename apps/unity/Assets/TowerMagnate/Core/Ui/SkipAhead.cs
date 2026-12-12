@@ -24,7 +24,7 @@ namespace TowerMagnate.Client.Core.Ui
     public sealed class SkipAhead
     {
         /// <summary>The speed index a skip runs at (x20).</summary>
-        public const int SkipSpeed = GameSpeeds.Fastest;
+        public const int SkipSpeed = GameSpeeds.X20;
 
         const double StepsPerDay = 24 * Calendar.StepsPerHour;
         const double StepsPerWeek = 7 * StepsPerDay;

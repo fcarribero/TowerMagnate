@@ -133,6 +133,18 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void RainPaceGrowsSlowerThanTheGameSpeed()
+        {
+            Assert.AreEqual(0.0, WeatherLook.RainPace(0), "paused");
+            Assert.AreEqual(1.0, WeatherLook.RainPace(1), 1e-9);
+            Assert.AreEqual(2.0, WeatherLook.RainPace(5), 1e-9);
+            Assert.AreEqual(1 + System.Math.Log(20) / System.Math.Log(5), WeatherLook.RainPace(20), 1e-9);
+            Assert.Greater(WeatherLook.RainPace(50), WeatherLook.RainPace(20));
+            // At x50 and 30 frames a second the tile still moves less than half its size a frame.
+            Assert.Less(WeatherLook.RainSpeed * WeatherLook.RainPace(50) / 30, 256 / 2);
+        }
+
+        [Test]
         public void FramesEaseOnTheSameTowerAndSnapOnANewOne()
         {
             var look = new WeatherLook();

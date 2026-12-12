@@ -249,9 +249,11 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var finance = Ui.Windows.PresenterOf(WindowKind.Finance) as FinanceWindowPresenter;
             Assert.IsNotNull(finance, "F opens Finanzas");
             yield return Until(() => finance!.Table.RowCount > 0, "the table fills");
+            // The window area at 1280 x 720 holds the whole table now; a shorter body makes it scroll.
+            finance!.Scroll.style.maxHeight = 160f;
             for (var index = 0; index < 5; index++) yield return null;
-            var scroller = finance!.Scroll.verticalScroller;
-            Assert.AreEqual(DisplayStyle.Flex, scroller.resolvedStyle.display, "at 1280 x 720 the body scrolls");
+            var scroller = finance.Scroll.verticalScroller;
+            Assert.AreEqual(DisplayStyle.Flex, scroller.resolvedStyle.display, "a short body scrolls");
             Assert.Greater(scroller.worldBound.width, 0f, "the scroll bar is laid out");
             AssertCellsInsideRows(finance.Table, scroller);
 

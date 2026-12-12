@@ -6,20 +6,23 @@ using UnityEngine.Rendering;
 namespace TowerMagnate.Client.Scene
 {
     /// <summary>
-    /// Draws the marks over people: the lamp mark over the followed people and the request balloon
-    /// over the people who asked for something. It draws the people buffer of PeopleRenderer a
+    /// Draws the marks over people: the lamp mark over the followed people, the request balloon
+    /// over the people who asked for something and the stress mark over the very stressed people. It draws the people buffer of PeopleRenderer a
     /// second time with PersonMark.shader, in one instanced draw over every record uploaded in the
-    /// last applied frame. The simulation thread sets PersonRecord.FollowedBit and RequesterBit;
-    /// a record without either collapses in the vertex shader. The marks follow each person's
+    /// last applied frame. The simulation thread sets PersonRecord.FollowedBit, RequesterBit and the
+    /// stress level; a record with none of them collapses in the vertex shader. The marks follow each person's
     /// interpolated place on the GPU, so nothing is uploaded here and a frame allocates nothing.
     /// The people buffers are read at each draw, since PeopleRenderer replaces them when they grow.
     /// </summary>
     public sealed class PersonMarkRenderer : MonoBehaviour
     {
         const string ShaderName = "Hidden/TowerMagnate/PersonMark";
+        /// <summary>The stress icon over the very stressed people, under a Resources folder.</summary>
+        const string StressIconPath = "Marks/StressIcon";
 
         static readonly int PeopleId = Shader.PropertyToID("_People");
         static readonly int LooksId = Shader.PropertyToID("_Looks");
+        static readonly int StressIconId = Shader.PropertyToID("_StressIcon");
 
         /// <summary>The people's bounds (PeopleRenderer), with room over the highest heads.</summary>
         static readonly Bounds WorldBounds = new Bounds(new Vector3(WorldMap.Columns / 2f, 180f, 0f), new Vector3(1000f, 1000f, 20f));
@@ -43,6 +46,8 @@ namespace TowerMagnate.Client.Scene
             camera = target != null ? target : throw new ArgumentNullException(nameof(target));
             var shader = Shader.Find(ShaderName) ?? throw new InvalidOperationException("Shader " + ShaderName + " is missing");
             material = new Material(shader) { name = ShaderName, enableInstancing = false };
+            var icon = Resources.Load<Texture2D>(StressIconPath) ?? throw new InvalidOperationException("Resources/" + StressIconPath + ".png is missing");
+            material.SetTexture(StressIconId, icon);
             quad = Meshes.UnitQuad();
             block = new MaterialPropertyBlock();
         }

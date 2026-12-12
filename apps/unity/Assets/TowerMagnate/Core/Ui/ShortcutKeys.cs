@@ -22,9 +22,11 @@ namespace TowerMagnate.Client.Core.Ui
         H,
         M,
         F,
+        Digit7,
+        Numpad7,
     }
 
-    /// <summary>What a shortcut asks for. Speed1 to Speed5 are x1 to x20; Overlay1 to Overlay6 follow the overlay selector's order.</summary>
+    /// <summary>What a shortcut asks for. Speed1 to Speed4 are x1 to x50; Overlay1 to Overlay7 follow the overlay selector's order.</summary>
     public enum UiAction
     {
         None,
@@ -33,7 +35,6 @@ namespace TowerMagnate.Client.Core.Ui
         Speed2,
         Speed3,
         Speed4,
-        Speed5,
         ToolInspect,
         ToolBulldozer,
         ToolHand,
@@ -43,6 +44,7 @@ namespace TowerMagnate.Client.Core.Ui
         Overlay4,
         Overlay5,
         Overlay6,
+        Overlay7,
         Map,
         Finance,
         Escape,
@@ -97,7 +99,7 @@ namespace TowerMagnate.Client.Core.Ui
 
     /// <summary>
     /// The game's key shortcuts, after the web's keys.ts (isPlainShortcut), gameSpeed.ts,
-    /// overlayModel.ts and toolbarModel.ts: 1 to 5 pick the speed and Space pauses; Shift with 1
+    /// overlayModel.ts and toolbarModel.ts: 1 to 4 pick the speed and Space pauses; Shift with 1
     /// to 6 picks the overlay; L, T and H pick the Lupa, the Topadora and the Manito; M and F
     /// open the map and the finances; Esc runs the Esc chain. Nothing fires with Ctrl, Alt or Win
     /// held, while the dev console has focus, or while a text field has focus (Esc then belongs to
@@ -132,13 +134,14 @@ namespace TowerMagnate.Client.Core.Ui
             return speed.HasValue ? UiAction.Speed1 + (speed.Value - 1) : UiAction.None;
         }
 
-        /// <summary>The speed index (1 to 5) a speed action picks, else 0.</summary>
+        /// <summary>The speed index (1 to 4) a speed action picks, else 0.</summary>
         public static int SpeedOf(UiAction action) =>
-            action >= UiAction.Speed1 && action <= UiAction.Speed5 ? action - UiAction.Speed1 + 1 : 0;
+            action >= UiAction.Speed1 && action <= UiAction.Speed4 ? action - UiAction.Speed1 + 1 : 0;
 
-        /// <summary>1 to 6 for the digit keys of the row and the keypad, else 0.</summary>
+        /// <summary>1 to 7 for the digit keys of the row and the keypad, else 0.</summary>
         internal static int Digit(UiKey key)
         {
+            if (key == UiKey.Digit7 || key == UiKey.Numpad7) return 7;
             if (key >= UiKey.Digit1 && key <= UiKey.Digit6) return key - UiKey.Digit1 + 1;
             if (key >= UiKey.Numpad1 && key <= UiKey.Numpad6) return key - UiKey.Numpad1 + 1;
             return 0;

@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Armado de personas</title>
+<meta name="claude:search" content="Página técnica que muestra cómo el juego arma el sprite de cada persona a partir de cinco capas de un atlas de pixel art: piel, parte inferior, remera, pelo y capa fija. Muestra cada paso con dibujos ampliados, el catálogo completo del atlas por parte y un visor donde se cambia cada parte y se ve el resultado pixel por pixel. Parecido a un editor de sprites o un creador de personajes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical reference for the art pipeline, calm and exact
+   IDEA a sprite editor's workbench: the atlas sheet, the layer stack and a zoomed pixel canvas
+   PICTURE the person drawn large on a checkerboard with its art pixel grid, built from the five layers
+   COLOUR white or near-black ground, ink, guard blue #4f86d8 support, shirt red #e0454f accent
+   TYPE Pixelify Sans for titles, IBM Plex Sans for text, Plex Mono for sprite ids
+   LAYOUT steps as rows of drawings with text beside; catalog as card grids; viewer as controls left, canvas right, stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121318);--ink:light-dark(#17181d,#ecebe6);--mut:light-dark(#5d606b,#a3a5ae);--line:light-dark(#dcdde2,#2d3039);--panel:light-dark(#f4f5f7,#1a1c23);--acc:#e0454f;--sup:#4f86d8;--ck1:light-dark(#e9eaee,#23252d);--ck2:light-dark(#f8f8fa,#2b2e37)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans","IBM Plex Sans",sans-serif;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.4vw,38px);margin-bottom:8px}
+h3{font-size:22px;margin-bottom:6px}
+p{margin:6px 0;max-width:68ch}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13.5px;overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sup);color:#fff;padding-bottom:20px}
+.top p{color:#e6eeff}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+nav a{color:#fff;text-decoration:none;border:1px solid #ffffff80;padding:8px 14px;border-radius:6px;font-weight:600}
+nav a:hover{background:#ffffff26}
+section+section{border-top:1px solid var(--line)}
+.lead{color:var(--mut)}
+.ck{background:repeating-conic-gradient(var(--ck1) 0 25%,var(--ck2) 0 50%) 0 0/12px 12px}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+.step{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;padding:26px 0;border-bottom:1px solid var(--line)}
+.step:last-child{border-bottom:0}
+.step .n{font-family:"Pixelify Sans",sans-serif;color:var(--acc);font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.cell{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--mut);text-align:center}
+.cell canvas{padding:6px;border-radius:6px}
+.op{font-size:22px;color:var(--mut);align-self:center;padding-bottom:18px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #0003;vertical-align:-2px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:600;color:var(--mut)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:8px;background:var(--line);border-radius:4px;position:relative;min-width:80px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--sup);border-radius:4px}
+.scroll{overflow-x:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:10px 0 26px}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--panel);cursor:pointer;text-align:left;color:inherit;font:inherit}
+.card:hover,.card:focus-visible{border-color:var(--sup);outline:none}
+.card.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.card .fr{display:flex;gap:4px;margin-top:6px}
+.card .fr canvas{width:36px;height:72px;border-radius:3px}
+.atlas{border:1px solid var(--line);border-radius:8px}
+.atlas canvas{width:2030px;height:152px;cursor:crosshair}
+.tools{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:8px 0}
+label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(--acc)}
+input[type=number],select{font:16px "IBM Plex Sans",sans-serif;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:40px}
+input[type=range]{accent-color:var(--acc);width:100%}
+input[type=color]{width:40px;height:32px;border:1px solid var(--line);border-radius:6px;background:none;padding:2px}
+button.b{font:600 14px "IBM Plex Sans",sans-serif;min-height:40px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.b:hover{border-color:var(--sup)}
+button.b.on{background:var(--acc);border-color:var(--acc);color:#fff}
+:focus-visible{outline:2px solid var(--sup);outline-offset:2px}
+.viewer{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px;align-items:start}
+.ctl{display:flex;flex-direction:column;gap:14px}
+.grp{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--panel)}
+.grp h3{font-size:18px}
+.grp .lbl{font-size:13px;color:var(--mut);margin:8px 0 4px}
+.sws{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.sws button{width:24px;height:24px;border-radius:4px;border:1px solid #0004;cursor:pointer;padding:0}
+.sws button.on{outline:2px solid var(--acc);outline-offset:1px}
+.ov{font-size:12px;color:var(--acc);margin-left:6px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,250px);gap:20px;align-items:start}
+.big{border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;justify-content:center;overflow:auto;max-height:820px}
+.big canvas{cursor:crosshair}
+.side{display:flex;flex-direction:column;gap:14px}
+.read{font-size:13px}
+.read td,.read th{padding:4px 6px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mut)}
+.small{font-size:13px;color:var(--mut)}
+@media(min-width:901px){.stage{position:sticky;top:16px}}
+@media(max-width:900px){.viewer{grid-template-columns:minmax(0,1fr)}.stage{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.step{grid-template-columns:minmax(0,1fr);gap:12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Cómo se arma una persona</h1>
+<p>Cada persona es un quad de 12 por 24 pixeles de arte que el shader <code>People.shader</code> llena apilando cinco capas del atlas <code>people</code>. Nada de esto está horneado: el color, el peinado, la ropa y el tamaño salen del id de la persona. Los pasos de abajo dibujan la misma persona que está cargada en el visor.</p>
+<nav><a href="#proceso">Proceso</a><a href="#catalogo">Catálogo del atlas</a><a href="#visor">Visor</a></nav>
+</div></header>
+
+<section id="proceso" class="band"><div class="wrap">
+<h2>El proceso, paso a paso</h2>
+<p class="lead">Persona actual: <b id="who"></b>. Cambiala en el visor y los pasos se redibujan.</p>
+
+<div class="step"><div><div class="n">Paso 1</div><h3>Del id a los rasgos</h3>
+<p>El id se escribe como texto (<code>"p"</code> más el número) y pasa por FNV-1a sobre cada carácter, más una mezcla final. De ese hash sale un número entre 0 y 1 por rasgo, independiente de los demás. Así la misma persona se ve igual siempre, en la web y en Unity.</p>
+<p class="small"><code>PersonLook.HashId</code> y <code>PersonLook.Unit</code> en <code>Core/Looks/PersonLook.cs</code>.</p></div>
+<div><p class="mono" id="hashline"></p><div class="scroll"><table id="traits"><thead><tr><th>Rasgo</th><th>Para qué</th><th class="num">Valor</th><th style="width:28%">0 a 1</th><th>Resultado</th></tr></thead><tbody></tbody></table></div></div></div>
+
+<div class="step"><div><div class="n">Paso 2</div><h3>Elegir las cinco capas</h3>
+<p>Con el modelo (hombre o mujer), el tipo de persona y los estilos se arman cinco nombres de sprite. Las cuatro primeras capas están dibujadas en blanco con un solo tono de sombra, para poder teñirlas. La capa fija trae sus propios colores: zapatos, ojos, mejillas, partes del uniforme y objetos en la mano.</p>
+<p class="small">El tipo se traduce a un nombre de sprite: <code>officeWorker</code> a <code>worker</code>, <code>police</code> a <code>security</code>. Fuera de servicio se dibuja como <code>customer</code> y con bolsa como <code>staffbag</code>.</p></div>
+<div class="row" id="s2"></div></div>
+
+<div class="step"><div><div class="n">Paso 3</div><h3>Teñir</h3>
+<p>Cada capa recoloreable se multiplica canal por canal por el color de la persona. El blanco queda igual al color y el tono de sombra queda como una versión más oscura del mismo color. La capa fija se multiplica por blanco, o sea que no cambia.</p>
+<p class="small">En el shader se hace en espacio lineal (<code>UnpackRgb</code>); acá se hace en sRGB como <code>PersonLook.MultiplyColors</code>, la diferencia es mínima.</p></div>
+<div id="s3" style="display:flex;flex-direction:column;gap:10px"></div></div>
+
+<div class="step"><div><div class="n">Paso 4</div><h3>Apilar</h3>
+<p>Se apilan en orden fijo: piel, inferior, remera, pelo, fija. La piel va abajo para que la ropa tape brazos y piernas; lo que la ropa deja al aire se ve como piel. Cada capa se pone encima con su alfa, y al final se descarta todo pixel con alfa menor a 0.5.</p>
+<p class="small"><code>StackLayers</code> y <code>StackTexel</code> en <code>Shaders/PeopleCommon.hlsl</code>.</p></div>
+<div class="row" id="s4"></div></div>
+
+<div class="step"><div><div class="n">Paso 5</div><h3>Estirar al tamaño de la persona</h3>
+<p>Hay un solo cuerpo por modelo. Para dar altura y contextura el quad se estira, con los pies fijos: <code>scaleX = ancho / 12</code> y <code>scaleY = alto / 24</code>. El muestreo es al pixel más cercano, así que al ensanchar se repiten columnas y al angostar se saltean.</p>
+<p id="s5txt"></p></div>
+<div><div class="row" id="s5"></div><p class="small" style="margin-top:10px">Columnas de salida y la columna del frame que lee cada una:</p><div class="scroll"><table id="colmap" style="width:auto"></table></div></div></div>
+
+<div class="step"><div><div class="n">Paso 6</div><h3>Elegir el frame</h3>
+<p>Cada parte tiene cinco frames en el mismo orden: <code>stand</code>, <code>walk_01</code>, <code>walk_02</code>, <code>idle_01</code>, <code>idle_02</code>. Hay dos vistas: stand y los idle son de frente, y los walk son de perfil mirando a la derecha. No hay caminata de frente ni idle de perfil.</p>
+<p>Caminando, de perfil, se alterna entre walk_01 (piernas abiertas, brazo atrás) y walk_02 (piernas cruzando, pie de atrás levantado) cada media columna recorrida, así las piernas siguen la distancia. Parada, de frente, alterna los idle cada 500 ms, con una fase propia sacada del id para que la gente no respire al mismo tiempo. En idle_02 la cabeza y los hombros bajan un pixel. Arriba de un ascensor usa stand.</p>
+<p class="small"><code>PersonFrames.Frame</code> y <code>PeopleFrames.hlsl</code>.</p></div>
+<div><div class="row" id="s6"></div><div class="row" style="margin-top:14px"><div class="cell"><canvas id="walk" class="ck" style="border-radius:6px"></canvas><span id="walklbl">en movimiento</span></div></div></div></div>
+
+<div class="step"><div><div class="n">Paso 7</div><h3>Lo que agrega el shader en el juego</h3>
+<p>Si mira a la izquierda, el quad se espeja (<code>u = 1 - u</code>): así el perfil, dibujado mirando a la derecha, camina hacia la izquierda. Los invitados de boda se multiplican por <code>#ffe9a8</code>. Después se aplica la luz de la torre (<code>TowerLit</code>), que acá no se muestra. Toda la gente sale en un solo draw instanciado.</p></div>
+<div class="row" id="s7"></div></div>
+</div></section>
+
+<section id="catalogo" class="band"><div class="wrap">
+<h2>Catálogo del atlas</h2>
+<p class="lead"><code>assets/atlases/people.png</code>, <span id="atlasinfo"></span>. Pasá el mouse por la hoja para ver el id de cada frame. Tocá una tarjeta para ponerle esa parte a la persona del visor.</p>
+<div class="scroll atlas ck"><canvas id="sheet"></canvas></div>
+<p class="mono" id="sheetid" style="min-height:1.6em">&nbsp;</p>
+<div class="tools"><label><input type="checkbox" id="cattint"> Teñir con los colores de la persona del visor</label></div>
+<div id="cat"></div>
+</div></section>
+
+<section id="visor" class="band"><div class="wrap">
+<h2>Visor</h2>
+<p class="lead">Arranca con el look que sale del id. Cada parte se puede cambiar a mano; lo que cambiaste se marca en rojo y se borra con "Volver al look del id".</p>
+<div class="viewer">
+<div class="ctl">
+<div class="grp"><h3>Persona</h3>
+<div class="tools"><label>Id <input type="number" id="pid" min="0" step="1" style="width:110px"></label><button class="b" id="rnd">Otro id</button></div>
+<div class="tools"><label>Tipo <select id="kind"></select></label></div>
+<div class="tools"><label><input type="checkbox" id="uni"> Con uniforme</label><label><input type="checkbox" id="car"> Lleva bolsa</label></div>
+<button class="b" id="reset">Volver al look del id</button>
+</div>
+<div class="grp"><h3>Partes</h3>
+<div class="lbl">Modelo <span class="ov" data-ov="model"></span></div><div class="tools" id="modelbtn"></div>
+<div class="lbl">Piel <span class="ov" data-ov="skin"></span></div><div class="sws" id="skinsw"></div>
+<div class="lbl">Pelo <span class="ov" data-ov="hairStyle hair"></span></div><div class="tools" id="hairst"></div><div class="sws" id="hairsw"></div>
+<div class="lbl">Remera <span class="ov" data-ov="shirtStyle shirt"></span></div><div class="tools" id="shirtst"></div><div class="sws" id="shirtsw"></div>
+<div class="lbl">Inferior <span class="ov" data-ov="lower pants"></span></div><div class="tools" id="lowerst"></div><div class="sws" id="pantssw"></div>
+<div class="lbl">Capa fija <span class="ov" data-ov="fixed"></span></div><select id="fixed" style="width:100%"></select>
+<div class="lbl">Ancho <b id="wv"></b> px <span class="ov" data-ov="width"></span></div><input type="range" id="wr" min="6" max="18" step="1">
+<div class="lbl">Alto <b id="hv"></b> px <span class="ov" data-ov="height"></span></div><input type="range" id="hr" min="10" max="30" step="0.5">
+</div>
+<div class="grp"><h3>Pose y vista</h3>
+<div class="tools" id="framebtn"></div>
+<div class="tools"><label><input type="checkbox" id="left"> Mira a la izquierda</label><label><input type="checkbox" id="guest"> Invitado de boda</label></div>
+<div class="lbl">Capas visibles</div><div class="tools" id="mask"></div>
+<div class="lbl">Zoom <b id="zv"></b> pixeles de pantalla por pixel de arte</div><input type="range" id="zr" min="6" max="32" step="1">
+<div class="tools"><label><input type="checkbox" id="grid"> Grilla</label></div>
+<div class="tools" id="modes"></div>
+</div>
+</div>
+<div class="stage">
+<div><div class="big ck"><canvas id="main"></canvas></div><div class="legend" id="legend" style="margin-top:8px"></div></div>
+<div class="side">
+<div><b>Tamaño real y 3x</b><div class="row" style="margin-top:6px" id="real"></div></div>
+<div><b>Frame sin estirar</b><p class="small">12 por 24. El recuadro marca el texel que lee el pixel bajo el mouse.</p><canvas id="src" class="ck" style="border-radius:6px"></canvas></div>
+<div class="read" id="read"><p class="small">Pasá el mouse por el lienzo grande para ver de dónde sale cada pixel.</p></div>
+</div>
+</div>
+</div>
+</div></section>
+
+<script>const ATLAS = {"png":"data:image/png;base64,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","w":1015,"h":76,"frames":{"fixed-bride-woman/idle_01":[1,1],"fixed-bride-woman/idle_02":[14,1],"fixed-bride-woman/stand":[27,1],"fixed-bride-woman/walk_01":[40,1],"fixed-bride-woman/walk_02":[53,1],"fixed-builder-man/idle_01":[66,1],"fixed-builder-man/idle_02":[79,1],"fixed-builder-man/stand":[92,1],"fixed-builder-man/walk_01":[105,1],"fixed-builder-man/walk_02":[118,1],"fixed-builder-woman/idle_01":[131,1],"fixed-builder-woman/idle_02":[144,1],"fixed-builder-woman/stand":[157,1],"fixed-builder-woman/walk_01":[170,1],"fixed-builder-woman/walk_02":[183,1],"fixed-customer-man/idle_01":[196,1],"fixed-customer-man/idle_02":[209,1],"fixed-customer-man/stand":[222,1],"fixed-customer-man/walk_01":[235,1],"fixed-customer-man/walk_02":[248,1],"fixed-customer-woman/idle_01":[261,1],"fixed-customer-woman/idle_02":[274,1],"fixed-customer-woman/stand":[287,1],"fixed-customer-woman/walk_01":[300,1],"fixed-customer-woman/walk_02":[313,1],"fixed-groom-man/idle_01":[326,1],"fixed-groom-man/idle_02":[339,1],"fixed-groom-man/stand":[352,1],"fixed-groom-man/walk_01":[365,1],"fixed-groom-man/walk_02":[378,1],"fixed-guest-man/idle_01":[391,1],"fixed-guest-man/idle_02":[404,1],"fixed-guest-man/stand":[417,1],"fixed-guest-man/walk_01":[430,1],"fixed-guest-man/walk_02":[443,1],"fixed-guest-woman/idle_01":[456,1],"fixed-guest-woman/idle_02":[469,1],"fixed-guest-woman/stand":[482,1],"fixed-guest-woman/walk_01":[495,1],"fixed-guest-woman/walk_02":[508,1],"fixed-maid-woman/idle_01":[521,1],"fixed-maid-woman/idle_02":[534,1],"fixed-maid-woman/stand":[547,1],"fixed-maid-woman/walk_01":[560,1],"fixed-maid-woman/walk_02":[573,1],"fixed-resident-man/idle_01":[586,1],"fixed-resident-man/idle_02":[599,1],"fixed-resident-man/stand":[612,1],"fixed-resident-man/walk_01":[625,1],"fixed-resident-man/walk_02":[638,1],"fixed-resident-woman/idle_01":[651,1],"fixed-resident-woman/idle_02":[664,1],"fixed-resident-woman/stand":[677,1],"fixed-resident-woman/walk_01":[690,1],"fixed-resident-woman/walk_02":[703,1],"fixed-security-man/idle_01":[716,1],"fixed-security-man/idle_02":[729,1],"fixed-security-man/stand":[742,1],"fixed-security-man/walk_01":[755,1],"fixed-security-man/walk_02":[768,1],"fixed-security-woman/idle_01":[781,1],"fixed-security-woman/idle_02":[794,1],"fixed-security-woman/stand":[807,1],"fixed-security-woman/walk_01":[820,1],"fixed-security-woman/walk_02":[833,1],"fixed-staff-man/idle_01":[846,1],"fixed-staff-man/idle_02":[859,1],"fixed-staff-man/stand":[872,1],"fixed-staff-man/walk_01":[885,1],"fixed-staff-man/walk_02":[898,1],"fixed-staff-woman/idle_01":[911,1],"fixed-staff-woman/idle_02":[924,1],"fixed-staff-woman/stand":[937,1],"fixed-staff-woman/walk_01":[950,1],"fixed-staff-woman/walk_02":[963,1],"fixed-staffbag-man/idle_01":[976,1],"fixed-staffbag-man/idle_02":[989,1],"fixed-staffbag-man/stand":[1002,1],"fixed-staffbag-man/walk_01":[1,26],"fixed-staffbag-man/walk_02":[14,26],"fixed-staffbag-woman/idle_01":[27,26],"fixed-staffbag-woman/idle_02":[40,26],"fixed-staffbag-woman/stand":[53,26],"fixed-staffbag-woman/walk_01":[66,26],"fixed-staffbag-woman/walk_02":[79,26],"fixed-vip-man/idle_01":[92,26],"fixed-vip-man/idle_02":[105,26],"fixed-vip-man/stand":[118,26],"fixed-vip-man/walk_01":[131,26],"fixed-vip-man/walk_02":[144,26],"fixed-vip-woman/idle_01":[157,26],"fixed-vip-woman/idle_02":[170,26],"fixed-vip-woman/stand":[183,26],"fixed-vip-woman/walk_01":[196,26],"fixed-vip-woman/walk_02":[209,26],"fixed-wedding-guest-man/idle_01":[222,26],"fixed-wedding-guest-man/idle_02":[235,26],"fixed-wedding-guest-man/stand":[248,26],"fixed-wedding-guest-man/walk_01":[261,26],"fixed-wedding-guest-man/walk_02":[274,26],"fixed-wedding-guest-woman/idle_01":[287,26],"fixed-wedding-guest-woman/idle_02":[300,26],"fixed-wedding-guest-woman/stand":[313,26],"fixed-wedding-guest-woman/walk_01":[326,26],"fixed-wedding-guest-woman/walk_02":[339,26],"fixed-worker-man/idle_01":[352,26],"fixed-worker-man/idle_02":[365,26],"fixed-worker-man/stand":[378,26],"fixed-worker-man/walk_01":[391,26],"fixed-worker-man/walk_02":[404,26],"fixed-worker-woman/idle_01":[417,26],"fixed-worker-woman/idle_02":[430,26],"fixed-worker-woman/stand":[443,26],"fixed-worker-woman/walk_01":[456,26],"fixed-worker-woman/walk_02":[469,26],"hair-man-bald/idle_01":[482,26],"hair-man-bald/idle_02":[495,26],"hair-man-bald/stand":[508,26],"hair-man-bald/walk_01":[521,26],"hair-man-bald/walk_02":[534,26],"hair-man-curly/idle_01":[547,26],"hair-man-curly/idle_02":[560,26],"hair-man-curly/stand":[573,26],"hair-man-curly/walk_01":[586,26],"hair-man-curly/walk_02":[599,26],"hair-man-short/idle_01":[612,26],"hair-man-short/idle_02":[625,26],"hair-man-short/stand":[638,26],"hair-man-short/walk_01":[651,26],"hair-man-short/walk_02":[664,26],"hair-woman-bob/idle_01":[677,26],"hair-woman-bob/idle_02":[690,26],"hair-woman-bob/stand":[703,26],"hair-woman-bob/walk_01":[716,26],"hair-woman-bob/walk_02":[729,26],"hair-woman-bun/idle_01":[742,26],"hair-woman-bun/idle_02":[755,26],"hair-woman-bun/stand":[768,26],"hair-woman-bun/walk_01":[781,26],"hair-woman-bun/walk_02":[794,26],"hair-woman-long/idle_01":[807,26],"hair-woman-long/idle_02":[820,26],"hair-woman-long/stand":[833,26],"hair-woman-long/walk_01":[846,26],"hair-woman-long/walk_02":[859,26],"pants-gown/idle_01":[872,26],"pants-gown/idle_02":[885,26],"pants-gown/stand":[898,26],"pants-gown/walk_01":[911,26],"pants-gown/walk_02":[924,26],"pants-shorts/idle_01":[937,26],"pants-shorts/idle_02":[950,26],"pants-shorts/stand":[963,26],"pants-shorts/walk_01":[976,26],"pants-shorts/walk_02":[989,26],"pants-skirt/idle_01":[1002,26],"pants-skirt/idle_02":[1,51],"pants-skirt/stand":[14,51],"pants-skirt/walk_01":[27,51],"pants-skirt/walk_02":[40,51],"pants-trousers/idle_01":[53,51],"pants-trousers/idle_02":[66,51],"pants-trousers/stand":[79,51],"pants-trousers/walk_01":[92,51],"pants-trousers/walk_02":[105,51],"shirt-man-jacket/idle_01":[118,51],"shirt-man-jacket/idle_02":[131,51],"shirt-man-jacket/stand":[144,51],"shirt-man-jacket/walk_01":[157,51],"shirt-man-jacket/walk_02":[170,51],"shirt-man-sweater/idle_01":[183,51],"shirt-man-sweater/idle_02":[196,51],"shirt-man-sweater/stand":[209,51],"shirt-man-sweater/walk_01":[222,51],"shirt-man-sweater/walk_02":[235,51],"shirt-man-tee/idle_01":[248,51],"shirt-man-tee/idle_02":[261,51],"shirt-man-tee/stand":[274,51],"shirt-man-tee/walk_01":[287,51],"shirt-man-tee/walk_02":[300,51],"shirt-woman-jacket/idle_01":[313,51],"shirt-woman-jacket/idle_02":[326,51],"shirt-woman-jacket/stand":[339,51],"shirt-woman-jacket/walk_01":[352,51],"shirt-woman-jacket/walk_02":[365,51],"shirt-woman-sweater/idle_01":[378,51],"shirt-woman-sweater/idle_02":[391,51],"shirt-woman-sweater/stand":[404,51],"shirt-woman-sweater/walk_01":[417,51],"shirt-woman-sweater/walk_02":[430,51],"shirt-woman-tee/idle_01":[443,51],"shirt-woman-tee/idle_02":[456,51],"shirt-woman-tee/stand":[469,51],"shirt-woman-tee/walk_01":[482,51],"shirt-woman-tee/walk_02":[495,51],"skin-man/idle_01":[508,51],"skin-man/idle_02":[521,51],"skin-man/stand":[534,51],"skin-man/walk_01":[547,51],"skin-man/walk_02":[560,51],"skin-woman/idle_01":[573,51],"skin-woman/idle_02":[586,51],"skin-woman/stand":[599,51],"skin-woman/walk_01":[612,51],"skin-woman/walk_02":[625,51]}};</script>
+<script>
+{
+const FW = 12, FH = 24, ORDER = ['stand', 'walk_01', 'walk_02', 'idle_01', 'idle_02'];
+const LAYERS = ['skin', 'pants', 'shirt', 'hair', 'fixed'];
+const LNAME = {skin: 'Piel', pants: 'Inferior', shirt: 'Remera', hair: 'Pelo', fixed: 'Fija'};
+const LCOL = {skin: 0xf2a65a, pants: 0x4f86d8, shirt: 0xe0454f, hair: 0x8a5a2b, fixed: 0x2bb3a0};
+const SKIN = [0xf6d3b8, 0xedbf9a, 0xe0a97f, 0xcf9265, 0xb97a52, 0xa0643f, 0x84492d, 0x663622, 0x4d2918];
+const HAIR = [0x141218, 0x2a2430, 0x3a2a1c, 0x4a3422, 0x5a3c26, 0x6b4a2b, 0x7e5a32, 0x8a6a3c, 0xa87a3e, 0xc9983e, 0xe6c26a, 0xb4542c, 0xcf6a3a, 0x8a8a98, 0xc4c3cc, 0xeeebe4];
+const SHIRT = [0xf4f1e8, 0xd6d4d0, 0x8fc8e0, 0x6fa8f0, 0x4f86d8, 0x5a6fd8, 0x7a8fe8, 0xe0454f, 0xf06a5f, 0xf2894f, 0xf7b24f, 0xf7dc5b, 0xf0cf3a, 0xa8e070, 0x62b84a, 0x4fa86a, 0x3fbfae, 0x7fe0d4, 0xf58ab4, 0xee6fa0, 0xb060c8, 0xc89ae8, 0xc08a54, 0xd8a468, 0xa0a0b0, 0x7a86a8, 0xe0e0ee, 0xd8587a, 0xf0d9a8, 0x7ac27a];
+const TROUSER = [0x4f7fd0, 0x6a9ae0, 0x3f5fb0, 0x5a6aa8, 0x7a7a98, 0x9a9aa8, 0xb9b8c0, 0xc8b88c, 0x948576, 0xd9c7a0, 0xb07a4a, 0x8a5a3a, 0x4f9a5a, 0x8a7f72, 0xc0506a];
+const SKIRT = TROUSER.concat([0xe0454f, 0xf2894f, 0x62b84a, 0xb060c8, 0xf58ab4, 0x3fbfae, 0xe0e0ee]);
+const MAID = 0xd6d4d0, DOC_COAT = 0xf6f6f2, DOC_SCRUBS = 0x8cc0d6, GUARD_S = 0x4f86d8, GUARD_P = 0x2f3a6a, BUILD_S = 0xe0875a;
+const BUILD_P = [0x6b5f55, 0x5a3a26], STAFF_S = [0x7a86a8, 0x4f86d8], STAFF_P = 0x4f5a8a, VIP = [0x2f3a6a, 0x4a2f6a, 0x3a3a48];
+const UNIFORM_COLORS = [MAID, DOC_COAT, DOC_SCRUBS, GUARD_S, GUARD_P, BUILD_S, ...BUILD_P, ...STAFF_S, STAFF_P, ...VIP];
+const WIDTHS = [11, 12, 12, 12, 14, 14, 15], CHILD_H = [14, 15, 15, 17], CHILD_W = [8, 9];
+const MAN_HAIR = ['short', 'curly', 'bald'], WOMAN_HAIR = ['bob', 'long', 'bun'], SHIRT_STYLES = ['tee', 'jacket', 'sweater'];
+const MAN_LOWER = ['trousers', 'shorts'], WOMAN_LOWER = ['skirt', 'trousers'], LOWERS = ['trousers', 'shorts', 'skirt', 'gown'];
+const KINDS = ['officeWorker', 'resident', 'hotelGuest', 'customer', 'audience', 'partyGuest', 'maid', 'police', 'vip', 'weddingGuest', 'prospect', 'builder', 'staff', 'courier', 'child', 'cleaner', 'doctor'];
+const KIND_SPRITE = {officeWorker: 'worker', resident: 'resident', hotelGuest: 'guest', customer: 'customer', audience: 'guest', partyGuest: 'guest', maid: 'maid', police: 'security', vip: 'vip', weddingGuest: 'guest', prospect: 'customer', builder: 'builder', staff: 'staff', courier: 'customer', child: 'customer', cleaner: 'maid', doctor: 'worker'};
+const UNIFORM_SHIRT = {maid: 'tee', staff: 'tee', staffbag: 'tee', builder: 'tee', bride: 'tee', security: 'jacket', groom: 'jacket'};
+
+const hex = c => '#' + (c >>> 0).toString(16).padStart(6, '0');
+const rgb = c => [c >> 16 & 255, c >> 8 & 255, c & 255];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, m => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[m]);
+
+// Port of PersonLook.cs: hash, traits and Compute.
+function mix(h) { h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0; }
+function fnv(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
+const hashId = s => mix(fnv(s));
+const unit = (h, t) => mix((h ^ Math.imul(t + 1, 0x9e3779b1)) >>> 0) / 4294967296;
+const idx = (n, v) => Math.min(n - 1, Math.floor(v * n));
+const pick = (l, v) => l[idx(l.length, v)];
+const heightPx = (v, woman) => { const c = 14 + v * 4; return Math.floor((woman ? c - 0.4 : c) + 0.5) * 1.5; };
+function spriteNameOf(kind, carrying, uniform) {
+  if (carrying) return 'staffbag';
+  if (['police', 'maid', 'builder', 'cleaner', 'doctor'].includes(kind) && !uniform) return 'customer';
+  return KIND_SPRITE[kind] || 'customer';
+}
+function compute(id, kind, carrying, uniform) {
+  const sid = 'p' + id, h = hashId(sid), name = spriteNameOf(kind, carrying, uniform), used = {};
+  const u = t => unit(h, t);
+  const note = (t, what, got, list) => { used[t] = {what, got, list}; };
+  const forced = kind === 'maid' || kind === 'cleaner';
+  const woman = forced || u(0) < 0.5, model = woman ? 'woman' : 'man';
+  note(0, 'Modelo', forced ? 'woman, fijo por el tipo' : model + (woman ? ' (menor a 0.5)' : ' (0.5 o más)'), forced ? null : 2);
+  let shirt, pants;
+  if (kind === 'doctor' && name === 'worker') { shirt = DOC_COAT; pants = DOC_SCRUBS; }
+  else if (name === 'maid') { shirt = pants = MAID; }
+  else if (name === 'security') { shirt = GUARD_S; pants = GUARD_P; }
+  else if (name === 'builder') { shirt = BUILD_S; pants = pick(BUILD_P, u(5)); note(5, 'Color inferior', pants, 2); }
+  else if (name === 'staff' || name === 'staffbag') { shirt = pick(STAFF_S, u(4)); pants = STAFF_P; note(4, 'Color remera', shirt, 2); }
+  else if (name === 'vip') { shirt = pants = pick(VIP, u(4)); note(4, 'Color del traje', shirt, 3); }
+  else { shirt = pick(SHIRT, u(4)); pants = pick(woman ? SKIRT : TROUSER, u(5)); note(4, 'Color remera', shirt, SHIRT.length); note(5, 'Color inferior', pants, (woman ? SKIRT : TROUSER).length); }
+  const child = kind === 'child';
+  const height = child ? pick(CHILD_H, u(6)) : heightPx(u(6), woman);
+  const width = child ? pick(CHILD_W, u(7)) : pick(WIDTHS, u(7));
+  note(6, 'Alto', height + ' px', child ? 4 : null); note(7, 'Ancho', width + ' px', child ? 2 : WIDTHS.length);
+  const skin = pick(SKIN, u(1)), hair = pick(HAIR, u(2));
+  note(1, 'Piel', skin, SKIN.length); note(2, 'Color pelo', hair, HAIR.length);
+  let lower;
+  if (name === 'maid') lower = 'skirt';
+  else if (['security', 'staff', 'staffbag', 'builder', 'groom'].includes(name)) lower = 'trousers';
+  else if (name === 'bride') lower = 'gown';
+  else if (name === 'resident' || name === 'guest') { lower = pick(woman ? WOMAN_LOWER : MAN_LOWER, u(10)); note(10, 'Estilo inferior', lower, 2); }
+  else lower = woman ? 'skirt' : 'trousers';
+  let shirtStyle = UNIFORM_SHIRT[name];
+  if (!shirtStyle) { shirtStyle = pick(SHIRT_STYLES, u(9)); note(9, 'Estilo remera', shirtStyle, 3); }
+  const hairStyle = pick(woman ? WOMAN_HAIR : MAN_HAIR, u(8)); note(8, 'Peinado', hairStyle, 3);
+  return {sid, h, name, model, skin, hair, shirt, pants, lower, shirtStyle, hairStyle, width, height, used};
+}
+const TRAITS = [[0, 'Modelo'], [1, 'Piel'], [2, 'Color pelo'], [4, 'Color remera'], [5, 'Color inferior'], [6, 'Alto'], [7, 'Ancho'], [8, 'Peinado'], [9, 'Estilo remera'], [10, 'Estilo inferior']];
+function idlePhase(id) { let h = 112; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 1009; return h; }
+
+// Atlas access.
+let PX = null;
+const SUBJECTS = [...new Set(Object.keys(ATLAS.frames).map(k => k.split('/')[0]))].sort();
+const has = s => !!ATLAS.frames[s + '/stand'];
+function tex(subj, f, x, y) {
+  const r = ATLAS.frames[subj + '/' + ORDER[f]];
+  if (!r) return [0, 0, 0, 0];
+  const i = ((r[1] + y) * ATLAS.w + r[0] + x) * 4;
+  return [PX[i], PX[i + 1], PX[i + 2], PX[i + 3]];
+}
+
+// State: the base look comes from the id; ov holds the hand-made changes.
+const S = {id: 1234, kind: 'officeWorker', uni: true, car: false, ov: {}, frame: 0, left: false, guest: false, mask: {skin: 1, pants: 1, shirt: 1, hair: 1, fixed: 1}, zoom: 20, grid: true, mode: 'final'};
+try { const saved = JSON.parse(localStorage.getItem('people-viewer') || 'null'); if (saved) Object.assign(S, saved); } catch (e) {}
+function save() { try { localStorage.setItem('people-viewer', JSON.stringify(S)); } catch (e) {} }
+
+function look() {
+  const b = compute(S.id, S.kind, S.car, S.uni), o = S.ov;
+  const model = o.model || b.model;
+  const hs = model === 'woman' ? WOMAN_HAIR : MAN_HAIR;
+  let hairStyle = o.hairStyle || b.hairStyle;
+  if (!hs.includes(hairStyle)) hairStyle = hs[Math.max(0, MAN_HAIR.concat(WOMAN_HAIR).indexOf(hairStyle)) % 3];
+  let fixed = o.fixed ? o.fixed.replace(/-(man|woman)$/, '-' + model) : 'fixed-' + b.name + '-' + model;
+  if (!has(fixed)) fixed = o.fixed && has(o.fixed) && o.fixed.endsWith('-' + model) ? o.fixed : 'fixed-customer-' + model;
+  const L = {base: b, model, hairStyle, fixed, shirtStyle: o.shirtStyle || b.shirtStyle, lower: o.lower || b.lower,
+    skin: o.skin ?? b.skin, hair: o.hair ?? b.hair, shirt: o.shirt ?? b.shirt, pants: o.pants ?? b.pants,
+    width: o.width ?? b.width, height: o.height ?? b.height};
+  L.subj = {skin: 'skin-' + model, pants: 'pants-' + L.lower, shirt: 'shirt-' + model + '-' + L.shirtStyle, hair: 'hair-' + model + '-' + hairStyle, fixed};
+  L.tint = {skin: L.skin, pants: L.pants, shirt: L.shirt, hair: L.hair, fixed: 0xffffff};
+  return L;
+}
+
+// One texel of the stack, as StackLayers does it. only: a single layer; upto: how many layers.
+function stackT(L, f, tx, ty, mask, upto = 5, only = null) {
+  let r = 0, g = 0, b = 0, a = 0, top = null;
+  for (let k = 0; k < upto; k++) {
+    const n = LAYERS[k];
+    if ((mask && !mask[n]) || (only && only !== n)) continue;
+    const t = tex(L.subj[n], f, tx, ty), la = t[3] / 255;
+    if (!la) continue;
+    const c = rgb(L.tint[n]);
+    r += (t[0] * c[0] / 255 - r) * la; g += (t[1] * c[1] / 255 - g) * la; b += (t[2] * c[2] / 255 - b) * la;
+    a = la + a * (1 - la);
+    if (la >= 0.5) top = n;
+  }
+  return {r, g, b, a, top};
+}
+
+// Draws a person. Each screen pixel samples the 12 by 24 frame at its centre, nearest texel, feet at the bottom.
+function render(cv, L, o) {
+  const W = o.stretch ? L.width : FW, H = o.stretch ? L.height : FH, Z = o.Z, rows = Math.ceil(H);
+  cv.width = W * Z; cv.height = rows * Z;
+  const ctx = cv.getContext('2d'), img = ctx.createImageData(cv.width, cv.height), d = img.data, cache = new Map();
+  for (let py = 0; py < cv.height; py++) {
+    const yb = (cv.height - py - 0.5) / (H * Z);
+    if (yb >= 1) continue;
+    const ty = FH - 1 - Math.floor(yb * FH);
+    for (let px = 0; px < cv.width; px++) {
+      let uu = (px + 0.5) / (W * Z); if (o.left) uu = 1 - uu;
+      const tx = Math.min(FW - 1, Math.floor(uu * FW)), key = ty * FW + tx;
+      let s = cache.get(key);
+      if (!s) { s = stackT(L, o.f, tx, ty, o.mask, o.upto, o.only); cache.set(key, s); }
+      if (s.a < 0.5) continue;
+      let r = s.r, g = s.g, b = s.b;
+      if (o.guest) { g *= 233 / 255; b *= 168 / 255; }
+      if (o.mode === 'layer') [r, g, b] = rgb(LCOL[s.top] ?? 0x888888);
+      else if (o.mode === 'texel') { const k = (tx + ty) % 2 ? 0.55 : 1; r *= k; g *= k; b *= k; }
+      const i = (py * cv.width + px) * 4;
+      d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  if (o.grid && Z >= 6) {
+    ctx.strokeStyle = 'rgba(120,120,130,.45)'; ctx.lineWidth = 1; ctx.beginPath();
+    for (let i = 0; i <= W; i++) { ctx.moveTo(i * Z + 0.5, 0); ctx.lineTo(i * Z + 0.5, cv.height); }
+    for (let j = 0; j <= rows; j++) { const y = cv.height - j * Z + 0.5; ctx.moveTo(0, y); ctx.lineTo(cv.width, y); }
+    ctx.stroke();
+    if (H !== rows) { ctx.strokeStyle = '#e0454f'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, cv.height - H * Z + 0.5); ctx.lineTo(cv.width, cv.height - H * Z + 0.5); ctx.stroke(); ctx.setLineDash([]); }
+  }
+  return {W, H, rows};
+}
+function canvasOf(L, o, scale) { const c = document.createElement('canvas'); c.className = 'ck'; render(c, L, Object.assign({Z: 1, f: 0}, o)); c.style.width = c.width * scale + 'px'; c.style.height = c.height * scale + 'px'; return c; }
+function rawCanvas(subj, f, tint, scale) {
+  const c = document.createElement('canvas'); c.width = FW; c.height = FH; c.className = 'ck';
+  const ctx = c.getContext('2d'), img = ctx.createImageData(FW, FH), t = tint == null ? [255, 255, 255] : rgb(tint);
+  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+    const p = tex(subj, f, x, y), i = (y * FW + x) * 4;
+    img.data[i] = p[0] * t[0] / 255; img.data[i + 1] = p[1] * t[1] / 255; img.data[i + 2] = p[2] * t[2] / 255; img.data[i + 3] = p[3];
+  }
+  ctx.putImageData(img, 0, 0); c.style.width = FW * scale + 'px'; c.style.height = FH * scale + 'px';
+  return c;
+}
+const cell = (node, text) => { const d = document.createElement('div'); d.className = 'cell'; d.append(node); const s = document.createElement('span'); s.innerHTML = text; d.append(s); return d; };
+const opEl = t => { const s = document.createElement('div'); s.className = 'op'; s.textContent = t; return s; };
+const swatch = c => `<span class="sw" style="background:${hex(c)}"></span> <code>${hex(c)}</code>`;
+
+// Process steps.
+function drawSteps(L) {
+  const b = L.base;
+  $('who').textContent = `${b.sid}, ${S.kind}${Object.keys(S.ov).length ? ', con cambios a mano' : ''}`;
+  $('hashline').innerHTML = `"${esc(b.sid)}" → FNV-1a 0x${fnv(b.sid).toString(16).padStart(8, '0')} → mezcla 0x${b.h.toString(16).padStart(8, '0')}`;
+  $('traits').tBodies[0].innerHTML = TRAITS.map(([t, what]) => {
+    const v = unit(b.h, t), us = b.used[t];
+    let got = '<span class="small">no se usa para este tipo</span>';
+    if (us) got = typeof us.got === 'number' ? swatch(us.got) : esc(us.got);
+    if (us && us.list) got += ` <span class="small">(opción ${idx(us.list, v) + 1} de ${us.list})</span>`;
+    return `<tr><td class="num">${t}</td><td>${what}</td><td class="num">${v.toFixed(3)}</td><td><div class="bar"><i style="width:${(v * 100).toFixed(1)}%"></i></div></td><td>${got}</td></tr>`;
+  }).join('');
+  const s2 = $('s2'); s2.replaceChildren();
+  for (const n of LAYERS) { const r = ATLAS.frames[L.subj[n] + '/stand']; s2.append(cell(rawCanvas(L.subj[n], 0, null, 6), `<b>${LNAME[n]}</b><br><code>${esc(L.subj[n])}</code><br>x ${r[0]}, y ${r[1]}`)); }
+  const s3 = $('s3'); s3.replaceChildren();
+  for (const n of LAYERS) {
+    const row = document.createElement('div'); row.className = 'row';
+    const sw = document.createElement('div'); sw.style.cssText = `width:48px;height:48px;border-radius:6px;border:1px solid #0003;background:${hex(L.tint[n])}`;
+    row.append(cell(rawCanvas(L.subj[n], 0, null, 3), LNAME[n]), opEl('×'), cell(sw, `<code>${hex(L.tint[n])}</code>${n === 'fixed' ? '<br>sin tinte' : ''}`), opEl('='), cell(rawCanvas(L.subj[n], 0, L.tint[n], 3), 'teñida'));
+    s3.append(row);
+  }
+  const s4 = $('s4'); s4.replaceChildren();
+  LAYERS.forEach((n, k) => { if (k) s4.append(opEl('+')); s4.append(cell(canvasOf(L, {upto: k + 1}, 5), k ? '+ ' + LNAME[n] : LNAME[n])); });
+  s4.append(opEl('='), cell(canvasOf(L, {}, 5), '<b>resultado 12×24</b>'));
+  const s5 = $('s5'); s5.replaceChildren();
+  s5.append(cell(canvasOf(L, {}, 6), '12 × 24, sin estirar'), opEl('→'), cell(canvasOf(L, {stretch: true}, 6), `<b>${L.width} × ${L.height}</b> px de arte`));
+  $('s5txt').innerHTML = `Esta persona: ancho ${L.width} px (scaleX ${(L.width / 12).toFixed(3)}), alto ${L.height} px (scaleY ${(L.height / 24).toFixed(3)}).` + (L.height % 1 ? ' El alto termina en medio pixel: la fila de arriba queda cortada a la mitad, en el juego eso se ve a la resolución de pantalla.' : '');
+  const cols = [...Array(L.width)].map((_, i) => Math.min(11, Math.floor((i + 0.5) / L.width * 12)));
+  $('colmap').innerHTML = `<tr><th>salida</th>${cols.map((_, i) => `<td class="num">${i}</td>`).join('')}</tr><tr><th>lee</th>${cols.map((c, i) => `<td class="num" style="${i && cols[i - 1] === c ? 'color:var(--acc);font-weight:600' : ''}">${c}</td>`).join('')}</tr>`;
+  const s6 = $('s6'); s6.replaceChildren();
+  ORDER.forEach((n, f) => s6.append(cell(canvasOf(L, {stretch: true, f}, 4), `<code>${n}</code><br>+${f}`)));
+  const s7 = $('s7'); s7.replaceChildren();
+  s7.append(cell(canvasOf(L, {stretch: true, f: 1}, 5), "caminando a la derecha"), cell(canvasOf(L, {stretch: true, f: 1, left: true}, 5), "caminando a la izquierda"), cell(canvasOf(L, {stretch: true, guest: true}, 5), 'invitado de boda'));
+}
+
+// Walking preview: walks 6 columns, then stands for 3 seconds. A column is 12 art pixels.
+const walkCv = $('walk'), WS = 4, WALK_COLS = 6, COL_MS = 700;
+let walkL = null, walkT0 = performance.now();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function walkFrame(now) {
+  if (!walkL) return;
+  const ms = reduce ? 0 : now - walkT0, cycle = WALK_COLS * COL_MS * 2 + 6000, t = ms % cycle;
+  let col, left = false, f, state;
+  const walkMs = WALK_COLS * COL_MS;
+  if (t < walkMs) { col = t / COL_MS; state = 'caminando'; }
+  else if (t < walkMs + 3000) { col = WALK_COLS; state = 'parada'; }
+  else if (t < walkMs * 2 + 3000) { col = WALK_COLS - (t - walkMs - 3000) / COL_MS; left = true; state = 'caminando'; }
+  else { col = 0; left = true; state = 'parada'; }
+  const walking = state === 'caminando';
+  f = walking ? 1 + Math.floor(Math.max(col, 0) * 2) % 2 : 3 + (Math.floor(ms / 500) + idlePhase(S.id)) % 2;
+  const W = (WALK_COLS + 1) * 12 + 8, Hh = 32;
+  if (walkCv.width !== W) { walkCv.width = W; walkCv.height = Hh; walkCv.style.width = W * WS + 'px'; walkCv.style.height = Hh * WS + 'px'; }
+  const ctx = walkCv.getContext('2d'); ctx.clearRect(0, 0, W, Hh);
+  const tmp = document.createElement('canvas'); render(tmp, walkL, {Z: 1, f, stretch: true, left});
+  const feetX = 4 + col * 12 + 6;
+  ctx.drawImage(tmp, Math.floor(feetX - walkL.width / 2 + 0.5), Hh - 2 - tmp.height);
+  ctx.fillStyle = '#8a8a98'; ctx.fillRect(0, Hh - 2, W, 2);
+  $('walklbl').textContent = `${state}, frame ${ORDER[f]}`;
+  if (!reduce) requestAnimationFrame(walkFrame);
+}
+
+// Catalog.
+const GROUPS = [['skin', 'Piel'], ['pants', 'Inferior'], ['shirt', 'Remera'], ['hair', 'Pelo'], ['fixed', 'Capa fija']];
+function drawCatalog(L) {
+  const tint = $('cattint').checked, box = $('cat'); box.replaceChildren();
+  for (const [g, title] of GROUPS) {
+    const h = document.createElement('h3'); const list = SUBJECTS.filter(s => s.startsWith(g + '-'));
+    h.textContent = `${title} (${list.length})`; box.append(h);
+    const grid = document.createElement('div'); grid.className = 'cards';
+    for (const s of list) {
+      const btn = document.createElement('button'); btn.className = 'card' + (Object.values(L.subj).includes(s) ? ' on' : '');
+      btn.innerHTML = `<code>${esc(s)}</code>`;
+      const fr = document.createElement('div'); fr.className = 'fr';
+      ORDER.forEach((_, f) => fr.append(rawCanvas(s, f, tint && g !== 'fixed' ? L.tint[g] : null, 3)));
+      btn.append(fr); btn.onclick = () => applySubject(s); grid.append(btn);
+    }
+    box.append(grid);
+  }
+}
+function applySubject(s) {
+  const p = s.split('-'), o = S.ov;
+  if (p[0] === 'skin') o.model = p[1];
+  else if (p[0] === 'pants') o.lower = p[1];
+  else if (p[0] === 'shirt') { o.model = p[1]; o.shirtStyle = p[2]; }
+  else if (p[0] === 'hair') { o.model = p[1]; o.hairStyle = p[2]; }
+  else { o.fixed = s; o.model = p[p.length - 1]; }
+  update(); $('visor').scrollIntoView({behavior: reduce ? 'auto' : 'smooth'});
+}
+function drawSheet() {
+  const c = $('sheet'); c.width = ATLAS.w; c.height = ATLAS.h;
+  const ctx = c.getContext('2d'), img = ctx.createImageData(ATLAS.w, ATLAS.h); img.data.set(PX); ctx.putImageData(img, 0, 0);
+  c.onmousemove = e => {
+    const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * ATLAS.w, y = (e.clientY - r.top) / r.height * ATLAS.h;
+    const hit = Object.entries(ATLAS.frames).find(([, f]) => x >= f[0] && x < f[0] + FW && y >= f[1] && y < f[1] + FH);
+    $('sheetid').textContent = hit ? `people/${hit[0]}  (x ${hit[1][0]}, y ${hit[1][1]}, 12 × 24)` : ' ';
+  };
+  $('atlasinfo').textContent = `${ATLAS.w} × ${ATLAS.h} px, ${Object.keys(ATLAS.frames).length} frames de ${SUBJECTS.length} partes`;
+}
+
+// Viewer controls.
+function btnRow(el, items, cur, on, label = x => x) {
+  el.replaceChildren();
+  for (const it of items) { const b = document.createElement('button'); b.className = 'b' + (it === cur ? ' on' : ''); b.textContent = label(it); b.onclick = () => on(it); el.append(b); }
+}
+function swRow(el, list, cur, on) {
+  el.replaceChildren();
+  for (const c of [...new Set(list)]) { const b = document.createElement('button'); b.style.background = hex(c); b.title = hex(c); b.className = c === cur ? 'on' : ''; b.onclick = () => on(c); el.append(b); }
+  const inp = document.createElement('input'); inp.type = 'color'; inp.value = hex(cur); inp.title = 'Otro color';
+  inp.oninput = () => on(parseInt(inp.value.slice(1), 16)); el.append(inp);
+}
+const set = (k, v) => { S.ov[k] = v; update(); };
+function drawControls(L) {
+  $('pid').value = S.id; $('kind').value = S.kind; $('uni').checked = S.uni; $('car').checked = S.car;
+  btnRow($('modelbtn'), ['man', 'woman'], L.model, v => set('model', v), v => v === 'man' ? 'Hombre' : 'Mujer');
+  swRow($('skinsw'), SKIN, L.skin, v => set('skin', v));
+  btnRow($('hairst'), L.model === 'woman' ? WOMAN_HAIR : MAN_HAIR, L.hairStyle, v => set('hairStyle', v));
+  swRow($('hairsw'), HAIR, L.hair, v => set('hair', v));
+  btnRow($('shirtst'), SHIRT_STYLES, L.shirtStyle, v => set('shirtStyle', v));
+  swRow($('shirtsw'), SHIRT.concat(UNIFORM_COLORS), L.shirt, v => set('shirt', v));
+  btnRow($('lowerst'), LOWERS, L.lower, v => set('lower', v));
+  swRow($('pantssw'), SKIRT.concat(UNIFORM_COLORS), L.pants, v => set('pants', v));
+  $('fixed').innerHTML = SUBJECTS.filter(s => s.startsWith('fixed-') && s.endsWith('-' + L.model)).map(s => `<option ${s === L.fixed ? 'selected' : ''}>${esc(s)}</option>`).join('');
+  $('wr').value = L.width; $('wv').textContent = L.width; $('hr').value = L.height; $('hv').textContent = L.height;
+  btnRow($('framebtn'), [0, 1, 2, 3, 4], S.frame, v => { S.frame = v; update(); }, v => ORDER[v]);
+  $('left').checked = S.left; $('guest').checked = S.guest; $('zr').value = S.zoom; $('zv').textContent = S.zoom; $('grid').checked = S.grid;
+  $('mask').innerHTML = LAYERS.map(n => `<label><input type="checkbox" data-m="${n}" ${S.mask[n] ? 'checked' : ''}> ${LNAME[n]}</label>`).join('');
+  btnRow($('modes'), ['final', 'layer', 'texel'], S.mode, v => { S.mode = v; update(); }, v => ({final: 'Resultado', layer: 'Capa de origen', texel: 'Texel de origen'})[v]);
+  for (const s of document.querySelectorAll('.ov')) s.textContent = s.dataset.ov.split(' ').some(k => k in S.ov) ? 'cambiado' : '';
+  $('legend').innerHTML = S.mode === 'layer' ? LAYERS.map(n => `<span><span class="sw" style="background:${hex(LCOL[n])}"></span> ${LNAME[n]}</span>`).join('')
+    : S.mode === 'texel' ? '<span>Texeles del frame en damero: dos pixeles seguidos con el mismo tono leen el mismo texel.</span>'
+    : `<span>${L.width} × ${L.height} px de arte. La grilla arranca en los pies.${L.height % 1 ? ' La línea punteada es el borde de arriba real.' : ''}</span>`;
+}
+
+let cur = null, geo = null;
+function drawViewer(L) {
+  const main = $('main');
+  geo = render(main, L, {Z: S.zoom, f: S.frame, stretch: true, left: S.left, guest: S.guest, mask: S.mask, mode: S.mode, grid: S.grid});
+  const real = $('real'); real.replaceChildren();
+  real.append(cell(canvasOf(L, {stretch: true, f: S.frame, left: S.left, guest: S.guest, mask: S.mask}, 1), '1x'), cell(canvasOf(L, {stretch: true, f: S.frame, left: S.left, guest: S.guest, mask: S.mask}, 3), '3x'));
+  drawSrc(null);
+}
+function drawSrc(hit) {
+  const c = $('src'), Z = 8; render(c, cur, {Z, f: S.frame, mask: S.mask, grid: true});
+  if (hit) { const ctx = c.getContext('2d'); ctx.strokeStyle = '#e0454f'; ctx.lineWidth = 2; ctx.strokeRect(hit.tx * Z + 1, hit.ty * Z + 1, Z - 2, Z - 2); }
+}
+$('main').onmousemove = e => {
+  const c = $('main'), r = c.getBoundingClientRect(), px = (e.clientX - r.left) * c.width / r.width, py = (e.clientY - r.top) * c.height / r.height;
+  const Z = S.zoom, yb = (c.height - py) / (geo.H * Z);
+  if (yb >= 1 || yb < 0 || px < 0 || px >= c.width) return;
+  let uu = px / (geo.W * Z); if (S.left) uu = 1 - uu;
+  const tx = Math.min(11, Math.floor(uu * 12)), ty = 23 - Math.floor(yb * 24), col = Math.floor(px / Z), row = Math.floor((c.height - py) / Z);
+  const s = stackT(cur, S.frame, tx, ty, S.mask);
+  const rows = LAYERS.map(n => {
+    const p = tex(cur.subj[n], S.frame, tx, ty), f = ATLAS.frames[cur.subj[n] + '/' + ORDER[S.frame]];
+    const raw = p[3] ? swatch((p[0] << 16) | (p[1] << 8) | p[2]) : '<span class="small">vacío</span>';
+    return `<tr><td>${LNAME[n]}${S.mask[n] ? '' : ' (oculta)'}</td><td class="num">${f[0] + tx}, ${f[1] + ty}</td><td>${raw}</td></tr>`;
+  }).join('');
+  let fin = 'transparente (alfa menor a 0.5)';
+  if (s.a >= 0.5) { let g = s.g, b = s.b; if (S.guest) { g *= 233 / 255; b *= 168 / 255; } fin = swatch((Math.round(s.r) << 16) | (Math.round(g) << 8) | Math.round(b)) + ` <span class="small">de ${LNAME[s.top]}</span>`; }
+  $('read').innerHTML = `<p><b>Pixel de arte</b> columna ${col}, fila ${row} desde los pies<br><b>Lee el texel</b> x ${tx}, y ${ty} del frame <code>${ORDER[S.frame]}</code></p><table><thead><tr><th>Capa</th><th class="num">Atlas</th><th>Crudo</th></tr></thead><tbody>${rows}</tbody></table><p><b>Final</b> ${fin}</p>`;
+  drawSrc({tx, ty});
+};
+
+function update() {
+  cur = look(); walkL = cur; save();
+  drawControls(cur); drawViewer(cur); drawSteps(cur); drawCatalog(cur);
+}
+function bind() {
+  $('kind').innerHTML = KINDS.map(k => `<option>${k}</option>`).join('');
+  $('pid').oninput = () => { const v = parseInt($('pid').value, 10); if (v >= 0) { S.id = v; update(); } };
+  $('rnd').onclick = () => { S.id = Math.floor(Math.random() * 100000); update(); };
+  $('kind').onchange = () => { S.kind = $('kind').value; update(); };
+  $('uni').onchange = () => { S.uni = $('uni').checked; update(); };
+  $('car').onchange = () => { S.car = $('car').checked; update(); };
+  $('reset').onclick = () => { S.ov = {}; update(); };
+  $('fixed').onchange = () => set('fixed', $('fixed').value);
+  $('wr').oninput = () => set('width', +$('wr').value);
+  $('hr').oninput = () => set('height', +$('hr').value);
+  $('left').onchange = () => { S.left = $('left').checked; update(); };
+  $('guest').onchange = () => { S.guest = $('guest').checked; update(); };
+  $('zr').oninput = () => { S.zoom = +$('zr').value; update(); };
+  $('grid').onchange = () => { S.grid = $('grid').checked; update(); };
+  $('mask').onchange = e => { const n = e.target.dataset.m; if (n) { S.mask[n] = e.target.checked ? 1 : 0; update(); } };
+  $('cattint').onchange = () => drawCatalog(cur);
+}
+
+const atlasImg = new Image();
+atlasImg.onload = () => {
+  const c = document.createElement('canvas'); c.width = ATLAS.w; c.height = ATLAS.h;
+  const ctx = c.getContext('2d'); ctx.drawImage(atlasImg, 0, 0);
+  PX = ctx.getImageData(0, 0, ATLAS.w, ATLAS.h).data;
+  bind(); drawSheet(); update(); requestAnimationFrame(walkFrame);
+  // The page grows once the atlas is drawn, so an anchor in the address is followed again.
+  const target = location.hash && document.getElementById(location.hash.slice(1));
+  if (target) target.scrollIntoView();
+};
+atlasImg.src = ATLAS.png;
+}
+</script>
+</body>
+</html>

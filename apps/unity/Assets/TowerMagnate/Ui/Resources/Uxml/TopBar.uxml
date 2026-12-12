@@ -1,39 +1,75 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <!--
-        The top bar, left to right. Each element with the class tm-block is a block face:
-        TopBarPresenter wraps it in a Shadowed with the block shadow and adds the drawn parts
-        (DigitText, ObraIcon, the stars) into the named slots. Texts come from the string table.
+        The header of the control-room layout, across the top edge: a title row (the logo, which
+        opens the Menú, the save-failing and offline tags, a spacer, the overlay selector slot and
+        the window buttons) over a row of indicator cards: the clock with the weather and the speed row,
+        Caja, Resultado semana, Población, Ocupación and Categoría. Each card has a caption
+        line (name and the change since last week) over its figure and a trend line. TopBarPresenter
+        wraps each element with the class tm-block in a Shadowed and adds the drawn parts (DigitText,
+        ObraIcon, the stars, TrendLine) into the named slots. Texts come from the string table.
     -->
-    <ui:VisualElement name="tm-topbar" class="tm-topbar" picking-mode="Ignore">
-        <ui:VisualElement name="tm-topbar-logo" class="tm-block tm-block--column tm-block--press tm-topbar__logo">
-            <ui:Label name="tm-topbar-logo-top" class="tm-topbar__logo-line" picking-mode="Ignore" />
-            <ui:Label name="tm-topbar-logo-bottom" class="tm-topbar__logo-line" picking-mode="Ignore" />
+    <ui:VisualElement name="tm-topbar" class="tm-topbar tm-header" picking-mode="Position">
+        <ui:VisualElement name="tm-header-title" class="tm-header__title" picking-mode="Ignore">
+            <ui:VisualElement name="tm-topbar-logo" class="tm-block tm-block--press tm-topbar__logo">
+                <ui:Label name="tm-topbar-logo-top" class="tm-topbar__logo-line" picking-mode="Ignore" />
+                <ui:Label name="tm-topbar-logo-bottom" class="tm-topbar__logo-line" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="tm-header-caption" class="tm-header__caption" picking-mode="Ignore" />
+            <ui:Label name="tm-topbar-save-failing" class="tm-topbar__item tm-topbar__alert" picking-mode="Ignore" />
+            <ui:Label name="tm-topbar-offline" class="tm-topbar__item tm-topbar__alert tm-topbar__alert--offline" picking-mode="Ignore" />
+            <ui:VisualElement name="tm-topbar-spacer" class="tm-topbar__spacer" picking-mode="Ignore" />
+            <ui:VisualElement name="tm-topbar-overlay" class="tm-topbar__item tm-topbar__overlay" picking-mode="Ignore" />
+            <ui:VisualElement name="tm-topbar-windows" class="tm-topbar__item tm-topbar__group" picking-mode="Ignore" />
         </ui:VisualElement>
-        <ui:VisualElement name="tm-topbar-date" class="tm-block tm-block--column" picking-mode="Ignore">
-            <ui:VisualElement name="tm-topbar-time-slot" picking-mode="Ignore" />
-            <ui:VisualElement name="tm-topbar-day" class="tm-topbar__day" picking-mode="Ignore">
-                <ui:Label name="tm-topbar-weekday" class="tm-topbar__day-text tm-topbar__weekday" picking-mode="Ignore" />
-                <ui:Label name="tm-topbar-day-line" class="tm-topbar__day-text" picking-mode="Ignore" />
-                <ui:Label name="tm-topbar-year-lead" class="tm-topbar__day-text" picking-mode="Ignore" />
+        <ui:VisualElement name="tm-header-cards" class="tm-header__cards" picking-mode="Ignore">
+            <ui:VisualElement name="tm-topbar-date" class="tm-block tm-card tm-card--clock" picking-mode="Ignore">
+                <ui:VisualElement class="tm-card__caption" picking-mode="Ignore">
+                    <ui:VisualElement name="tm-topbar-day" class="tm-topbar__day" picking-mode="Ignore">
+                        <ui:Label name="tm-topbar-weekday" class="tm-topbar__day-text tm-topbar__weekday" picking-mode="Ignore" />
+                        <ui:Label name="tm-topbar-day-line" class="tm-topbar__day-text" picking-mode="Ignore" />
+                        <ui:Label name="tm-topbar-year-lead" class="tm-topbar__day-text" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="tm-topbar-weather" class="tm-block--press tm-topbar__weather" />
+                </ui:VisualElement>
+                <ui:VisualElement class="tm-card__row" picking-mode="Ignore">
+                    <ui:VisualElement name="tm-topbar-time-slot" picking-mode="Ignore" />
+                    <ui:VisualElement name="tm-header-speed-slot" class="tm-header__speed" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="tm-topbar-money" class="tm-block tm-card tm-topbar__money">
+                <ui:VisualElement class="tm-card__caption" picking-mode="Ignore">
+                    <ui:Label name="tm-card-money-name" class="tm-card__name" picking-mode="Ignore" />
+                    <ui:Label name="tm-card-money-delta" class="tm-card__delta" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="tm-card-money-row" class="tm-card__row" picking-mode="Ignore" />
+                <ui:VisualElement class="tm-topbar__money-inset" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tm-topbar-population" class="tm-block tm-card" picking-mode="Ignore">
+                <ui:VisualElement class="tm-card__caption" picking-mode="Ignore">
+                    <ui:Label name="tm-topbar-population-label" class="tm-card__name tm-topbar__population-label" picking-mode="Ignore" />
+                    <ui:Label name="tm-card-population-delta" class="tm-card__delta" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="tm-card-population-row" class="tm-card__row" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tm-header-occupancy" class="tm-block tm-card" picking-mode="Ignore">
+                <ui:VisualElement class="tm-card__caption" picking-mode="Ignore">
+                    <ui:Label name="tm-card-occupancy-name" class="tm-card__name" picking-mode="Ignore" />
+                    <ui:Label name="tm-card-occupancy-count" class="tm-card__delta tm-card__delta--plain" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="tm-card-occupancy-row" class="tm-card__row" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="tm-topbar-stars" class="tm-block tm-block--press tm-card tm-card--stars">
+                <ui:VisualElement class="tm-card__caption" picking-mode="Ignore">
+                    <ui:Label name="tm-card-stars-name" class="tm-card__name" picking-mode="Ignore" />
+                    <ui:Label name="tm-card-stars-percent" class="tm-card__delta tm-card__delta--plain" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="tm-card-stars-row" class="tm-card__row" picking-mode="Ignore">
+                    <ui:Label name="tm-topbar-tower" class="tm-topbar__tower" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="tm-topbar-next-star" class="tm-topbar__next-star" picking-mode="Ignore">
+                    <ui:VisualElement name="tm-topbar-next-star-fill" class="tm-topbar__next-star-fill" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="tm-topbar-money" class="tm-block tm-topbar__money">
-            <ui:VisualElement class="tm-topbar__money-inset" picking-mode="Ignore" />
-        </ui:VisualElement>
-        <ui:VisualElement name="tm-topbar-population" class="tm-block tm-block--column" picking-mode="Ignore">
-            <ui:Label name="tm-topbar-population-label" class="tm-topbar__population-label" picking-mode="Ignore" />
-        </ui:VisualElement>
-        <ui:VisualElement name="tm-topbar-stars" class="tm-block tm-block--press">
-            <ui:Label name="tm-topbar-tower" class="tm-topbar__tower" picking-mode="Ignore" />
-            <ui:VisualElement name="tm-topbar-next-star" class="tm-topbar__next-star" picking-mode="Ignore">
-                <ui:VisualElement name="tm-topbar-next-star-fill" class="tm-topbar__next-star-fill" picking-mode="Ignore" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-        <ui:VisualElement name="tm-topbar-weather" class="tm-block tm-block--press" />
-        <ui:Label name="tm-topbar-save-failing" class="tm-topbar__item tm-topbar__alert" picking-mode="Ignore" />
-        <ui:Label name="tm-topbar-offline" class="tm-topbar__item tm-topbar__alert tm-topbar__alert--offline" picking-mode="Ignore" />
-        <ui:VisualElement name="tm-topbar-spacer" class="tm-topbar__spacer" picking-mode="Ignore" />
-        <ui:VisualElement name="tm-topbar-overlay" class="tm-topbar__item tm-topbar__overlay" picking-mode="Ignore" />
-        <ui:VisualElement name="tm-topbar-windows" class="tm-topbar__item tm-topbar__group" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

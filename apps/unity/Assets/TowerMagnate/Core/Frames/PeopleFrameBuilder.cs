@@ -142,6 +142,14 @@ namespace TowerMagnate.Client.Core
                 {
                     // Riding, boarding or new to the frame: with the car, from its from position.
                     RideWithTheCar(ref record, cars, carCount);
+                    if (j < lastCount && lastPeople![j].id == record.id && lastPeople[j].Mode != PeopleViews.ModeRide)
+                    {
+                        Boards(ref record, lastPeople[j], cars, carCount);
+                    }
+                }
+                else if (j < lastCount && lastPeople![j].id == record.id && GetsOff(ref record, lastPeople[j], cars, carCount))
+                {
+                    // Off a car: it waits in the car for the doors, then walks out.
                 }
                 else if (j < lastCount && lastPeople![j].id == record.id)
                 {
@@ -218,6 +226,49 @@ namespace TowerMagnate.Client.Core
             record.fromX = record.toX;
             record.fromY = cars![car].fromY + (record.toY - cars[car].toY);
             if (CarRecord.Departs(cars[car])) record.bits |= PersonRecord.CarHoldBit;
+            if (CarRecord.Arrives(cars[car])) record.bits |= PersonRecord.CarArriveBit;
+        }
+
+        /// <summary>
+        /// A rider who was in the corridor at the last frame waits there, at hold, for the car's doors
+        /// (People shader, BoardingBit). A boarding whose car is not in the frame, or who was not on the
+        /// car's floor, just rides.
+        /// </summary>
+        static void Boards(ref PersonRecord record, in PersonRecord before, CarRecord[]? cars, int carCount)
+        {
+            var car = CarFrameBuilder.IndexOf(cars, carCount, record.span & RiderCarKeyMask);
+            if (car < 0 || before.Mode == PeopleViews.ModeInside || before.Mode == PeopleViews.ModeStairs) return;
+            if (Math.Abs(before.toY - record.toY) > WorldMap.FloorHeight / 2f) return;
+            record.bits |= PersonRecord.BoardingBit;
+            record.holdX = before.toX;
+            record.holdY = before.toY;
+            record.carIndex = (uint)car;
+        }
+
+        /// <summary>
+        /// A person who rode at the last frame and walks or waits now, whose car is in the frame: drawn
+        /// in the car, at their place in it, following the car's lerp to its stop until the doors are
+        /// open (People shader, ExitingBit), then walking from there. False when the car is gone.
+        /// </summary>
+        static bool GetsOff(ref PersonRecord record, in PersonRecord before, CarRecord[]? cars, int carCount)
+        {
+            if (before.Mode != PeopleViews.ModeRide) return false;
+            if (record.Mode != PeopleViews.ModeWalk && record.Mode != PeopleViews.ModeWait) return false;
+            var car = CarFrameBuilder.IndexOf(cars, carCount, before.span & RiderCarKeyMask);
+            if (car < 0) return false;
+            ref readonly var found = ref cars![car];
+            var slot = (int)(before.span >> PersonRecord.RiderSlotShift);
+            // The rider's feet above the car floor, as RecordOf places a rider.
+            var above = FeetAboveFloor + RiderOffset((byte)found.shaftType, slot).Y;
+            record.fromX = before.toX;
+            record.fromY = found.fromY + above;
+            record.holdX = before.toX;
+            record.holdY = found.toY + above;
+            record.carIndex = (uint)car;
+            record.bits |= PersonRecord.ExitingBit;
+            if (CarRecord.Departs(found)) record.bits |= PersonRecord.CarHoldBit;
+            if (CarRecord.Arrives(found)) record.bits |= PersonRecord.CarArriveBit;
+            return true;
         }
 
         /// <summary>

@@ -126,7 +126,13 @@ namespace TowerMagnate.Client.Tests.PlayMode
 
                 var blocks = ui.TopBar.ShownBlocks();
                 var first = blocks[0].worldBound.xMin;
-                var weather = ui.TopBar.Root.Q("tm-topbar-weather-block")!.worldBound.xMax;
+                // The title row's items left of the spacer: the logo, the caption and the tags.
+                var weather = first;
+                foreach (var block in blocks)
+                {
+                    if (block == ui.TopBar.OverlaySlot || block.parent == ui.TopBar.WindowGroup) continue;
+                    weather = Math.Max(weather, block.worldBound.xMax);
+                }
                 var windows = ui.TopBar.WindowGroup.worldBound.width;
                 Debug.Log(string.Format(CultureInfo.InvariantCulture,
                     "OVERLAY-MEASURE {0}x{1} ui {2:0.##} scale {3:0.##}: base blocks {4:0.#}, names {5:0.#}, digits {6:0.#}, windows {7:0.#}, buttons {8}, names shown {9}",
@@ -145,9 +151,9 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 {
                     var before = blocks[index - 1].worldBound;
                     var bound = blocks[index].worldBound;
-                    Assert.GreaterOrEqual(bound.xMin - before.xMax, 6f - Tolerance,
-                        size[0] + ": " + blocks[index - 1].name + " and " + blocks[index].name + " are 6 apart or more");
-                    Assert.LessOrEqual(bound.xMax, ui.SizeUi.x - 8f + Tolerance, size[0] + ": " + blocks[index].name + " ends inside the bar");
+                    Assert.GreaterOrEqual(bound.xMin, before.xMax - Tolerance,
+                        size[0] + ": " + blocks[index - 1].name + " and " + blocks[index].name + " do not overlap");
+                    Assert.LessOrEqual(bound.xMax, ui.SizeUi.x + Tolerance, size[0] + ": " + blocks[index].name + " ends inside the title row");
                 }
             }
         }
@@ -167,8 +173,11 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var ui = UiRoot.Current!;
             var price = ui.OverlaySelector.ButtonOf(OverlayKind.Price);
 
+            // The title row has room for the names at every size the game allows; digits show only on a narrower bar.
             yield return Resize(1280, 720);
-            Assert.IsFalse(ui.OverlaySelector.NamesShown, "digits at 1280 x 720");
+            ui.OverlaySelector.ShowNames(false);
+            yield return null;
+            Assert.IsFalse(ui.OverlaySelector.NamesShown, "digits");
             Assert.AreEqual("3", price.text);
             SendPointer<PointerEnterEvent>(price);
             yield return new WaitForSecondsRealtime((TooltipPresenter.DelayMs + 300) / 1000f);
@@ -178,8 +187,9 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return null;
             Assert.IsFalse(ui.Tooltip.Shown, "leaving the button hides it");
 
-            yield return Resize(1920, 1080);
-            Assert.IsTrue(ui.OverlaySelector.NamesShown, "names at 1920 x 1080");
+            ui.OverlaySelector.ShowNames(true);
+            yield return null;
+            Assert.IsTrue(ui.OverlaySelector.NamesShown, "names");
             SendPointer<PointerEnterEvent>(price);
             yield return new WaitForSecondsRealtime((TooltipPresenter.DelayMs + 300) / 1000f);
             Assert.IsFalse(ui.Tooltip.Shown, "the names need no tooltip");
@@ -218,10 +228,10 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.AreEqual("Limpia", ui.OverlayLegend.LabelAt(0).text);
             Assert.AreEqual("Con plaga", ui.OverlayLegend.LabelAt(3).text);
             var box = ui.OverlayLegend.Root.worldBound;
-            Assert.AreEqual(96f, box.width, Tolerance, "96 wide");
-            Assert.AreEqual(8f, box.xMin, Tolerance, "8 from the left");
-            // The panel snaps to device pixels at scale 1.5.
-            Assert.AreEqual(ui.SizeUi.y - 143f, box.yMax, 0.5f, "8 above the build bar");
+            Assert.AreEqual(96f, box.width, 1f / UiRoot.Current!.Scale + 0.01f, "96 wide (snapped to screen pixels)");
+            // 10 from the left edge and 8 above the bottom dock; the panel snaps to device pixels at scale 1.5.
+            Assert.AreEqual(10f, box.xMin, Tolerance, "10 from the left edge");
+            Assert.AreEqual(ui.SizeUi.y - ConsoleLayout.BottomUi - 8f, box.yMax, 0.5f, "8 above the bottom dock");
 
             // The overlay that is on again changes nothing.
             selector.Select(OverlayKind.Hotel);

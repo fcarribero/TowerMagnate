@@ -7,11 +7,11 @@ using UnityEngine.Rendering;
 namespace TowerMagnate.Client.Scene
 {
     /// <summary>
-    /// Draws the elevator cars of the taken frame with Car.shader: one instanced draw of car boxes
-    /// and one of door leaf quads (two per car), over a structured buffer of CarRecord. Apply uploads
+    /// Draws the elevator cars of the taken frame with Car.shader: one instanced draw of car boxes,
+    /// whose back wall holds the doors to the building, over a structured buffer of CarRecord. Apply uploads
     /// the cars when a frame carries a new people fill (cars are filled with the people). Advance runs
     /// every rendered frame: it eases each car's door openness toward its doors with StepOpenness,
-    /// keeps it in a preallocated array by car key, and uploads the leaf widths. The draws are issued
+    /// keeps it in a preallocated array by car key, and uploads the leaf widths. The draw is issued
     /// when the tower camera starts rendering, like the people's.
     /// </summary>
     public sealed class CarRenderer : MonoBehaviour
@@ -27,7 +27,9 @@ namespace TowerMagnate.Client.Scene
 
         static readonly int CarsId = Shader.PropertyToID("_Cars");
         static readonly int LeafWidthsId = Shader.PropertyToID("_LeafWidths");
-        static readonly int PartId = Shader.PropertyToID("_Part");
+        static readonly int DoorWaitId = Shader.PropertyToID("_CarDoorWait");
+        /// <summary>Openness at which the doors count as open for the people waiting on them.</summary>
+        const float OpenEnough = 0.95f;
         static readonly int CarSpritesId = Shader.PropertyToID("_CarSprites");
         static readonly int[] EdgeIds =
         {
@@ -44,13 +46,13 @@ namespace TowerMagnate.Client.Scene
         static readonly Bounds WorldBounds = new Bounds(new Vector3(WorldMap.Columns / 2f, 180f, 0f), new Vector3(1000f, 1000f, 20f));
 
         MaterialPropertyBlock boxes = null!;
-        MaterialPropertyBlock leaves = null!;
         GraphicsBuffer? cars;
         GraphicsBuffer? leafWidths;
+        /// <summary>Per car: 1 while it is to open its doors this frame and they are not open yet (PeopleCommon.hlsl, _CarDoorWait), a global buffer.</summary>
+        GraphicsBuffer? doorWait;
         Camera? towerCamera;
         Material? material;
         Mesh? cube;
-        Mesh? quad;
         long uploadedFill = -1;
         int uploadedEpoch = -1;
 
@@ -61,11 +63,12 @@ namespace TowerMagnate.Client.Scene
         uint[] lastKeys = new uint[FirstCapacity];
         float[] lastOpenness = new float[FirstCapacity];
         float[] widths = new float[FirstCapacity];
+        float[] waits = new float[FirstCapacity];
 
         /// <summary>Test hook: the cars on the GPU, from the last frame applied.</summary>
         public int UploadedCars { get; private set; }
 
-        /// <summary>Test hook: the car and leaf draws issued the last time the tower camera rendered (0 or 2).</summary>
+        /// <summary>Test hook: the car draws issued the last time the tower camera rendered (0 or 1).</summary>
         public int LastDrawCalls { get; private set; }
 
         /// <summary>Test hook: how open car `index` of the last frame applied is drawn.</summary>
@@ -76,11 +79,9 @@ namespace TowerMagnate.Client.Scene
         {
             towerCamera = camera;
             boxes = new MaterialPropertyBlock();
-            leaves = new MaterialPropertyBlock();
             var shader = Shader.Find(ShaderName) ?? throw new InvalidOperationException("Shader " + ShaderName + " is missing");
             material = new Material(shader) { name = ShaderName, enableInstancing = false };
             cube = Meshes.UnitCube();
-            quad = Meshes.UnitQuad();
 
             var catalog = atlases.Catalog;
             var atlas = -1;
@@ -108,15 +109,12 @@ namespace TowerMagnate.Client.Scene
                 block.SetVector(CarSpritesId, sprites);
                 block.SetVector(LeafColorId, LeafColor.linear);
             });
-            boxes.SetFloat(PartId, 0f);
-            leaves.SetFloat(PartId, 1f);
             EnsureBuffers(FirstCapacity);
         }
 
         void SetBoth(Action<MaterialPropertyBlock> set)
         {
             set(boxes);
-            set(leaves);
         }
 
         /// <summary>
@@ -146,6 +144,7 @@ namespace TowerMagnate.Client.Scene
             Grow(ref records, count);
             Grow(ref openness, count);
             Grow(ref widths, count);
+            Grow(ref waits, count);
             Array.Copy(frame.Cars, records, count);
             var j = 0;
             for (var index = 0; index < count; index++)
@@ -181,8 +180,11 @@ namespace TowerMagnate.Client.Scene
                 // A departing car waits for its doors: they are shut by the time it moves.
                 if (CarRecord.Departs(car)) openness[index] = Math.Min(openness[index], Math.Max(0f, 1f - t / CarRecord.DepartHold));
                 widths[index] = ElevatorPlan.DoorLeafWidth((byte)car.shaftType, openness[index]);
+                // People boarding or getting off wait while the doors that open this frame are not open yet.
+                waits[index] = (car.doorBits & CarRecord.OpenAtTo) != 0 && openness[index] < OpenEnough ? 1f : 0f;
             }
             leafWidths.SetData(widths, 0, 0, count);
+            doorWait?.SetData(waits, 0, 0, count);
         }
 
         /// <summary>Whether a car's doors should be open at lerp factor t, as Advance says.</summary>
@@ -210,8 +212,12 @@ namespace TowerMagnate.Client.Scene
             while (capacity < count) capacity *= 2;
             cars?.Dispose();
             leafWidths?.Dispose();
+            doorWait?.Dispose();
             cars = new GraphicsBuffer(GraphicsBuffer.Target.Structured, capacity, CarStride);
             leafWidths = new GraphicsBuffer(GraphicsBuffer.Target.Structured, capacity, sizeof(float));
+            doorWait = new GraphicsBuffer(GraphicsBuffer.Target.Structured, capacity, sizeof(float));
+            doorWait.SetData(new float[capacity]);
+            Shader.SetGlobalBuffer(DoorWaitId, doorWait);
             SetBoth(block =>
             {
                 block.SetBuffer(CarsId, cars);
@@ -228,7 +234,7 @@ namespace TowerMagnate.Client.Scene
             // Only the tower camera, as ChunkRenderer does.
             if (camera != towerCamera) return;
             LastDrawCalls = 0;
-            if (material == null || cube == null || quad == null || UploadedCars == 0) return;
+            if (material == null || cube == null || UploadedCars == 0) return;
             var parameters = new RenderParams(material)
             {
                 worldBounds = WorldBounds,
@@ -237,21 +243,21 @@ namespace TowerMagnate.Client.Scene
                 shadowCastingMode = ShadowCastingMode.Off,
                 receiveShadows = false,
             };
+            // One draw: the doors are part of the car's back wall (Car.shader).
             Graphics.RenderMeshPrimitives(in parameters, cube, 0, UploadedCars);
-            parameters.matProps = leaves;
-            Graphics.RenderMeshPrimitives(in parameters, quad, 0, UploadedCars * 2);
-            LastDrawCalls = 2;
+            LastDrawCalls = 1;
         }
 
         void OnDestroy()
         {
             cars?.Dispose();
             leafWidths?.Dispose();
+            doorWait?.Dispose();
             cars = null;
             leafWidths = null;
+            doorWait = null;
             if (material != null) Destroy(material);
             if (cube != null) Destroy(cube);
-            if (quad != null) Destroy(quad);
         }
     }
 }

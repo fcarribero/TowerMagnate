@@ -3,7 +3,9 @@ using System;
 namespace TowerMagnate.Client.Core
 {
     /// <summary>
-    /// Stairs and escalators as quads in front of the tower, at z = -0.2, placed as planTransport in
+    /// Stairs and escalators as one quad outside the building, at Z, with a gap between it and the
+    /// building front (StructureGeometry.BuildingFrontZ), where the people on them climb behind the
+    /// sprite (PeopleCommon.hlsl, Z_STAIRS). Placed as planTransport in
     /// apps/web/src/render/unitPlan.ts places them. Stairs show their sprite at its own size, one
     /// column (STAIRS_MARGIN) left of the footprint and lifted by the slab height, so it runs from the
     /// floor of its level up past the floor of the level above. An escalator shows frame 1 of its
@@ -13,7 +15,8 @@ namespace TowerMagnate.Client.Core
     /// </summary>
     public static class TransportGeometry
     {
-        public const float Z = -0.2f;
+        /// <summary>The quad's depth: 0.6 in front of the building front, leaving a gap for the people on the flight.</summary>
+        public const float Z = -1.5f;
 
         /// <summary>Art pixels of STAIRS_MARGIN and STAIRS_TOP_MARGIN in unitPlan.ts.</summary>
         const int StairsMarginPx = Metrics.TileWidth;

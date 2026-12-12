@@ -121,7 +121,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             refresher.Refresh(state, due, false, false, back);
             Assert.AreEqual(goals, back.Goals.Version, "the goals wait their turn");
 
-            // At speed 5 the next minute can start before the round ends; the goals stay due.
+            // At x20 the next minute can start before the round ends; the goals stay due.
             state.Step += Calendar.StepsPerMinute;
             for (var publish = 0; publish < 5; publish++) refresher.Refresh(state, due + 10 + publish, false, false, back);
             Assert.IsFalse(refresher.BlocksPending);

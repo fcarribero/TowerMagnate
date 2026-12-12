@@ -1,8 +1,8 @@
 // The sky objects: stars, the sun, the moon and the clouds, each a quad with its place given on the
 // tower front (z = 0) and drawn on its far plane z, scaled from the anchor by CityLayout.PlaneScale(z, d)
-// = (d + z) / d so on screen it keeps its art size. Sideways the anchor is a fixed world x
-// (SkyRenderer.AnchorX), so the object stands still on its plane and a pan moves it 1 / scale as far
-// as the tower; up and down the anchor is the camera's y, so it keeps its altitude over the gradient.
+// = (d + z) / d so on screen it keeps its art size. The anchor is a fixed world point
+// (SkyRenderer.AnchorX, SkyRenderer.AnchorY on the ground), so the object stands still on its plane
+// and a pan either way moves it 1 / scale as far as the tower, as the city planes move.
 // Alpha blended in buffer order, which SkyRenderer keeps far first: stars, sun, moon, clouds by z.
 Shader "TowerMagnate/SkyObjects"
 {
@@ -41,7 +41,7 @@ Shader "TowerMagnate/SkyObjects"
             #define SKY_QUAD_FLAT 2u
 
             StructuredBuffer<SkyQuad> _SkyQuads;
-            // The anchor x (SkyRenderer.AnchorX), the camera's centre y on z = 0, and its distance to z = 0.
+            // The anchor (SkyRenderer.AnchorX, SkyRenderer.AnchorY) and the camera's distance to z = 0.
             float4 _SkyCamera;
 
             struct Attributes

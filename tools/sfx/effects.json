@@ -1,20 +1,6 @@
 {
   "effects": [
     {
-      "id": "elevator-ding",
-      "prompt": "Single elevator arrival chime: one clean, bright bell ding with a short natural decay. Close-miked, dry room, no voices, no background noise.",
-      "duration": 1.2,
-      "loop": false,
-      "loudness": -18
-    },
-    {
-      "id": "elevator-move",
-      "prompt": "Elevator car travelling inside its shaft: steady low electric motor hum with a soft cable and rail rumble, constant level from start to end. No ding, no doors, no voices.",
-      "duration": 4,
-      "loop": true,
-      "loudness": -24
-    },
-    {
       "id": "construction",
       "prompt": "Short burst of building construction: three quick hammer strikes on a steel beam followed by a brief power drill whir. Close and punchy, no voices, no music.",
       "duration": 2,
@@ -83,6 +69,83 @@
       "duration": 0.1,
       "loop": false,
       "loudness": -20
+    },
+    {
+      "id": "dawn-01",
+      "prompt": "Gentle sunrise ambience marking the start of a new day: a few soft songbird chirps waking up over a calm, warm morning air, with a very faint airy pad swell underneath as subtle support. Light, peaceful, low impact. No melody, no music, no voices, no traffic.",
+      "duration": 4,
+      "loop": false,
+      "loudness": -22
+    },
+    {
+      "id": "dawn-02",
+      "prompt": "Two or three soft songbird chirps in calm morning air, gentle and close, short. No music, no voices.",
+      "duration": 1.5,
+      "loop": false,
+      "loudness": -22
+    },
+    {
+      "id": "dawn-03",
+      "prompt": "Soft blackbird morning whistle, two clear sweet notes in calm sunny air, close and gentle. No music, no voices.",
+      "duration": 1.5,
+      "loop": false,
+      "loudness": -22
+    },
+    {
+      "id": "dawn-04",
+      "prompt": "Soft warm airy synth pad swelling up gently like sunlight rising, smooth and quiet, no melody, no birds, no voices.",
+      "duration": 2,
+      "loop": false,
+      "loudness": -22
+    },
+    {
+      "id": "dawn-05",
+      "prompt": "A single sparrow chirp followed by a soft light wind breath at sunrise, delicate and quiet. No music, no voices.",
+      "duration": 1.2,
+      "loop": false,
+      "loudness": -22
+    },
+    {
+      "id": "dawn-06",
+      "prompt": "Short rising two-note soft marimba motif with a couple of bird chirps behind it, bright cheerful morning, gentle and low impact. No voices.",
+      "duration": 1.8,
+      "loop": false,
+      "loudness": -22
+    },
+    {
+      "id": "dawn-07",
+      "prompt": "Soft songbirds chirping gently in a calm sunny morning, with a very soft slow two-note celesta melody underneath, warm and peaceful, quiet and low impact. No voices.",
+      "duration": 1.8,
+      "loop": false,
+      "loudness": -22
+    },
+    {
+      "id": "dawn-08",
+      "prompt": "Quick soft dawn chorus: several small birds twittering briefly in a calm sunny morning, light and distant. No music, no voices.",
+      "duration": 2,
+      "loop": false,
+      "loudness": -22
+    },
+    {
+      "id": "dawn-09",
+      "prompt": "Gentle morning birdsong, a few soft tweets, with a quiet tender three-note glockenspiel melody rising slowly, delicate and warm, low impact. No voices.",
+      "duration": 2,
+      "loop": false,
+      "loudness": -22
+    },
+    {
+      "id": "dawn-10",
+      "prompt": "Soft wooden wind chimes moved by a light morning breeze, with one distant bird call, peaceful and quiet. No melody, no voices.",
+      "duration": 1.8,
+      "loop": false,
+      "loudness": -22
+    },
+    {
+      "id": "dawn-11",
+      "prompt": "Short soft kalimba melody of three rising notes, warm and cheerful morning, with a gentle bird chirp underneath, quiet and low impact. No voices.",
+      "duration": 2,
+      "loop": false,
+      "loudness": -22
     }
   ]
 }

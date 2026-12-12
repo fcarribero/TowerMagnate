@@ -211,7 +211,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             var window = Window!;
             Assert.AreEqual(ClientSettings.DefaultMusicVolume, (int)menu.value);
             Assert.AreEqual(ClientSettings.DefaultMusicVolume, (int)window.Volume.value);
-            Assert.AreEqual(14f, window.Volume.layout.height, 0.01f, "the volume bar is 14 tall");
+            Assert.AreEqual(14f, window.Volume.layout.height, 1f / UiRoot.Current!.Scale + 0.01f, "the volume bar is 14 tall (snapped to screen pixels)");
 
             menu.value = 25;
             yield return null;
@@ -287,7 +287,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             for (var index = 0; index < 3; index++)
             {
                 var row = Ui.Menu.List[index];
-                Assert.AreEqual(16f, row.layout.height, 0.01f, row.name + " is 16 tall, as the web's rows (label " + row.Q(className: "unity-base-field__label")?.layout + ", input " + row.Q(className: "unity-base-slider__input")?.layout + ")");
+                Assert.AreEqual(16f, row.layout.height, 1f / UiRoot.Current!.Scale + 0.01f, row.name + " is 16 tall, as the web's rows (label " + row.Q(className: "unity-base-field__label")?.layout + ", input " + row.Q(className: "unity-base-slider__input")?.layout + ")");
             }
             var slider = MenuSlider(MenuPresenter.MusicName);
             Assert.AreEqual(0f, slider.lowValue);

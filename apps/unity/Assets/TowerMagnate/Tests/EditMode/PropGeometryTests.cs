@@ -167,7 +167,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var shade = 77u | (153u << 8);
             Assert.AreEqual(shade, Interior.ShadeOf(InteriorSpecs.Office, "closed"));
             var data = Enumerable.Range(0, ChunkSet.ChunkCount).Select(chunk => into.Finish(chunk, 1)).ToList();
-            var box = data.SelectMany(ChunkBuilderTests.Boxes).Single();
+            var box = data.SelectMany(ChunkBuilderTests.Boxes).Single(b => (b.Flags & BoxInstance.ClosedSolid) == 0);
             Assert.AreEqual(shade, box.Shade, "the bare room's back wall is shaded");
             Assert.AreEqual("units/office/empty_day", catalog.IdOf(new SpriteRef(sprites.Day.Atlas, (ushort)box.BackSprite)));
             var quads = data.SelectMany(ChunkBuilderTests.Quads).ToList();
@@ -182,7 +182,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var lit = UnitOf(InteriorSpecs.Office, 3, 5);
             var litInto = OpenAll(catalog);
             UnitGeometry.Add(lit, UnitPlan.SpritesOf(lit, catalog), litInto);
-            Assert.AreEqual(0u, Boxes(litInto).Single().Shade);
+            Assert.AreEqual(0u, Boxes(litInto).Single(b => (b.Flags & BoxInstance.ClosedSolid) == 0).Shade);
             Assert.AreEqual(0u, Interior.ShadeOf(InteriorSpecs.Office, "occupied"));
 
             // A unit drawn from fixed sprites has no shade and no props.
@@ -191,7 +191,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             UnitGeometry.Add(cinema, UnitPlan.SpritesOf(cinema, catalog), fixedInto);
             PropGeometry.Add(cinema, UnitPlan.SpritesOf(cinema, catalog), fixedInto);
             var fixedData = Enumerable.Range(0, ChunkSet.ChunkCount).Select(chunk => fixedInto.Finish(chunk, 1)).ToList();
-            Assert.AreEqual(0u, fixedData.SelectMany(ChunkBuilderTests.Boxes).Single().Shade);
+            Assert.AreEqual(0u, fixedData.SelectMany(ChunkBuilderTests.Boxes).Single(b => (b.Flags & BoxInstance.ClosedSolid) == 0).Shade);
             Assert.IsEmpty(fixedData.SelectMany(ChunkBuilderTests.Quads));
         }
 

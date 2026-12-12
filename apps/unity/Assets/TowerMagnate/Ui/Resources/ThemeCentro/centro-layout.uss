@@ -1,0 +1,784 @@
+/*
+ * The control-room layout (docs/design/ui-consola-conceptos.html, variant A): the header with the
+ * title row and the indicator cards, the side panel, the bottom dock with its tabs
+ * and the status bar. Sizes come from centro-tokens.uss and match Core/Ui/ConsoleLayout.cs.
+ */
+
+/* ---------- Header ---------- */
+.tm-topbar.tm-header {
+    left: 0;
+    top: 0;
+    right: 0;
+    height: var(--cc-header);
+    flex-direction: column;
+    align-items: stretch;
+    background-color: var(--cc-face);
+    border-bottom-width: var(--border-control);
+    border-bottom-color: var(--cc-bevel-dark);
+}
+
+.tm-header__title {
+    height: var(--cc-title-height);
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 var(--space-2) 0 var(--space-3);
+    background-color: var(--cc-title);
+}
+
+.tm-header__title .tm-topbar__logo {
+    flex-direction: row;
+    padding: 0;
+    border-width: 0;
+    background-color: var(--cc-title);
+}
+
+.tm-header__title .tm-topbar__logo-line {
+    height: auto;
+    margin-right: var(--space-2);
+    font-size: 10px;
+    color: var(--cc-text-bright);
+}
+
+.tm-header__caption {
+    margin: 0 0 0 var(--space-3);
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 8px;
+    letter-spacing: 1.2px;
+    color: var(--cc-text);
+}
+
+.tm-header__title .tm-block {
+    height: 18px;
+    padding: 0 var(--space-3);
+}
+
+.tm-header__title .tm-topbar__window {
+    width: 22px;
+    padding: 0;
+    justify-content: center;
+}
+
+.tm-header__title .tm-topbar__item {
+    margin-left: var(--space-1);
+}
+
+.tm-header__title .tm-overlay-selector__button {
+    height: 18px;
+}
+
+.tm-header__cards {
+    flex-grow: 1;
+    flex-direction: row;
+    padding: var(--cc-card-gap);
+}
+
+.tm-header__cards > .tm-shadowed {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-left: var(--cc-card-gap);
+}
+
+.tm-header__cards > .tm-topbar__item--first,
+.tm-header__cards > .tm-shadowed:first-child {
+    margin-left: 0;
+}
+
+.tm-card {
+    flex-grow: 1;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4);
+    background-color: var(--cc-face-dark);
+}
+
+.tm-card.tm-topbar__money,
+.tm-card.tm-topbar__money--negative {
+    min-width: 0;
+    background-color: var(--cc-face-dark);
+}
+
+.tm-card.tm-topbar__money--negative .tm-topbar__money-value {
+    color: var(--cc-red);
+}
+
+.tm-card__caption {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.tm-card__name,
+.tm-card .tm-topbar__population-label {
+    height: auto;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--cc-caption);
+    letter-spacing: 1.2px;
+    color: var(--cc-muted);
+}
+
+.tm-card__delta {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-mono);
+    font-size: 8px;
+    color: var(--cc-muted);
+}
+
+.tm-card__delta--up {
+    color: var(--cc-green);
+}
+
+.tm-card__delta--down {
+    color: var(--cc-red);
+}
+
+.tm-card__row {
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.tm-card__spacer {
+    flex-grow: 1;
+}
+
+.tm-card__value-group {
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.tm-card__unit {
+    margin: 0 0 var(--space-1) var(--space-1);
+    padding: 0;
+    -unity-font-definition: var(--font-mono);
+    font-size: 10px;
+    color: var(--cc-amber);
+}
+
+.tm-trend {
+    width: var(--cc-trend-width);
+    height: var(--cc-trend-height);
+    flex-shrink: 0;
+    color: var(--cc-amber);
+}
+
+.tm-topbar__money-value,
+.tm-topbar__population-value,
+.tm-card__value,
+.tm-card .tm-topbar__time {
+    height: auto;
+    -unity-font-definition: var(--font-mono);
+    font-size: var(--cc-figure);
+    color: var(--cc-amber);
+}
+
+.tm-card__value--green,
+.tm-card .tm-topbar__time {
+    color: var(--cc-green);
+}
+
+/* Stars card: the stars on the row, the progress bar under them */
+.tm-card--stars .tm-topbar__star {
+    width: 14px;
+    height: 14px;
+}
+
+.tm-card .tm-topbar__next-star {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    height: 6px;
+    margin-top: var(--space-1);
+}
+
+/* Clock card: day line and weather on the caption, time and speed buttons on the row */
+.tm-card .tm-topbar__day {
+    margin: 0;
+    height: auto;
+}
+
+.tm-card .tm-topbar__day-text {
+    height: auto;
+    font-size: var(--cc-caption);
+    color: var(--cc-muted);
+}
+
+.tm-card--clock .tm-card__caption > .tm-shadowed {
+    flex-grow: 0;
+}
+
+.tm-topbar__weather {
+    flex-direction: row;
+    align-items: center;
+    padding: 0;
+    border-width: 0;
+    background-color: var(--cc-face-dark);
+}
+
+.tm-topbar__weather .tm-topbar__weather-icon {
+    width: 10px;
+    height: 10px;
+}
+
+.tm-topbar__weather .tm-topbar__temperature {
+    min-width: 0;
+    height: auto;
+    font-size: 9px;
+}
+
+.tm-header__speed {
+    flex-grow: 1;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: flex-end;
+}
+
+.tm-header__speed .tm-speed {
+    position: relative;
+    left: auto;
+    top: auto;
+    margin-top: 0;
+}
+
+.tm-header__speed .tm-speed__item {
+    margin-left: var(--space-1);
+}
+
+.tm-header__speed .tm-speed__button {
+    width: 16px;
+    height: 14px;
+}
+
+/* The clock card is wide enough for its time and the six speed buttons; the others share the rest. */
+.tm-header__cards > .tm-header__clock {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: var(--cc-clock-width);
+}
+
+.tm-card__row > .tm-trend {
+    margin-left: var(--space-2);
+}
+
+.tm-card__row > Label,
+.tm-card__row > .tm-card__value-group {
+    flex-shrink: 1;
+    overflow: hidden;
+}
+
+/* ---------- Docks ---------- */
+.tm-dock {
+    position: absolute;
+    flex-direction: column;
+    padding: var(--space-1);
+    background-color: var(--cc-face);
+    border-width: var(--border-control);
+    border-top-color: var(--cc-bevel-light);
+    border-left-color: var(--cc-bevel-light);
+    border-bottom-color: var(--cc-bevel-dark);
+    border-right-color: var(--cc-bevel-dark);
+}
+
+.tm-dock--right {
+    right: 0;
+    top: var(--cc-header);
+    bottom: var(--cc-bottom);
+    width: var(--cc-right);
+}
+
+.tm-dock--bottom {
+    left: 0;
+    right: 0;
+    bottom: var(--cc-status);
+    height: var(--cc-bottom-dock);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-2);
+}
+
+.tm-dock__head {
+    height: 20px;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 var(--space-3);
+    border-bottom-width: var(--border-control);
+    border-bottom-color: var(--cc-line-dark);
+}
+
+.tm-dock__title {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 8px;
+    letter-spacing: 1.2px;
+    color: var(--cc-text);
+}
+
+.tm-dock__note {
+    margin: 0 0 0 var(--space-3);
+    padding: 0;
+    -unity-font-definition: var(--font-body);
+    font-size: 8px;
+    color: var(--cc-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+}
+
+.tm-dock__spacer {
+    flex-grow: 1;
+}
+
+.tm-dock__list {
+    flex-grow: 1;
+    margin-top: var(--space-2);
+    background-color: var(--cc-field);
+    border-width: var(--border-control);
+    border-top-color: var(--cc-bevel-dark);
+    border-left-color: var(--cc-bevel-dark);
+    border-bottom-color: var(--cc-bevel-light);
+    border-right-color: var(--cc-bevel-light);
+}
+
+.tm-dock__row {
+    flex-direction: row;
+    align-items: center;
+    height: 17px;
+    flex-shrink: 0;
+    padding: 0 var(--space-3);
+}
+
+.tm-dock__row:hover {
+    background-color: var(--cc-face-dark);
+}
+
+.tm-dock__row--selected {
+    background-color: var(--cc-sel);
+}
+
+.tm-dock__header {
+    flex-direction: row;
+    height: 16px;
+    flex-shrink: 0;
+    align-items: center;
+    padding: 0 var(--space-3);
+    background-color: var(--cc-face);
+    border-bottom-width: var(--border-control);
+    border-bottom-color: var(--cc-bevel-dark);
+}
+
+.tm-dock__header > Label {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body-bold);
+    font-size: var(--cc-caption);
+    letter-spacing: 1px;
+    color: var(--cc-muted);
+}
+
+.tm-dock__cell {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-body);
+    font-size: 9px;
+    color: var(--cc-text);
+    white-space: nowrap;
+}
+
+.tm-dock__mono {
+    -unity-font-definition: var(--font-mono);
+}
+
+.tm-dock__cell--level {
+    width: 26px;
+}
+
+.tm-dock__cell--grow {
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tm-dock__cell--percent {
+    width: 32px;
+    -unity-text-align: middle-right;
+    color: var(--cc-muted);
+}
+
+.tm-dock__cell--stamp {
+    width: 64px;
+    -unity-font-definition: var(--font-mono);
+}
+
+.tm-dock__cell--number {
+    width: 48px;
+    -unity-text-align: middle-right;
+}
+
+.tm-dock__cell--state {
+    width: 60px;
+    -unity-text-align: middle-right;
+}
+
+.tm-dock__text--ok {
+    color: var(--cc-green);
+}
+
+.tm-dock__text--alert {
+    color: var(--cc-red);
+}
+
+.tm-lamp {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    margin-right: var(--space-3);
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+}
+
+.tm-lamp--green {
+    background-color: var(--cc-green);
+}
+
+.tm-lamp--amber {
+    background-color: var(--cc-amber);
+}
+
+.tm-lamp--red {
+    background-color: var(--cc-red);
+}
+
+.tm-dock__empty {
+    margin: 0;
+    padding: var(--space-6);
+    -unity-font-definition: var(--font-body);
+    font-size: 9px;
+    white-space: normal;
+    color: var(--cc-muted);
+}
+
+/* Side panel: the docked window fills it */
+.tm-dock__slot {
+    flex-grow: 1;
+    margin-top: var(--space-2);
+}
+
+.tm-window--docked {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.tm-window--docked > .tm-shadowed__shadow {
+    display: none;
+}
+
+.tm-window--docked > .tm-shadowed__face {
+    flex-grow: 1;
+}
+
+.tm-window--docked .tm-window__frame {
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.tm-window--docked .tm-window__scroll {
+    flex-grow: 1;
+}
+
+/* Bottom dock: tabs over pages */
+.tm-dock__tabs {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: flex-end;
+}
+
+.tm-dock__tab {
+    flex-shrink: 0;
+    height: 18px;
+    margin: 0 var(--space-1) 0 0;
+    padding: 0 var(--space-5);
+    flex-direction: row;
+    align-items: center;
+    border-width: var(--border-control);
+    border-bottom-width: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    border-top-color: var(--cc-bevel-light);
+    border-left-color: var(--cc-bevel-light);
+    border-right-color: var(--cc-bevel-dark);
+    background-color: var(--cc-face);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 9px;
+    color: var(--cc-muted);
+}
+
+.tm-dock__tab:hover {
+    background-color: var(--cc-face-dark);
+}
+
+.tm-dock__tab--open,
+.tm-dock__tab--open:hover {
+    height: 20px;
+    background-color: var(--cc-sel);
+    color: var(--cc-text-bright);
+}
+
+.tm-dock__tab-name {
+    margin: 0;
+    padding: 0;
+    color: var(--cc-muted);
+}
+
+.tm-dock__tab--open > .tm-dock__tab-name {
+    color: var(--cc-text-bright);
+}
+
+.tm-dock__tab-count {
+    margin: 0;
+    padding: 0;
+    color: var(--cc-amber);
+}
+
+.tm-dock__pages {
+    flex-grow: 1;
+    padding: var(--space-2);
+    background-color: var(--cc-face);
+    border-width: var(--border-control);
+    border-top-color: var(--cc-bevel-light);
+    border-left-color: var(--cc-bevel-light);
+    border-bottom-color: var(--cc-bevel-dark);
+    border-right-color: var(--cc-bevel-dark);
+}
+
+.tm-dock__page {
+    flex-grow: 1;
+}
+
+.tm-dock__page > .tm-dock__list {
+    margin-top: 0;
+}
+
+/* The build bar in the Construcción page */
+.tm-build-bar-slot.tm-dock__build {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    width: auto;
+    height: auto;
+    flex-grow: 1;
+}
+
+.tm-dock__build .tm-buildbar {
+    align-items: stretch;
+}
+
+.tm-dock__build .tm-buildbar__fixed {
+    flex-direction: column;
+    padding: 0;
+    border-width: 0;
+    background-color: var(--cc-face);
+}
+
+.tm-dock__build .tm-buildbar__fixed-tool {
+    width: 28px;
+    height: 28px;
+    margin: 0 0 var(--space-1) 0;
+}
+
+.tm-dock__build .tm-buildbar__catbox {
+    flex-direction: row-reverse;
+    margin-left: var(--space-3);
+}
+
+.tm-dock__build .tm-buildbar__tabs {
+    flex-direction: column;
+    align-items: stretch;
+    width: 132px;
+    margin-right: var(--space-3);
+}
+
+.tm-dock__build .tm-buildbar__tab,
+.tm-dock__build .tm-buildbar__tab--open {
+    height: 15px;
+    margin: 0;
+    padding: 0 var(--space-4);
+    border-width: 0;
+    background-color: var(--cc-face);
+    color: var(--cc-muted);
+    -unity-text-align: middle-left;
+}
+
+.tm-dock__build .tm-buildbar__tab:hover {
+    background-color: var(--cc-face-dark);
+}
+
+.tm-dock__build .tm-buildbar__tab--open,
+.tm-dock__build .tm-buildbar__tab--open:hover {
+    background-color: var(--cc-sel);
+    color: var(--cc-text-bright);
+}
+
+.tm-dock__build .tm-buildbar__row {
+    flex-grow: 1;
+    background-color: var(--cc-well);
+}
+
+.tm-dock__build .tm-buildbar__detail {
+    width: 180px;
+    margin-left: var(--space-3);
+}
+
+/* The zoom buttons in the tower view's top right corner, left of the level ruler: the glyphs alone */
+.tm-buildbar__zoom.tm-viewport-zoom {
+    position: absolute;
+    top: var(--cc-zoom-top);
+    right: var(--cc-zoom-right);
+    flex-direction: column;
+}
+
+.tm-root--right-dock .tm-viewport-zoom {
+    right: var(--cc-zoom-right-docked);
+}
+
+.tm-root--compact .tm-viewport-zoom {
+    top: var(--cc-zoom-top-compact);
+}
+
+.tm-viewport-zoom .tm-buildbar__zoom-block {
+    margin-top: var(--space-1);
+}
+
+.tm-viewport-zoom .tm-buildbar__zoom-block--first {
+    margin-top: 0;
+}
+
+.tm-viewport-zoom .tm-shadowed__shadow {
+    display: none;
+}
+
+.tm-viewport-zoom .tm-buildbar__zoom-button,
+.tm-viewport-zoom .tm-buildbar__zoom-button:hover {
+    width: 15px;
+    height: 15px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.tm-viewport-zoom .tm-buildbar__zoom-bar {
+    display: none;
+}
+
+/* The glyphs: bright, with a dark outline so they read over the sky and over light walls. */
+.tm-viewport-zoom__glyph {
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: var(--font-mono);
+    font-size: 17px;
+    -unity-text-align: middle-center;
+    color: var(--cc-text-bright);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: var(--cc-led);
+}
+
+.tm-viewport-zoom .tm-buildbar__zoom-button:hover > .tm-viewport-zoom__glyph {
+    color: var(--cc-amber);
+}
+
+/* ---------- Status bar ---------- */
+.tm-statusbar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--cc-status);
+    flex-direction: row;
+    padding: var(--space-1);
+    background-color: var(--cc-face);
+    border-top-width: var(--border-control);
+    border-top-color: var(--cc-bevel-light);
+}
+
+.tm-news-line-slot.tm-statusbar__news {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    height: auto;
+    flex-grow: 1;
+    border-top-width: 0;
+    background-color: var(--cc-led);
+}
+
+.tm-statusbar__cell {
+    width: 110px;
+    margin: 0 0 0 var(--space-1);
+    padding: 0 var(--space-4);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 8px;
+    -unity-text-align: middle-left;
+    color: var(--cc-muted);
+    border-width: var(--border-control);
+    border-top-color: var(--cc-bevel-dark);
+    border-left-color: var(--cc-bevel-dark);
+    border-bottom-color: var(--cc-bevel-light);
+    border-right-color: var(--cc-bevel-light);
+}
+
+.tm-statusbar__cell--ok {
+    color: var(--cc-green);
+}
+
+.tm-statusbar__cell--alert {
+    color: var(--cc-red);
+}
+
+/* ---------- Tower-side markers that move with the docks ---------- */
+.tm-root--right-dock .tm-ruler--right {
+    right: var(--cc-ruler-right);
+}
+
+/* ---------- Compact header: under 400 UI pixels of height, figures only ---------- */
+.tm-root--compact .tm-topbar.tm-header {
+    height: var(--cc-header-compact);
+}
+
+.tm-root--compact .tm-card {
+    padding: var(--space-1) var(--space-4);
+    justify-content: center;
+}
+
+.tm-root--compact .tm-card__caption,
+.tm-root--compact .tm-trend,
+.tm-root--compact .tm-topbar__next-star {
+    display: none;
+}
+
+.tm-root--compact .tm-dock--right {
+    top: var(--cc-header-compact);
+}
+
+.tm-overlay-legend {
+    left: var(--cc-legend-gap);
+}
+
+/* A compact panel gives the tiles the detail readout's width and narrows the category list. */
+.tm-root--compact .tm-dock__build .tm-buildbar__detail {
+    display: none;
+}
+
+.tm-root--compact .tm-dock__build .tm-buildbar__tabs {
+    width: 90px;
+}

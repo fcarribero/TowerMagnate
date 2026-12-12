@@ -4,7 +4,7 @@ namespace TowerMagnate.Client.Core.Ui
 {
     /// <summary>
     /// Turns what a tool shows at the pointer into marker quads for MarkerRenderer, in the overlay
-    /// plane at z = -1 (the shapes of the web's ghostLayer.ts and placementPreview.ts). The build ghost
+    /// plane at z = -3.5 (the shapes of the web's ghostLayer.ts and placementPreview.ts). The build ghost
     /// and the Topadora's frames are a translucent fill and a 2 art pixel outline: leaf when the
     /// placement check passes, cloth-red when it fails or for what would be removed. The hover cell
     /// frame and the Lupa's frame are outlines in the tower's white, as the web's hover frame. The
@@ -15,7 +15,7 @@ namespace TowerMagnate.Client.Core.Ui
     public static class MarkerBuilder
     {
         /// <summary>The overlay plane of the spec's depth table, in front of the tower front.</summary>
-        public const float Z = -1f;
+        public const float Z = -3.5f;
 
         /// <summary>
         /// The selection arrow's plane, a hair in front of the overlay plane, so its depth hides the
@@ -54,13 +54,28 @@ namespace TowerMagnate.Client.Core.Ui
             return index - start;
         }
 
-        /// <summary>The build ghost: the footprint (stairs two levels tall), leaf when Ok, else cloth-red. Nothing while hidden.</summary>
+        /// <summary>
+        /// The build ghost: the footprint (stairs two levels tall), leaf when Ok, else cloth-red; for a
+        /// zone drag, each of its slots in its own color. Nothing while hidden.
+        /// </summary>
         public static int Ghost(BuildPreview preview, MarkerQuad[] into, int start, out bool truncated)
         {
             if (preview == null) throw new ArgumentNullException(nameof(preview));
             var index = start;
             truncated = false;
             if (!preview.Visible) return 0;
+            var slots = preview.Slots;
+            if (slots.Count > 0)
+            {
+                // A zone drag: each slot with its own fill and outline, leaf or cloth-red.
+                for (var i = 0; i < slots.Count && !truncated; i++)
+                {
+                    var slotColor = slots[i].Ok ? Leaf : ClothRed;
+                    Fill(slots[i].Rect, WithAlpha(slotColor, GhostFillAlpha), into, ref index, ref truncated);
+                    Outline(slots[i].Rect, slotColor, into, ref index, ref truncated);
+                }
+                return index - start;
+            }
             var footprint = preview.Footprint;
             if (preview.TwoLevels && footprint.Floors < StairsFrameFloors)
             {

@@ -57,7 +57,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var done = new ManualResetEventSlim(false);
             var log = new TestLog();
             var ticks = new FakeTicks { SecondsPerRead = 100 };
-            using var host = new SimHost(new SimHostOptions { Engine = engine, Ticks = ticks, Log = log, InitialSpeed = 5 });
+            using var host = new SimHost(new SimHostOptions { Engine = engine, Ticks = ticks, Log = log, InitialSpeed = 3 });
             host.AfterStep = state =>
             {
                 if (state.Step % StepsPerDay != 0) return;

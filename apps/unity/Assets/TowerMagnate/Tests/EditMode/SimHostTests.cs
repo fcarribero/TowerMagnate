@@ -150,7 +150,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         {
             var ticks = new FakeTicks();
             var log = new TestLog();
-            using var host = NewHost(ticks, log, 5);
+            using var host = NewHost(ticks, log, 3);
             using var reader = new HostReader(host);
             host.Start(TowerSource.New(1));
             reader.WaitFor(frame => frame.Phase == HostPhase.Running);
@@ -447,7 +447,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void DisposeStopsTheThreadWithinTwoSeconds()
         {
             var log = new TestLog();
-            var host = new SimHost(new SimHostOptions { Log = log, InitialSpeed = 5 });
+            var host = new SimHost(new SimHostOptions { Log = log, InitialSpeed = 3 });
             using (var reader = new HostReader(host))
             {
                 host.Start(TowerSource.New(1));

@@ -76,7 +76,10 @@ namespace TowerMagnate.Engine.Tests
         public JArray Events { get; }
     }
 
-    /// <summary>A trace the TypeScript engine wrote. Project 5 removed that engine, so the traces are frozen.</summary>
+    /// <summary>
+    /// A trace the TypeScript engine wrote. Project 5 removed that engine; a trace whose game rules
+    /// changed since is written again from the C# engine (TraceRecorderTests).
+    /// </summary>
     internal sealed class TraceFile
     {
         public string Case { get; private set; } = "";
@@ -357,7 +360,7 @@ namespace TowerMagnate.Engine.Tests
         public static string DescribeMismatch(string caseName, TraceResult result) =>
             string.Format(
                 CultureInfo.InvariantCulture,
-                "{0}: day {1} differs from the TypeScript trace.\n  expected {2}\n  actual   {3}\nThe traces are frozen; set TRACE_DUMP to \"{0}:{1}\" to dump the C# state of that day.",
+                "{0}: day {1} differs from the trace.\n  expected {2}\n  actual   {3}\nSet TRACE_DUMP to \"{0}:{1}\" to dump the C# state of that day, or TRACE_RECORD to \"{0}\" to write the trace again after a rule change.",
                 caseName,
                 result.FirstBadDay,
                 result.Expected,

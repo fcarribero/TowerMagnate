@@ -32,7 +32,10 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void ParsesTheRepositorySfxManifest()
         {
             var effects = SfxManifest.Parse(File.ReadAllText(RepoFile("assets/sfx/manifest.json")));
-            Assert.AreEqual(12, effects.Count);
+            Assert.AreEqual(21, effects.Count);
+            var dawn = 0;
+            foreach (var effect in effects) if (effect.Trigger == "day.dawn") dawn++;
+            Assert.AreEqual(11, dawn);
             var alarm = Find(effects, "bomb-alarm");
             Assert.AreEqual(0.8f, alarm.Volume, 1e-6f);
             Assert.IsTrue(alarm.Loop);
@@ -40,10 +43,10 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual("event.bomb.end", alarm.StopTrigger);
             Assert.AreEqual(0.5f, alarm.DuckOthers);
             Assert.AreEqual(0.5f, Find(effects, "ui-click").Volume, 1e-6f);
-            var ding = Find(effects, "elevator-ding");
-            Assert.AreEqual(500, ding.MinIntervalMs);
-            Assert.IsNull(ding.StopTrigger);
-            Assert.IsNull(ding.DuckOthers);
+            var notice = Find(effects, "notification");
+            Assert.AreEqual(1000, notice.MinIntervalMs);
+            Assert.IsNull(notice.StopTrigger);
+            Assert.IsNull(notice.DuckOthers);
         }
 
         static SfxEffect Find(System.Collections.Generic.IReadOnlyList<SfxEffect> effects, string id)

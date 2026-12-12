@@ -2,34 +2,6 @@
   "version": 1,
   "effects": [
     {
-      "id": "elevator-ding",
-      "files": {
-        "ogg": "elevator-ding.ogg",
-        "mp3": "elevator-ding.mp3"
-      },
-      "volume": 0.7,
-      "loop": false,
-      "trigger": "elevator.arrive",
-      "stopTrigger": null,
-      "minIntervalMs": 500,
-      "duckOthers": null,
-      "description": "An elevator car stops at a floor and opens its doors."
-    },
-    {
-      "id": "elevator-move",
-      "files": {
-        "ogg": "elevator-move.ogg",
-        "mp3": "elevator-move.mp3"
-      },
-      "volume": 0.4,
-      "loop": true,
-      "trigger": "elevator.travel",
-      "stopTrigger": "elevator.travel.end",
-      "minIntervalMs": 0,
-      "duckOthers": null,
-      "description": "Loops while an elevator car in view is moving between floors."
-    },
-    {
       "id": "construction",
       "files": {
         "ogg": "construction.ogg",
@@ -168,6 +140,160 @@
       "minIntervalMs": 0,
       "duckOthers": null,
       "description": "The player presses a toolbar button or a window button."
+    },
+    {
+      "id": "dawn-01",
+      "files": {
+        "ogg": "dawn-01.ogg",
+        "mp3": "dawn-01.mp3"
+      },
+      "volume": 0.7,
+      "loop": false,
+      "trigger": "day.dawn",
+      "stopTrigger": null,
+      "minIntervalMs": 0,
+      "duckOthers": null,
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random."
+    },
+    {
+      "id": "dawn-02",
+      "files": {
+        "ogg": "dawn-02.ogg",
+        "mp3": "dawn-02.mp3"
+      },
+      "volume": 0.7,
+      "loop": false,
+      "trigger": "day.dawn",
+      "stopTrigger": null,
+      "minIntervalMs": 0,
+      "duckOthers": null,
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random."
+    },
+    {
+      "id": "dawn-03",
+      "files": {
+        "ogg": "dawn-03.ogg",
+        "mp3": "dawn-03.mp3"
+      },
+      "volume": 0.7,
+      "loop": false,
+      "trigger": "day.dawn",
+      "stopTrigger": null,
+      "minIntervalMs": 0,
+      "duckOthers": null,
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random."
+    },
+    {
+      "id": "dawn-04",
+      "files": {
+        "ogg": "dawn-04.ogg",
+        "mp3": "dawn-04.mp3"
+      },
+      "volume": 0.7,
+      "loop": false,
+      "trigger": "day.dawn",
+      "stopTrigger": null,
+      "minIntervalMs": 0,
+      "duckOthers": null,
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random."
+    },
+    {
+      "id": "dawn-05",
+      "files": {
+        "ogg": "dawn-05.ogg",
+        "mp3": "dawn-05.mp3"
+      },
+      "volume": 0.7,
+      "loop": false,
+      "trigger": "day.dawn",
+      "stopTrigger": null,
+      "minIntervalMs": 0,
+      "duckOthers": null,
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random."
+    },
+    {
+      "id": "dawn-06",
+      "files": {
+        "ogg": "dawn-06.ogg",
+        "mp3": "dawn-06.mp3"
+      },
+      "volume": 0.7,
+      "loop": false,
+      "trigger": "day.dawn",
+      "stopTrigger": null,
+      "minIntervalMs": 0,
+      "duckOthers": null,
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random."
+    },
+    {
+      "id": "dawn-07",
+      "files": {
+        "ogg": "dawn-07.ogg",
+        "mp3": "dawn-07.mp3"
+      },
+      "volume": 0.7,
+      "loop": false,
+      "trigger": "day.dawn",
+      "stopTrigger": null,
+      "minIntervalMs": 0,
+      "duckOthers": null,
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random."
+    },
+    {
+      "id": "dawn-08",
+      "files": {
+        "ogg": "dawn-08.ogg",
+        "mp3": "dawn-08.mp3"
+      },
+      "volume": 0.7,
+      "loop": false,
+      "trigger": "day.dawn",
+      "stopTrigger": null,
+      "minIntervalMs": 0,
+      "duckOthers": null,
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random."
+    },
+    {
+      "id": "dawn-09",
+      "files": {
+        "ogg": "dawn-09.ogg",
+        "mp3": "dawn-09.mp3"
+      },
+      "volume": 0.7,
+      "loop": false,
+      "trigger": "day.dawn",
+      "stopTrigger": null,
+      "minIntervalMs": 0,
+      "duckOthers": null,
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random."
+    },
+    {
+      "id": "dawn-10",
+      "files": {
+        "ogg": "dawn-10.ogg",
+        "mp3": "dawn-10.mp3"
+      },
+      "volume": 0.7,
+      "loop": false,
+      "trigger": "day.dawn",
+      "stopTrigger": null,
+      "minIntervalMs": 0,
+      "duckOthers": null,
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random."
+    },
+    {
+      "id": "dawn-11",
+      "files": {
+        "ogg": "dawn-11.ogg",
+        "mp3": "dawn-11.mp3"
+      },
+      "volume": 0.7,
+      "loop": false,
+      "trigger": "day.dawn",
+      "stopTrigger": null,
+      "minIntervalMs": 0,
+      "duckOthers": null,
+      "description": "The game clock reaches 6:00. One of the dawn effects plays, picked at random."
     }
   ]
 }

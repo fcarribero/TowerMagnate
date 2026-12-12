@@ -183,23 +183,25 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 var root = ui.Document.rootVisualElement.Q("tm-root")!;
 
                 ui.ScreenSizeOverride = new Vector2Int(2560, 1440);
-                Assert.AreEqual(2.0f, ui.Scale);
+                Assert.AreEqual(UiScale.Compute(1440, 1.0f), ui.Scale);
                 var before = changes;
                 ui.ScreenSizeOverride = new Vector2Int(2560, 1440);
                 Assert.AreEqual(before, changes, "a refresh at the same size raises no ScaleChanged");
-                Assert.AreEqual(2.0f, ui.Panel.scale);
-                Assert.AreEqual(new Vector2(1280, 720), ui.SizeUi);
-                Assert.AreEqual(270f, camera.BottomInsetPixels);
-                Assert.IsFalse(root.ClassListContains("tm-half-scale"));
+                Assert.AreEqual(ui.Scale, ui.Panel.scale);
+                Assert.AreEqual(2560f / ui.Scale, ui.SizeUi.x, 1e-3f);
+                Assert.AreEqual(1440f / ui.Scale, ui.SizeUi.y, 1e-3f);
+                Assert.AreEqual(UiScale.BottomChromeUi * ui.Scale, camera.BottomInsetPixels, 1e-3f);
+                Assert.AreEqual(UiScale.IsHalf(ui.Scale), root.ClassListContains("tm-half-scale"));
                 Assert.IsFalse(ui.TooSmall);
 
                 ui.ScreenSizeOverride = new Vector2Int(1920, 1080);
-                Assert.AreEqual(1.5f, ui.Scale);
-                Assert.AreEqual(202.5f, camera.BottomInsetPixels);
-                Assert.IsTrue(root.ClassListContains("tm-half-scale"));
+                var scale1080 = UiScale.Compute(1080, 1.0f);
+                Assert.AreEqual(scale1080, ui.Scale);
+                Assert.AreEqual(UiScale.BottomChromeUi * scale1080, camera.BottomInsetPixels, 1e-3f);
+                Assert.AreEqual(UiScale.IsHalf(scale1080), root.ClassListContains("tm-half-scale"));
 
                 ui.SizeSetting = 1.3f;
-                Assert.AreEqual(2.0f, ui.Scale);
+                Assert.AreEqual(UiScale.Compute(1080, 1.3f), ui.Scale);
                 ui.SizeSetting = 1.0f;
 
                 // A target texture sets the size the scale follows, and the panel clears it to transparent.
@@ -207,7 +209,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 try
                 {
                     ui.TargetTexture = texture;
-                    Assert.AreEqual(3.0f, ui.Scale);
+                    Assert.AreEqual(UiScale.Compute(2160, 1.0f), ui.Scale);
                     Assert.AreSame(texture, ui.Panel.targetTexture);
                     Assert.IsTrue(ui.Panel.clearColor);
                     Assert.AreEqual(Color.clear, ui.Panel.colorClearValue);
@@ -222,13 +224,13 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 }
                 Assert.IsNull(ui.Panel.targetTexture);
                 Assert.IsFalse(ui.Panel.clearColor);
-                Assert.AreEqual(1.5f, ui.Scale);
+                Assert.AreEqual(scale1080, ui.Scale);
 
                 ui.Hidden = true;
                 Assert.AreEqual(0f, camera.BottomInsetPixels);
                 Assert.AreEqual(DisplayStyle.None, root.style.display.value);
                 ui.Hidden = false;
-                Assert.AreEqual(202.5f, camera.BottomInsetPixels);
+                Assert.AreEqual(UiScale.BottomChromeUi * scale1080, camera.BottomInsetPixels, 1e-3f);
                 Assert.Greater(changes, 3);
             }
             finally

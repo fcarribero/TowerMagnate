@@ -88,6 +88,9 @@ Shader "TowerMagnate/TowerBox"
                 // A lit texel of a lights-on night sprite keeps its art color whatever the light, and the
                 // brightest of them (lamps, glass) add light for bloom (units and lobby back walls alike).
                 float3 light = TowerLight(normalize(input.normalWS));
+                // A room's two side walls take the mean of the light on both, so they match whatever side the sun is on.
+                bool roomSide = (box.flags & TOWER_OPEN_FRONT) != 0u && (face == TOWER_FACE_LEFT || face == TOWER_FACE_RIGHT);
+                if (roomSide) light = 0.5 * (TowerLight(float3(1.0, 0.0, 0.0)) + TowerLight(float3(-1.0, 0.0, 0.0)));
                 float3 emission = 0.0;
                 if (useSprite && NightLit(box.backSprite, box.nightSprite, day, night))
                 {

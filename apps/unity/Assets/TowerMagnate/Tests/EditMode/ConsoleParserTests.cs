@@ -63,12 +63,12 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
-        public void SpeedTakesZeroToFive() => Assert.AreEqual(5, Parse<ConsoleAction.Speed>("speed 5").Value);
+        public void SpeedTakesZeroToFour() => Assert.AreEqual(4, Parse<ConsoleAction.Speed>("speed 4").Value);
 
         [Test]
         public void SpeedOutOfRangeIsAnError()
         {
-            AssertError("speed 6");
+            AssertError("speed 5");
             AssertError("speed -1");
             AssertError("speed fast");
         }

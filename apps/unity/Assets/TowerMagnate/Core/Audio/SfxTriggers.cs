@@ -9,7 +9,6 @@ namespace TowerMagnate.Client.Core
     /// </summary>
     public static class SfxTriggers
     {
-        public const string ElevatorArrive = "elevator.arrive";
         public const string BuildPlace = "build.place";
         public const string BuildDemolish = "build.demolish";
         public const string MoneyIncome = "money.income";
@@ -20,6 +19,7 @@ namespace TowerMagnate.Client.Core
         public const string EventFireEnd = "event.fire.end";
         public const string EventWedding = "event.wedding";
         public const string UiClick = "ui.click";
+        public const string DayDawn = "day.dawn";
 
         /// <summary>The trigger of an accepted command, or null for a rejected one and for commands with no sound.</summary>
         public static string? ForCommand(Command command, CommandResult result)

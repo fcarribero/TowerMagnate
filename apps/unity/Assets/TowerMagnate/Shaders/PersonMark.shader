@@ -12,7 +12,7 @@
 //     _StressIcon), 10.5 art pixels wide, centred over the head, its bottom 3 pixels over it; it
 //     covers the lamp.
 // The balloon covers the stress icon where they meet.
-// Everything else is clipped. The icon's soft edge blends over what is behind it. The marks are in the overlay plane (z = -1) with the world markers and,
+// Everything else is clipped. The icon's soft edge blends over what is behind it. The marks are in the overlay plane (z = -3.5) with the world markers and,
 // like them, blend after the other transparents and write depth, so they stay in focus over the sky
 // (Marker.shader). Queue Transparent+111 draws them after the markers (Transparent+110): a balloon
 // covers the tool markers. The selection arrow is at MarkerBuilder.ArrowZ, a hair in front, so its
@@ -46,7 +46,7 @@ Shader "Hidden/TowerMagnate/PersonMark"
             #define MARK_STRESS 1u
 
             // MarkerBuilder.Z: the overlay plane.
-            #define MARK_Z -1.0
+            #define MARK_Z -3.5
             // The quad in art pixels from the head's middle (x) and top (y, upward).
             #define MARK_LEFT -8.0
             #define MARK_RIGHT 9.0

@@ -25,7 +25,7 @@ namespace TowerMagnate.Client.Ui
         {
             Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6,
             Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5, Key.Numpad6,
-            Key.Space, Key.Escape, Key.L, Key.T, Key.H, Key.M, Key.F,
+            Key.Space, Key.Escape, Key.L, Key.T, Key.H, Key.M, Key.F, Key.Digit7, Key.Numpad7,
         };
 
         sealed class EscapeStep
@@ -173,6 +173,7 @@ namespace TowerMagnate.Client.Ui
                 case UiAction.Overlay4:
                 case UiAction.Overlay5:
                 case UiAction.Overlay6:
+                case UiAction.Overlay7:
                     PickOverlay?.Invoke(OverlayModel.ForAction(action)!.Value);
                     break;
                 default:

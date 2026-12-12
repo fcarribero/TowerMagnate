@@ -15,7 +15,14 @@ namespace TowerMagnate.Client.Core
     /// </summary>
     public static class StructureGeometry
     {
+        /// <summary>The front of the units, the shafts and the doors.</summary>
         public const float FrontZ = 0f;
+        /// <summary>
+        /// The front edge of the building: slabs, side edges, soil and bedrock reach this far towards the
+        /// camera, past the units, so people walk on the slab in the gap (PeopleCommon.hlsl, Z_CORRIDOR_*).
+        /// Elevator shafts stand in front of it (ShaftGeometry.FrontZ).
+        /// </summary>
+        public const float BuildingFrontZ = -0.9f;
         public const float BackZ = 3f;
         /// <summary>The wall props layer, just in front of the back wall.</summary>
         public const float WallPropZ = 2.9f;
@@ -23,12 +30,16 @@ namespace TowerMagnate.Client.Core
         public const float SideReach = 48f;
 
         const float Px = WorldMap.ArtPixel;
-        const float SlabThickness = StructurePlan.SlabHeight * Px;
+        /// <summary>The slab's thickness: its top is the floor people stand on, and the ground's level (GroundRenderer).</summary>
+        public const float SlabThickness = StructurePlan.SlabHeight * Px;
+        /// <summary>The frame over a lobby door's opening, in art pixels (lobbyDoor in tools/art/src/groups/structure.mjs).</summary>
+        const int DoorFrame = 3;
         const string Prefix = "structure/";
 
         // Side colors from the structure art: the slab's top band, the walls' middle tone and bedrock.
         static readonly uint SlabSide = BoxInstance.Rgba(0xbf, 0xb1, 0x9c);
-        static readonly uint WallSide = BoxInstance.Rgba(0x94, 0x85, 0x76);
+        /// <summary>The walls' middle tone: building edges, and the walls between units (UnitGeometry).</summary>
+        public static readonly uint WallSide = BoxInstance.Rgba(0x94, 0x85, 0x76);
         static readonly uint BedrockSide = BoxInstance.Rgba(0x2e, 0x2c, 0x36);
         static readonly uint White = BoxInstance.Rgba(255, 255, 255);
 
@@ -72,7 +83,7 @@ namespace TowerMagnate.Client.Core
                         row.Flat(piece, BackZ);
                         break;
                     case Kind.Door:
-                        if (!Overlaps(piece.X * Px, (piece.X + row.SpriteWidth(piece)) * Px, shafts)) row.Quad(piece, FrontZ);
+                        // No sprite: the door is a doorway cut through the edge wall beside it (DoorBeside).
                         break;
                     case Kind.WallOverlay:
                         row.Quad(piece, WallPropZ);
@@ -81,11 +92,11 @@ namespace TowerMagnate.Client.Core
                         row.Solid(piece, WallSide);
                         break;
                     case Kind.LeftEdge:
-                        row.Solid(piece, WallSide);
+                        EdgeWall(row, piece, pieces);
                         leftEdge = piece.X * Px;
                         break;
                     case Kind.RightEdge:
-                        row.Solid(piece, WallSide);
+                        EdgeWall(row, piece, pieces);
                         if (leftEdge.HasValue)
                         {
                             var width = row.SpriteWidth(piece);
@@ -123,6 +134,27 @@ namespace TowerMagnate.Client.Core
                 if (shafts != null) foreach (var (from, to) in shafts) openings!.Add((from, to));
                 row.Soil(soil, openings!);
             }
+        }
+
+        /// <summary>An edge wall, with a doorway through its front part when a lobby door stands against it.</summary>
+        static void EdgeWall(Row row, StructurePiece edge, IReadOnlyList<StructurePiece> pieces)
+        {
+            var door = DoorBeside(row, edge, pieces);
+            if (door.HasValue) row.Doorway(edge, door.Value);
+            else row.Solid(edge, WallSide);
+        }
+
+        /// <summary>The lobby door against an edge piece: just inside the left edge or just inside the right one.</summary>
+        static StructurePiece? DoorBeside(Row row, StructurePiece edge, IReadOnlyList<StructurePiece> pieces)
+        {
+            var edgeWidth = row.SpriteWidth(edge);
+            for (var i = 0; i < pieces.Count; i++)
+            {
+                var piece = pieces[i];
+                if (KindOf(piece.Subject) != Kind.Door) continue;
+                if (piece.X == edge.X + edgeWidth || piece.X + row.SpriteWidth(piece) == edge.X) return piece;
+            }
+            return null;
         }
 
         /// <summary>Whether the world x range from to to overlaps any of the column spans.</summary>
@@ -206,11 +238,27 @@ namespace TowerMagnate.Client.Core
                 Add(new Vec3(minX, minY, z), new Vec3(maxX, maxY, z), day, night, WallSide);
             }
 
-            /// <summary>A closed box from z = 0 to 3 with the piece's sprite on its front.</summary>
+            /// <summary>A closed box from the building front to z = 3 with the piece's sprite on its front.</summary>
             public void Solid(StructurePiece piece, uint side)
             {
                 var (day, night, minX, maxX, minY, maxY) = Place(piece);
-                Add(new Vec3(minX, minY, FrontZ), new Vec3(maxX, maxY, BackZ), day, night, side);
+                Add(new Vec3(minX, minY, BuildingFrontZ), new Vec3(maxX, maxY, BackZ), day, night, side);
+            }
+
+            /// <summary>
+            /// An edge wall with a doorway through the corridor in front of the units (BuildingFrontZ to
+            /// FrontZ), from the slab's top to the top of the door's opening: people walk through it
+            /// between the lobby and the street. The wall behind the corridor stays whole.
+            /// </summary>
+            public void Doorway(StructurePiece edge, StructurePiece door)
+            {
+                var (day, night, minX, maxX, minY, maxY) = Place(edge);
+                var doorTop = Place(door).maxY;
+                var openingTop = Math.Min(maxY, doorTop - DoorFrame * Px);
+                var openingBottom = floorY + SlabThickness;
+                Add(new Vec3(minX, minY, FrontZ), new Vec3(maxX, maxY, BackZ), day, night, WallSide);
+                Add(new Vec3(minX, openingTop, BuildingFrontZ), new Vec3(maxX, maxY, FrontZ), BoxInstance.NoSprite, BoxInstance.NoSprite, WallSide);
+                Add(new Vec3(minX, minY, BuildingFrontZ), new Vec3(maxX, openingBottom, FrontZ), BoxInstance.NoSprite, BoxInstance.NoSprite, SlabSide);
             }
 
             /// <summary>The slab under a built run: the bottom 5 art pixels of the row, showing the bottom of the sprite.</summary>
@@ -224,12 +272,12 @@ namespace TowerMagnate.Client.Core
                     {
                         var (gapFrom, gapTo) = slabGaps[i];
                         if (gapTo <= fromX || gapFrom >= toX) continue;
-                        if (gapFrom > fromX) Add(new Vec3(fromX, floorY, FrontZ), new Vec3(gapFrom, floorY + SlabThickness, BackZ), day, night, SlabSide);
+                        if (gapFrom > fromX) Add(new Vec3(fromX, floorY, BuildingFrontZ), new Vec3(gapFrom, floorY + SlabThickness, BackZ), day, night, SlabSide);
                         fromX = Math.Max(fromX, gapTo);
                     }
                     if (toX <= fromX) return;
                 }
-                Add(new Vec3(fromX, floorY, FrontZ), new Vec3(toX, floorY + SlabThickness, BackZ), day, night, SlabSide);
+                Add(new Vec3(fromX, floorY, BuildingFrontZ), new Vec3(toX, floorY + SlabThickness, BackZ), day, night, SlabSide);
             }
 
             public void Quad(StructurePiece piece, float z)
@@ -247,7 +295,7 @@ namespace TowerMagnate.Client.Core
                 into.AddQuad(index, sprite.Atlas, ChunkBatch.LayerQuad, quad);
             }
 
-            /// <summary>The soil as a face at z = 0 over the row, beside the openings; it reaches past the site and splits at its edges so the tiles line up with the web.</summary>
+            /// <summary>The soil as a face at the building front over the row, beside the openings; it reaches past the site and splits at its edges so the tiles line up with the web.</summary>
             public void Soil(string subject, List<(float from, float to)> openings)
             {
                 var (day, night) = Sprites(subject);
@@ -272,7 +320,7 @@ namespace TowerMagnate.Client.Core
             void SoilPart(float from, float to, uint day, uint night)
             {
                 if (to - from < 1e-4f) return;
-                Add(new Vec3(from, floorY, FrontZ), new Vec3(to, topY, FrontZ), day, night, WallSide);
+                Add(new Vec3(from, floorY, BuildingFrontZ), new Vec3(to, topY, BuildingFrontZ), day, night, WallSide);
             }
 
             /// <summary>Bedrock under the lowest level, down to the camera's bottom limit.</summary>
@@ -282,7 +330,7 @@ namespace TowerMagnate.Client.Core
                 var parts = new[] { (-SideReach, 0f), (0f, (float)WorldMap.Columns), ((float)WorldMap.Columns, WorldMap.Columns + SideReach) };
                 foreach (var (from, to) in parts)
                 {
-                    Add(new Vec3(from, WorldMap.BedrockY, FrontZ), new Vec3(to, floorY, BackZ), day, night, BedrockSide);
+                    Add(new Vec3(from, WorldMap.BedrockY, BuildingFrontZ), new Vec3(to, floorY, BackZ), day, night, BedrockSide);
                 }
             }
 

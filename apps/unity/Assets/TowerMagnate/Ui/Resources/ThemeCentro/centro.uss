@@ -1,0 +1,159 @@
+/*
+ * Centro de control concept: the changes the color pass (centro-map.uss) cannot make. The top bar
+ * blocks read as indicator cards with LED figures, the build bar's detail box and the news line as
+ * dark readouts, and the title bars in teal. Loads after centro-map.uss.
+ */
+
+/* Windows */
+.tm-window__title {
+    border-bottom-color: var(--cc-line-dark);
+}
+
+.tm-window__close:hover,
+.tm-window__close:hover:enabled {
+    background-color: var(--cc-red-bg);
+}
+
+/* Top bar: indicator cards, figures in the mono face */
+.tm-block {
+    border-top-color: var(--cc-bevel-dark);
+    border-left-color: var(--cc-bevel-dark);
+    border-bottom-color: var(--cc-bevel-light);
+    border-right-color: var(--cc-bevel-light);
+}
+
+.tm-topbar__logo {
+    color: var(--cc-focus);
+}
+
+.tm-topbar__logo--open {
+    background-color: var(--cc-sel);
+    color: var(--cc-text-bright);
+}
+
+.tm-topbar__money,
+.tm-topbar__money-value {
+    color: var(--cc-amber);
+    -unity-font-definition: var(--font-mono);
+}
+
+.tm-topbar__money--negative {
+    background-color: var(--cc-red-bg);
+    color: var(--cc-text-bright);
+}
+
+.tm-topbar__time,
+.tm-topbar__temperature {
+    color: var(--cc-green);
+    -unity-font-definition: var(--font-mono);
+}
+
+.tm-topbar__population-value {
+    color: var(--cc-amber);
+    -unity-font-definition: var(--font-mono);
+}
+
+.tm-topbar__population-label,
+.tm-topbar__day-text {
+    color: var(--cc-muted);
+}
+
+.tm-topbar__weekday--weekend {
+    color: var(--cc-text-bright);
+}
+
+.tm-topbar__star {
+    color: var(--cc-line);
+}
+
+.tm-topbar__star--filled {
+    color: var(--cc-amber);
+}
+
+.tm-topbar__tower {
+    background-color: var(--cc-sel);
+    color: var(--cc-text-bright);
+}
+
+.tm-topbar__next-star {
+    background-color: var(--cc-led);
+}
+
+/* Selected tabs, tiles and switches: teal with white text */
+.tm-tab--selected,
+.tm-tab--selected:hover,
+.tm-tab--selected:hover:enabled,
+.tm-tab--selected:active,
+.tm-tab--selected:focus,
+.tm-switch__option--selected,
+.tm-buildbar__tab--open,
+.tm-buildbar__tile--current > .tm-buildbar__tile-name,
+.tm-buildbar__tile--current > .tm-icon {
+    color: var(--cc-text-bright);
+}
+
+.tm-buildbar__tile-price,
+.tm-buildbar__tile--current > .tm-buildbar__tile-price {
+    color: var(--cc-amber);
+    -unity-font-definition: var(--font-mono);
+}
+
+/* Build bar detail box: a dark readout */
+.tm-buildbar__detail {
+    background-color: var(--cc-led);
+    border-top-color: var(--cc-bevel-dark);
+    border-left-color: var(--cc-bevel-dark);
+    border-bottom-color: var(--cc-bevel-light);
+    border-right-color: var(--cc-bevel-light);
+}
+
+.tm-buildbar__detail-name {
+    color: var(--cc-green);
+    -unity-font-definition: var(--font-mono);
+}
+
+.tm-buildbar__detail-row {
+    border-top-color: var(--cc-face-dark);
+}
+
+.tm-buildbar__detail-key {
+    color: var(--cc-muted);
+    -unity-font-definition: var(--font-mono);
+}
+
+.tm-buildbar__detail-value {
+    color: var(--cc-amber);
+    -unity-font-definition: var(--font-mono);
+}
+
+/* News line: a status bar with a dark readout */
+.tm-news-line-slot {
+    background-color: var(--cc-face);
+    border-top-color: var(--cc-bevel-light);
+}
+
+.tm-news__tag {
+    background-color: var(--cc-red-bg);
+    color: var(--cc-text-bright);
+}
+
+.tm-news__stamp {
+    color: var(--cc-amber);
+}
+
+/* Finanzas balance: a dark readout with an amber figure */
+.tm-finance__balance-label {
+    color: var(--cc-muted);
+}
+
+.tm-finance__balance-amount {
+    color: var(--cc-amber);
+    -unity-font-definition: var(--font-mono);
+}
+
+/* The band under the build bar: the console's panel instead of soil */
+.tm-soil {
+    background-color: var(--cc-face-dark);
+    border-top-width: var(--border-control);
+    border-top-color: var(--cc-bevel-light);
+}

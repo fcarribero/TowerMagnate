@@ -179,11 +179,19 @@ float3 TowerLit(float3 albedo, float3 normalWS, float3 emission)
 }
 
 // CarRecord.DepartHold and BoxT: a car that leaves a stop with its doors open, and its riders, wait
-// at the stop for that share of the frame while the doors close, and move over the rest.
+// at the stop for that share of the frame while the doors close, then speed up from rest; a car that
+// arrives at a stop slows to rest there. Cubic Hermite segments whose end speeds match the even speed
+// of the frames in between.
 #define CAR_DEPART_HOLD 0.4
-float CarBoxT(bool departs, float t)
+float CarBoxT(bool departs, bool arrives, float t)
 {
-    return departs ? saturate((t - CAR_DEPART_HOLD) / (1.0 - CAR_DEPART_HOLD)) : t;
+    if (!departs && !arrives) return t;
+    float u = saturate(departs ? (t - CAR_DEPART_HOLD) / (1.0 - CAR_DEPART_HOLD) : t);
+    float u2 = u * u;
+    float u3 = u2 * u;
+    if (departs && arrives) return 3.0 * u2 - 2.0 * u3;
+    if (departs) return -2.0 * u3 + 3.0 * u2 + (1.0 - CAR_DEPART_HOLD) * (u3 - u2);
+    return -u3 + u2 + u;
 }
 
 #endif

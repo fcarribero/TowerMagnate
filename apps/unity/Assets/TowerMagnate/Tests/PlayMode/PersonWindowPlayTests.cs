@@ -111,6 +111,14 @@ namespace TowerMagnate.Client.Tests.PlayMode
         /// </summary>
         IEnumerator ClickElement(VisualElement element)
         {
+            // The window body scrolls when the window area is short: bring the element into view first.
+            var scroll = element.GetFirstAncestorOfType<ScrollView>();
+            if (scroll != null)
+            {
+                scroll.ScrollTo(element);
+                yield return null;
+                yield return null;
+            }
             var center = element.worldBound.center;
             var screen = ScreenOfPanel(center);
             if (screen.x >= 0f && screen.x < Screen.width && screen.y >= 0f && screen.y < Screen.height)

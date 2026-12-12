@@ -38,13 +38,13 @@ namespace TowerMagnate.Engine
 
         /// <summary>
         /// Construction points a unit needs. An internal number: players never see it. Each builder adds
-        /// BuilderBasePoints a game minute, so a crew of five finishes a site in the points divided by ten
+        /// BuilderBasePoints a game minute, so a crew of five finishes a site in the points divided by twenty
         /// minutes.
         /// </summary>
         private const double PointsPerCell = 60;
 
         /// <summary>The points one builder adds in a game minute before the tools bonus.</summary>
-        private const double BuilderBasePoints = 2;
+        private const double BuilderBasePoints = 4;
 
         public static double ConstructionPointsFor(string type)
         {

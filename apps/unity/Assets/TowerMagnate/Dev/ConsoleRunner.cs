@@ -267,6 +267,18 @@ namespace TowerMagnate.Client.Dev
                     Done(string.Format(CultureInfo.InvariantCulture, "goto level {0}, view center x {1:0.#} y {2:0.#}", go.Level, camera.Center.X, camera.Center.Y));
                     return;
                 }
+                case ConsoleAction.Orbit orbit:
+                {
+                    var camera = bootstrap.TowerCamera;
+                    camera.ResetOrbit();
+                    camera.Orbit(orbit.Yaw, orbit.Pitch);
+                    Done(string.Format(CultureInfo.InvariantCulture, "orbit {0:0.#} {1:0.#}", camera.OrbitAngles.x, camera.OrbitAngles.y));
+                    return;
+                }
+                case ConsoleAction.Fov fov:
+                    bootstrap.TowerCamera.FovDegrees = fov.Degrees;
+                    Done("fov " + bootstrap.TowerCamera.FovDegrees.ToString("0.#", CultureInfo.InvariantCulture));
+                    return;
                 case ConsoleAction.Zoom zoom:
                     // Eases over 150 ms around the middle of the view, as keyboard zoom does.
                     bootstrap.TowerCamera.SetZoom(zoom.Value, null);

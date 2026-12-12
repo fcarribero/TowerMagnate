@@ -17,7 +17,7 @@ Related specs: events (`docs/design/events.md`, sections 4 and 5), stars (`docs/
 | `minIntervalMs` | The effect is skipped when it started less than this many real milliseconds ago. `0` means no limit. |
 | `duckOthers` | While this effect plays, every other effect is multiplied by this gain. `null` means no ducking. |
 
-The tests in `tools/sfx/test/manifest.test.ts` check that the committed manifest matches both source files, that no trigger name is used twice and that every loop has a stop trigger. The rows of section 2 match `cues.json`.
+The tests in `tools/sfx/test/manifest.test.ts` check that the committed manifest matches both source files, that no trigger name is used twice except by one-shots that share it, and that every loop has a stop trigger. One-shots on the same trigger are variants: the client plays one of them, picked at random, each time the trigger fires. The rows of section 2 match `cues.json`.
 
 ## 2. Cue table
 
@@ -32,15 +32,14 @@ Times are real time, not game time.
 | `cash-register` | `money.income` | `moneyChanged` with a positive amount tied to a unit | ends by itself | no | 0.6 | 1 per 1000 ms |
 | `construction` | `build.place` | an accepted build command | ends by itself | no | 0.8 | no limit |
 | `demolition` | `build.demolish` | an accepted demolish command | ends by itself | no | 0.8 | no limit |
-| `elevator-ding` | `elevator.arrive` | a car in view opens its doors | ends by itself | no | 0.7 | 1 per 500 ms |
-| `elevator-move` | `elevator.travel` | a car in view starts moving | `elevator.travel.end`: no car in view is moving | yes | 0.4 | one instance |
 | `lobby-ambience` | `ambience.lobby` | a lobby floor comes into view | `ambience.lobby.end`: no lobby floor in view | yes | 0.5 | one instance |
 | `hotel-newspaper` | `hotel.morning` | the hotel morning check | ends by itself | no | 0.6 | no limit |
+| `dawn-01` to `dawn-11` | `day.dawn` | the game clock passes 6:00; one variant at random | ends by itself | no | 0.7 | no limit |
 | `ui-click` | `ui.click` | a click on a toolbar or window button | ends by itself | no | 0.5 | no limit |
 
 "One instance" means a loop that is already playing is not started again: a second start trigger while it plays does nothing, and one stop trigger stops it.
 
-`elevator-move`, `lobby-ambience` and `hotel-newspaper` have no client source yet (see `UNUSED_TRIGGERS` in `apps/web/src/audio/sfxTriggers.ts`). Their rows say how they play once the client can tell what is in view and the server sends the hotel morning event.
+`lobby-ambience` and `hotel-newspaper` have no client source yet (see `UNUSED_TRIGGERS` in `apps/web/src/audio/sfxTriggers.ts`). Their rows say how they play once the client can tell what is in view and the server sends the hotel morning event.
 
 ## 3. Alarms
 
@@ -74,13 +73,13 @@ The player's volume and mute settings (TM-130) apply on top of the duck. Muted m
 
 The notification plays at most once per real second. A notice that arrives less than 1000 ms after the last notification sound still goes to the news line and to Avisos, without a sound. Skipped sounds are dropped, not queued: six notices in one second give one sound. The 1000 ms count starts when the sound starts, and a notice skipped because of the limit does not restart it.
 
-The cash register has the same 1000 ms limit (ui.md 5.5). The elevator ding has 500 ms, so a delta where several cars open their doors gives one ding. Construction, demolition and clicks follow the player's own actions and have no limit.
+The cash register has the same 1000 ms limit (ui.md 5.5). Construction, demolition and clicks follow the player's own actions and have no limit.
 
 The wedding bells play once per wedding. A tower reaches the Torre rank once, so `weddingCompleted` arrives at most once per game, and the bells need no time limit.
 
 ## 6. Levels
 
-Each file is normalized to a loudness target in `effects.json` (EBU R128): -16 LUFS for the alarms, -18 for construction, demolition, the cash register, the elevator ding and the bells, -20 for the notification, the hotel newspaper and the click, -24 for the elevator loop and -26 for the lobby. The `volume` of each cue sets the mix on top of that. The alarms are at 0.8 so they stand out over ducked effects without being harsh on a loop. The bells are at 0.9 because they mark the end goal of the game.
+Each file is normalized to a loudness target in `effects.json` (EBU R128): -16 LUFS for the alarms, -18 for construction, demolition, the cash register and the bells, -20 for the notification, the hotel newspaper and the click and -26 for the lobby. The `volume` of each cue sets the mix on top of that. The alarms are at 0.8 so they stand out over ducked effects without being harsh on a loop. The bells are at 0.9 because they mark the end goal of the game.
 
 The two alarm files loop. They are 3-second stereo files encoded from the original ElevenLabs takes with no trim and no fade, so the seam stays clean: the bomb alarm repeats its beep pattern and the fire alarm rings for about 1.5 seconds, then decays and rings again.
 
@@ -101,3 +100,15 @@ SND-06. The wedding bells play once, on `weddingCompleted`.
 SND-07. A loop that is playing is not started a second time.
 
 SND-08. The manifest fields `trigger`, `stopTrigger`, `loop`, `volume`, `minIntervalMs` and `duckOthers` of each effect match the row of section 2.
+
+## 8. Rain
+
+`assets/ambience/rain.ogg` is a 30-second loop of soft outdoor rain with no thunder, outside the effects manifest. The Unity client plays it on a source of its own while the tower on screen has rain (`RenderFrame.Weather` 2), whatever the music does. It fades in over 4 s when the rain starts and out over 5 s when the rain stops or the tower goes away, in real seconds. When the clip ends it starts again from the beginning. Its gain is 0.3 times the Efectos volume, and the alarms duck it with the other effects.
+
+It came from the ElevenLabs sound effects API with `loop: true`, so the API made the seam. The raw file is `tools/sfx/raw/rain-ambience.mp3`; the encoded file was made the way `pnpm generate` makes a loop (stereo, untrimmed, -26 LUFS, Vorbis q4). The prompt: "Wide open outdoor rain ambience in a city at a distance: soft steady rainfall filling the air, a broad wash of countless raindrops on streets, rooftops and puddles, spacious and airy, even intensity throughout. Only rain, heard outside. No thunder, no strong wind, no indoor sounds, no window, no music, no voices, no traffic."
+
+## 9. Thunder
+
+`assets/ambience/thunder/` holds ten thunder and lightning claps, `thunder-01.ogg` to `thunder-10.ogg`, 2 to 6 s each, mono, at about -20 LUFS. The noise before the clap was cut from the start of `thunder-02` (0.55 s) and `thunder-04` (1.3 s). They came from the ElevenLabs sound effects API the way `pnpm generate` makes a one-shot; the raw files are `tools/sfx/raw/thunder-*.mp3`. Each prompt asks for no rain, since the rain loop plays under them.
+
+While it rains (the rule of section 8), the Unity client plays one clap at random, never the one that played last. The first comes 10 to 30 s after the rain starts and the next ones 25 to 70 s apart, in real seconds and at random. When the rain stops the count resets; a clap that is ringing ends by itself. A clap plays on a source of its own at 0.5 times the Efectos volume, and the alarms duck it.

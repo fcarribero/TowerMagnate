@@ -17,9 +17,9 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(UiAction.Speed2, Plain(UiKey.Digit2));
             Assert.AreEqual(UiAction.Speed3, Plain(UiKey.Digit3));
             Assert.AreEqual(UiAction.Speed4, Plain(UiKey.Digit4));
-            Assert.AreEqual(UiAction.Speed5, Plain(UiKey.Digit5));
-            Assert.AreEqual(UiAction.Speed5, Plain(UiKey.Numpad5));
-            Assert.AreEqual(UiAction.None, Plain(UiKey.Digit6));
+            Assert.AreEqual(UiAction.Speed4, Plain(UiKey.Numpad4));
+            Assert.AreEqual(UiAction.None, Plain(UiKey.Digit5));
+            Assert.AreEqual(UiAction.None, Plain(UiKey.Numpad5));
             Assert.AreEqual(UiAction.Pause, Plain(UiKey.Space));
             Assert.AreEqual(UiAction.None, Shifted(UiKey.Space), "Shift+Space does nothing, as on the web");
         }
@@ -34,6 +34,8 @@ namespace TowerMagnate.Client.Tests.EditMode
             Assert.AreEqual(UiAction.Overlay5, Shifted(UiKey.Digit5));
             Assert.AreEqual(UiAction.Overlay6, Shifted(UiKey.Digit6));
             Assert.AreEqual(UiAction.Overlay6, Shifted(UiKey.Numpad6));
+            Assert.AreEqual(UiAction.Overlay7, Shifted(UiKey.Digit7));
+            Assert.AreEqual(UiAction.Overlay7, Shifted(UiKey.Numpad7));
         }
 
         [Test]
@@ -92,12 +94,12 @@ namespace TowerMagnate.Client.Tests.EditMode
             (UiKey.Digit2, false, UiAction.Speed2),
             (UiKey.Digit3, false, UiAction.Speed3),
             (UiKey.Digit4, false, UiAction.Speed4),
-            (UiKey.Digit5, false, UiAction.Speed5),
             (UiKey.Numpad1, false, UiAction.Speed1),
             (UiKey.Numpad2, false, UiAction.Speed2),
             (UiKey.Numpad3, false, UiAction.Speed3),
             (UiKey.Numpad4, false, UiAction.Speed4),
-            (UiKey.Numpad5, false, UiAction.Speed5),
+            (UiKey.Digit5, false, UiAction.None),
+            (UiKey.Numpad5, false, UiAction.None),
             (UiKey.Space, false, UiAction.Pause),
             (UiKey.Digit1, true, UiAction.Overlay1),
             (UiKey.Digit2, true, UiAction.Overlay2),
@@ -111,6 +113,10 @@ namespace TowerMagnate.Client.Tests.EditMode
             (UiKey.Numpad4, true, UiAction.Overlay4),
             (UiKey.Numpad5, true, UiAction.Overlay5),
             (UiKey.Numpad6, true, UiAction.Overlay6),
+            (UiKey.Digit7, true, UiAction.Overlay7),
+            (UiKey.Numpad7, true, UiAction.Overlay7),
+            (UiKey.Digit7, false, UiAction.None),
+            (UiKey.Numpad7, false, UiAction.None),
             (UiKey.M, false, UiAction.Map),
             (UiKey.F, false, UiAction.Finance),
         };

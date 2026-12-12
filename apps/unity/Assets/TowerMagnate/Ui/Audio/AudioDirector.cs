@@ -9,13 +9,16 @@ namespace TowerMagnate.Client.Ui
 {
     /// <summary>
     /// Plays the sound effects and owns the MusicPlayer. Triggers come from the engine events, the
-    /// command results, the car doors of the frames and the UI clicks; SfxCues turns each frame's
+    /// command results and the UI clicks; SfxCues turns each frame's
     /// triggers into one batch, flushed once in LateUpdate. One-shots play on a pool of 8 sources
     /// (the oldest is stolen); each loop has a source of its own. An effect with a duck level (the
     /// alarms) lowers every other effect to it, 100 ms down and 300 ms up, linear; the music is not
     /// ducked. Gain is the manifest volume times the Efectos volume over 100, 0 when sound is off; a
     /// one-shot at gain 0 is skipped, a loop starts at gain 0 and is heard when the sound comes back.
-    /// The test hooks count what the director decided, not what the audio device did.
+    /// The rain (Ambience/rain, a 30-second loop outside the effects manifest) plays on a source of its own while the
+    /// tower on screen has rain, fading in and out as RainFade says, at RainVolume times the Efectos
+    /// volume and the duck. While it rains, ThunderTimer plays one of the thunder claps of
+    /// Ambience/Thunder now and then, on a source of its own at ThunderVolume. The test hooks count what the director decided, not what the audio device did.
     /// </summary>
     public sealed class AudioDirector : MonoBehaviour, SfxSink
     {
@@ -26,6 +29,14 @@ namespace TowerMagnate.Client.Ui
         const string SfxManifestPath = "Sfx/manifest";
         const string MusicManifestPath = "Music/manifest";
         const string SfxFolder = "Sfx/";
+        const string RainClip = "Ambience/rain";
+        const string ThunderFolder = "Ambience/Thunder";
+
+        /// <summary>The gain of the rain at full level, before the Efectos volume.</summary>
+        public const float RainVolume = 0.3f;
+
+        /// <summary>The gain of a thunder clap, before the Efectos volume.</summary>
+        public const float ThunderVolume = 0.5f;
 
         readonly Dictionary<string, SfxEffect> effects = new Dictionary<string, SfxEffect>(StringComparer.Ordinal);
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>(StringComparer.Ordinal);
@@ -40,7 +51,12 @@ namespace TowerMagnate.Client.Ui
         readonly List<string> triggers = new List<string>(8);
         /// <summary>Decision event id to kind for the tower on screen; SfxTriggers stops only the alarm of a decision it knows.</summary>
         readonly Dictionary<string, string> openDecisions = new Dictionary<string, string>(StringComparer.Ordinal);
-        readonly CarDoorWatch doors = new CarDoorWatch();
+        readonly DawnWatch dawn = new DawnWatch();
+        readonly RainFade rain = new RainFade();
+        AudioSource? rainSource;
+        readonly ThunderTimer thunder = new ThunderTimer(new System.Random());
+        AudioClip[] thunderClips = Array.Empty<AudioClip>();
+        AudioSource? thunderSource;
         SfxCues cues = new SfxCues(Array.Empty<SfxEffect>());
         bool configured;
         float master = 1f;
@@ -94,6 +110,27 @@ namespace TowerMagnate.Client.Ui
                 if (clip != null) clips[effect.Id] = clip;
             }
             cues = new SfxCues(sfx);
+            var rainClip = Load(RainClip);
+            if (rainClip != null)
+            {
+                rainSource = gameObject.AddComponent<AudioSource>();
+                rainSource.playOnAwake = false;
+                rainSource.loop = true;
+                rainSource.clip = rainClip;
+                rainSource.volume = 0f;
+            }
+            thunderClips = Resources.LoadAll<AudioClip>(ThunderFolder);
+            Array.Sort(thunderClips, (a, b) => string.CompareOrdinal(a.name, b.name));
+            if (thunderClips.Length > 0)
+            {
+                thunderSource = gameObject.AddComponent<AudioSource>();
+                thunderSource.playOnAwake = false;
+                thunderSource.loop = false;
+            }
+            else
+            {
+                Debug.LogWarning("AudioDirector: Resources/" + ThunderFolder + " has no clips; it rains without thunder");
+            }
             Music = gameObject.AddComponent<MusicPlayer>();
             Music.Init(tracks, startMusic ? new System.Random() : new System.Random(QuietRunSeed), Load);
             ApplySettings(settings);
@@ -133,6 +170,12 @@ namespace TowerMagnate.Client.Ui
         /// <summary>Test hook: the gain the effect plays at now (manifest volume, Efectos volume, duck); 0 for an unknown effect.</summary>
         internal float GainOf(string id) => effects.TryGetValue(id, out var effect) ? Gain(effect, DuckAt(NowMs())) : 0f;
 
+        /// <summary>Test hook: the fade level of the rain, 0 to 1.</summary>
+        internal float RainLevel => rain.Level;
+
+        /// <summary>Test hook: true while the rain source plays.</summary>
+        internal bool RainPlaying => rainSource != null && rainSource.isPlaying;
+
         /// <summary>SimHost.EventRaised. Runs inside DrainResults, so it never throws.</summary>
         internal void OnEngineEvent(EngineEvent e, int towerEpoch)
         {
@@ -149,12 +192,16 @@ namespace TowerMagnate.Client.Ui
             }
         }
 
+        /// <summary>The commands sent as one gesture, which sound once between them (UiCommands.Sounds); null plays every command.</summary>
+        public SfxGroups? Groups { get; set; }
+
         /// <summary>SimHost.CommandResolved. Runs inside DrainResults, so it never throws.</summary>
         internal void OnCommandResolved(Command command, CommandResult result)
         {
             try
             {
                 var trigger = SfxTriggers.ForCommand(command, result);
+                if (Groups != null) trigger = Groups.Admit(command, trigger);
                 if (trigger != null) cues.Add(trigger);
             }
             catch (Exception exception)
@@ -165,13 +212,15 @@ namespace TowerMagnate.Client.Ui
 
         /// <summary>
         /// UiRoot.FrameUpdate: a newer tower stops every loop; its first running frame starts the
-        /// alarms of the decisions it has open (a loaded tower); a car whose doors opened dings.
+        /// alarms of the decisions it has open (a loaded tower); the
+        /// clock passing 6:00 plays one of the dawn effects.
         /// </summary>
         internal void OnFrame(RenderFrame frame)
         {
             try
             {
                 if (!ObserveEpoch(frame.TowerEpoch)) return;
+                rain.Raining = RainFade.IsRaining(frame);
                 if (seedPending && frame.Phase == HostPhase.Running)
                 {
                     seedPending = false;
@@ -183,7 +232,7 @@ namespace TowerMagnate.Client.Ui
                         cues.Add(start);
                     }
                 }
-                if (doors.Opened(frame)) cues.Add(SfxTriggers.ElevatorArrive);
+                if (dawn.Passed(frame)) cues.Add(SfxTriggers.DayDawn);
             }
             catch (Exception exception)
             {
@@ -208,6 +257,36 @@ namespace TowerMagnate.Client.Ui
             var now = NowMs();
             UpdateDuckTarget(now);
             ApplyGains(now);
+            UpdateRain(Time.unscaledDeltaTime, now);
+            UpdateThunder(Time.unscaledDeltaTime, now);
+        }
+
+        /// <summary>Plays a thunder clap when the timer says so; the clap keeps ringing if the rain stops.</summary>
+        void UpdateThunder(double seconds, double now)
+        {
+            if (thunderSource == null) return;
+            thunderSource.volume = ThunderVolume * master * DuckAt(now);
+            var clip = thunder.Advance(seconds, rain.Raining, thunderClips.Length);
+            if (clip < 0 || thunderSource.volume <= 0f) return;
+            thunderSource.PlayOneShot(thunderClips[clip]);
+            Count(thunderClips[clip].name);
+        }
+
+        /// <summary>Moves the rain fade; starts the loop from its beginning when the rain comes and stops it once faded out.</summary>
+        void UpdateRain(double seconds, double now)
+        {
+            if (rainSource == null) return;
+            var audible = rain.Advance(seconds);
+            rainSource.volume = RainVolume * master * DuckAt(now) * rain.Level;
+            if (audible && !rainSource.isPlaying)
+            {
+                rainSource.time = 0f;
+                rainSource.Play();
+            }
+            else if (!audible && rainSource.isPlaying)
+            {
+                rainSource.Stop();
+            }
         }
 
         void LateUpdate()

@@ -44,9 +44,10 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void RiderWithCarHoldWaitsThenMovesOverTheRest()
         {
             var record = new PersonRecord { fromX = 10.5f, fromY = 4.5f, toX = 10.5f, toY = 12.5f, id = 5, bits = PeopleViews.ModeRide | PersonRecord.CarHoldBit };
-            // CarBoxT (TowerCommon.hlsl 184-187): saturate((0.7 - 0.4) / 0.6) = 0.5, feet y 4.5 + 8 * 0.5 = 8.5.
+            // CarBoxT (TowerCommon.hlsl): u = (0.7 - 0.4) / 0.6 = 0.5, speeding up: -1.4 u^3 + 2.4 u^2 = 0.425,
+            // feet y 4.5 + 8 * 0.425 = 7.9.
             Assert.IsTrue(PersonPlace.TryHead(record, Plain, 0.7f, 0, out var head));
-            AssertHead(10.5f, 10.5f, head);
+            AssertHead(10.5f, 9.9f, head);
             // Before the hold ends the rider stands with the car at its from.
             Assert.IsTrue(PersonPlace.TryHead(record, Plain, 0.3f, 0, out head));
             AssertHead(10.5f, 6.5f, head);

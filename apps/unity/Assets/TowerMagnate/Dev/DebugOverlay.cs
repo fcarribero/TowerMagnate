@@ -7,7 +7,7 @@ using UnityEngine;
 namespace TowerMagnate.Client.Dev
 {
     /// <summary>
-    /// The debug overlay: six IMGUI lines at the top left. The lines are built in Update, so the
+    /// The debug overlay: seven IMGUI lines at the top left. The lines are built in Update, so the
     /// -tmOverlayLog copy in the log works in batch mode too, where OnGUI may not run. Hidden and not
     /// logging, the component is disabled, so it does nothing and allocates nothing.
     /// </summary>
@@ -19,7 +19,7 @@ namespace TowerMagnate.Client.Dev
         const float LogInterval = 1f;
         static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
-        readonly string[] lines = new string[6];
+        readonly string[] lines = new string[7];
         TowerBootstrap bootstrap = null!;
         ProfilerRecorder gcAlloc;
         GUIStyle? style;
@@ -116,6 +116,10 @@ namespace TowerMagnate.Client.Dev
             var frozen = bootstrap.Host.Frozen ? "  frozen" : "";
             var user = bootstrap.UserId == 0 ? "" : "  user " + bootstrap.UserId.ToString(Invariant);
             lines[5] = "save " + (frame == null ? "-" : SaveText(frame.Save)) + frozen + user + phase;
+            var camera = bootstrap.TowerCamera;
+            var orbit = camera.OrbitAngles;
+            lines[6] = string.Format(Invariant, "camera fov {0:0.#}  zoom {1:0.00}  distance {2:0.0}  orbit {3:0} {4:0}  (+ - fov, middle drag orbit, 0 reset)",
+                camera.FovDegrees, camera.Zoom, camera.FocusDistance, orbit.x, orbit.y);
         }
 
         static string SaveText(SaveStatus status)
@@ -141,7 +145,7 @@ namespace TowerMagnate.Client.Dev
                 style = new GUIStyle(GUI.skin.label) { fontSize = 14 };
                 style.normal.textColor = Color.white;
             }
-            var area = new Rect(8, 8, 560, 6 * 20 + 12);
+            var area = new Rect(8, 8, 680, lines.Length * 20 + 12);
             GUI.Box(area, GUIContent.none);
             for (var index = 0; index < lines.Length; index++)
             {

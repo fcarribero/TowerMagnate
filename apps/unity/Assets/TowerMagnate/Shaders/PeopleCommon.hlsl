@@ -10,7 +10,7 @@
 #include "InsideMotion.hlsl"
 #include "PeopleFrames.hlsl"
 
-// Matches PersonRecord in Core/Frames/PersonRecord.cs: 36 bytes.
+// Matches PersonRecord in Core/Frames/PersonRecord.cs: 48 bytes.
 struct PersonRecord
 {
     float fromX;
@@ -23,7 +23,15 @@ struct PersonRecord
     uint span;
     // The stress score 0 to 10 as 0 to 255 (the stress view's silhouettes).
     uint stress;
+    // Boarding or getting off: where the person waits for the car's doors, and the car's index.
+    float holdX;
+    float holdY;
+    uint carIndex;
 };
+
+// Per car of the frame, in its order: 1 while the car is to open its doors this frame and they are
+// not open yet, else 0 (CarRenderer.Advance, a global buffer).
+StructuredBuffer<float> _CarDoorWait;
 
 // Matches PersonLookGpu in Core/Looks/PersonLookGpu.cs: 48 bytes.
 struct PersonLook
@@ -53,11 +61,26 @@ struct PersonLook
 #define BIT_ESCALATOR 2048u
 #define BIT_LANDING 4096u
 #define BIT_CAR_HOLD 8192u
+// PersonRecord.CarArriveBit: riders and people getting off.
+#define BIT_CAR_ARRIVE 65536u
+// PersonRecord.BoardingBit (riders) and ExitingBit (walk or wait).
+#define BIT_BOARDING 131072u
+#define BIT_EXITING 262144u
 
-// Depth by mode: walking, waiting and on stairs in front of the tower; inside rooms; in cars.
-#define Z_CORRIDOR -0.4
-#define Z_INSIDE 1.0
-#define Z_RIDE 1.5
+// Depth by mode: walking, waiting and on stairs on the slab between the building front
+// (StructureGeometry.BuildingFrontZ, -0.9) and the units (z = 0), in front of the stairs at -0.2;
+// inside rooms, in front of the furniture (1.5 and back); in cars, outside the building (ShaftGeometry). In the corridor and inside, each
+// person takes their own depth in the range from their id, so people who cross do not share a plane.
+#define Z_CORRIDOR_NEAR -0.8
+#define Z_CORRIDOR_FAR -0.3
+#define Z_INSIDE_NEAR 0.6
+#define Z_INSIDE_FAR 1.4
+#define Z_RIDE -2.2
+// On stairs and escalators: in the gap between their sprite (TransportGeometry.Z, -1.5) and the
+// building front (-0.9), so people climb behind the sprite.
+#define Z_STAIRS -1.2
+// InsideHash salt for the depth (InsideMotion.hlsl uses 0-3, 100-103, 200 and 300 and up).
+#define Z_DEPTH_SALT 1000u
 
 #define FRAME_WIDTH_PX 12.0
 #define FRAME_HEIGHT_PX 24.0
@@ -84,7 +107,8 @@ bool PlacePerson(PersonRecord person, PersonLook look, float3 positionOS, float2
     float2 feet = lerp(from, to, lerpT);
     bool walking = mode == MODE_WALK || (mode == MODE_STAIRS && !escalator);
     bool idle = mode == MODE_WAIT || (mode == MODE_STAIRS && escalator);
-    float z = Z_CORRIDOR;
+    float depth = (float)(InsideHash(name, Z_DEPTH_SALT) >> 8) / 16777216.0;
+    float z = mode == MODE_STAIRS ? Z_STAIRS : lerp(Z_CORRIDOR_NEAR, Z_CORRIDOR_FAR, depth);
 
     if ((person.bits & BIT_LANDING) != 0u)
     {
@@ -97,6 +121,8 @@ bool PlacePerson(PersonRecord person, PersonLook look, float3 positionOS, float2
         {
             feet = from + (exitPoint - from) * (lerpT / share);
             if (abs(exitPoint.x - from.x) > 1e-4) facingLeft = exitPoint.x < from.x;
+            // Still on the flight, outside the building.
+            z = Z_STAIRS;
             // An escalator carries its riders until they step off (walked <= 0 in peopleLayer.ts).
             if (escalator)
             {
@@ -127,13 +153,44 @@ bool PlacePerson(PersonRecord person, PersonLook look, float3 positionOS, float2
         facingLeft = inside.y > 0.5;
         walking = inside.z > 0.5;
         idle = !walking;
-        z = Z_INSIDE;
+        z = lerp(Z_INSIDE_NEAR, Z_INSIDE_FAR, depth);
     }
     else if (mode == MODE_RIDE)
     {
         // On the car's lerp, waiting with it while its doors close.
-        feet = lerp(from, to, CarBoxT((person.bits & BIT_CAR_HOLD) != 0u, lerpT));
+        feet = lerp(from, to, CarBoxT((person.bits & BIT_CAR_HOLD) != 0u, (person.bits & BIT_CAR_ARRIVE) != 0u, lerpT));
         z = Z_RIDE;
+    }
+
+    // Between the corridor and a car: wait for the car's doors to open.
+    bool boarding = mode == MODE_RIDE && (person.bits & BIT_BOARDING) != 0u;
+    bool exiting = (mode == MODE_WALK || mode == MODE_WAIT) && (person.bits & (BIT_EXITING | BIT_LANDING)) == BIT_EXITING;
+    if (boarding || exiting)
+    {
+        bool doorsShut = _CarDoorWait[person.carIndex] > 0.5;
+        float2 hold = float2(person.holdX, person.holdY);
+        if (boarding && doorsShut)
+        {
+            // Still in the corridor where they waited.
+            feet = hold;
+            walking = false;
+            idle = true;
+            z = lerp(Z_CORRIDOR_NEAR, Z_CORRIDOR_FAR, depth);
+        }
+        else if (exiting && doorsShut)
+        {
+            // Still in the car, with it to its stop.
+            feet = lerp(from, hold, CarBoxT((person.bits & BIT_CAR_HOLD) != 0u, (person.bits & BIT_CAR_ARRIVE) != 0u, lerpT));
+            walking = false;
+            idle = false;
+            z = Z_RIDE;
+        }
+        else if (exiting)
+        {
+            // Out through the open doors, from their place in the car.
+            feet = lerp(hold, to, lerpT);
+            if (abs(to.x - hold.x) > 1e-4) facingLeft = to.x < hold.x;
+        }
     }
 
     // The drawn column is the left edge, half a column left of the feet.

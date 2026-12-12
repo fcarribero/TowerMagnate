@@ -25,8 +25,8 @@ namespace TowerMagnate.Client.Tests.EditMode
         [Test]
         public void EachSpeedUsesItsMultiplier()
         {
-            var expected = new[] { 6.0, 12.0, 30.0, 60.0, 120.0 };
-            for (var speed = 1; speed <= 5; speed++)
+            var expected = new[] { 6.0, 30.0, 120.0, 300.0 };
+            for (var speed = 1; speed <= 4; speed++)
             {
                 var ticks = new FakeTicks();
                 var clock = new GameClock(ticks, speed);
@@ -53,7 +53,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var ticks = new FakeTicks();
             var clock = new GameClock(ticks);
             ticks.Advance(5);
-            clock.SetSpeed(5, 30);
+            clock.SetSpeed(3, 30);
             ticks.Advance(1);
             Assert.AreEqual(150.0, clock.TargetStep(30));
         }
@@ -62,7 +62,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void SetSpeedRejectsOutOfRange()
         {
             var clock = new GameClock(new FakeTicks());
-            Assert.Throws<System.ArgumentOutOfRangeException>(() => clock.SetSpeed(6, 0));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => clock.SetSpeed(5, 0));
             Assert.Throws<System.ArgumentOutOfRangeException>(() => clock.SetSpeed(-1, 0));
         }
 
@@ -89,7 +89,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void FallingBehindCapsDebtAtTwoMinutes()
         {
             var ticks = new FakeTicks();
-            var clock = new GameClock(ticks, 5);
+            var clock = new GameClock(ticks, 3);
             double max = 0;
             var reached = false;
             for (var i = 0; i < 300; i++)
@@ -108,7 +108,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         public void AfterTheCapACaughtUpPollGivesTheNextSecond()
         {
             var ticks = new FakeTicks();
-            var clock = new GameClock(ticks, 5);
+            var clock = new GameClock(ticks, 3);
             ticks.Advance(100);
             clock.TargetStep(0);
             ticks.Advance(21);
@@ -123,7 +123,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var ticks = new FakeTicks();
             var clock = new GameClock(ticks);
             clock.Hold(true, 100);
-            clock.SetSpeed(3, 100);
+            clock.SetSpeed(2, 100);
             Assert.AreEqual(0, clock.Anchor.Multiplier);
             clock.Hold(false, 100);
             Assert.AreEqual(5, clock.Anchor.Multiplier);

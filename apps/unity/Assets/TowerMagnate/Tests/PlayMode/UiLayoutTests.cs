@@ -95,82 +95,132 @@ namespace TowerMagnate.Client.Tests.PlayMode
 
         [UnityTest]
         [TestCaseSource(nameof(Sizes))]
-        public IEnumerator TopBarIsThirtyEightTallAtEachSize(int width, int height)
+        public IEnumerator HeaderSpansTheTopAtEachSize(int width, int height)
         {
             yield return Load(width, height);
             var ui = UiRoot.Current!;
-            var bar = ui.TopBar.Root;
-            Assert.AreEqual(8f, bar.worldBound.x, Tolerance, "x");
-            Assert.AreEqual(8f, bar.worldBound.y, Tolerance, "y");
-            Assert.AreEqual(38f, bar.worldBound.height, Tolerance, "height");
-            Assert.AreEqual(ui.SizeUi.x - 16f, bar.worldBound.width, Tolerance, "width");
-            var blocks = ui.TopBar.ShownBlocks();
-            Assert.GreaterOrEqual(blocks.Count, 6, "logo, date, money, population, stars and weather show");
-            foreach (var block in blocks)
+            var pixel = 1f / ui.Scale + Tolerance;
+            var bar = ui.TopBar.Root.worldBound;
+            Assert.AreEqual(0f, bar.x, pixel, "x");
+            Assert.AreEqual(0f, bar.y, pixel, "y");
+            Assert.AreEqual(ConsoleLayout.HeaderUi, bar.height, pixel, "height");
+            Assert.AreEqual(ui.SizeUi.x, bar.width, pixel, "width");
+            var cards = ui.TopBar.ShownCards();
+            Assert.AreEqual(5, cards.Count, "money, population, occupancy, stars and clock show");
+            foreach (var card in cards)
             {
-                // The save-failing and offline tags are centered on the bar, as the web's are.
-                if (!(block is Shadowed)) continue;
-                Assert.AreEqual(8f, block.worldBound.y, Tolerance, block.name + " top");
-                Assert.AreEqual(38f, block.worldBound.height, Tolerance, block.name + " height");
+                Assert.GreaterOrEqual(card.worldBound.yMin, ConsoleLayout.TitleUi - pixel, card.name + " is under the title row");
+                Assert.LessOrEqual(card.worldBound.yMax, bar.yMax + pixel, card.name + " ends inside the header");
             }
         }
 
         [UnityTest]
         [TestCaseSource(nameof(Sizes))]
-        public IEnumerator TopBarBlocksDoNotOverlap(int width, int height)
+        public IEnumerator HeaderItemsDoNotOverlap(int width, int height)
         {
             yield return Load(width, height);
             var ui = UiRoot.Current!;
-            var blocks = ui.TopBar.ShownBlocks();
-            Assert.GreaterOrEqual(blocks.Count, 6, "logo, date, money, population, stars and weather show");
-            for (var index = 0; index < blocks.Count; index++)
+            var pixel = 1f / ui.Scale + Tolerance;
+            foreach (var (what, blocks) in new[] { ("title row", ui.TopBar.ShownBlocks()), ("cards", ui.TopBar.ShownCards()) })
             {
-                var bound = blocks[index].worldBound;
-                Assert.Greater(bound.width, 0f, blocks[index].name + " is laid out");
-                Assert.GreaterOrEqual(bound.xMin, 8f - Tolerance, blocks[index].name + " starts inside the bar");
-                Assert.LessOrEqual(bound.xMax, ui.SizeUi.x - 8f + Tolerance, blocks[index].name + " ends inside the bar");
-                if (index == 0) continue;
-                var before = blocks[index - 1].worldBound;
-                Assert.GreaterOrEqual(bound.xMin - before.xMax, 6f - Tolerance, blocks[index - 1].name + " and " + blocks[index].name + " are 6 apart or more");
+                Assert.GreaterOrEqual(blocks.Count, 2, what + " show");
+                for (var index = 0; index < blocks.Count; index++)
+                {
+                    var bound = blocks[index].worldBound;
+                    Assert.Greater(bound.width, 0f, blocks[index].name + " is laid out");
+                    Assert.GreaterOrEqual(bound.xMin, -pixel, blocks[index].name + " starts inside the header");
+                    Assert.LessOrEqual(bound.xMax, ui.SizeUi.x + pixel, blocks[index].name + " ends inside the header");
+                    if (index == 0) continue;
+                    var before = blocks[index - 1].worldBound;
+                    Assert.GreaterOrEqual(bound.xMin, before.xMax - pixel, blocks[index - 1].name + " and " + blocks[index].name + " do not overlap");
+                }
             }
         }
 
         [UnityTest]
         [TestCaseSource(nameof(Sizes))]
-        public IEnumerator BuildBarAreaIsHundredTallAndNewsLineTwentySeven(int width, int height)
+        public IEnumerator DocksFrameTheTowerView(int width, int height)
         {
             yield return Load(width, height);
             var ui = UiRoot.Current!;
             var size = ui.SizeUi;
-            // Layout snaps edges to screen pixels: at 1.5, 27 UI pixels are 40.5 screen pixels.
+            // Layout snaps edges to screen pixels: at 1.5, 20 UI pixels are 30 screen pixels.
             var pixel = 1f / ui.Scale + Tolerance;
+            var status = ui.Docks.StatusBar.worldBound;
+            Assert.AreEqual(0f, status.x, pixel, "status bar x");
+            Assert.AreEqual(size.x, status.width, pixel, "status bar width");
+            Assert.AreEqual(ConsoleLayout.StatusUi, status.height, pixel, "status bar height");
+            Assert.AreEqual(size.y, status.yMax, pixel, "the status bar sits on the bottom edge");
             var news = ui.BottomChrome.NewsLineSlot.worldBound;
-            Assert.AreEqual(0f, news.x, pixel, "news line x");
-            Assert.AreEqual(size.x, news.width, pixel, "news line width");
-            Assert.AreEqual(27f, news.height, pixel, "news line height");
-            Assert.AreEqual(size.y, news.yMax, pixel, "the news line sits on the bottom edge");
+            Assert.IsTrue(news.width > 0f && news.yMin >= status.yMin - pixel && news.yMax <= status.yMax + pixel, "the news line is in the status bar");
 
+            var bottom = ui.Docks.BottomDock.worldBound;
+            Assert.AreEqual(0f, bottom.x, pixel, "bottom dock x");
+            Assert.AreEqual(size.x, bottom.width, pixel, "bottom dock width");
+            Assert.AreEqual(ConsoleLayout.BottomDockUi, bottom.height, pixel, "bottom dock height");
+            Assert.AreEqual(status.yMin, bottom.yMax, pixel, "the bottom dock sits on the status bar");
             var bar = ui.BottomChrome.BuildBarSlot.worldBound;
-            Assert.AreEqual(8f, bar.x, pixel, "build bar x");
-            Assert.AreEqual(size.x - 16f, bar.width, pixel, "build bar width");
-            Assert.AreEqual(100f, bar.height, pixel, "build bar height");
-            Assert.AreEqual(news.yMin - 8f, bar.yMax, pixel, "the build bar ends 8 above the news line");
+            Assert.IsTrue(bar.width > 0f && bar.yMin >= bottom.yMin - pixel && bar.yMax <= bottom.yMax + pixel, "the build bar is in the bottom dock");
+            Assert.AreEqual(DisplayStyle.None, ui.BottomChrome.SoilStrip.resolvedStyle.display, "no soil strip");
 
-            var soil = ui.BottomChrome.SoilStrip.worldBound;
-            Assert.AreEqual(0f, soil.x, pixel, "soil x");
-            Assert.AreEqual(size.x, soil.width, pixel, "soil width");
-            Assert.AreEqual(size.y - 135f, soil.y, pixel, "soil top");
-            Assert.AreEqual(108f, soil.height, pixel, "soil height");
-            Assert.AreEqual(PickingMode.Position, ui.BottomChrome.SoilStrip.pickingMode, "clicks on the soil never reach the tower");
+            Assert.AreEqual(DisplayStyle.None, ui.Docks.RightDock.resolvedStyle.display, "the side panel hides while it holds nothing");
+            var area = ui.Windows.Area;
+            Assert.AreEqual(0f, area.X, Tolerance, "windows start at the left edge");
+            Assert.AreEqual(ConsoleLayout.HeaderUi, area.Y, Tolerance, "windows start under the header");
+            Assert.AreEqual(size.y - ConsoleLayout.BottomUi, area.Y + area.Height, Tolerance, "windows end over the bottom dock");
+        }
+
+        [UnityTest]
+        public IEnumerator InspectionWindowsDockInTheSidePanel()
+        {
+            yield return Load(1920, 1080);
+            var ui = UiRoot.Current!;
+            var size = ui.SizeUi;
+            var pixel = 1f / ui.Scale + Tolerance;
+            string? first = null;
+            string? second = null;
+            foreach (var unit in bootstrap!.Frame!.Layout!.Units)
+            {
+                if (unit.Category < 2 || unit.Category > 4) continue;
+                if (first == null) first = unit.Id;
+                else if (second == null) second = unit.Id;
+            }
+            Assert.IsNotNull(second, "the tower has two units with tenants");
+
+            ui.Windows.Open(WindowKind.Unit, first);
+            yield return null;
+            yield return null;
+            var docked = ui.Windows.Docked;
+            Assert.IsNotNull(docked, "the unit window docks");
+            Assert.IsTrue(ui.Docks.InspectorSlot.Contains(docked!.Root), "in the side panel");
+            var dock = ui.Docks.RightDock.worldBound;
+            Assert.AreEqual(DisplayStyle.Flex, ui.Docks.RightDock.resolvedStyle.display, "the side panel shows");
+            Assert.AreEqual(size.x - ConsoleLayout.RightDockUi, dock.xMin, pixel, "side panel x");
+            Assert.AreEqual(ConsoleLayout.HeaderUi, dock.yMin, pixel, "side panel top");
+            Assert.AreEqual(size.y - ConsoleLayout.BottomUi, dock.yMax, pixel, "side panel bottom");
+            Assert.LessOrEqual(docked.Root.worldBound.xMax, dock.xMax + pixel, "the window fits the side panel");
+            Assert.AreEqual(size.x - ConsoleLayout.RightDockUi, ui.Windows.Area.Right, Tolerance, "floating windows stay left of it");
+
+            ui.Windows.Open(WindowKind.Unit, second);
+            yield return null;
+            Assert.IsFalse(ui.Windows.IsOpen(WindowKind.Unit, first), "the next pick takes the side panel");
+            Assert.IsTrue(ui.Windows.IsOpen(WindowKind.Unit, second));
+
+            ui.Windows.CloseDocked();
+            yield return null;
+            yield return null;
+            Assert.IsNull(ui.Windows.Docked);
+            Assert.AreEqual(DisplayStyle.None, ui.Docks.RightDock.resolvedStyle.display, "the empty side panel hides");
+            Assert.AreEqual(size.x, ui.Windows.Area.Right, Tolerance, "the tower view gets its width back");
         }
 
         [UnityTest]
         [TestCaseSource(nameof(Sizes))]
-        public IEnumerator CameraInsetIsHundredThirtyFiveTimesScale(int width, int height)
+        public IEnumerator CameraInsetIsTheBottomDockTimesScale(int width, int height)
         {
             yield return Load(width, height);
             var ui = UiRoot.Current!;
-            Assert.AreEqual(135f * ui.Scale, bootstrap!.TowerCamera.BottomInsetPixels, Tolerance);
+            Assert.AreEqual(ConsoleLayout.BottomUi * ui.Scale, bootstrap!.TowerCamera.BottomInsetPixels, Tolerance);
         }
 
         [UnityTest]
@@ -187,13 +237,14 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 yield return null;
                 yield return null;
                 var size = ui.SizeUi;
-                var viewBottom = size.y - 135f;
+                var viewBottom = size.y - ConsoleLayout.BottomUi;
+                var leftEdge = 8f;
                 var tags = new List<(VisualElement Tag, int Level)>();
                 foreach (var side in new[] { LevelRulerPresenter.Side.Left, LevelRulerPresenter.Side.Right })
                 {
                     tags.Clear();
                     ui.Ruler.ShownTags(side, tags);
-                    // Levels with any part in the tower view (y 0 to H - 135).
+                    // Levels with any part in the tower view (y 0 to H less the bottom dock).
                     var expected = 0;
                     for (var level = WorldMap.LowestLevel; level <= WorldMap.HighestLevel; level++)
                     {
@@ -208,14 +259,15 @@ namespace TowerMagnate.Client.Tests.PlayMode
                     {
                         var center = PanelY(cam, ui, WorldMap.FloorY(level) + WorldMap.FloorHeight / 2f);
                         Assert.AreEqual(center, tag.worldBound.center.y, 1f, side + " tag of level " + level);
-                        if (side == LevelRulerPresenter.Side.Left) Assert.AreEqual(8f, tag.worldBound.xMin, Tolerance, "left tag x");
-                        else Assert.AreEqual(size.x - 8f, tag.worldBound.xMax, Tolerance, "right tag x");
+                        if (side == LevelRulerPresenter.Side.Left) Assert.AreEqual(leftEdge, tag.worldBound.xMin, 1f / ui.Scale + Tolerance, "left tag x");
+                        else Assert.AreEqual(size.x - 8f, tag.worldBound.xMax, 1f / ui.Scale + Tolerance, "right tag x");
                         Assert.GreaterOrEqual(tag.worldBound.width, 20f - Tolerance, "tags are 20 wide or more");
                         var marked = level == 1 || (level > 0 && level % 15 == 0);
                         Assert.AreEqual(marked, tag.ClassListContains(LevelRulerPresenter.MarkUssClassName), "yellow mark on level " + level);
                         if (!tag.ClassListContains(LevelRulerPresenter.HoverUssClassName))
                         {
-                            var expectedColor = marked ? new Color32(0xff, 0xd4, 0x00, 0xff) : new Color32(0xff, 0xff, 0xff, 0xff);
+                            // Amber marks, as the control-room theme gives them.
+                            var expectedColor = marked ? new Color32(0xff, 0xb0, 0x20, 0xff) : new Color32(0xff, 0xff, 0xff, 0xff);
                             Assert.AreEqual(expectedColor, (Color32)tag.resolvedStyle.color, "number color on level " + level);
                             Assert.AreEqual(Color.clear.a, tag.resolvedStyle.backgroundColor.a, "no box on level " + level);
                         }
@@ -225,7 +277,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator PointerGateSeesTheSoilAndNotTheView()
+        public IEnumerator PointerGateSeesTheDocksAndNotTheView()
         {
             var mouse = InputSystem.AddDevice<Mouse>();
             SceneManager.LoadScene("Tower");
@@ -243,8 +295,9 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return null;
             Assert.IsNotNull(CameraInput.PointerBlocked, "the gate is CameraInput's PointerBlocked");
 
-            yield return MoveTo(mouse, ui, ui.BottomChrome.SoilStrip.worldBound.center);
-            Assert.IsTrue(ui.Pointer.OverUi, "over the soil strip");
+            var dock = ui.Docks.BottomDock.worldBound;
+            yield return MoveTo(mouse, ui, new Vector2(dock.center.x, dock.yMin + 4f));
+            Assert.IsTrue(ui.Pointer.OverUi, "over the bottom dock");
             Assert.IsTrue(CameraInput.PointerBlocked!(), "the camera leaves the wheel to the UI");
             ui.Pointer.DragStartedInWorld = true;
             Assert.IsFalse(CameraInput.PointerBlocked!(), "a drag from the view keeps going");
@@ -253,12 +306,12 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return MoveTo(mouse, ui, ui.BottomChrome.NewsLineSlot.worldBound.center);
             Assert.IsTrue(ui.Pointer.OverUi, "over the news line");
 
-            yield return MoveTo(mouse, ui, new Vector2(ui.BottomChrome.SoilStrip.worldBound.center.x, ui.BottomChrome.SoilStrip.worldBound.yMin - 40f));
+            yield return MoveTo(mouse, ui, new Vector2(dock.center.x, dock.yMin - 40f));
             Assert.IsFalse(ui.Pointer.OverUi, "the tower view");
             Assert.IsFalse(CameraInput.PointerBlocked!(), "the camera takes the wheel");
             Assert.IsNotNull(ui.Ruler.HoveredLevel, "a level is under the pointer");
 
-            yield return MoveTo(mouse, ui, new Vector2(12f, ui.BottomChrome.SoilStrip.worldBound.yMin - 40f));
+            yield return MoveTo(mouse, ui, new Vector2(12f, dock.yMin - 40f));
             Assert.IsFalse(ui.Pointer.OverUi, "the ruler lets the pointer through");
         }
 
@@ -272,49 +325,37 @@ namespace TowerMagnate.Client.Tests.PlayMode
             yield return null;
             yield return null;
 
-            // Layout snaps edges to screen pixels: at 1.5, 147 UI pixels are 220.5 screen pixels.
+            // Layout snaps edges to screen pixels: at 1.5, one UI pixel is 1.5 screen pixels.
             var pixel = 1f / ui.Scale + Tolerance;
             var slot = ui.BottomChrome.BuildBarSlot.worldBound;
             var fixedTools = bar.FixedTools.worldBound;
             var tabs = bar.Tabs.worldBound;
             var row = bar.ToolRow.worldBound;
             var detail = bar.DetailBox.worldBound;
-            var zoom = bar.Zoom.worldBound;
-            foreach (var (name, bound) in new[] { ("fixed tools", fixedTools), ("tabs", tabs), ("tool row", row), ("detail box", detail), ("zoom", zoom) })
+            // The Construcción page: the fixed tools in a column, the categories in a list, the tiles, the detail readout.
+            foreach (var (name, bound) in new[] { ("fixed tools", fixedTools), ("tabs", tabs), ("tool row", row), ("detail box", detail) })
             {
                 Assert.Greater(bound.width, 0f, name + " is laid out");
-                Assert.GreaterOrEqual(bound.xMin, slot.xMin - pixel, name + " starts inside the bar");
-                Assert.LessOrEqual(bound.xMax, slot.xMax + pixel, name + " ends inside the bar");
-                Assert.LessOrEqual(bound.yMax, slot.yMax + pixel, name + " ends above the news line");
+                Assert.GreaterOrEqual(bound.xMin, slot.xMin - pixel, name + " starts inside the page");
+                Assert.LessOrEqual(bound.xMax, slot.xMax + pixel, name + " ends inside the page");
+                Assert.GreaterOrEqual(bound.yMin, slot.yMin - pixel, name + " starts inside the page");
+                Assert.LessOrEqual(bound.yMax, slot.yMax + pixel, name + " ends above the status bar");
             }
-            Assert.AreEqual(slot.yMax, row.yMax, 1f, "the tool row sits on the bar's bottom");
-            Assert.GreaterOrEqual(row.yMin, slot.yMin - pixel, "the tool row and its tabs fit in 100");
-            Assert.LessOrEqual(tabs.yMax, row.yMin + pixel, "the tabs sit on the tool row");
-            Assert.GreaterOrEqual(tabs.yMin, slot.yMin - pixel, "the tabs start inside the bar");
-            Assert.GreaterOrEqual(row.xMin - fixedTools.xMax, 6f - pixel, "the fixed tools and the tool row are 6 apart");
-            Assert.GreaterOrEqual(detail.xMin - row.xMax, 6f - pixel, "the tool row and the detail box are 6 apart");
-            Assert.GreaterOrEqual(zoom.xMin - detail.xMax, 6f - pixel, "the detail box and the zoom are 6 apart");
-            Assert.AreEqual(147f, detail.width, pixel, "detail box width");
+            Assert.LessOrEqual(fixedTools.xMax, tabs.xMin + pixel, "the categories are right of the fixed tools");
+            Assert.LessOrEqual(tabs.xMax, row.xMin + pixel, "the tiles are right of the categories");
+            Assert.LessOrEqual(row.xMax, detail.xMin + pixel, "the detail box is right of the tiles");
 
             var tabList = bar.TabElements;
             Assert.AreEqual(6, tabList.Count, "six tabs");
-            Assert.AreEqual(row.xMin + 10f, tabList[0].worldBound.xMin, pixel, "the tabs start 10 in from the row");
-            for (var index = 0; index < tabList.Count; index++)
+            for (var index = 1; index < tabList.Count; index++)
             {
-                var tab = tabList[index].worldBound;
-                Assert.LessOrEqual(tab.xMax, row.xMax + pixel, "tab " + index + " ends over the row");
-                if (index > 0) Assert.AreEqual(tabList[index - 1].worldBound.xMax - 2f, tab.xMin, pixel, "tab " + index + " overlaps the one before by a border");
+                Assert.GreaterOrEqual(tabList[index].worldBound.yMin, tabList[index - 1].worldBound.yMax - pixel, "tab " + index + " is under the one before");
             }
+            Assert.LessOrEqual(tabList[tabList.Count - 1].worldBound.yMax, slot.yMax + 2f * pixel, "the last tab fits");
 
             var tiles = bar.ShownTiles();
             Assert.AreEqual(21, tiles.Count, "Servicios shows 21 tools");
-            Assert.AreEqual(75f, tiles[0].worldBound.width, pixel, "tile width");
-            foreach (var button in bar.ZoomButtons)
-            {
-                Assert.AreEqual(29f, button.worldBound.width, pixel, "zoom button width");
-                Assert.AreEqual(25f, button.worldBound.height, pixel, "zoom button height");
-            }
-            Assert.Greater(bar.ToolRow.contentContainer.worldBound.width, bar.ToolRow.contentViewport.worldBound.width, "Servicios is wider than the row");
+            foreach (var button in bar.ZoomButtons) Assert.Greater(button.worldBound.width, 0f, "zoom button is laid out");
 
             // The wheel over the row scrolls it and leaves the camera alone. Pointer events need the
             // screen: the batch screen is 640 x 480, so the scale follows 1280 x 720 instead.
@@ -328,6 +369,8 @@ namespace TowerMagnate.Client.Tests.PlayMode
             {
                 yield return null;
                 yield return null;
+                // On the batch screen the row is narrower than Servicios' 21 tiles.
+                Assert.Greater(bar.ToolRow.contentContainer.worldBound.width, bar.ToolRow.contentViewport.worldBound.width, "Servicios is wider than the row");
                 var before = bar.ToolRow.scrollOffset.x;
                 var zoomBefore = bootstrap!.TowerCamera.UnitsPerPixel;
                 yield return MoveTo(mouse, ui, bar.ToolRow.worldBound.center);
@@ -478,17 +521,14 @@ namespace TowerMagnate.Client.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator WindowButtonsAreInTheMenuAt1280AndInTheBarAt1920()
+        public IEnumerator WindowButtonsAreInTheTitleRowAt1280And1920()
         {
             yield return Load(1280, 720);
             var ui = UiRoot.Current!;
-            Assert.IsFalse(ui.TopBar.WindowButtonsShown, "no room at 853 UI pixels");
-            Assert.AreEqual(DisplayStyle.None, ui.TopBar.WindowGroup.resolvedStyle.display);
-            ui.Menu.Open();
-            yield return null;
-            foreach (var id in TopBarPresenter.WindowRowIds) Assert.IsTrue(ui.Menu.IsRowShown(id), id + " is in the Menú");
-            Assert.AreEqual(DisplayStyle.Flex, ui.Menu.Root.resolvedStyle.display);
-            ui.Menu.CloseIfOpen();
+            // The title row has the width the old bar gave to the money, population and stars blocks.
+            Assert.IsTrue(ui.TopBar.WindowButtonsShown, "room at 853 UI pixels");
+            Assert.AreEqual(DisplayStyle.Flex, ui.TopBar.WindowGroup.resolvedStyle.display);
+            foreach (var id in TopBarPresenter.WindowRowIds) Assert.IsFalse(ui.Menu.IsRowShown(id), id + " is not in the Menú");
 
             var large = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             try
@@ -498,7 +538,6 @@ namespace TowerMagnate.Client.Tests.PlayMode
                 yield return null;
                 Assert.IsTrue(ui.TopBar.WindowButtonsShown, "room at 1280 UI pixels");
                 Assert.AreEqual(DisplayStyle.Flex, ui.TopBar.WindowGroup.resolvedStyle.display);
-                foreach (var id in TopBarPresenter.WindowRowIds) Assert.IsFalse(ui.Menu.IsRowShown(id), id + " left the Menú");
             }
             finally
             {

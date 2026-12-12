@@ -36,15 +36,32 @@ namespace TowerMagnate.Client.Core
         /// <summary>Whether the car leaves a stop this frame with its doors open there.</summary>
         public static bool Departs(in CarRecord car) => car.fromY != car.toY && (car.doorBits & OpenAtFrom) != 0;
 
+        /// <summary>Whether the car comes to a stop this frame and opens its doors there.</summary>
+        public static bool Arrives(in CarRecord car) => car.fromY != car.toY && (car.doorBits & OpenAtTo) != 0;
+
+        /// <summary>How far along from fromY to toY the car floor is at lerp factor t (BoxT with the car's own flags).</summary>
+        public static float BoxT(in CarRecord car, float t) => BoxT(Departs(car), Arrives(car), t);
+
         /// <summary>
-        /// How far along from fromY to toY the car floor is at lerp factor t: a departing car waits
-        /// for DepartHold of the frame, then moves over the rest.
+        /// How far along its frame's move a car is at lerp factor t, as CarBoxT in TowerCommon.hlsl. A
+        /// departing car waits for DepartHold of the frame while its doors close, then speeds up from
+        /// rest; an arriving one slows to rest at its stop; a car on its way between those frames moves
+        /// at an even speed. The curves are cubic Hermite segments whose end speeds match the even
+        /// speed of the frames next to them, so the car speeds up and slows down without a jolt.
         /// </summary>
-        public static float BoxT(in CarRecord car, float t)
+        public static float BoxT(bool departs, bool arrives, float t)
         {
-            if (!Departs(car)) return t;
-            var moved = (t - DepartHold) / (1f - DepartHold);
-            return moved < 0f ? 0f : moved > 1f ? 1f : moved;
+            if (!departs && !arrives) return t;
+            var u = departs ? (t - DepartHold) / (1f - DepartHold) : t;
+            u = u < 0f ? 0f : u > 1f ? 1f : u;
+            var u2 = u * u;
+            var u3 = u2 * u;
+            // Start at rest and end at rest: smoothstep.
+            if (departs && arrives) return 3f * u2 - 2f * u3;
+            // Start at rest, end at the next frame's speed, which is (1 - DepartHold) in u.
+            if (departs) return -2f * u3 + 3f * u2 + (1f - DepartHold) * (u3 - u2);
+            // Start at the last frame's speed (1 in t) and end at rest.
+            return -u3 + u2 + u;
         }
     }
 }

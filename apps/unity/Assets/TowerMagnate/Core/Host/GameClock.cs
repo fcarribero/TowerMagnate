@@ -25,7 +25,7 @@ namespace TowerMagnate.Client.Core
     /// </summary>
     public sealed class GameClock
     {
-        public static readonly int[] Multipliers = { 0, 1, 2, 5, 10, 20 };
+        public static readonly int[] Multipliers = { 0, 1, 5, 20, 50 };
         public const double StepsPerRealSecond = 6;
         public const double MaxGapSeconds = 120;
 

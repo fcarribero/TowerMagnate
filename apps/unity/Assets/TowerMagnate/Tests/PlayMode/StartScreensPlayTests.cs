@@ -138,8 +138,9 @@ namespace TowerMagnate.Client.Tests.PlayMode
         static void AssertRedBorder(TextField field)
         {
             var box = InputOf(field).resolvedStyle;
-            var red = new Color(1f, 0x3b / 255f, 0x2f / 255f);
-            Assert.AreEqual(2f, box.borderTopWidth, 0.01f, field.name + " has a 2 px border");
+            // The control-room theme's red (--cc-red).
+            var red = new Color(1f, 0x6b / 255f, 0x5b / 255f);
+            Assert.AreEqual(2f, box.borderTopWidth, 1f / UiRoot.Current!.Scale + 0.01f, field.name + " has a 2 px border");
             Assert.That(Distance(box.borderTopColor, red), Is.LessThan(0.02f), field.name + " border is red, got " + box.borderTopColor);
         }
 

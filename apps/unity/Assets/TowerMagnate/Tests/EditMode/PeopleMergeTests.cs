@@ -49,7 +49,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         [Test]
         public void RecordIs32Bytes()
         {
-            Assert.AreEqual(32, Marshal.SizeOf<PersonRecord>());
+            Assert.AreEqual(48, Marshal.SizeOf<PersonRecord>());
         }
 
         [Test]

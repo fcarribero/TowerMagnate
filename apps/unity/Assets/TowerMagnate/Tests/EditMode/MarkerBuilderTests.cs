@@ -25,6 +25,23 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
+        public void EachSlotOfAZoneInItsOwnColor()
+        {
+            var input = new BuildInput("office", command => ((BuildUnitCommand)command).X == 113 ? ErrorCodes.CellOccupied : null, () => 1);
+            input.Press(new CellPoint(104.5f, 11));
+            input.Move(new CellPoint(114f, 11));
+            var quads = new MarkerQuad[8];
+            var count = MarkerBuilder.Ghost(input.Preview, quads, 0, out var truncated);
+
+            Assert.AreEqual(4, count, "a fill and an outline per slot");
+            Assert.IsFalse(truncated);
+            AssertRect(quads[0], 104f, 40f, 113f, 44f);
+            AssertRect(quads[2], 113f, 40f, 122f, 44f);
+            Assert.AreEqual(MarkerBuilder.Leaf, quads[1].Color);
+            Assert.AreEqual(MarkerBuilder.ClothRed, quads[3].Color);
+        }
+
+        [Test]
         public void GreenGhostForAnOkOffice()
         {
             var input = OfficeInput(null);

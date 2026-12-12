@@ -303,7 +303,7 @@ namespace TowerMagnate.Client.Tests.PlayMode
             Assert.Greater(Ui.Scale, before);
             Assert.AreEqual(1280f / Ui.Scale, Ui.SizeUi.x, 0.01f);
             var smaller = Ui.Windows.Area;
-            Assert.LessOrEqual(map.Entry.Rect.X, smaller.Right - WindowStack.KeepWidth + 0.01f, "the map is clamped into the smaller area");
+            Assert.LessOrEqual(map.Entry.Rect.X, smaller.Right - WindowStack.KeepWidth + 1f / Ui.Scale + 0.01f, "the map is clamped into the smaller area");
 
             yield return OpenSettings(found => window = found);
             window.UiSizeField.index = 0;

@@ -61,10 +61,19 @@ export function parseCues(data: unknown): Cue[] {
   return cues;
 }
 
+/**
+ * Every trigger the client listens for, each once. One-shots may share a trigger: they are
+ * variants, and the client plays one of them at random. A loop's start and stop triggers belong
+ * to it alone.
+ */
 function allTriggers(entries: { trigger: string; stopTrigger: string | null }[]): string[] {
-  return entries.flatMap((entry) =>
-    entry.stopTrigger === null ? [entry.trigger] : [entry.trigger, entry.stopTrigger],
+  const oneShots = new Set(
+    entries.filter((entry) => entry.stopTrigger === null).map((entry) => entry.trigger),
   );
+  const loops = entries.flatMap((entry) =>
+    entry.stopTrigger === null ? [] : [entry.trigger, entry.stopTrigger],
+  );
+  return [...oneShots, ...loops];
 }
 
 function parseCue(entry: unknown, where: string): Cue {

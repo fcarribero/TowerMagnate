@@ -14,7 +14,7 @@ namespace TowerMagnate.Client.Core.Ui
     {
         public static readonly string[] Screens = { "game", "login", "register", "connecting", "loading", "stale", "cannotPlay", "failed", "tooSmall", "gallery" };
 
-        public static readonly string[] Overlays = { "normal", "evaluation", "price", "hotel", "noise", "dirt" };
+        public static readonly string[] Overlays = { "normal", "evaluation", "price", "hotel", "noise", "dirt", "stress" };
 
         public const string DefaultScreen = "game";
         public const string DefaultTool = "inspect";

@@ -13,10 +13,10 @@ namespace TowerMagnate.Engine.Tests
     /// </summary>
     public class ConstructionTests
     {
-        private static TowerState Tower()
+        private static TowerState Tower(double floors = 3)
         {
-            var plan = TowerBuilder.PlainTowerPlan(3, 0, 80);
-            plan.Shafts = new List<PlannedShaft> { new PlannedShaft { Type = "standard", X = 40, Bottom = 1, Top = 3, Cars = 2 } };
+            var plan = TowerBuilder.PlainTowerPlan(floors, 0, 80);
+            plan.Shafts = new List<PlannedShaft> { new PlannedShaft { Type = "standard", X = 40, Bottom = 1, Top = floors, Cars = 2 } };
             var state = TowerBuilder.BuildTower(plan).State;
             state.Money = 99_999_999;
             state.Stars = 6;
@@ -148,9 +148,9 @@ namespace TowerMagnate.Engine.Tests
         [Fact(DisplayName = "makes the crew leave when the work day ends and come back the next work day")]
         public void CrewLeavesAndComesBack()
         {
-            var state = BuildOffice(StartOfDay(Tower(), 0, 7), 0);
-            // Enough sites on two floors that the crew cannot finish them all in one day.
-            foreach (var level in new double[] { 2, 3 })
+            var state = BuildOffice(StartOfDay(Tower(5), 0, 7), 0);
+            // Enough sites on four floors that the crew cannot finish them all in one day.
+            foreach (var level in new double[] { 2, 3, 4, 5 })
             {
                 foreach (var x in new double[] { 10, 20, 30, 50, 60, 70 }) state = BuildOffice(state, x, level);
             }

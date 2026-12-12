@@ -236,7 +236,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
-        public void TallUnitsAndShaftsCutTheSlabsInsideThem()
+        public void TallUnitsCutTheSlabsInsideThemAndShaftsDoNot()
         {
             var catalog = TestCatalog.Instance;
             var layout = EveryUnit(catalog);
@@ -244,7 +244,7 @@ namespace TowerMagnate.Client.Tests.EditMode
             var boxes = set.Chunks.SelectMany(Boxes).ToList();
             bool SlabAcross(int level, float fromX, float toX) => boxes.Any(box =>
                 box.Min.Y == WorldMap.FloorY(level) && Math.Abs(box.Max.Y - box.Min.Y - Metrics.SlabHeight * WorldMap.ArtPixel) < 1e-4f
-                && box.Min.Z == 0f && box.Max.Z == 3f && box.Min.X < toX && box.Max.X > fromX);
+                && box.Min.Z == StructureGeometry.BuildingFrontZ && box.Max.Z == 3f && box.Min.X < toX && box.Max.X > fromX);
 
             var cathedral = layout.Units.First(unit => unit.Type == "cathedral");
             Assert.AreEqual(4, cathedral.Height);
@@ -254,12 +254,9 @@ namespace TowerMagnate.Client.Tests.EditMode
                 Assert.IsFalse(SlabAcross(level, cathedral.X, cathedral.X + cathedral.Width), "no slab through the cathedral at level " + level);
             }
 
+            // The shaft stands in front of the building, so the slab runs on behind it.
             var shaft = layout.Shafts.First(item => item.X == 360);
-            for (var level = shaft.Bottom; level <= shaft.Top; level++)
-            {
-                if (level == 0) continue;
-                Assert.IsFalse(SlabAcross(level, shaft.X, shaft.X + ShaftGeometry.Width), "no slab through the shaft at level " + level);
-            }
+            Assert.IsTrue(SlabAcross(2, shaft.X, shaft.X + ShaftGeometry.Width), "the slab behind the shaft");
             Assert.IsTrue(SlabAcross(2, shaft.X - 10, shaft.X), "the slab beside the shaft");
         }
 
@@ -287,7 +284,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         /// <summary>Whether a unit box starts at a column, past the inset of its side wall.</summary>
-        static bool StartsAt(BoxInstance box, int column) => Math.Abs(box.Min.X - column - UnitGeometry.Inset) < 1e-4f;
+        static bool StartsAt(BoxInstance box, int column) => Math.Abs(box.Min.X - column - UnitGeometry.WallHalf) < 1e-4f;
 
         static LayoutSnapshot WithTransports(int version, params TransportVisual[] transports) => new LayoutSnapshot(
             version,
@@ -354,7 +351,7 @@ namespace TowerMagnate.Client.Tests.EditMode
         }
 
         [Test]
-        public void StairsAndEscalatorsAreFrontQuads()
+        public void StairsAndEscalatorsAreQuadsOutsideTheBuilding()
         {
             var catalog = TestCatalog.Instance;
             var stairs = new TransportVisual { Id = "t1", Type = 0, X = 4, Level = 2 };
@@ -362,7 +359,8 @@ namespace TowerMagnate.Client.Tests.EditMode
             var set = ChunkBuilder.Build(WithTransports(1, stairs, escalator), null, AllChunks, catalog);
             var quads = set.Chunks.SelectMany(Quads).Where(quad => quad.Origin.Z == TransportGeometry.Z).ToList();
             Assert.AreEqual(2, quads.Count);
-            Assert.AreEqual(-0.2f, TransportGeometry.Z);
+            // Outside the building, with a gap behind the quad for the people on the flight.
+            Assert.Less(TransportGeometry.Z, StructureGeometry.BuildingFrontZ);
 
             // Stairs: the 72 by 60 sprite one column left of the footprint, from 5 pixels above the floor
             // of its level up past the slab of the level above (planTransport's margins and slab lift).
